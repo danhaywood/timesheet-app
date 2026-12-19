@@ -1,0 +1,77 @@
+package com.danhaywood.timesheetapp
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+
+@Composable
+internal fun AllocationEditor(entry: Allocation, day: TimelineDay, close: () -> Unit) {
+    var project by remember(entry) { mutableStateOf(entry.project) }
+    var description by remember(entry) { mutableStateOf(entry.description) }
+    var deleting by remember(entry) { mutableStateOf(false) }
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text("Delete allocation?") },
+            text = { Text("Remove ${entry.project.name} from ${entry.timeRange}?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    day.delete(entry)
+                    close()
+                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancel") } }
+        )
+        return
+    }
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(entry.timeRange) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Project", style = MaterialTheme.typography.labelLarge)
+                Project.entries.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { option ->
+                            FilterChip(
+                                selected = option == project,
+                                onClick = { project = option },
+                                modifier = Modifier.weight(1f).testTag("choose-${option.name}"),
+                                leadingIcon = {
+                                    Spacer(Modifier.size(10.dp).background(option.color, CircleShape))
+                                },
+                                label = { Text(option.name) }
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = description, onValueChange = { description = it },
+                    modifier = Modifier.fillMaxWidth().testTag("description"),
+                    label = { Text("Description") }, maxLines = 3
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                day.save(entry.copy(project = project, description = description))
+                close()
+            }) { Text("Save") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { deleting = true }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+                TextButton(onClick = close) { Text("Cancel") }
+            }
+        }
+    )
+}
