@@ -24,7 +24,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ## A. Prove timeline interactions
 
-1. [Establish the emulator feedback loop](../changes/establish-android-agent-workflow/proposal.md) (active)
+1. [Establish the emulator feedback loop](../../docs/android-agent-workflow.md) (completed 2026-12-19)
 2. [Display a sample working day](introduce-daily-timeline/proposal.md)
 3. [Edit allocations directly](enable-timeline-entry/proposal.md)
 4. [Speed up retrospective corrections](streamline-timeline-editing/proposal.md)
