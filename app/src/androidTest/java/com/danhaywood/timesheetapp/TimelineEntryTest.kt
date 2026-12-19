@@ -1,0 +1,173 @@
+package com.danhaywood.timesheetapp
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+class TimelineEntryTest {
+    @get:Rule val compose = createComposeRule()
+    private val day = TimelineDay()
+    private fun node(label: String) = compose.onNodeWithContentDescription(label)
+    private fun text(label: String) = compose.onNodeWithText(label)
+    private val admin get() = node("Admin, 10:15–10:30, Email")
+    private val domestic get() = node("Domestic, 12:30–13:00, Errand")
+    private val meeting get() = node("Alpha, 09:00–10:00, Architecture meeting")
+    private fun bounds(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot
+    private fun centre(node: SemanticsNodeInteraction) = bounds(node).center
+
+    @Before
+    fun start() {
+        compose.setContent { TimesheetAppTheme { DailyTimeline(day = day) } }
+    }
+
+    private fun drag(from: Offset, to: Offset, hold: Boolean = false) {
+        compose.onRoot().performTouchInput {
+            down(from)
+            if (hold) advanceEventTime(700)
+            moveTo(to, 100)
+            up()
+        }
+        compose.waitForIdle()
+    }
+
+    private fun resize(label: String, dy: Float) {
+        val handle = centre(node(label))
+        drag(handle, handle + Offset(0f, dy))
+    }
+
+    @Test
+    fun draggingALongEntryPastMidnightPreservesTheDay() {
+        compose.runOnIdle {
+            day.entries.forEach(day::delete)
+            assertNull(day.save(Allocation(Project.Beta, 480, 1080)))
+        }
+        text("18:00").performScrollTo()
+        val card = node("Beta, 08:00–18:00")
+        val original = day.entries
+        val x = centre(card).x
+        val from = Offset(x, centre(text("11:00")).y)
+        val to = Offset(x, centre(text("17:00")).y)
+        compose.onRoot().performTouchInput {
+            down(from)
+            advanceEventTime(700)
+            moveTo(to, 100)
+        }
+        text("14:00–00:00 (+1d)  ·  Outside 08:00–18:00").assertIsDisplayed()
+        compose.onRoot().performTouchInput { up() }
+        text("Outside 08:00–18:00").assertIsDisplayed()
+        card.assertIsDisplayed()
+        assertSame(original, day.entries)
+    }
+
+    @Test
+    fun steepPaletteDragReachesTheLastSlot() {
+        text("18:00").performScrollTo()
+        val start = centre(text("Gamma"))
+        val last = bounds(node("Alpha, 15:00–17:45, Development"))
+        val target = Offset(last.right - 10, last.bottom + last.height / 22)
+        compose.onRoot().performTouchInput {
+            down(start)
+            moveTo(start + Offset(-1f, 80f))
+            moveTo(target)
+            up()
+        }
+        node("Gamma, 17:45–18:00").assertIsDisplayed()
+        assertEquals(1080, day.entries.last().end)
+    }
+
+    @Test
+    fun scrollCreateRejectAndResizeBothEnds() {
+        text("Detail").performClick()
+        val hour = bounds(meeting).height
+        val slot = hour / 4
+        val initial = day.entries
+        val beta = node("Beta, 10:30–12:15, Development")
+        val start = centre(beta)
+        compose.onRoot().performTouchInput {
+            swipe(start, start - Offset(0f, hour * 2.05f), 1400)
+        }
+        compose.waitForIdle()
+        assertEquals(initial, day.entries)
+        val gap = bounds(domestic.assertIsDisplayed()).topCenter - Offset(0f, slot / 2)
+        drag(centre(text("Alpha")), gap)
+        val created = node("Alpha, 12:15–12:30").assertIsDisplayed()
+        val alpha = day.entries.single { it.start == 735 }
+        assertEquals(Project.Alpha, alpha.project)
+        assertEquals(750, alpha.end)
+        assertEquals(9, day.entries.size)
+
+        val before = day.entries
+        resize("Adjust end", slot)
+        text("Overlaps Domestic").assertIsDisplayed()
+        assertEquals(before, day.entries)
+        created.assertIsDisplayed()
+        domestic.performTouchInput { longClick() }
+        resize("Adjust start", slot)
+        node("Domestic, 12:45–13:00, Errand").assertIsDisplayed()
+        assertEquals(765, day.entries.single { it.project == Project.Domestic }.start)
+        created.performTouchInput { longClick() }
+        resize("Adjust end", slot)
+        node("Alpha, 12:15–12:45").assertIsDisplayed()
+        assertEquals(alpha.copy(end = 765), day.entries.single { it.id == alpha.id })
+        assertEquals(9, day.entries.size)
+        text("Overview").performClick()
+        node("Alpha, 12:15–12:45").assertIsDisplayed()
+        assertEquals(initial, TimelineDay().entries)
+    }
+
+    @Test
+    fun previewCancelRejectAndMovePastOccupiedTime() {
+        val original = day.entries
+        val start = centre(admin)
+        val gap = bounds(domestic).topCenter - Offset(0f, bounds(meeting).height / 8)
+        drag(centre(text("Alpha")), centre(meeting))
+        text("Overlaps Alpha").assertIsDisplayed()
+        drag(start, centre(meeting), hold = true)
+        text("Overlaps Alpha").assertIsDisplayed()
+        assertEquals(original, day.entries)
+        compose.onRoot().performTouchInput {
+            down(start)
+            advanceEventTime(700)
+            moveTo(gap, 100)
+        }
+        text("12:15–12:30  ·  Admin").assertIsDisplayed()
+        assertEquals(original, day.entries)
+        compose.onRoot().performTouchInput { cancel() }
+        text("12:15–12:30  ·  Admin").assertDoesNotExist()
+        drag(start, centre(text("Delta")), hold = true)
+        assertEquals(original, day.entries)
+        drag(start, gap, hold = true)
+        node("Admin, 12:15–12:30, Email").assertIsDisplayed()
+        assertEquals(original[2].copy(start = 735, end = 750), day.entries[3])
+        assertEquals(8, day.entries.size)
+    }
+
+    @Test
+    fun editCancelAndConfirmDeletion() {
+        val original = day.entries
+        admin.performTouchInput { click() }
+        compose.onNodeWithTag("description").performTextReplacement("Discard")
+        text("Cancel").performClick()
+        assertEquals(original, day.entries)
+        admin.performTouchInput { click() }
+        compose.onNodeWithTag("choose-Gamma").performClick()
+        compose.onNodeWithTag("description").performTextReplacement("Follow-up")
+        text("Save").performClick()
+        val updated = node("Gamma, 10:15–10:30, Follow-up").assertIsDisplayed()
+        val edited = original[2].copy(project = Project.Gamma, description = "Follow-up")
+        assertEquals(edited, day.entries[2])
+        updated.performTouchInput { click() }
+        text("Delete").performClick()
+        text("Cancel").performClick()
+        assertEquals(edited, day.entries[2])
+        text("Delete").performClick()
+        text("Delete").performClick()
+        updated.assertDoesNotExist()
+        assertEquals(original - original[2], day.entries)
+    }
+}

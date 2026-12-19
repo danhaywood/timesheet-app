@@ -156,3 +156,41 @@ Scrolling to the bottom exposed the 17:45 end of Alpha and the 18:00 label.
 Use Overview to reconstruct the order of work and start the first drag and resize experiment in Detail for the larger targets.
 This comparison establishes available space only.
 Gesture accuracy, larger font sizes and physical devices still need testing.
+
+## Check direct timeline editing
+
+Run `./gradlew :app:connectedDebugAndroidTest` and check the four additional `TimelineEntryTest` cases in the device report.
+They inject touch events using measured bounds and verify committed entries as well as visible labels.
+If a new test is missing from a cached run, repeat with `--no-watch-fs --no-configuration-cache` and check the XML for its name.
+
+Start a fresh sample session using the launch commands above.
+Use Overview for the following sequence.
+
+1. Drag Alpha from the right-hand palette into the blank quarter-hour above Domestic.
+   Pause before release and inspect the 12:15–12:30 preview in the header.
+2. Release and drag the lower-right handle to 12:45.
+   Expect “Overlaps Domestic” and no change.
+3. Hold the centre of Domestic, release and drag its upper-left handle down one slot to 12:45.
+4. Hold the new Alpha entry and release, then drag its lower-right handle to 12:45.
+   Tap the time gutter to clear the handles.
+5. Capture an Overview PNG, select Detail, scroll to midday and capture another PNG.
+   Verify Alpha at 12:15–12:45 and Domestic at 12:45–13:00 in both.
+6. Force-stop and relaunch to verify the original gap returns.
+
+For a headless preview on the reference emulator (1080 × 2400, default text size, fresh Overview), the following coordinates worked.
+Check a fresh screenshot first and adjust for device size and insets.
+
+```sh
+"$adb" -s "$serial" shell input motionevent DOWN 942 630
+"$adb" -s "$serial" shell input motionevent MOVE 760 670
+"$adb" -s "$serial" shell input motionevent MOVE 420 1435
+"$adb" -s "$serial" exec-out screencap -p > "$shots/preview.png"
+"$adb" -s "$serial" shell input motionevent UP 420 1435
+```
+
+A quick vertical swipe over a card scrolls.
+Hold and continue dragging to move a card, or tap it to edit the project and description or request deletion.
+The viewport stays still during editing, so bring the destination into view first.
+Overview handles can cover part of a short entry.
+Use the centre for taps and holds, or switch to Detail for larger targets.
+On API 37 a steep drag into 17:45–18:00 succeeded and a resize to zero duration showed “Minimum 15 minutes”.
