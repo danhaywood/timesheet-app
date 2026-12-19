@@ -1,0 +1,202 @@
+package com.danhaywood.timesheetapp
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+internal fun DailyTimeline(modifier: Modifier = Modifier) {
+    var detail by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    fun axis(expanded: Boolean) = with(density) {
+        val slot = if (expanded) 48.dp else 20.dp
+        TimeAxis(maxOf(slot.toPx(), 18.sp.toPx() + 2.dp.toPx()), 14.sp.roundToPx())
+    }
+    val scale = axis(detail)
+    var scroll by remember { mutableStateOf(ScrollState(0)) }
+
+    Column(modifier.fillMaxSize()) {
+        Header(detail) { expanded ->
+            if (detail != expanded) {
+                scroll = ScrollState(axis(expanded).rescale(scroll.value, scale, scroll.viewportSize))
+                detail = expanded
+            }
+        }
+        HorizontalDivider()
+        Row(Modifier.weight(1f)) {
+            TimeGrid(scale, scroll, Modifier.weight(1f))
+            VerticalDivider()
+            Palette()
+        }
+    }
+}
+
+@Composable
+private fun Header(detail: Boolean, select: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.background(colors.primary, RoundedCornerShape(7.dp)).padding(6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                for (length in listOf(13, 8, 11)) {
+                    Spacer(Modifier.size(length.dp, 3.dp).background(colors.onPrimary, RoundedCornerShape(2.dp)))
+                }
+            }
+            Text("Timesheet", Modifier.padding(start = 8.dp), fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Text(
+                "Sample day",
+                Modifier.background(colors.secondaryContainer, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                color = colors.onSecondaryContainer, style = MaterialTheme.typography.labelMedium
+            )
+        }
+        Text(
+            SampleDay.date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.UK)),
+            Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        Row(
+            Modifier.fillMaxWidth().selectableGroup()
+                .background(colors.surfaceContainerHigh, RoundedCornerShape(14.dp)).padding(3.dp)
+        ) {
+            listOf("Overview", "Detail").forEachIndexed { index, label ->
+                val selected = detail == (index == 1)
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
+                        .background(if (selected) colors.primary else Color.Transparent)
+                        .selectable(selected, role = Role.Tab) { select(index == 1) }
+                        .heightIn(min = 44.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(label, color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Palette() {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxHeight().widthIn(min = 90.dp).background(colors.surfaceContainerLow)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Text("PROJECTS", color = colors.onSurfaceVariant, letterSpacing = 1.sp,
+            style = MaterialTheme.typography.labelSmall)
+        Project.entries.forEach { project ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.size(10.dp).background(project.color, RoundedCornerShape(3.dp)))
+                Text(project.name, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val gutter = with(LocalDensity.current) { 54.sp.toDp() }
+    Box(modifier.testTag("timeGrid").verticalScroll(scroll)) {
+        Box(
+            Modifier.fillMaxWidth().height(with(LocalDensity.current) { axis.height.toDp() })
+                .drawBehind {
+                    for (minute in SampleDay.start..SampleDay.end step SampleDay.interval) {
+                        val y = axis.y(minute).toFloat()
+                        val hour = minute % 60 == 0
+                        val tick = if (minute % 30 == 0) 10.dp else 5.dp
+                        drawLine(
+                            colors.outlineVariant.copy(alpha = if (hour) 1f else 0.48f),
+                            Offset(gutter.toPx(), y), Offset(size.width, y), 1.dp.toPx()
+                        )
+                        if (!hour) {
+                            drawLine(colors.outline, Offset(gutter.toPx() - tick.toPx(), y),
+                                Offset(gutter.toPx(), y), 1.dp.toPx())
+                        }
+                    }
+                }
+        ) {
+            for (minute in SampleDay.start..SampleDay.end step 60) {
+                Box(
+                    Modifier.offset { IntOffset(0, axis.y(minute) - axis.insetPx) }
+                        .width(gutter).height(with(LocalDensity.current) { (axis.insetPx * 2).toDp() }),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(time(minute), style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant)
+                }
+            }
+            SampleDay.entries.forEach { entry ->
+                val top = axis.y(entry.start)
+                val height = with(LocalDensity.current) { (axis.y(entry.end) - top).toDp() }
+                AllocationCard(entry, height, Modifier.offset { IntOffset(0, top) }
+                    .padding(start = gutter, end = 8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AllocationCard(entry: Allocation, height: Dp, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val ink = entry.project.color
+    val compact = height < with(LocalDensity.current) { 44.sp.toDp() }
+    val twoLines = height >= with(LocalDensity.current) { 50.sp.toDp() + 10.dp }
+    Row(
+        modifier.fillMaxWidth().height(height).clearAndSetSemantics {
+            contentDescription = "${entry.project.name}, ${entry.timeRange}, ${entry.description}"
+        }.padding(vertical = 1.dp).clip(RoundedCornerShape(if (compact) 5.dp else 10.dp))
+            .background(lerp(colors.surface, ink, 0.16f))
+    ) {
+        Spacer(Modifier.fillMaxHeight().width(4.dp).background(ink))
+        Column(
+            Modifier.fillMaxHeight().padding(horizontal = 9.dp, vertical = if (compact) 0.dp else 4.dp),
+            verticalArrangement = if (compact) Arrangement.Center else Arrangement.Top
+        ) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val showTime = maxWidth >= with(LocalDensity.current) { 150.sp.toDp() }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(entry.project.name, fontSize = 13.sp, lineHeight = 16.sp,
+                        fontWeight = FontWeight.Bold, maxLines = 1)
+                    if (showTime) {
+                        Spacer(Modifier.weight(1f))
+                        Text(entry.timeRange, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
+                    }
+                }
+            }
+            if (!compact) {
+                Text(entry.description, fontSize = 13.sp, lineHeight = 17.sp,
+                    maxLines = if (twoLines) 2 else 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
