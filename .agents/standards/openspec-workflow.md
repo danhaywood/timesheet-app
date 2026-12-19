@@ -10,7 +10,8 @@ These guidelines apply **only when a repository chooses to use OpenSpec**. They 
 
 ## Workflow Rules
 
-1. Keep **one active change at a time**. Archive the current change before starting a new proposal.
+1. Keep **one active change per worktree**.
+   Archive the current change before starting a new proposal.
 2. Treat **phase boundaries as commit checkpoints**:
    - commit proposal/planning artifacts before moving into apply, consolidated into a single proposal commit (see *Proposal Commit* below)
    - commit before archive actions when the change has relevant uncommitted work
@@ -21,7 +22,9 @@ These guidelines apply **only when a repository chooses to use OpenSpec**. They 
 5. Commit the synced specs in `openspec/specs/` and the completed change in `openspec/changes/archive/` together. Keep both directories under version control. Read the current specs and archived changes when planning later work. Leave unrelated drafts in `openspec/planned-changes/` intact. Omit CI tags on workflow commits.
 6. During archive, if there is only one active change, **use it without prompting**.
 7. During archive, if tasks remain incomplete, **ask for confirmation** before proceeding.
-8. Before archive, run the applicable Gradle checks in `AGENTS.md` unless the user declines. Report any checks that could not run.  If the build or tests fail, **ask for confirmation** before proceeding with the archive.
+8. Before archive, run the checks for affected projects listed in `AGENTS.md` unless the user declines.
+   Report any checks that could not run.
+   If the build or tests fail, **ask for confirmation** before proceeding with the archive.
 9. During apply, **commit the implementation as reviewable, single-kind commits** (see below).
 10. During apply, **write a manual testing pack** in the change directory (see below).
 11. Before starting a **new** proposal or a **fresh** oneshot run, prefer a **session compact** when the thread is long or has drifted topics. Keep this conditional (not mandatory): if there are unresolved decisions or blockers that are not yet captured in OpenSpec artifacts, capture those first, then compact.
@@ -41,7 +44,7 @@ Rules:
 3. **Split mixed edits to one file** into intermediate versions rather than mixing kinds in one commit (eg extract a method in a `(refactor)`, then change its pattern in a `(change)`).
 4. **Planning artifacts and task ticks** go in a separate workflow commit (no kind tag), not in the code commits. Omit CI tags.
 5. **Follow-up fixes**: while the branch is unpushed, fold a fix into the commit it belongs to; once pushed, add a new commit of the right kind. Rewrite pushed history only when the user asks.
-6. **Check before finishing**: compile every commit, for example with `git rebase <base> --exec './gradlew :app:assembleDebug :app:compileDebugUnitTestKotlin'` (the exec runs under `sh`, so use a script for anything shell-specific), and confirm the tip's tree is what was tested.
+6. **Check before finishing**: compile affected builds at every commit, for example on Android with `git rebase <base> --exec 'cd android && ./gradlew :app:assembleDebug :app:compileDebugUnitTestKotlin'` (the exec runs under `sh`, so use a script for anything shell-specific), and confirm the tip's tree is what was tested.
 
 ## Proposal Commit
 
@@ -69,7 +72,9 @@ Apply also writes `manual-tests.md` in the change directory, next to `proposal.m
 
 Contents:
 
-1. **Setup**: how to launch the app from Android Studio, the emulator or device API level, sample entries and any required settings. Shared tooling the scenarios use (how to run a query, a script or query that dumps the result for comparison) goes here once, rather than in every scenario.
+1. **Setup**: the affected project, prerequisites, launch instructions and sample data.
+   For Android include the Android Studio project directory and emulator or device API level.
+   Shared tooling the scenarios use (how to run a query, a script or query that dumps the result for comparison) goes here once, rather than in every scenario.
 2. **Scenarios**, numbered `MT-1`, `MT-2`, …, each self-contained so it can be checked on its own, in any order, without reading the others. Each has:
    - the spec requirement or scenario it covers;
    - **Given**: the data to use, with concrete examples (ids, references, URLs) and what makes them suitable. Where the data comes from a database, give a query that finds it (eg the top few matching records), because data drifts; say which database and date the examples came from. Include any setup the data needs.

@@ -1,6 +1,16 @@
 # Check the Android app from a terminal
 
-Run these blocks in order from the repository root in zsh or bash.
+In Android Studio, open the `android/` directory containing `settings.gradle.kts`, wait for Gradle sync and select the app run configuration.
+Reopen that directory even if the old root still contains local IDE settings.
+
+Start at the worktree root in zsh or bash.
+
+```sh
+cd android
+```
+
+Run the remaining blocks in order from this directory.
+All APK, source and report paths below are relative to it.
 Stop at a failed check.
 Keep logs and screenshots outside the repository.
 
@@ -9,12 +19,17 @@ Keep logs and screenshots outside the repository.
 The Gradle daemon criteria request JDK 25.
 Use a local JDK 25 installation (on macOS try `/usr/libexec/java_home -V` or check SDKMAN).
 The example uses the reference machine's SDKMAN version.
-For a fresh checkout without `local.properties`, set `ANDROID_HOME` to the SDK path from Android Studio's SDK Manager instead of using the sed line.
+Use the SDK path shown in SDK Manager to set `ANDROID_HOME` in a fresh checkout.
+Alternatively let Android Studio create the ignored `android/local.properties` with `sdk.dir` for this checkout.
+An old `local.properties` at the repository root is outside the Android build.
 Install platform 37, platform-tools, the emulator and an API 37 system image through SDK Manager if missing.
 
 ```sh
 export JAVA_HOME="$HOME/.sdkman/candidates/java/25.0.4-tem"
-export ANDROID_HOME="$(sed -n 's/^sdk.dir=//p' local.properties)"
+if [ -z "${ANDROID_HOME:-}" ] && [ -f local.properties ]; then
+    export ANDROID_HOME="$(sed -n 's/^sdk.dir=//p' local.properties)"
+fi
+: "${ANDROID_HOME:?Set ANDROID_HOME to the SDK directory from SDK Manager}"
 adb="$ANDROID_HOME/platform-tools/adb"
 emulator="$ANDROID_HOME/emulator/emulator"
 "$JAVA_HOME/bin/java" -version

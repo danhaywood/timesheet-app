@@ -43,7 +43,8 @@ openspec list --json
 
 - If there is exactly one active change and the user asked to resume, continue that change.
 - If there is exactly one active change and the user gave no new change description, treat it as a resume.
-- If there is exactly one active change and the user gave new change text for a different effort, stop and tell them this workflow keeps one active change at a time; ask them to archive the existing change first.
+- If there is exactly one active change and the user gave new change text for a different effort, stop and tell them this workflow keeps one active change per worktree.
+  Ask them to archive the existing change first.
 - If there are multiple active changes, use the user input tool to let the user choose which change to continue.
 - If there is no active change, treat the request as a fresh oneshot run and derive a kebab-case change name from the user's request text. If the request is too vague, ask:
   > "What change do you want to work on? Describe what you want to build or fix."
@@ -120,7 +121,7 @@ Use the same archive-time behavior as the normal archive workflow:
 - If delta specs exist, sync them directly into `openspec/specs/<capability>/spec.md`.
 - Inspect tasks for incomplete checkboxes; if any remain, warn and ask for confirmation before archiving.
 - Create a pre-archive commit when relevant archive inputs are uncommitted. This includes uncommitted implementation work when apply finished without a checkpoint commit.
-- After any needed pre-archive commit, run the applicable Gradle checks in `AGENTS.md`.
+- After any needed pre-archive commit, run the checks for affected projects listed in `AGENTS.md`.
 - If an applicable build or test check fails, warn and ask for confirmation before archiving anyway.
 - Move the change directory into `openspec/changes/archive/YYYY-MM-DD-<name>/`.
 - Create the post-archive commit for the synced specs and archived change move.
@@ -182,7 +183,7 @@ On success, summarize:
 ## Guardrails
 
 - Follow the normal OpenSpec workflow rather than inventing a parallel lifecycle.
-- Keep one active change at a time.
+- Keep one active change per worktree.
 - Commit only at the workflow checkpoints the repository expects (the single proposal commit before apply, the single-kind implementation commits during apply, before archive when needed, and after archive completes).
 - Keep the archived change and synced specs under version control.
 - Before starting a fresh oneshot run, prefer `/compact` when context is long or topic-drifted; capture unresolved decisions in artifacts first.

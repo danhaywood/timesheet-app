@@ -74,7 +74,7 @@ The steps labeled **Local Customization** are repository-specific additions laye
 
    After any needed pre-archive commit and before syncing specs or moving the change:
 
-   - Use the Gradle validation commands in `AGENTS.md`.
+   - Select validation commands by affected project as described in `AGENTS.md`.
    - Run the relevant local build and test checks when the repository provides them.
    - If both build and tests pass, continue.
    - If no local build or test workflow applies to this repository, note that and continue.

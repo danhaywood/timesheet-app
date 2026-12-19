@@ -41,13 +41,14 @@ The steps labeled **Local Customization** are repository-specific additions laye
 
    **IMPORTANT**: Do NOT proceed without understanding what the user wants to build.
 
-2. **Local Customization: enforce one active change at a time**
+2. **Local Customization: enforce one active change per worktree**
    ```bash
    openspec list --json
    ```
    - If no active changes exist, continue.
    - If an active change already exists with the same name, continue that change instead of creating another one.
-   - If an active change exists with a different name, do **not** create a new proposal. Tell the user this workflow keeps one active OpenSpec change at a time and ask them to archive the existing change before starting a new one.
+   - If an active change exists with a different name, do **not** create a new proposal.
+     Tell the user this workflow keeps one active OpenSpec change per worktree and ask them to archive the existing change before starting a new one.
 
 3. **Local Customization: clear pending workflow commit before new proposal when needed**
 
@@ -142,7 +143,7 @@ After completing all artifacts, summarize:
 **Guardrails**
 - Create ALL artifacts needed for implementation (as defined by schema's `apply.requires`)
 - Always read dependency artifacts before creating a new one
-- Never create a second active OpenSpec change while another remains unarchived
+- Never create a second active OpenSpec change in the same worktree while another remains unarchived
 - If no active change exists but OpenSpec workflow files are uncommitted, commit that prior workflow checkpoint work before creating a new proposal
 - Before starting a new proposal, prefer `/compact` when context is long or topic-drifted; capture unresolved decisions in artifacts first
 - If context is critically unclear, ask the user - but prefer making reasonable decisions to keep momentum
