@@ -1,6 +1,11 @@
 # Personal timesheet roadmap
 
-These are outline proposals in exploration. The order is suggested. Only one change becomes active at a time. When promoting a draft, expand its proposal, resolve the relevant questions and update this index.
+The activity numbers are stable references.
+Keep one active change per worktree.
+When promoting a draft, expand its proposal, resolve the relevant questions and update this index.
+
+Activity 16 follows activity 3 so Android development can continue here while activity 17 starts in a separate backend worktree.
+Branch from the completed reorganisation before starting the next Android change.
 
 The first four changes test whether reconstructing a day feels fast on a phone. The fifth tests voice independently, before the app needs a database. Its findings inform the later conversational changes. Manual entry can progress even if provider selection takes longer.
 
@@ -11,7 +16,8 @@ The first four changes test whether reconstructing a day feels fast on a phone. 
 - Record precise, unambiguous voice statements immediately. Count estimates only after confirmation. Never invent work to fill a gap.
 - Touch and voice share application operations. The model has no direct database access. Screen-on voice is enough initially.
 - Use real work data only under terms excluding model training. Keep unrestricted provider credentials off the device.
-- Defer the Apache Causeway backend and synchronization until the mobile workflow has proved useful.
+- Develop the Causeway web application independently of Android.
+  Agree the contract in activity 15 before implementing the synchronization endpoints in activity 17 and mobile synchronization in activity 18.
 
 ## Questions for exploration
 
@@ -54,6 +60,6 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 ## F. Connect to Apache Causeway
 
 15. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
-16. [Prepare the monorepo for Apache Causeway](prepare-monorepo/proposal.md)
+16. [Prepare the monorepo for Apache Causeway](../changes/prepare-monorepo/proposal.md) (active, brought forward)
 17. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
 18. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md)
