@@ -2,6 +2,7 @@ package com.danhaywood.timesheetapp
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Rule
 import org.junit.Test
@@ -11,7 +12,10 @@ class MainActivityTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun displaysGreeting() {
-        compose.onNodeWithText("Hello Android!").assertIsDisplayed()
+    fun displaysSampleDay() {
+        compose.onNodeWithText("Sample day").assertIsDisplayed()
+        compose.onNodeWithText("Friday 18 December 2026").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Alpha, 09:00–10:00, Architecture meeting")
+            .assertIsDisplayed()
     }
 }
