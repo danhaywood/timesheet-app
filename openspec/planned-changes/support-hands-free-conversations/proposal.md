@@ -1,6 +1,6 @@
 # Continue a conversation on a walk
 
-[Roadmap](../README.md) · Outline proposal 12 of 17
+[Roadmap](../README.md) · Outline proposal 12 of 18
 
 ## Why
 

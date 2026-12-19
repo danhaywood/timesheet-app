@@ -1,6 +1,6 @@
 # Review previous days and totals
 
-[Roadmap](../README.md) · Outline proposal 8 of 17
+[Roadmap](../README.md) · Outline proposal 8 of 18
 
 ## Why
 

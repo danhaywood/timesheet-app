@@ -26,7 +26,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 1. [Establish the emulator feedback loop](../../docs/android-agent-workflow.md) (completed 2026-12-19)
 2. [Display a sample working day](../changes/archive/2026-12-19-introduce-daily-timeline/proposal.md) (completed 2026-12-19)
-3. [Edit allocations directly](../changes/enable-timeline-entry/proposal.md) (active)
+3. [Edit allocations directly](../changes/archive/2026-12-19-enable-timeline-entry/proposal.md) (completed 2026-12-19)
 4. [Speed up retrospective corrections](streamline-timeline-editing/proposal.md)
 
 ## B. Test standalone voice early
@@ -54,5 +54,6 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 ## F. Connect to Apache Causeway
 
 15. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
-16. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
-17. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md)
+16. [Prepare the monorepo for Apache Causeway](prepare-monorepo/proposal.md)
+17. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
+18. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md)
