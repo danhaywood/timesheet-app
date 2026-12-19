@@ -47,8 +47,8 @@ class TimelineDayTest {
         val early = admin.copy(start = -15, end = 495)
         assertEquals("17:45–00:15 (+1d)", late.timeRange)
         assertEquals("23:45 (−1d)–08:15", early.timeRange)
-        for (candidate in listOf(early, late, late.copy(end = 1440))) {
-            assertEquals("Outside 08:00–18:00", day.save(candidate))
+        for (candidate in listOf(early, late)) {
+            assertEquals("Outside 05:00–24:00", day.save(candidate))
             assertSame(original, day.entries)
         }
     }
@@ -56,23 +56,25 @@ class TimelineDayTest {
     @Test
     fun invalidChangesAreAtomic() {
         val initial = day.entries
-        for ((start, end) in listOf(465 to 480, 1080 to 1095, 615 to 615, 615 to 600,
+        for ((start, end) in listOf(285 to 300, 1440 to 1455, 615 to 615, 615 to 600,
             601 to 616, 540 to 555, 480 to 1080)) {
             val invalid = admin.copy(start = start, end = end)
             assertNotNull(day.problem(invalid))
             assertNotNull(day.save(invalid))
             assertSame(initial, day.entries)
         }
-        assertNull(day.save(Allocation(Project.Beta, 480, 495)))
-        assertNull(day.save(Allocation(Project.Gamma, 1065, 1080)))
+        assertNull(day.save(Allocation(Project.Beta, 300, 315)))
+        val last = Allocation(Project.Gamma, 1425, 1440)
+        assertEquals("23:45–24:00", last.timeRange)
+        assertNull(day.save(last))
     }
 
     @Test
     fun slotUsesScrolledCoordinatesAndSnapUsesRoundedBoundaries() {
         for (scale in listOf(axis, TimeAxis(126f, 37))) {
             assertNull(scale.slotAt(36f, 0))
-            assertNull(scale.slotAt(scale.y(1080).toFloat(), 0))
-            for (minute in 480 until 1080 step 15) {
+            assertNull(scale.slotAt(scale.y(1440).toFloat(), 0))
+            for (minute in 300 until 1440 step 15) {
                 val top = scale.y(minute)
                 val span = scale.y(minute + 15) - top
                 assertEquals(minute, scale.slotAt(12f, top - 12))

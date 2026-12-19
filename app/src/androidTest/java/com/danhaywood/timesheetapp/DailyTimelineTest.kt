@@ -27,6 +27,9 @@ class DailyTimelineTest {
 
     @Test
     fun coffeeAndAdminEachOccupyOneSlotAtBothScales() {
+        val distance = bounds(meeting).height * 2
+        grid.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, distance) }
+        compose.waitForIdle()
         val initial = bounds(admin).height
         for (label in listOf("Detail", "Overview")) {
             select(label)
@@ -46,7 +49,7 @@ class DailyTimelineTest {
         val palette = Project.entries.map { bounds(compose.onNodeWithText(it.name)) }
         // A full hour avoids extrapolating from one rounded quarter-hour.
         val slot = bounds(meeting).height / 4
-        grid.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, slot * 2) }
+        grid.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, slot * 10) }
         compose.waitForIdle()
         val before = bounds(admin)
         assertTrue(before.top < bounds(grid).top + 9 * slot)
@@ -58,9 +61,9 @@ class DailyTimelineTest {
         compose.onNodeWithText("18:00").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Alpha, 15:00–17:45, Development").assertIsDisplayed()
         select("Overview")
-        compose.onNodeWithText("18:00").assertIsDisplayed()
+        compose.onNodeWithText("24:00").performScrollTo().assertIsDisplayed()
         assertEquals(palette, Project.entries.map { bounds(compose.onNodeWithText(it.name)) })
-        compose.onNodeWithText("08:00").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("05:00").performScrollTo().assertIsDisplayed()
         admin.assertIsDisplayed()
     }
 }

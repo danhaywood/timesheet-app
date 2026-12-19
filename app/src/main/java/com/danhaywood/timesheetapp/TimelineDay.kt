@@ -21,7 +21,7 @@ internal class TimelineDay {
 
     fun problem(candidate: Allocation): String? {
         val (_, start, end) = candidate
-        if (start < SampleDay.start || end > SampleDay.end) return "Outside 08:00–18:00"
+        if (start < SampleDay.start || end > SampleDay.end) return "Outside ${time(SampleDay.start)}–${time(SampleDay.end)}"
         if (end - start < SampleDay.interval) return "Minimum 15 minutes"
         if (start % SampleDay.interval != 0 || end % SampleDay.interval != 0) return "Use quarter-hours"
         val conflict = entries.firstOrNull {

@@ -7,6 +7,7 @@ internal class TimeAxis(val slotPx: Float, val insetPx: Int) {
     fun y(minute: Int) = insetPx +
         ((minute - SampleDay.start) * slotPx / SampleDay.interval).roundToInt()
 
+    val initialScroll = y(SampleDay.coreStart) - insetPx
     val height = y(SampleDay.end) + insetPx
 
     fun slotAt(viewY: Float, scroll: Int): Int? {
@@ -26,6 +27,7 @@ internal class TimeAxis(val slotPx: Float, val insetPx: Int) {
 
     fun rescale(offset: Int, previous: TimeAxis, viewport: Int): Int {
         val limit = (height - viewport).coerceAtLeast(0)
+        if (offset == previous.initialScroll) return initialScroll.coerceAtMost(limit)
         if (offset <= previous.insetPx) return offset.coerceIn(0, limit)
 
         // Map within the actual rounded slot. Its last pixel must stay before the next boundary.

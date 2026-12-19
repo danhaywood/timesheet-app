@@ -78,7 +78,7 @@ pkg=com.danhaywood.timesheetapp
 ```
 
 Check that MainActivity is resumed and wait for the first frame.
-Start with a fresh launch so the timeline is at 08:00 in Overview.
+Start with a fresh launch so the timeline is at 06:00 in Overview.
 
 ```sh
 shots="$(mktemp -d)"
@@ -87,7 +87,7 @@ echo "$shots"
 ```
 
 Tap Detail in the emulator or use `"$adb" -s "$serial" shell input tap X Y` with the centre of the Detail control measured in the full-resolution image.
-After the layout settles, capture the same morning again.
+Scroll Detail to 08:00 to bring the meeting and Admin into view before capturing the morning.
 
 ```sh
 "$adb" -s "$serial" exec-out screencap -p > "$shots/detail.png"
@@ -142,7 +142,7 @@ The Gradle and ADB procedure works independently of these integrations.
 ## Timeline observations on 19 December 2026
 
 The Medium Phone API 37 emulator ran offline at 1080 × 2400 pixels, 420 dpi and default font size.
-With the day at the top, the two captures showed these ranges.
+Before the day was extended to 05:00–24:00, the two captures showed these ranges.
 The Admin heights come from the accessibility bounds for the Email entry in `"$adb" -s "$serial" exec-out uiautomator dump /dev/tty`.
 
 | Scale | Approximate visible range | Admin height | Short entry |
@@ -159,7 +159,7 @@ Gesture accuracy, larger font sizes and physical devices still need testing.
 
 ## Check direct timeline editing
 
-Run `./gradlew :app:connectedDebugAndroidTest` and check the four additional `TimelineEntryTest` cases in the device report.
+Run `./gradlew :app:connectedDebugAndroidTest` and check the six `TimelineEntryTest` cases in the device report.
 They inject touch events using measured bounds and verify committed entries as well as visible labels.
 If a new test is missing from a cached run, repeat with `--no-watch-fs --no-configuration-cache` and check the XML for its name.
 
@@ -183,9 +183,9 @@ Check a fresh screenshot first and adjust for device size and insets.
 ```sh
 "$adb" -s "$serial" shell input motionevent DOWN 942 630
 "$adb" -s "$serial" shell input motionevent MOVE 760 670
-"$adb" -s "$serial" shell input motionevent MOVE 420 1435
+"$adb" -s "$serial" shell input motionevent MOVE 420 1855
 "$adb" -s "$serial" exec-out screencap -p > "$shots/preview.png"
-"$adb" -s "$serial" shell input motionevent UP 420 1435
+"$adb" -s "$serial" shell input motionevent UP 420 1855
 ```
 
 A quick vertical swipe over a card scrolls.
@@ -193,4 +193,4 @@ Hold and continue dragging to move a card, or tap it to edit the project and des
 The viewport stays still during editing, so bring the destination into view first.
 Overview handles can cover part of a short entry.
 Use the centre for taps and holds, or switch to Detail for larger targets.
-On API 37 a steep drag into 17:45–18:00 succeeded and a resize to zero duration showed “Minimum 15 minutes”.
+On API 37 a steep drag into 23:45–24:00 succeeded and a resize to zero duration showed “Minimum 15 minutes”.

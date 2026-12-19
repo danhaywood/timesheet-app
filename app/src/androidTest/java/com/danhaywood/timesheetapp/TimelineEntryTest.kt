@@ -44,52 +44,75 @@ class TimelineEntryTest {
     fun draggingALongEntryPastMidnightPreservesTheDay() {
         compose.runOnIdle {
             day.entries.forEach(day::delete)
-            assertNull(day.save(Allocation(Project.Beta, 480, 1080)))
+            assertNull(day.save(Allocation(Project.Beta, 300, 1440)))
         }
-        text("18:00").performScrollTo()
-        val card = node("Beta, 08:00–18:00")
+        text("24:00").performScrollTo()
+        val card = node("Beta, 05:00–24:00")
         val original = day.entries
         val x = centre(card).x
-        val from = Offset(x, centre(text("11:00")).y)
-        val to = Offset(x, centre(text("17:00")).y)
+        val from = Offset(x, centre(text("20:00")).y)
+        val to = Offset(x, centre(text("21:00")).y)
         compose.onRoot().performTouchInput {
             down(from)
             advanceEventTime(700)
             moveTo(to, 100)
         }
-        text("14:00–00:00 (+1d)  ·  Outside 08:00–18:00").assertIsDisplayed()
+        text("06:00–01:00 (+1d)  ·  Outside 05:00–24:00").assertIsDisplayed()
         compose.onRoot().performTouchInput { up() }
-        text("Outside 08:00–18:00").assertIsDisplayed()
+        text("Outside 05:00–24:00").assertIsDisplayed()
         card.assertIsDisplayed()
         assertSame(original, day.entries)
     }
 
     @Test
+    fun opensAtCoreStartAndAllowsEarlyWorkAcrossBothScales() {
+        for (scale in listOf("Overview", "Detail")) {
+            text(scale).performClick()
+            text("06:00").assertIsDisplayed()
+            text("05:00").assertIsNotDisplayed()
+        }
+        text("05:00").performScrollTo().assertIsDisplayed()
+        val start = centre(text("05:00")).y
+        val slot = (centre(text("06:00")).y - start) / 4
+        val x = centre(compose.onNodeWithTag("timeGrid")).x
+        drag(centre(text("Alpha")), Offset(x, start + slot / 2))
+        node("Alpha, 05:00–05:15").assertIsDisplayed()
+        resize("Adjust end", 4 * slot)
+        node("Alpha, 05:00–06:15").assertIsDisplayed()
+        text("Overview").performClick()
+        node("Alpha, 05:00–06:15").assertIsDisplayed()
+        assertEquals(300, day.entries.first().start)
+        assertEquals(375, day.entries.first().end)
+    }
+
+    @Test
     fun steepPaletteDragReachesTheLastSlot() {
-        text("18:00").performScrollTo()
+        text("24:00").performScrollTo()
         val start = centre(text("Gamma"))
-        val last = bounds(node("Alpha, 15:00–17:45, Development"))
-        val target = Offset(last.right - 10, last.bottom + last.height / 22)
+        val end = centre(text("24:00")).y
+        val target = Offset(centre(compose.onNodeWithTag("timeGrid")).x, end - (end - centre(text("23:00")).y) / 8)
         compose.onRoot().performTouchInput {
             down(start)
             moveTo(start + Offset(-1f, 80f))
             moveTo(target)
             up()
         }
-        node("Gamma, 17:45–18:00").assertIsDisplayed()
-        assertEquals(1080, day.entries.last().end)
+        node("Gamma, 23:45–24:00").assertIsDisplayed()
+        assertEquals(1440, day.entries.last().end)
     }
 
     @Test
     fun scrollCreateRejectAndResizeBothEnds() {
         text("Detail").performClick()
+        text("12:00").performScrollTo()
+        compose.waitForIdle()
         val hour = bounds(meeting).height
         val slot = hour / 4
         val initial = day.entries
         val beta = node("Beta, 10:30–12:15, Development")
         val start = centre(beta)
         compose.onRoot().performTouchInput {
-            swipe(start, start - Offset(0f, hour * 2.05f), 1400)
+            swipe(start, start - Offset(0f, hour * 1.1f), 1400)
         }
         compose.waitForIdle()
         assertEquals(initial, day.entries)

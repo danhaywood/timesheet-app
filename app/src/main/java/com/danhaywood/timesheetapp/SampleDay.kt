@@ -29,15 +29,18 @@ internal fun time(minutes: Int): String {
     val clock = LocalTime.MIDNIGHT.plusMinutes(minutes.toLong())
     return when {
         minutes < 0 -> "$clock (−1d)"
-        minutes >= 24 * 60 -> "$clock (+1d)"
+        minutes == 24 * 60 -> "24:00"
+        minutes > 24 * 60 -> "$clock (+1d)"
         else -> clock.toString()
     }
 }
 
 internal object SampleDay {
     val date: LocalDate = LocalDate.of(2026, 12, 18)
-    const val start = 8 * 60
-    const val end = 18 * 60
+    const val start = 5 * 60
+    const val coreStart = 6 * 60
+    const val coreEnd = 19 * 60
+    const val end = 24 * 60
     const val interval = 15
 
     val entries = listOf(

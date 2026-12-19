@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
@@ -45,7 +46,7 @@ internal fun DailyTimeline(
         TimeAxis(maxOf(slot.toPx(), 18.sp.toPx() + 2.dp.toPx()), 14.sp.roundToPx())
     }
     val scale = axis(detail)
-    var scroll by remember { mutableStateOf(ScrollState(0)) }
+    var scroll by remember { mutableStateOf(ScrollState(scale.initialScroll)) }
     val gestures = remember(day, scroll) { TimelineGestures(day) }
     BackHandler(gestures.selected != null) { gestures.dismiss() }
     LaunchedEffect(scroll.isScrollInProgress) {
@@ -163,6 +164,11 @@ private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGest
         Box(
             Modifier.fillMaxWidth().height(with(LocalDensity.current) { axis.height.toDp() })
                 .drawBehind {
+                    val shade = colors.onSurface.copy(alpha = 0.06f)
+                    val morning = axis.y(SampleDay.coreStart).toFloat()
+                    val evening = axis.y(SampleDay.coreEnd).toFloat()
+                    drawRect(shade, size = Size(size.width, morning))
+                    drawRect(shade, Offset(0f, evening), Size(size.width, size.height - evening))
                     for (minute in SampleDay.start..SampleDay.end step SampleDay.interval) {
                         val y = axis.y(minute).toFloat()
                         val hour = minute % 60 == 0
