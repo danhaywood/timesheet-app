@@ -60,6 +60,6 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 ## F. Connect to Apache Causeway
 
 15. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
-16. [Prepare the monorepo for Apache Causeway](../changes/prepare-monorepo/proposal.md) (active, brought forward)
+16. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
 17. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
 18. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md)

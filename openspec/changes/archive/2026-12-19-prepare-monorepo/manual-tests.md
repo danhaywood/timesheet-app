@@ -4,7 +4,7 @@
 
 Use the reorganised revision, JDK 25, Android SDK 37 and a Medium Phone API 37 emulator.
 Start each scenario at the Git root in a separate shell.
-Use the [Android guide](../../../docs/android-agent-workflow.md) for prerequisites, target selection and APK installation.
+Use the [Android guide](../../../../docs/android-agent-workflow.md) for prerequisites, target selection and APK installation.
 Keep local files and screenshots out of Git.
 
 ## MT-1 — Independent application roots
