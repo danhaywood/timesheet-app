@@ -1,6 +1,6 @@
 # Independent review of enable-timeline-entry
 
-Reviewed d33fa6c, the parent of proposal 233872c, through 507c8f7, including 22280f8, 8fbaf88, cdda384 and 1868051.
+Reviewed d33fa6c, the parent of proposal 233872c, through 8cd4801, including 22280f8, 8fbaf88, cdda384, 1868051 and 14163da.
 The scope includes committed code, tests, guidance and OpenSpec artifacts and excludes local configuration and uncommitted edits.
 
 ## Regressions introduced by this change
@@ -25,12 +25,14 @@ No open requirement gaps remain.
 
 ### Checks and limits
 
-Verified ancestry and ran `git diff --check d33fa6c 507c8f7` successfully.
+Verified ancestry and ran `git diff --check d33fa6c 8cd4801` successfully.
 Compared the implementation with the current daily timeline spec, archived review, change artifacts and manual scenarios.
-The revised Gradle log and XML show ten passing JVM tests and ten passing device tests, including both midnight cases.
+The revised Gradle log and XML show ten passing JVM tests and eleven passing device tests, including both midnight cases.
 The earlier screenshots showed the adjusted Alpha and Domestic entries at both scales and a minimum duration warning.
-The four new Overview captures show the opening at 06:00, shading from 05:00 to 06:00 and 19:00 to 24:00, and the Alpha preview at 12:15–12:30.
-I checked Detail shading through the shared drawing code at `app/src/main/java/com/danhaywood/timesheetapp/DailyTimeline.kt:167-171`.
+The core hours Overview captures show the opening at 06:00, shading from 05:00 to 06:00 and 19:00 to 24:00, and the Alpha preview at 12:15–12:30.
+I checked Detail shading through the shared drawing code at `app/src/main/java/com/danhaywood/timesheetapp/DailyTimeline.kt:173-177`.
 The passing tests in `app/src/androidTest/java/com/danhaywood/timesheetapp/TimelineEntryTest.kt:67-103` cover the initial scale change, resizing across 06:00 and dropping into the last slot.
+The latest four Overview screenshots show Admin highlighted with “↕ Move” and a header explaining both options, handles on release, a 12:15–12:30 preview and the completed move with the old slot empty.
+The passing tests in `app/src/androidTest/java/com/danhaywood/timesheetapp/TimelineEntryTest.kt:146-189` verify the hold hint, handle visibility, unchanged entries after a stationary release, cancellation and movement.
 I checked the original exception and revised clock arithmetic with JShell.
 I did not rerun Gradle or operate the emulator.
