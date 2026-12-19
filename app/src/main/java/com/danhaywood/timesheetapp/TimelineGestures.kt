@@ -22,12 +22,14 @@ internal class TimelineGestures(val day: TimelineDay) {
     val projects = mutableMapOf<Project, Rect>()
     val handles = mutableMapOf<DragPart, Rect>()
 
+    var moving by mutableStateOf(false)
     var selected by mutableStateOf<Allocation?>(null)
     var editing by mutableStateOf<Allocation?>(null)
     var preview by mutableStateOf<Allocation?>(null)
     var message by mutableStateOf<String?>(null)
 
     fun dismiss() {
+        moving = false
         selected = null
         preview = null
         message = null
@@ -114,6 +116,7 @@ internal fun Modifier.timelineGestures(
                 }
                 if (finished != null) return@awaitEachGesture
                 gestures.select(entry)
+                gestures.moving = true
             }
 
             val newEntry = project?.let { Allocation(it, 0, 0) }
@@ -141,6 +144,7 @@ internal fun Modifier.timelineGestures(
                     change = nextChange(down.id) ?: break
                 }
             } finally {
+                gestures.moving = false
                 gestures.preview = null
             }
         }

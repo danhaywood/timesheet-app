@@ -120,12 +120,18 @@ private fun Header(detail: Boolean, gestures: TimelineGestures, select: (Boolean
         val hint = when {
             candidate != null -> listOfNotNull(candidate.timeRange, error ?: candidate.project.name).joinToString("  ·  ")
             error != null -> error
+            gestures.moving -> "Drag to move · Release to resize"
             gestures.selected != null -> "Drag a handle to resize · Tap to edit"
             else -> "Drag a project · Hold to move · Edits are temporary"
         }
         Text(hint, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = if (error != null) colors.error else colors.onSurfaceVariant)
+            fontWeight = if (gestures.moving) FontWeight.Bold else null,
+            color = when {
+                error != null -> colors.error
+                gestures.moving -> colors.primary
+                else -> colors.onSurfaceVariant
+            })
     }
 }
 
@@ -200,7 +206,7 @@ private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGest
                 AllocationCard(entry, height, gestures, Modifier.offset { IntOffset(0, top) }
                     .padding(start = gutter, end = 8.dp))
             }
-            gestures.selected?.let { entry ->
+            gestures.selected?.takeUnless { gestures.moving }?.let { entry ->
                 ResizeHandle(gestures, DragPart.Start, axis.y(entry.start), gutter, Modifier.align(Alignment.TopStart))
                 ResizeHandle(gestures, DragPart.End, axis.y(entry.end), 8.dp, Modifier.align(Alignment.TopEnd))
             }
@@ -236,6 +242,8 @@ private fun ResizeHandle(
 @Composable
 private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGestures, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
+    val held = gestures.moving && gestures.selected == entry
+    val foreground = if (held) colors.onPrimary else LocalContentColor.current
     val ink = entry.project.color
     val compact = height < with(LocalDensity.current) { 44.sp.toDp() }
     val twoLines = height >= with(LocalDensity.current) { 50.sp.toDp() + 10.dp }
@@ -246,7 +254,7 @@ private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGest
             onClick("Edit") { gestures.edit(entry); true }
             onLongClick("Resize") { gestures.select(entry); true }
         }.padding(vertical = 1.dp).clip(RoundedCornerShape(if (compact) 5.dp else 10.dp))
-            .background(lerp(colors.surface, ink, 0.16f))
+            .background(if (held) colors.primary else lerp(colors.surface, ink, 0.16f))
     ) {
         Spacer(Modifier.fillMaxHeight().width(4.dp).background(ink))
         Column(
@@ -256,16 +264,17 @@ private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGest
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val showTime = maxWidth >= with(LocalDensity.current) { 150.sp.toDp() }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(entry.project.name, fontSize = 13.sp, lineHeight = 16.sp,
+                    Text(entry.project.name, color = foreground, fontSize = 13.sp, lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold, maxLines = 1)
                     if (showTime) {
                         Spacer(Modifier.weight(1f))
-                        Text(entry.timeRange, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1)
+                        Text(if (held) "↕ Move" else entry.timeRange, color = foreground,
+                            fontSize = if (held) 13.sp else 11.sp, lineHeight = 14.sp, maxLines = 1)
                     }
                 }
             }
             if (!compact) {
-                Text(entry.description, fontSize = 13.sp, lineHeight = 17.sp,
+                Text(entry.description, color = foreground, fontSize = 13.sp, lineHeight = 17.sp,
                     maxLines = if (twoLines) 2 else 1, overflow = TextOverflow.Ellipsis)
             }
         }

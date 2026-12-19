@@ -144,6 +144,23 @@ class TimelineEntryTest {
     }
 
     @Test
+    fun holdSignalsMoveBeforeDraggingAndReleaseShowsResizeHandles() {
+        val original = day.entries
+        val start = centre(admin)
+        compose.onRoot().performTouchInput { down(start) }
+        compose.mainClock.advanceTimeBy(700)
+        val hint = text("Drag to move · Release to resize")
+        hint.assertIsDisplayed()
+        node("Adjust start").assertDoesNotExist()
+        node("Adjust end").assertDoesNotExist()
+        compose.onRoot().performTouchInput { up() }
+        hint.assertDoesNotExist()
+        node("Adjust start").assertIsDisplayed()
+        node("Adjust end").assertIsDisplayed()
+        assertSame(original, day.entries)
+    }
+
+    @Test
     fun previewCancelRejectAndMovePastOccupiedTime() {
         val original = day.entries
         val start = centre(admin)
@@ -162,6 +179,7 @@ class TimelineEntryTest {
         assertEquals(original, day.entries)
         compose.onRoot().performTouchInput { cancel() }
         text("12:15–12:30  ·  Admin").assertDoesNotExist()
+        text("Drag to move · Release to resize").assertDoesNotExist()
         drag(start, centre(text("Delta")), hold = true)
         assertEquals(original, day.entries)
         drag(start, gap, hold = true)

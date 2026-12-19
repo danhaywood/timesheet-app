@@ -159,7 +159,7 @@ Gesture accuracy, larger font sizes and physical devices still need testing.
 
 ## Check direct timeline editing
 
-Run `./gradlew :app:connectedDebugAndroidTest` and check the six `TimelineEntryTest` cases in the device report.
+Run `./gradlew :app:connectedDebugAndroidTest` and check the seven `TimelineEntryTest` cases in the device report.
 They inject touch events using measured bounds and verify committed entries as well as visible labels.
 If a new test is missing from a cached run, repeat with `--no-watch-fs --no-configuration-cache` and check the XML for its name.
 
@@ -189,7 +189,9 @@ Check a fresh screenshot first and adjust for device size and insets.
 ```
 
 A quick vertical swipe over a card scrolls.
-Hold and continue dragging to move a card, or tap it to edit the project and description or request deletion.
+Hold until the card highlights and the header shows “Drag to move · Release to resize”.
+Drag without lifting to move the card, or release to reveal its resize handles.
+Tap a card to edit its details or request deletion.
 The viewport stays still during editing, so bring the destination into view first.
 Overview handles can cover part of a short entry.
 Use the centre for taps and holds, or switch to Detail for larger targets.
