@@ -1,0 +1,58 @@
+# Personal timesheet roadmap
+
+These are outline proposals in exploration. The order is suggested. Only one change becomes active at a time. When promoting a draft, expand its proposal, resolve the relevant questions and update this index.
+
+The first four changes test whether reconstructing a day feels fast on a phone. The fifth tests voice independently, before the app needs a database. Its findings inform the later conversational changes. Manual entry can progress even if provider selection takes longer.
+
+## Agreed constraints
+
+- Use Kotlin, Compose and Material 3 on Android. Keep manual entry available offline and save completed edits locally once persistence lands.
+- Preserve chronological placement in non-overlapping 15-minute increments. Short breaks may remain blank. Longer chores can be recorded as Domestic.
+- Record precise, unambiguous voice statements immediately. Count estimates only after confirmation. Never invent work to fill a gap.
+- Touch and voice share application operations. The model has no direct database access. Screen-on voice is enough initially.
+- Use real work data only under terms excluding model training. Keep unrestricted provider credentials off the device.
+- Defer the Apache Causeway backend and synchronization until the mobile workflow has proved useful.
+
+## Questions for exploration
+
+- What does a representative day look like, and are descriptions, client hierarchies or billing categories needed?
+- Should Domestic appear in working totals, a separate total or both?
+- How should overnight work and time zone changes appear?
+- Would suggested calendar anchors save enough time to justify calendar access?
+
+Technology choices such as Room, WorkManager and Gemini Live remain candidates. Each demonstration describes a way to evaluate the proposal.
+
+## A. Prove timeline interactions
+
+1. [Establish the emulator feedback loop](../changes/establish-android-agent-workflow/proposal.md) (active)
+2. [Display a sample working day](introduce-daily-timeline/proposal.md)
+3. [Edit allocations directly](enable-timeline-entry/proposal.md)
+4. [Speed up retrospective corrections](streamline-timeline-editing/proposal.md)
+
+## B. Test standalone voice early
+
+5. [Test live voice independently](explore-live-voice-session/proposal.md)
+
+## C. Use the app offline day to day
+
+6. [Save the day offline](persist-timesheet-locally/proposal.md)
+7. [Manage the project palette](manage-projects/proposal.md)
+8. [Review previous days and totals](navigate-and-summarise-days/proposal.md)
+
+## D. Reconstruct a day by voice
+
+9. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
+10. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
+11. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
+
+## E. Refine everyday use
+
+12. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
+13. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
+14. [Refine touch and accessibility](improve-timeline-ergonomics/proposal.md)
+
+## F. Connect to Apache Causeway
+
+15. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
+16. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
+17. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md)

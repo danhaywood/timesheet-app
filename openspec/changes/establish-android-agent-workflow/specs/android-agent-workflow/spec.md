@@ -1,0 +1,38 @@
+## ADDED Requirements
+
+### Requirement: Reproduce a debug run from the terminal
+The repository SHALL document how to locate the SDK tools, identify and boot the intended emulator, build and test the app, and install and launch the debug build outside the IDE.
+
+#### Scenario: Run against the reference emulator
+- **WHEN** an agent follows the guide from the repository root with the Medium Phone API 37 AVD available
+- **THEN** the agent can run `./gradlew :app:assembleDebug :app:testDebugUnitTest` and `./gradlew :app:connectedDebugAndroidTest` and bring the app to the foreground on the identified emulator
+
+#### Scenario: Ambiguous device selection
+- **WHEN** multiple targets are connected
+- **THEN** the guide identifies the ambiguity before deployment and explains how to isolate the intended target without changing unrelated devices
+
+### Requirement: Verify the running screen independently
+The workflow SHALL include a Compose instrumentation assertion on the launched activity and independent inspection of a fresh screenshot.
+
+#### Scenario: Starter screen appears
+- **WHEN** MainActivity displays the starter greeting
+- **THEN** the connected test finds the exact text “Hello Android!” in a displayed semantics node
+- **AND** the agent captures and inspects a PNG from the selected emulator and records whether the full greeting is legible
+
+#### Scenario: Greeting is missing
+- **WHEN** the expected text is absent or hidden
+- **THEN** the instrumentation check fails even if the package name is correct
+
+### Requirement: Diagnose and repeat failed checks
+The guide SHALL describe how to locate test results, inspect Compose semantics, collect relevant Logcat output and repeat a failed check.
+
+#### Scenario: Unexpected screen
+- **WHEN** a screen assertion fails
+- **THEN** an agent can use the guide to identify the failing assertion, compare visible nodes with the expectation, investigate launch errors and rerun the check after correction
+
+### Requirement: Record optional tooling results
+The workflow SHALL document the evaluation of Android Studio agent tools, the Android CLI plugin and Journeys without requiring them for the terminal procedure.
+
+#### Scenario: An integration is unavailable
+- **WHEN** an optional integration cannot be exercised
+- **THEN** the guide records the limitation separately from verified results and the core workflow remains usable
