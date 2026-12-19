@@ -46,7 +46,9 @@ Prefer a horizontal drag threshold leaving the palette so a vertical swipe can s
 After an edit gesture wins, consume its movement until release or cancellation.
 Display the handles at opposite horizontal ends of the selected card, with separate hit regions even for a 15-minute card.
 Keep a clear area for scrolling and give the handles distinct accessibility labels.
-Show a short gesture hint because long press is easy to miss.
+While held, highlight the source card and replace its time range with “↕ Move” where space permits.
+Show “Drag to move · Release to resize” above the grid until a preview takes over.
+Hide resize handles during the hold and restore them on release.
 Use local Compose gesture handling and an overlay shared by the lane and palette.
 A system drag payload would add complexity for a gesture confined to one screen.
 

@@ -32,3 +32,8 @@
 - [x] 4.1 Allow entries from 05:00 through 24:00, open at 06:00 and lightly shade time outside 06:00–19:00 in both scales.
 - [x] 4.2 Test both end slots, crossing a core boundary and rejection beyond midnight.
   Inspect the opening position and both shaded periods on the reference emulator.
+
+## 5. Clarify the long press
+
+- [x] 5.1 Highlight the held card and show how to move or resize before dragging begins.
+  Test the transition from holding to resizing and inspect a single-slot move on the emulator.

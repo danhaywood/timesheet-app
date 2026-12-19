@@ -68,6 +68,13 @@ The user SHALL be able to drag any palette project into a free visible quarter-h
 A vertical swipe before long press SHALL scroll without editing.
 A long press followed by a drag SHALL move the allocation to a snapped start while preserving its identity, duration, project and description.
 
+The app SHALL highlight the held allocation and explain how to move or resize it before the user starts dragging.
+
+#### Scenario: Hold without moving
+- **WHEN** the user long-presses Admin without moving
+- **THEN** the card is highlighted and the header explains that dragging moves it and releasing exposes resize handles
+- **AND** release clears the highlight, shows the handles and leaves the allocation unchanged
+
 #### Scenario: Swipe over a card
 - **WHEN** the user swipes up immediately over a visible card in Detail
 - **THEN** later times come into view without opening an editor or changing any entry
@@ -78,7 +85,7 @@ A long press followed by a drag SHALL move the allocation to a snapped start whi
 - **AND** its original slot is empty and Beta is unchanged
 
 ### Requirement: Resize either endpoint
-The user SHALL be able to expose distinct start and end handles by holding an allocation, including a single-slot entry, and drag either handle while keeping the other endpoint fixed.
+The user SHALL be able to expose distinct start and end handles by holding and releasing an allocation, including a single-slot entry, and drag either handle while keeping the other endpoint fixed.
 
 #### Scenario: Shorten Domestic from the start
 - **WHEN** the user drags the upper handle of Domestic from 12:30 to 12:45

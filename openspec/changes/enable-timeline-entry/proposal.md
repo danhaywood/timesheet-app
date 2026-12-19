@@ -7,7 +7,7 @@ The next experiment is whether direct manipulation on a phone can make those edi
 
 - Allow entries from 05:00 to midnight, opening at 06:00 and lightly shading time outside 06:00–19:00.
 - Drag a project from the right-hand palette into the timeline to create a 15-minute allocation.
-- Long-press an allocation to reveal handles, then move the block or adjust either endpoint.
+- Long-press an allocation to highlight it, then drag to move it or release to reveal resize handles.
 - Show snapped times before release and reject conflicts without changing existing work.
 - Tap an allocation to edit its project or description, or explicitly delete it.
 - Keep edits in memory across scrolling and scale changes on the existing sample day.

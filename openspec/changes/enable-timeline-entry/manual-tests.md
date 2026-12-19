@@ -8,7 +8,7 @@ Start each scenario independently by force-stopping and relaunching the app.
 This resets Friday 18 December 2026 to eight in-memory allocations in Overview.
 Do not use real work information because edits are temporary.
 Use a mouse press and drag on the emulator to simulate touch.
-For resize, hold the card until handles appear, release and drag a handle from its centre.
+For resize, hold the card until it highlights, release and drag a handle from its centre.
 The automated counterpart is `TimelineEntryTest`.
 
 ## MT-1 — Display a scrollable sample day and preserve gaps
@@ -42,9 +42,12 @@ Result:
 
 **Given** Admin at 10:15–10:30 with description Email.
 
-**When** holding Admin and dragging it onto the morning meeting, then repeating with release over the palette.
+**When** holding Admin still until the long press registers.
 
-**Then** the first operation reports a conflict and the second abandons the drag.
+**Then** Admin highlights with “↕ Move” and the header shows “Drag to move · Release to resize”.
+Release without moving and verify the highlight gives way to two resize handles.
+Hold the centre again and drag onto the morning meeting, then repeat with release over the palette.
+The first operation reports a conflict and the second abandons the drag.
 Admin remains unchanged.
 Hold Admin again and move past Beta into 12:15–12:30.
 Only the destination is checked for conflicts.
