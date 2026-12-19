@@ -2,6 +2,8 @@
 
 Conventions for AI coding agents (and humans) working in this repository.
 
+Write Markdown prose with one sentence per source line.
+
 ## Android project
 
 - The single Android module is `:app`. Use Kotlin, Jetpack Compose and Material 3 under `app/src/main/java/com/danhaywood/timesheetapp/`.
@@ -14,7 +16,7 @@ Conventions for AI coding agents (and humans) working in this repository.
 - OpenSpec is optional in this repository, but when it is used, follow `.agents/standards/openspec-workflow.md`.
 - Keep one active OpenSpec change at a time, commit at phase boundaries, and sync specs during archive.
 - By default, have a second LLM independently run `openspec-review` after implementation and before archive. The reviewer writes `openspec/changes/<change>/review.md`; commit that report separately from implementation and do not push it unless asked.
-- OpenSpec planning artifacts live in **git history only**: archive ends by deleting `openspec/changes/archive/` and `openspec/specs/` and committing that deletion, so read prior spec context from `git log`/`git show` rather than expecting those directories on disk.
+- Keep synced specs in `openspec/specs/` and completed changes in `openspec/changes/archive/`. Commit both together and use them as context for future changes.
 
 ## Commit naming guidance
 
