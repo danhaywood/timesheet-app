@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Enable a coding agent to build, launch, inspect and troubleshoot the Android starter app on an emulator from a terminal.
+Enable a coding agent to build, launch, inspect and troubleshoot the Android app on an emulator from a terminal.
 
 ## Requirements
 
@@ -18,16 +18,16 @@ The repository SHALL document how to locate the SDK tools, identify and boot the
 - **THEN** the guide identifies the ambiguity before deployment and explains how to isolate the intended target without changing unrelated devices
 
 ### Requirement: Verify the running screen independently
-The workflow SHALL include a Compose instrumentation assertion on the launched activity and independent inspection of a fresh screenshot.
+The workflow SHALL include a Compose instrumentation assertion on the launched activity and independent inspection of fresh screenshots of the sample timeline.
 
-#### Scenario: Starter screen appears
-- **WHEN** MainActivity displays the starter greeting
-- **THEN** the connected test finds the exact text “Hello Android!” in a displayed semantics node
-- **AND** the agent captures and inspects a PNG from the selected emulator and records whether the full greeting is legible
+#### Scenario: Sample timeline appears
+- **WHEN** MainActivity opens the sample day on the reference emulator
+- **THEN** the connected test verifies the sample date and the displayed Alpha architecture meeting from 09:00 to 10:00 through semantics
+- **AND** the agent inspects fresh Overview and Detail screenshots of the morning and records whether the meeting, coffee gap, short Admin entry and palette are distinguishable
 
-#### Scenario: Greeting is missing
-- **WHEN** the expected text is absent or hidden
-- **THEN** the instrumentation check fails even if the package name is correct
+#### Scenario: Expected allocation is missing
+- **WHEN** the expected meeting is absent or hidden in the initial view
+- **THEN** the instrumentation check fails even if the package name, date and Alpha palette label are correct
 
 ### Requirement: Diagnose and repeat failed checks
 The guide SHALL describe how to locate test results, inspect Compose semantics, collect relevant Logcat output and repeat a failed check.

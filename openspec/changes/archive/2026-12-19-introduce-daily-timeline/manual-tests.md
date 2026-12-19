@@ -3,7 +3,7 @@
 ## Setup
 
 Use the Medium Phone API 37 emulator in portrait at 1080 × 2400, 420 dpi and default font size.
-Run the app configuration from Android Studio or follow the [terminal guide](../../../docs/android-agent-workflow.md) with JDK 25.
+Run the app configuration from Android Studio or follow the [terminal guide](../../../../docs/android-agent-workflow.md) with JDK 25.
 Each scenario starts with a fresh launch in Overview at 08:00 unless stated otherwise.
 The app bundles the same eight sample entries for Friday 18 December 2026 on every launch.
 No account or database is needed.
