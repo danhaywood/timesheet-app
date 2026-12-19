@@ -79,18 +79,30 @@ Result:
 
 ## MT-6 — Last slot and minimum duration
 
-**Given** Overview scrolled to 18:00.
+**Given** Overview scrolled to 24:00.
 
 **When** dragging Gamma diagonally into the last blank quarter-hour.
 
-**Then** Gamma occupies 17:45–18:00.
-Drag its end handle back to 17:45.
+**Then** Gamma occupies 23:45–24:00.
+Drag its end handle back to 23:45.
 Expect the minimum duration warning and unchanged times.
+
+Result:
+
+## MT-7 — Work outside core hours
+
+**Given** a fresh Overview opening at 06:00.
+
+**When** switching to Detail, scrolling back to 05:00, dropping Alpha into the first slot and dragging its lower handle down four slots.
+
+**Then** Alpha spans 05:00–06:15 across the change in shading at 06:00.
+Switch to Overview and check the allocation is unchanged.
+Scroll to the evening and check that shading resumes at 19:00 and continues to 24:00.
 
 Result:
 
 ## Coverage
 
 MT-1 checks the existing scrolling and initial layout.
-MT-2 through MT-6 exercise the editing change and the six added requirements.
+MT-2 through MT-7 exercise the editing changes and the seven added requirements.
 The Android Studio launch path and physical-device ergonomics are *unverified*.

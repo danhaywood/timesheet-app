@@ -5,6 +5,7 @@ The next experiment is whether direct manipulation on a phone can make those edi
 
 ## What Changes
 
+- Allow entries from 05:00 to midnight, opening at 06:00 and lightly shading time outside 06:00–19:00.
 - Drag a project from the right-hand palette into the timeline to create a 15-minute allocation.
 - Long-press an allocation to reveal handles, then move the block or adjust either endpoint.
 - Show snapped times before release and reject conflicts without changing existing work.

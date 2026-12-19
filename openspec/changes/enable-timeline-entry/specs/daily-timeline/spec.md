@@ -5,12 +5,12 @@ The app SHALL open offline on a labelled sample day with a vertical quarter-hour
 
 #### Scenario: Launch without connectivity
 - **WHEN** the user opens the app in airplane mode
-- **THEN** the screen identifies Friday 18 December 2026 as sample data and initially shows the morning from 08:00
+- **THEN** the screen identifies Friday 18 December 2026 as sample data and initially shows the morning from 06:00
 - **AND** each hour contains four equally spaced quarter-hour intervals
 
 #### Scenario: Inspect the end of the day
 - **WHEN** the user scrolls to the bottom of a freshly opened sample day
-- **THEN** the final Alpha entry ends at 17:45 and the 18:00 boundary is visible
+- **THEN** the 24:00 boundary is visible and the time after the last sample entry at 17:45 is empty
 - **AND** scrolling back reveals the same morning allocations without changes
 
 ### Requirement: Preserve time placement and gaps
@@ -26,7 +26,31 @@ The timeline SHALL align each allocation with its start and end boundaries and l
 - **WHEN** the user views midday on the unedited sample day
 - **THEN** the grid remains empty from 12:15 to 12:30 and shows Domestic from 12:30 to 13:00
 
+### Requirement: Compare timeline scales
+The user SHALL be able to switch between an initial compact Overview and a taller Detail scale without modifying sample data.
+
+#### Scenario: Compare the same morning
+- **WHEN** the user switches from Overview to Detail on initial launch
+- **THEN** each quarter-hour occupies more vertical space and the timeline still begins at 06:00
+- **AND** switching back restores the compact spacing and the same allocation boundaries
+
+#### Scenario: Change scale after scrolling
+- **WHEN** the user changes scale partway through the day
+- **THEN** the same quarter-hour remains at the top of the viewport unless the end of the day limits scrolling
+- **AND** in that case the view stops at the end of the day
+
 ## ADDED Requirements
+
+### Requirement: Distinguish core hours
+The timeline SHALL lightly shade 05:00–06:00 and 19:00–24:00 in both scales while keeping all 76 quarter-hours equally editable.
+
+#### Scenario: Work across a core boundary
+- **WHEN** the user scrolls up from 06:00, drops Alpha at 05:00 and extends it to 06:15
+- **THEN** one allocation spans the shaded and unshaded intervals
+
+#### Scenario: Inspect the evening
+- **WHEN** the user scrolls to 19:00
+- **THEN** the shading begins at 19:00 and continues to midnight
 
 ### Requirement: Create an allocation from the palette
 The user SHALL be able to drag any palette project into a free visible quarter-hour in either scale to create exactly one 15-minute allocation with an empty description.
@@ -37,8 +61,8 @@ The user SHALL be able to drag any palette project into a free visible quarter-h
 - **AND** Beta still ends at 12:15 and Domestic still starts at 12:30
 
 #### Scenario: Drop at the final slot boundary
-- **WHEN** the user drops Gamma at 17:45 on the original sample day
-- **THEN** Gamma starts at 17:45 and ends at 18:00
+- **WHEN** the user drops Gamma at 23:45 on the original sample day
+- **THEN** Gamma starts at 23:45 and ends at 24:00
 
 ### Requirement: Distinguish scrolling from moving an allocation
 A vertical swipe before long press SHALL scroll without editing.
@@ -66,7 +90,7 @@ The user SHALL be able to expose distinct start and end handles by holding an al
 
 ### Requirement: Preview and validate time edits
 Creation, moves and resizes SHALL preview the candidate times before release and commit only valid placements on release.
-Each allocation SHALL start and end on quarter-hour boundaries within 08:00–18:00 and last at least 15 minutes.
+Each allocation SHALL start and end on quarter-hour boundaries within 05:00–24:00 and last at least 15 minutes.
 Allocations MAY share an endpoint but SHALL NOT overlap.
 An invalid candidate SHALL show a reason and leave all committed entries unchanged on release.
 

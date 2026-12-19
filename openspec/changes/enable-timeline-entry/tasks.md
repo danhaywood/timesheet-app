@@ -26,3 +26,9 @@
   Verify a fresh session restores the original day.
 - [x] 3.3 Run the debug build, JVM tests and connected tests on the reference emulator.
   Inspect fresh screenshots of both scales, including a preview and the completed 12:15–12:45 entry, and document the repeatable gesture checks and observed limitations in the emulator guide.
+
+## 4. Extend the editable day
+
+- [x] 4.1 Allow entries from 05:00 through 24:00, open at 06:00 and lightly shade time outside 06:00–19:00 in both scales.
+- [x] 4.2 Test both end slots, crossing a core boundary and rejection beyond midnight.
+  Inspect the opening position and both shaded periods on the reference emulator.

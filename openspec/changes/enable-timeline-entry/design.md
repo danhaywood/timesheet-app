@@ -23,6 +23,13 @@ Keep selection, editor drafts and pointer previews separate from committed entri
 A scale change or recomposition must not reseed the day.
 Keep the Sample day label visible and make the temporary nature of edits clear.
 
+### Show core hours within the editable day
+
+Use minutes 300 through 1440 for the day boundaries and display the end as 24:00.
+Open at 06:00 with the hour label fully visible and keep 05:00 accessible by scrolling.
+Lightly shade the grid before 06:00 and from 19:00 in both scales.
+Apply the same editing rules on either side of these visual boundaries.
+
 ### Separate scrolling from editing
 
 | Input | Response |
@@ -59,7 +66,7 @@ Discard transient gestures on interruption or a change of scale.
 Show the proposed interval and a readable time label away from the finger.
 Explain invalid placements in text, including the conflicting project or the violated limit.
 Check the same rules at preview and commit.
-Require aligned endpoints within 08:00–18:00 and a duration of at least 15 minutes.
+Require aligned endpoints within 05:00–24:00 and a duration of at least 15 minutes.
 Two intervals overlap exactly when each starts before the other ends.
 Exclude only the edited identifier from collision checks.
 Check the final destination, allowing movement past occupied time to a free slot.
@@ -69,7 +76,7 @@ Save project and description together, allow an empty description and require ex
 
 ## Risks / Trade-offs
 
-- The sample has only single-slot gaps → demonstrate the conflict at 12:30 first, shorten Domestic to 12:45–13:00 using its upper handle, then extend the new Alpha entry to 12:45 using its lower handle.
+- The gaps between sample entries are single slots → demonstrate the conflict at 12:30 first, shorten Domestic to 12:45–13:00 using its upper handle, then extend the new Alpha entry to 12:45 using its lower handle.
 - Semantic scrolling can miss touch conflicts → inject actual down, move, hold, release and cancel events over measured card and palette bounds on the emulator.
 - A test that reads only labels can miss duplicate entries → assert identity, count and times in state as well as displayed semantics and a fresh screenshot.
 - Small handles may be difficult to use in Overview → check both scales and document any remaining difficulty on the reference emulator.
