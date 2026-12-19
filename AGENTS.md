@@ -6,6 +6,8 @@ Write Markdown prose with one sentence per source line.
 
 ## Android project
 
+See the [Android emulator workflow](docs/android-agent-workflow.md) for target selection, UI checks and troubleshooting.
+
 - The single Android module is `:app`. Use Kotlin, Jetpack Compose and Material 3 under `app/src/main/java/com/danhaywood/timesheetapp/`.
 - Run `./gradlew :app:assembleDebug :app:testDebugUnitTest` from the repository root. For device tests in `app/src/androidTest/`, run `./gradlew :app:connectedDebugAndroidTest` with a connected device or emulator.
 
