@@ -26,7 +26,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 1. [Establish the emulator feedback loop](../../docs/android-agent-workflow.md) (completed 2026-12-19)
 2. [Display a sample working day](../changes/archive/2026-12-19-introduce-daily-timeline/proposal.md) (completed 2026-12-19)
-3. [Edit allocations directly](enable-timeline-entry/proposal.md)
+3. [Edit allocations directly](../changes/enable-timeline-entry/proposal.md) (active)
 4. [Speed up retrospective corrections](streamline-timeline-editing/proposal.md)
 
 ## B. Test standalone voice early
