@@ -9,6 +9,21 @@ internal class TimeAxis(val slotPx: Float, val insetPx: Int) {
 
     val height = y(SampleDay.end) + insetPx
 
+    fun slotAt(viewY: Float, scroll: Int): Int? {
+        val pixel = viewY + scroll
+        if (pixel < y(SampleDay.start) || pixel >= y(SampleDay.end)) return null
+        return (SampleDay.start until SampleDay.end step SampleDay.interval).last { y(it) <= pixel }
+    }
+
+    fun snap(minute: Int, displacement: Float): Int {
+        val pixel = y(minute) + displacement
+        val estimate = ((pixel - insetPx) / slotPx).roundToInt()
+        // Include out-of-day candidates so validation can explain the limit.
+        return (estimate + 1 downTo estimate - 1)
+            .map { SampleDay.start + it * SampleDay.interval }
+            .minBy { kotlin.math.abs(y(it) - pixel) }
+    }
+
     fun rescale(offset: Int, previous: TimeAxis, viewport: Int): Int {
         val limit = (height - viewport).coerceAtLeast(0)
         if (offset <= previous.insetPx) return offset.coerceIn(0, limit)
