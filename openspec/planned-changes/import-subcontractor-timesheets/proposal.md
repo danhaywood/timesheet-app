@@ -9,7 +9,7 @@ Seb and Andi supply spreadsheets and will not sign in to the timesheet applicati
 ## Proposed scope
 
 Provide backend web imports for Seb's DSP and Andi's ECP spreadsheets.
-Map project codes, dates, reported hours and any ticket numbers to the [same domain](../establish-timesheet-domain/proposal.md) used for Dan.
+Map project codes, dates, reported hours and any ticket numbers to the [same domain](../../changes/establish-timesheet-domain/proposal.md) used for Dan.
 Preserve two-decimal hours without quarter-hour rounding or invented start times.
 Keep supplied work item amounts and flag missing DSP breakdowns for reconciliation at export.
 

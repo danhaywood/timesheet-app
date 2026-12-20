@@ -5,7 +5,7 @@
 ## Why
 
 DSP needs hours per work item while capture can leave ticket amounts open.
-Build on the [domain model](../establish-timesheet-domain/proposal.md) so Wicket and Compose apply the same rules.
+Build on the [domain model](../../changes/establish-timesheet-domain/proposal.md) so Wicket and Compose apply the same rules.
 
 ## Proposed scope
 

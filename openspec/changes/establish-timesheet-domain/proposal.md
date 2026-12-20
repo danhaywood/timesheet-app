@@ -1,12 +1,35 @@
 # Establish the timesheet domain in Apache Causeway
 
-[Roadmap](../README.md) · Outline proposal
+[Roadmap](../../planned-changes/README.md)
 
 ## Why
 
 Dan records his own work and administers timesheets supplied by Seb for DSP and Andi for ECP.
 One model should support chronological entries and hours booked against project codes without inventing start times.
 Keep capture quick and enforce client-specific completeness when preparing an export.
+
+## What Changes
+
+- Replace the single-module scaffold with four Maven modules and expose the domain through Wicket.
+- Fix each project's client at creation forever, including unused and retired projects.
+- Make tickets optional for ECP, HAL and Home.
+- Preserve all existing allocations after a duration correction and flag discrepancies until explicitly resolved.
+
+## Capabilities
+
+### New Capabilities
+
+- `timesheet-domain` covers the authenticated backend catalogue, daily bookings and work item checks.
+
+### Modified Capabilities
+
+None.
+
+## Impact
+
+This change covers the backend and planned sync rules.
+Android currently permits reassignment and will need alignment before synchronisation.
+No Android, Compose or contract implementation changes are included.
 
 ## Application structure and access
 
@@ -32,7 +55,7 @@ Keep development credentials and sample data out of production.
   Keep ownership separate from the authenticated principal.
 - A `Client` has a unique normalised name, a flag for inclusion in client totals and a ticket policy.
   Preserve the [existing client rules](../../specs/client-management/spec.md), including Home's default exclusion from client totals.
-- A `Project` belongs to one client and retains its name, colour, aliases, active status and palette order under the [project rules](../../specs/project-management/spec.md).
+- A `Project` belongs to one client and retains its name, colour, aliases, active status and palette order following the naming and palette provisions of the [project rules](../../specs/project-management/spec.md).
   ECP calls these projects activity codes.
   For example, BA-CM (maint) and BA-CM (admin) are distinct projects.
 - A `Ticket` belongs to one client and has a number stored as text, with optional title and description.
@@ -81,7 +104,7 @@ Advance the day version for child mutations and test concurrent edits, including
 Keep the day version separate from the future decision about how to merge compatible offline edits.
 
 Use the Android starter catalogue of four clients and thirteen projects as development fixtures.
-Resolve independently generated starter UUIDs in the [sync contract](../define-timesheet-sync-contract/proposal.md).
+Resolve independently generated starter UUIDs in the [sync contract](../../planned-changes/define-timesheet-sync-contract/proposal.md).
 Leave spreadsheet parsing, interactive reconciliation, Compose editing, deployment and report generation to their respective changes.
 
 ## Demonstration
@@ -93,9 +116,3 @@ Leave spreadsheet parsing, interactive reconciliation, Compose editing, deployme
 4. Record Seb's 2.20 h and Andi's 1.35 h without start times.
    Verify that only DSP requires a work item breakdown and that the ECP project total includes untagged time.
 5. Verify that an unauthenticated visitor cannot read or change timesheets.
-
-## Questions before implementation
-
-- How should changing a project's client handle existing ticket links and historical exports?
-- What ticket policies should HAL and Home use?
-- How should corrections to previously reconciled hours be presented and approved?

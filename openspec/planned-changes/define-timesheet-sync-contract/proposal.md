@@ -14,7 +14,7 @@ Decide whether proposals stay local.
 Keep the contract independent of the Causeway UI.
 
 Include [clients](../../changes/archive/2026-12-20-manage-clients/proposal.md) as independently versioned records and require a client ID on each project.
-Cover offline client creation followed by project creation, client renames and conflicting project reassignments.
+Cover offline client creation followed by project creation, client renames and rejection of any change to an existing project’s client.
 
 Define how the [pending edit count](../synchronise-timesheets/proposal.md) maps to logical edits and server acknowledgements.
 Cover retries, coalesced changes, Undo, deletions, conflicts and atomic edits affecting two allocations.
@@ -27,7 +27,7 @@ Treat a ticket move as one logical edit affecting both activities.
 Support activities with no ticket links, including an explicit removal of the last link.
 Allow optional ticket details to change independently of activity notes.
 Handle concurrent creation of the same ticket number for one client and preserve separate identities across clients.
-Resolve a project reassignment that conflicts with offline ticket links.
+Reject an offline attempt to replace an existing project’s client even when it has no activities.
 Agree how to match starter records created independently with different UUIDs.
 
 ### Trial GraphQL as an alternative to REST
