@@ -1,0 +1,23 @@
+<menuBars xmlns="https://causeway.apache.org/applib/layout/menubars/bootstrap3">
+    <primary>
+        <menu>
+            <named>Projects</named>
+            <section>
+                <serviceAction objectType="timesheet.Projects" id="create"/>
+                <serviceAction objectType="timesheet.Projects" id="listAll"/>
+            </section>
+        </menu>
+        <menu unreferencedActions="true">
+            <named>Other</named>
+        </menu>
+    </primary>
+    <secondary/>
+    <tertiary>
+        <menu>
+            <named>Security</named>
+            <section>
+                <serviceAction objectType="causeway.security.LogoutMenu" id="logout"/>
+            </section>
+        </menu>
+    </tertiary>
+</menuBars>
