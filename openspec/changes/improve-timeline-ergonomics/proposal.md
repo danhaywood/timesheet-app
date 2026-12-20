@@ -15,6 +15,7 @@ A single editor save and repeatable Undo make it easier to correct a day and rec
   Keep 100% as the default and preserve the selected scale across days.
 - Make short entries identifiable and selectable even when a quarter-hour is too small for a full label.
   Provide labelled touch and TalkBack alternatives to precision dragging.
+- Widen the activity editor slightly so all eight ECP project names fit in full on one line each on the Pixel.
 - Add a two-handle time slider to the detail editor alongside project and notes.
   Use the gap between neighbours, extending two hours on each open side within 05:00–24:00.
   Show start, end and duration and save the whole draft as one edit.

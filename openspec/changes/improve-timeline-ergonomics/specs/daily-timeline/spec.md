@@ -258,6 +258,19 @@ Hour labels SHALL remain legible without overlapping and both palettes SHALL rem
 - **THEN** selecting Admin opens its editor and selecting 10:00 instead selects only the empty quarter-hour
 - **AND** neither action commits an edit or consumes Undo
 
+### Requirement: Show complete project names in the activity editor
+
+The Android activity editor SHALL use enough width to show each starter ECP project name on one line in Pixel 6 Pro portrait at default text and display sizes.
+The editor SHALL preserve the full name, chosen text size and accessible touch targets as available width changes.
+
+#### Scenario: Select each ECP project
+- **WHEN** the user opens an activity and selects each ECP project in turn
+- **THEN** BA-CM (maint), BA-CM (admin), BA-CP-EINVFR, BA-CP-GRANim, BA-CS (incidents), BA-M-ESTUIX, DP-CM-PFMAIN and DP-CP-UPGDT each remain on one line without clipping or ellipses in both selection states
+
+#### Scenario: Enlarge the text
+- **WHEN** a project name no longer fits in half a row
+- **THEN** the editor gives it a full row before allowing wrapping and keeps every project reachable
+
 ### Requirement: Adjust allocation endpoints in the editor
 
 The editor SHALL provide a two-handle slider with live start, end and duration and independent labelled quarter-hour controls for both endpoints usable with TalkBack.

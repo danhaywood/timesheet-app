@@ -35,6 +35,13 @@ Keep scrolling, long press and palette drops independent of the chooser.
 Allow a user to select an entry for editing without needing to drag its handles.
 Space hour labels to avoid overlap while retaining the tick marks.
 
+### Give project names more room
+
+Use more of the available dialog width while leaving a small margin inside the screen insets.
+Keep two project chips side by side when both labels fit with their colour markers, padding and selection state.
+Give longer chips a full row when needed, preserving catalogue order, text size and touch targets.
+At enlarged text sizes allow wrapping only when a full row cannot accommodate the label.
+
 ### Edit integer quarter-hours
 
 Capture the original entry and nearest neighbours once when opening the editor.

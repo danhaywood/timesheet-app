@@ -11,6 +11,7 @@
 - [ ] 2.3 Retain the complete draft through recreation, validate against current neighbours and save times, project and description together while preserving the allocation UUID.
 - [ ] 2.4 Replace delete confirmation with a single submission against the saved entry, announce success and expose Undo after commit.
 - [ ] 2.5 Test cancellation, stale neighbours, failed Save and Delete, retry and restoration of the original details after deleting with unsaved changes.
+- [ ] 2.6 Widen the activity editor and verify each ECP chip fits on one line when selected and unselected on the Pixel, with full-width rows and readable large-text fallback.
 
 ## 3. Timeline controls and touch
 

@@ -47,7 +47,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ## C. Refine touch and accessibility
 
-9. [Refine touch and accessibility](../changes/improve-timeline-ergonomics/proposal.md) (proposed), including multi-step Undo, immediate deletion, a start/end time slider and a single row for day navigation and 25%–150% zoom
+9. [Refine touch and accessibility](../changes/improve-timeline-ergonomics/proposal.md) (proposed), including multi-step Undo, immediate deletion, a start/end time slider, a wider activity editor that keeps ECP project names on one line and a single row for day navigation and 25%–150% zoom
 
 9a. [Tag activities with ticket numbers](tag-activities-with-tickets/proposal.md) using optional, one-tap labels with project sharing controls and room for ticket details
 
