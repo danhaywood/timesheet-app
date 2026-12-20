@@ -7,6 +7,17 @@
                 <serviceAction objectType="timesheet.Projects" id="listAll"/>
             </section>
         </menu>
+        <menu>
+            <named>Catalogue</named>
+            <section>
+                <serviceAction objectType="timesheet.Projects" id="clients"/>
+                <serviceAction objectType="timesheet.Projects" id="createClient"/>
+                <serviceAction objectType="timesheet.Projects" id="owners"/>
+                <serviceAction objectType="timesheet.Projects" id="createOwner"/>
+                <serviceAction objectType="timesheet.Projects" id="tickets"/>
+                <serviceAction objectType="timesheet.Projects" id="createTicket"/>
+            </section>
+        </menu>
         <menu unreferencedActions="true">
             <named>Other</named>
         </menu>

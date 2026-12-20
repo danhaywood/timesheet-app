@@ -1,0 +1,47 @@
+package com.danhaywood.timesheetapp;
+
+import jakarta.inject.Named;
+import jakarta.persistence.*;
+import org.apache.causeway.applib.annotation.*;
+
+@Entity
+@Named("timesheet.Client")
+@DomainObject(bounding = Bounding.BOUNDED)
+public class Client extends RecordBase {
+    public enum TicketPolicy { OPTIONAL, ITEMISED }
+
+    @Column(nullable = false)
+    private String name;
+    @Column(nullable = false, unique = true)
+    private String nameKey;
+    private boolean included;
+    @Enumerated(EnumType.STRING) @Column(nullable = false)
+    private TicketPolicy ticketPolicy;
+
+    protected Client() {}
+
+    Client(String name, boolean included, TicketPolicy policy) {
+        rename(name);
+        configure(included, policy);
+    }
+
+    @Title public String getName() { return name; }
+    public boolean isIncluded() { return included; }
+    public TicketPolicy getTicketPolicy() { return ticketPolicy; }
+
+    @Action
+    public Client rename(String name) {
+        this.name = name(name);
+        nameKey = key(name);
+        return this;
+    }
+
+    @Action
+    public Client configure(boolean includeInClientTotals, TicketPolicy policy) {
+        ticketPolicy = java.util.Objects.requireNonNull(policy);
+        included = includeInClientTotals;
+        return this;
+    }
+    public boolean default0Configure() { return included; }
+    public TicketPolicy default1Configure() { return ticketPolicy; }
+}

@@ -15,13 +15,15 @@ class TimesheetApplicationTest {
     @Test
     void projectsSurviveBetweenInteractions() {
         interactions.runAnonymous(() -> {
-            assertThat(projects.validateCreate(" ")).isNotNull();
-            assertThat(projects.validateCreate("Domestic")).isNull();
-            projects.create(" Domestic ");
+            assertThat(projects.clients()).isEmpty();
+            var home = projects.createClient("Home", false, Client.TicketPolicy.OPTIONAL);
+            assertThat(projects.validateCreate(home, " ", "#123456", null)).isNotNull();
+            assertThat(projects.validateCreate(home, "Domestic", "#123456", null)).isNull();
+            projects.create(home, " Domestic ", "#123456", null);
         });
         interactions.runAnonymous(() -> {
             assertThat(projects.listAll()).extracting(Project::getName).containsExactly("Domestic");
-            assertThat(projects.validateCreate(" Domestic ")).isNotNull();
+            assertThat(projects.validateCreate(projects.clients().getFirst(), " domestic ", "#123456", null)).isNotNull();
         });
     }
 }

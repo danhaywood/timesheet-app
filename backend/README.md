@@ -15,7 +15,12 @@ To test a breakpoint, set one in `Projects.create` and create a project while de
 
 Open [Timesheet](http://127.0.0.1:8080/wicket/) and sign in as `owner` with `local-demo`.
 Select your timezone if prompted.
-Use **Projects → Create** and then **Projects → List All** to check the saved project.
+Use **Catalogue → Create Client** before **Projects → Create**.
+A project keeps its original client permanently, even when inactive.
+Enter a hex colour such as `#4772E8` and optional comma-separated aliases.
+Use **Projects → List All** to check the saved project.
+For the starter catalogue enable the `demo` Spring profile locally.
+The default is an empty database and either `prod` or `production` disables seeding.
 
 ## Build and run from a terminal
 

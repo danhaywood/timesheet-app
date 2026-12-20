@@ -1,6 +1,9 @@
 package com.danhaywood.timesheetapp;
 
 import java.util.List;
+import org.apache.causeway.applib.services.iactn.InteractionService;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 
 import org.apache.causeway.applib.CausewayModuleApplibMixins;
 import org.apache.causeway.core.config.presets.CausewayPresets;
@@ -34,6 +37,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 public class TimesheetApplication {
     public static void main(String[] args) {
         SpringApplication.run(TimesheetApplication.class, args);
+    }
+
+    @Bean
+    @Profile("demo & !prod & !production")
+    ApplicationRunner catalogue(InteractionService interactions, Projects projects) {
+        return args -> interactions.runAnonymous(() -> StarterCatalogue.install(projects));
     }
 
     @Bean
