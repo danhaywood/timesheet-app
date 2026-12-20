@@ -60,6 +60,12 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 12. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
 13. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md) and show the number of edits awaiting sync
 
+### Client reporting in the backend web app only
+
+13a. [Download an Excel PivotChart for ECP](export-ecp-pivot-chart/proposal.md)
+
+13b. [Generate a timesheet approval email cover note for DSP](draft-dsp-approval-note/proposal.md)
+
 ## E. Test standalone voice
 
 14. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
