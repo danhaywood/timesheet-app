@@ -24,7 +24,7 @@ Keep each activity edit and its tag changes together during retries and reconcil
 ### Show edits awaiting sync
 
 Show an accessible count of locally committed edits awaiting server acknowledgement across all dates.
-Use the durable pending changes defined by the [sync contract](../define-timesheet-sync-contract/proposal.md).
+Use the durable pending changes defined by the [sync contract](../../changes/define-timesheet-sync-contract/proposal.md).
 Keep the count distinct from local saving and error indicators.
 Include deletions and count a shared boundary adjustment once, even though it changes two entries.
 Exclude drafts, failed local writes and duplicate delivery attempts.
