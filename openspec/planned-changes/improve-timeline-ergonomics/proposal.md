@@ -9,6 +9,7 @@ Sharing a row and allowing a more compressed view would make more of the day vis
 
 The detail editor already lets the user change a project or description.
 It should also allow precise time adjustments and quick deletion with recovery through Undo.
+When several corrections turn out to be wrong, the user needs to step back through them in reverse order.
 
 ## Proposed scope
 
@@ -19,12 +20,24 @@ Keep Today and the 100% reset accessible.
 Set the zoom range to 25%–150% and use the same limits for the slider, buttons and pinch gesture.
 Keep the selected zoom when switching days.
 
+### Undo several timeline edits
+
+Let the user tap Undo repeatedly to reverse successful allocation edits on the displayed day, newest first.
+Treat a shared boundary adjustment as one step and a single editor save as one step even when it changes several fields.
+Save each restored state atomically and remove the step only after the save succeeds.
+Failed, cancelled and unchanged edits leave the history intact.
+Disable Undo when the history is empty.
+
+Keep the current session rules for history.
+Preserve it across activity recreation, zoom, palette changes and project maintenance, and clear it when the user changes day or restarts the process.
+Restore allocations by ID using current project names and colours, even if the project is now inactive.
+
 ### Delete in one action
 
 Delete immediately when the user taps Delete in the detail editor, without a second confirmation.
 On success close the editor and make Undo easy to find.
 Undo restores the original identity, times, project and notes, ignoring unsaved changes in the editor.
-If deletion fails, preserve the entry and the existing undo opportunity and offer recovery.
+If deletion fails, preserve the entry and Undo history and offer recovery.
 
 ### Adjust both times in the detail editor
 
@@ -60,3 +73,8 @@ Save with a note, then undo once to restore both endpoints and the original note
 Repeat with no neighbours and check the slider spans 08:00–13:00.
 Check each missing neighbour independently and try a 15-minute entry between touching neighbours with large text and TalkBack.
 Delete once without confirmation, undo and verify the restored entry after restart.
+
+On an empty day, create a 09:00–09:15 entry, extend it to 10:00, add a note and delete it.
+Tap Undo four times.
+The first tap restores the entry with its note, the second removes the note, the third restores the original 15 minutes and the fourth returns to the empty day.
+Check that Undo is now disabled and that the day stays empty after restart.
