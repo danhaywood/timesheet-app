@@ -2,7 +2,6 @@ package com.danhaywood.timesheetapp
 
 import android.content.Context
 import androidx.room.*
-import androidx.sqlite.db.SupportSQLiteDatabase
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.UUID
@@ -43,7 +42,7 @@ internal interface TimesheetDao {
     suspend fun delete(date: String, id: String)
 }
 
-@Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class], version = 4, exportSchema = true)
+@Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class], version = 5, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun projects(): ProjectDao
     abstract fun timesheet(): TimesheetDao
@@ -51,7 +50,8 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectMigration, clientMigration, directoryMigration)
+                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration)
+                .addCallback(starterCallback)
                 .build()
     }
 }

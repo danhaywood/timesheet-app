@@ -39,6 +39,7 @@ class ClientDirectoryTest {
     }
 
     @Test fun firstProjectInlineClientSurvivesCancellation() {
+        db.clearAllTables()
         start()
         compose.onNodeWithText("Add project").performClick()
         tap("Add project")

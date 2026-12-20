@@ -30,7 +30,15 @@ class MonthlyStoreTest {
     }
 
     @Test fun reportByStableClientAcrossBothMonths() = runBlocking {
-        val fixture = store.createClientFixture()
+        val initial = store.observe(LocalDate.of(2026, 11, 1)).first()
+        assertTrue(initial.entries.isEmpty())
+        assertEquals(listOf("DSP", "ECP", "HAL", "Home"), initial.clients.map { it.name })
+        val fixture = initial.projects.associateBy { it.name }
+        assertEquals(listOf("TDA1", "TDA2", "BA-CM (maint)", "BA-CM (admin)", "BA-CP-EINVFR",
+            "BA-CP-GRANim", "BA-CS (incidents)", "BA-M-ESTUIX", "DP-CM-PFMAIN", "DP-CP-UPGDT",
+            "HAL admin", "Causeway", "Domestic"), initial.projects.map { it.name })
+        assertEquals(mapOf("DSP" to 2, "ECP" to 8, "HAL" to 2, "Home" to 1),
+            initial.projects.groupingBy { it.client!!.name }.eachCount())
         assertEquals(13, fixture.size)
         assertEquals(2, fixture.keys.count { it.startsWith("BA-CM ") })
         val dsp = fixture.getValue("TDA1").client!!
