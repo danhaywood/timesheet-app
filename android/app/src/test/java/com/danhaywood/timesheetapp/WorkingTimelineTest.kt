@@ -37,6 +37,85 @@ class WorkingTimelineTest {
     private val screen = session()
     private val day get() = screen.day!!
 
+    @Test fun redoWaitsForVerifiedCommitAndSurvivesDiscard() {
+        day.save(last)
+        day.undo()
+        failRead = true
+        failWrite = true
+        day.redo()
+        day.redo()
+        assertEquals(3, writes)
+        assertTrue(day.canRedo)
+        assertFalse(day.canUndo)
+        failRead = false
+        screen.retry()
+        screen.discard()
+        assertTrue(day.canRedo)
+        day.redo()
+        failWrite = false
+        lostAck = true
+        screen.retry()
+        assertEquals(listOf(last), day.entries)
+        assertFalse(day.canRedo)
+        day.undo()
+        assertFalse(day.canUndo)
+        screen.select(initial.plusDays(1))
+        assertFalse(day.canRedo)
+        assertFalse(session().day!!.canRedo)
+    }
+
+    @Test fun staleRedoCannotOverwriteNewerData() {
+        day.save(last)
+        day.undo()
+        rows[initial] = listOf(last.copy(description = "external"))
+        day.redo()
+        assertEquals(rows[initial], day.entries)
+        assertFalse(day.canRedo)
+    }
+
+    @Test fun redoRestoresOrderedSnapshotsAndBranchesOnlyAfterChange() {
+        val left = Allocation(Project.Alpha, 1320, 1425)
+        val local = TimelineDay(listOf(left, last))
+        local.save(Handover(left, last, 1410))
+        val adjusted = local.entries
+        val changed = adjusted.first().copy(start = 1335, end = 1395,
+            project = Project.Beta, description = "Updated")
+        local.save(changed)
+        local.delete(changed)
+        repeat(3) { local.undo() }
+        local.save(left)
+        assertNotNull(local.save(left.copy(end = 1440)))
+        local.redo()
+        assertEquals(adjusted, local.entries)
+        local.redo()
+        assertEquals(changed, local.entries.first())
+        local.redo()
+        assertTrue(local.deleted)
+        assertEquals(listOf(adjusted.last()), local.entries)
+        local.undo()
+        local.save(changed.copy(description = "Branch"))
+        assertFalse(local.canRedo)
+        local.undo()
+        assertEquals(changed, local.entries.first())
+    }
+
+    @Test fun rebindInactiveRedoProject() {
+        day.save(last)
+        day.undo()
+        val renamed = last.project.copy(name = "Retired", active = false)
+        val projects = Project.entries.map { if (it.id == renamed.id) renamed else it }
+        val refreshed = day.refreshed(DaySnapshot(initial, projects, emptyList()))!!
+        // A detached day cannot submit against the working screen.
+        refreshed.redo()
+        assertTrue(refreshed.canRedo)
+        val sample = TimelineDay(emptyList())
+        sample.save(last)
+        sample.undo()
+        val rebound = sample.refreshed(DaySnapshot(initial, projects, emptyList()))!!
+        rebound.redo()
+        assertEquals(last.copy(project = renamed), rebound.entries.single())
+    }
+
     @Test fun calendarTravelAndHistory() {
         val original = day
         day.save(last)

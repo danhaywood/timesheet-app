@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
+internal enum class EditKind { Change, Undo, Redo }
+
 internal enum class DragPart { Move, Start, End }
 
 internal fun Allocation.drag(part: DragPart, axis: TimeAxis, dy: Float): Allocation {
@@ -33,7 +35,7 @@ internal data class Handover(val before: Allocation, val after: Allocation, val 
 internal class TimelineDay(
     initial: List<Allocation> = SampleDay.entries,
     val projects: List<Project> = Project.entries,
-    private val submit: ((TimelineDay, List<Allocation>, Boolean) -> Boolean)? = null
+    private val submit: ((TimelineDay, List<Allocation>, EditKind) -> Boolean)? = null
 ) {
     var editor by mutableStateOf<AllocationDraft?>(null)
     var deleted by mutableStateOf(false)
@@ -41,6 +43,8 @@ internal class TimelineDay(
     var entries by mutableStateOf(initial)
         private set
     private val history = mutableStateListOf<List<Allocation>>()
+    private val future = mutableStateListOf<List<Allocation>>()
+    val canRedo get() = future.isNotEmpty()
     val canUndo get() = history.isNotEmpty()
 
     // A catalogue refresh changes display values even when no allocation has changed.
@@ -52,12 +56,17 @@ internal class TimelineDay(
         if (rebind(entries) != snapshot.entries) return null
         return TimelineDay(snapshot.entries, snapshot.projects, submit).also {
             it.history.addAll(history.map(::rebind))
+            it.future.addAll(future.map(::rebind))
             it.editor = editor?.rebind(snapshot.projects, snapshot.entries)
         }
     }
 
     fun undo() {
-        commit(history.lastOrNull() ?: return, undo = true)
+        commit(history.lastOrNull() ?: return, EditKind.Undo)
+    }
+
+    fun redo() {
+        commit(future.lastOrNull() ?: return, EditKind.Redo)
     }
 
     fun gap(slot: Int): TimeRange? {
@@ -103,17 +112,30 @@ internal class TimelineDay(
         commit(entries.filterNot { it.id == entry.id })
     }
 
-    private fun commit(next: List<Allocation>, undo: Boolean = false): String? {
+    private fun commit(next: List<Allocation>, kind: EditKind = EditKind.Change): String? {
         if (next == entries) return null
         validationProblem(next)?.let { return it }
-        if (submit == null) publish(next, undo)
-        else if (!submit.invoke(this, next, undo)) return "Day unavailable"
+        if (submit == null) publish(next, kind)
+        else if (!submit.invoke(this, next, kind)) return "Day unavailable"
         return null
     }
 
-    fun publish(next: List<Allocation>, undo: Boolean) {
-        if (undo) history.removeAt(history.lastIndex) else history.add(entries)
-        deleted = !undo && next.size < entries.size
+    fun publish(next: List<Allocation>, kind: EditKind) {
+        when (kind) {
+            EditKind.Change -> {
+                history.add(entries)
+                future.clear()
+            }
+            EditKind.Undo -> {
+                history.removeAt(history.lastIndex)
+                future.add(entries)
+            }
+            EditKind.Redo -> {
+                future.removeAt(future.lastIndex)
+                history.add(entries)
+            }
+        }
+        deleted = kind != EditKind.Undo && next.size < entries.size
         editor = null
         entries = next
     }

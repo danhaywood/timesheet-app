@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.first
 
 internal enum class StorageStatus { Loading, Ready, Saving, ReadFailed, SaveFailed, Refreshed }
 
-private data class Edit(val before: DaySnapshot, val next: List<Allocation>, val undo: Boolean)
+private data class Edit(val before: DaySnapshot, val next: List<Allocation>, val kind: EditKind)
 
 /** Main-thread state retained for the activity lifetime. Only the store performs I/O. */
 internal class WorkingTimeline(
@@ -208,9 +208,9 @@ internal class WorkingTimeline(
         day = TimelineDay(result.entries, result.projects, ::submit)
     }
 
-    private fun submit(source: TimelineDay, next: List<Allocation>, undo: Boolean): Boolean {
+    private fun submit(source: TimelineDay, next: List<Allocation>, kind: EditKind): Boolean {
         if (!editable || source !== day || !canNavigate) return false
-        write(Edit(checkNotNull(snapshot()), next, undo))
+        write(Edit(checkNotNull(snapshot()), next, kind))
         return true
     }
 
@@ -220,7 +220,7 @@ internal class WorkingTimeline(
         status = StorageStatus.Saving
         scope.launch {
             try {
-                if (edit.undo) store.restore(edit.before, edit.next)
+                if (edit.kind != EditKind.Change) store.restore(edit.before, edit.next)
                 else store.save(edit.before, edit.next)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -233,7 +233,7 @@ internal class WorkingTimeline(
     }
 
     private fun committed(edit: Edit) {
-        checkNotNull(day).publish(edit.next, edit.undo)
+        checkNotNull(day).publish(edit.next, edit.kind)
         pending = null
         status = StorageStatus.Ready
         observe()
