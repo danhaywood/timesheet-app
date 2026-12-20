@@ -1,6 +1,7 @@
 # Personal timesheet roadmap
 
-The activity numbers are stable references.
+Activity numbers are stable references.
+Sections show the planned order of work.
 Keep one active change per worktree.
 When promoting a draft, expand its proposal, resolve the relevant questions and update this index.
 
@@ -8,7 +9,7 @@ Activity 16 follows activity 3 so Android development can continue here while ac
 Branch from the completed reorganisation before starting the next Android change.
 
 Activities 1 through 4, including 3a, test whether reconstructing a day feels fast on a phone.
-Activity 5 is deferred while manual entry and offline storage progress independently.
+Voice work follows offline editing, accessibility and mobile–web synchronisation.
 The voice experiment can inform later conversational changes when it resumes.
 
 ## Agreed constraints
@@ -40,31 +41,34 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 4. [Speed up retrospective corrections](../changes/archive/2026-12-20-streamline-timeline-editing/proposal.md) (completed 2026-12-20)
 
-## B. Test standalone voice
-
-5. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
-
-## C. Use the app offline day to day
+## B. Use the app offline day to day
 
 6. [Save the day offline](persist-timesheet-locally/proposal.md)
 7. [Manage the project palette](manage-projects/proposal.md)
 8. [Review previous days and totals](navigate-and-summarise-days/proposal.md)
 
-## D. Reconstruct a day by voice
+## C. Refine touch and accessibility
 
-9. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
-10. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
-11. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
-
-## E. Refine everyday use
-
-12. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
-13. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
 14. [Refine touch and accessibility](improve-timeline-ergonomics/proposal.md)
 
-## F. Connect to Apache Causeway
+## D. Connect to Apache Causeway
 
 15. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
 16. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
 17. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
 18. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md)
+
+## E. Test standalone voice
+
+5. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
+
+## F. Reconstruct a day by voice
+
+9. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
+10. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
+11. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
+
+## G. Refine hands-free conversations and recovery
+
+12. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
+13. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
