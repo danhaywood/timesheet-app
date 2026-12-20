@@ -1,0 +1,70 @@
+package com.danhaywood.timesheetapp
+
+import android.app.DatePickerDialog
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+internal fun DateControls(screen: WorkingTimeline, enabled: Boolean) {
+    val date = screen.date
+    var picking by remember(date) { mutableStateOf(false) }
+    val context = LocalContext.current
+    if (picking && enabled) {
+        DisposableEffect(date) {
+            val dialog = DatePickerDialog(context, { _, year, month, day ->
+                screen.select(LocalDate.of(year, month + 1, day))
+            }, date.year, date.monthValue - 1, date.dayOfMonth)
+            dialog.setOnDismissListener { picking = false }
+            dialog.show()
+            onDispose { dialog.dismiss() }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(
+            onClick = { screen.select(date.minusDays(1)) }, enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = "Previous day" }
+        ) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
+        TextButton(
+            onClick = { picking = true }, enabled = enabled,
+            modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)
+        ) {
+            Text(date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.UK)),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+        IconButton(
+            onClick = { screen.select(date.plusDays(1)) }, enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = "Next day" }
+        ) { Text("›", style = MaterialTheme.typography.headlineMedium) }
+    }
+}
+
+@Composable
+internal fun StorageBar(screen: WorkingTimeline) {
+    val status = screen.status
+    val failed = status == StorageStatus.ReadFailed || status == StorageStatus.SaveFailed
+    val message = when (status) {
+        StorageStatus.Loading -> "Loading…"
+        StorageStatus.Saving -> "Saving…"
+        StorageStatus.ReadFailed -> "Couldn’t read day"
+        StorageStatus.SaveFailed -> "Couldn’t save edit"
+        StorageStatus.Ready -> "Saved on this device only"
+        StorageStatus.Refreshed -> "Day changed · Reloaded from this device"
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(message, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+            color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        if (failed) TextButton(onClick = screen::retry) { Text("Retry") }
+        if (status == StorageStatus.SaveFailed) TextButton(onClick = screen::discard) { Text("Discard") }
+    }
+}

@@ -3,6 +3,7 @@ package com.danhaywood.timesheetapp
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,8 +16,14 @@ import androidx.compose.ui.layout.positionInRoot
 import kotlin.math.abs
 
 /** One gesture owner spans the independently scrolling palette and timeline. */
-internal class TimelineGestures(val day: TimelineDay) {
-    var bottom by mutableStateOf(false)
+internal class TimelineGestures(
+    val day: TimelineDay,
+    placement: MutableState<Boolean>,
+    private val screen: WorkingTimeline?
+) {
+    val editable get() = screen?.editable != false
+    var touching by mutableStateOf(false)
+    var bottom by placement
     val paletteScroll = ScrollState(0)
     val bottomScroll = ScrollState(0)
     var screenOrigin = Offset.Zero
@@ -215,6 +222,19 @@ internal fun Modifier.gridZoom(gestures: TimelineGestures, zoom: TimelineZoom) =
 
 internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: TimelineZoom) =
     onGloballyPositioned { gestures.origin = it.positionInRoot() }
+    .pointerInput(gestures) {
+        awaitEachGesture {
+            awaitFirstDown(false, PointerEventPass.Initial)
+            gestures.touching = true
+            try {
+                while (awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }) {
+                    // Keep navigation disabled until the last pointer leaves the timeline.
+                }
+            } finally {
+                gestures.touching = false
+            }
+        }
+    }
     .pointerInput(gestures, zoom.scroll, gestures.bottom) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)

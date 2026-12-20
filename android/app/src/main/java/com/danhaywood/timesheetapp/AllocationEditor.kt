@@ -12,11 +12,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun AllocationEditor(entry: Allocation, day: TimelineDay, close: () -> Unit) {
+internal fun AllocationEditor(entry: Allocation, day: TimelineDay, screen: WorkingTimeline?, close: () -> Unit) {
     var project by remember(entry) { mutableStateOf(entry.project) }
     var description by remember(entry) { mutableStateOf(entry.description) }
     var deleting by remember(entry) { mutableStateOf(false) }
-    if (deleting) {
+    val enabled = screen?.editable != false
+    if (deleting && enabled) {
         AlertDialog(
             onDismissRequest = { deleting = false },
             title = { Text("Delete allocation?") },
@@ -33,11 +34,16 @@ internal fun AllocationEditor(entry: Allocation, day: TimelineDay, close: () -> 
     }
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(entry.timeRange) },
+        title = {
+            Column {
+                Text(entry.timeRange)
+                if (screen != null && !enabled) StorageBar(screen)
+            }
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Project", style = MaterialTheme.typography.labelLarge)
-                Project.entries.chunked(2).forEach { pair ->
+                day.projects.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         pair.forEach { option ->
                             FilterChip(
@@ -60,14 +66,13 @@ internal fun AllocationEditor(entry: Allocation, day: TimelineDay, close: () -> 
             }
         },
         confirmButton = {
-            Button(onClick = {
-                day.save(entry.copy(project = project, description = description))
-                close()
+            Button(enabled = enabled, onClick = {
+                if (day.save(entry.copy(project = project, description = description)) == null) close()
             }) { Text("Save") }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = { deleting = true }) {
+                TextButton(enabled = enabled, onClick = { deleting = true }) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
                 TextButton(onClick = close) { Text("Cancel") }

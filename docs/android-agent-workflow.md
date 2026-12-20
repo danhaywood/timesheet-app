@@ -63,8 +63,8 @@ serial=emulator-5554
 
 Gradle connected tests can deploy to multiple devices.
 An ADB `-s` flag applies only to that command.
-If other devices are listed, stop before connected tests.
-Use an isolated development host with just the intended emulator or wait until it is the sole target.
+If other devices are listed, skip the Gradle connected task.
+Use the targeted instrumentation commands below while the emulator shares the host.
 Leave other devices and the shared ADB server running.
 
 ## Build and test
@@ -80,7 +80,19 @@ Recheck the sole target before proceeding.
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-## Inspect a fresh launch
+If the Pixel is connected too, skip the Gradle connected task and explicitly target only the verified emulator instead.
+
+```sh
+./gradlew :app:assembleDebugAndroidTest
+"$adb" -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk
+"$adb" -s "$serial" install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+"$adb" -s "$serial" shell am instrument -w com.danhaywood.timesheetapp.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+Check the runner output for failures and the final test count.
+This route produces no Gradle connected report.
+
+## Inspect a fresh debug sample launch
 
 Instrumentation can close the activity or uninstall the app.
 Install the current debug APK explicitly, then launch it on the selected emulator.
@@ -88,7 +100,7 @@ Install the current debug APK explicitly, then launch it on the selected emulato
 ```sh
 pkg=com.danhaywood.timesheetapp
 "$adb" -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk
-"$adb" -s "$serial" shell am start -S -W -n "$pkg/.MainActivity"
+"$adb" -s "$serial" shell am start -S -W -n "$pkg/.MainActivity" --ez sample true
 "$adb" -s "$serial" shell dumpsys activity activities | grep 'ResumedActivity'
 ```
 
@@ -122,6 +134,39 @@ Inspect both PNGs independently of the test results.
 Find the Alpha architecture meeting at 09:00, the empty quarter-hour at 10:00, Admin at 10:15 and Beta immediately afterwards.
 Check the fixed palette and confirm the shortest entry is legible.
 Reject launcher, splash or obscured captures.
+
+## Check normal offline work on an isolated emulator
+
+The debug sample above never opens the working database.
+Omit the extra for normal use.
+The normal launch opens today with six projects and no allocations on a new installation.
+Work is local to this installation and excluded from cloud backup and device transfer.
+Uninstalling, clearing storage or letting Gradle remove the app can erase it.
+Use only disposable test data on the emulator and upgrade personal devices in place.
+
+```sh
+"$adb" -s "$serial" shell cmd connectivity airplane-mode
+"$adb" -s "$serial" shell cmd connectivity airplane-mode enable
+"$adb" -s "$serial" shell am start -S -W -n "$pkg/.MainActivity"
+```
+
+1. Note the original airplane mode and verify the full local date and device-only status.
+   Use Previous to find a free time yesterday, for example 07:00.
+   Tap the slot and Alpha, then long-press the entry and drag its end to 07:30.
+   Tap the entry and save the description Review.
+2. Wait for the saved status, use Next and repeat the force-stop and launch command above.
+   Today should open without yesterday’s entry.
+   Create Beta at the same time and wait for save.
+3. Force-stop and relaunch again.
+   Verify Beta today and use Previous to confirm Alpha, Review and both times yesterday with Undo disabled.
+   Use Today, tap the date, select yesterday in the picker and verify the same Alpha again.
+4. Delete Alpha, confirm and wait for save.
+   Force-stop and relaunch, check Beta and use Previous to verify the deletion persisted.
+   Remove the test Beta and repeat the restart.
+   Restore the original airplane setting with `cmd connectivity airplane-mode disable` if it was off.
+
+Pair this check with TimesheetDatabaseTest for UUID continuity and rollback between the two writes of a handover.
+Launch the debug sample again before continuing with sample gestures.
 
 ## Check results
 

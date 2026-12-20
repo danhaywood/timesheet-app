@@ -1,0 +1,107 @@
+package com.danhaywood.timesheetapp
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
+import java.time.LocalDate
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class WorkingTimelineUiTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun recoverSaveAndKeepViewAcrossDates() {
+        val blocked = CompletableDeferred<Unit>()
+        var writes = 0
+        val store = object : DayStore {
+            val entries = mutableMapOf<LocalDate, List<Allocation>>()
+            override fun observe(date: LocalDate) =
+                flowOf(DaySnapshot(date, Project.entries, entries[date].orEmpty()))
+
+            override suspend fun save(before: DaySnapshot, next: List<Allocation>) {
+                writes++
+                blocked.await()
+                check(writes > 1)
+                entries[before.date] = next
+            }
+        }
+        val screen = WorkingTimeline(store, CoroutineScope(Dispatchers.Main.immediate))
+        compose.runOnUiThread { screen.start() }
+        compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
+        fun button(name: String) = compose.onNodeWithContentDescription(name)
+        fun text(value: String) = compose.onNodeWithText(value)
+        fun seven() = text("07:00").fetchSemanticsNode().boundsInRoot.center.y
+        button("Zoom in").performClick()
+        text("Palette ↓").performClick()
+        val top = seven()
+        compose.onRoot().performTouchInput { click(Offset(center.x, top + 20)) }
+        text("Alpha").performClick()
+        text("Saving…").assertIsDisplayed()
+        button("Previous day").assertIsNotEnabled()
+        compose.runOnIdle { blocked.complete(Unit) }
+        text("Couldn’t save edit").assertIsDisplayed()
+        button("Next day").assertIsNotEnabled()
+        text("Retry").performClick()
+        button("Alpha, 07:00–07:15").assertIsDisplayed()
+        text("Undo").assertIsEnabled()
+        button("Next day").performClick()
+        button("Alpha, 07:00–07:15").assertDoesNotExist()
+        text("Undo").assertIsNotEnabled()
+        text("150%").assertIsDisplayed()
+        text("Palette →").assertIsDisplayed()
+        assertEquals(top, seven(), 1f)
+        text("Today").performClick()
+        button("Alpha, 07:00–07:15").assertIsDisplayed()
+        assertEquals(2, writes)
+    }
+
+    @Test fun retryKeepsDraftAndLoadingKeepsEndOfDayVisible() {
+        var failRead = false
+        var wait: CompletableDeferred<Unit>? = null
+        val store = object : DayStore {
+            var entries = listOf(Allocation(Project.Alpha, 420, 450))
+            override fun observe(date: LocalDate) = flow {
+                check(!failRead)
+                wait?.await()
+                emit(DaySnapshot(date, Project.entries, entries))
+            }
+
+            override suspend fun save(before: DaySnapshot, next: List<Allocation>) {
+                entries = next
+            }
+        }
+        val screen = WorkingTimeline(store, CoroutineScope(Dispatchers.Main.immediate))
+        compose.runOnUiThread { screen.start() }
+        compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
+        compose.onNodeWithContentDescription("Alpha, 07:00–07:30").performClick()
+        compose.onNodeWithTag("description").performTextInput("Draft")
+        compose.runOnIdle {
+            screen.stop()
+            failRead = true
+            screen.start()
+        }
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNodeWithText("Delete").assertIsNotEnabled()
+        failRead = false
+        compose.onAllNodesWithText("Retry").filterToOne(hasAnyAncestor(isDialog())).performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithContentDescription("Alpha, 07:00–07:30, Draft").assertIsDisplayed()
+        compose.onNodeWithText("Palette ↓").performClick()
+        val end = compose.onNodeWithText("24:00")
+        end.performScrollTo()
+        val before = end.fetchSemanticsNode().boundsInRoot.center.y
+        wait = CompletableDeferred()
+        compose.onNodeWithContentDescription("Next day").performClick()
+        compose.onNodeWithText("Loading…").assertIsDisplayed()
+        compose.runOnIdle { wait!!.complete(Unit) }
+        compose.onNodeWithText("Saved on this device only").assertIsDisplayed()
+        end.assertIsDisplayed()
+        assertEquals(before, end.fetchSemanticsNode().boundsInRoot.center.y, 1f)
+    }
+}

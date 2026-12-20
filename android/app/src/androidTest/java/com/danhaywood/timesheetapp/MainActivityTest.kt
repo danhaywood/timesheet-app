@@ -1,21 +1,48 @@
 package com.danhaywood.timesheetapp
 
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
+import android.content.Intent
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.test.*
+import androidx.test.espresso.Espresso
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import org.junit.Rule
 import org.junit.Test
 
 class MainActivityTest {
     @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    val compose = createEmptyComposeRule()
 
     @Test
     fun displaysSampleDay() {
-        compose.onNodeWithText("Sample day").assertIsDisplayed()
-        compose.onNodeWithText("Friday 18 December 2026").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Alpha, 09:00–10:00, Architecture meeting")
-            .assertIsDisplayed()
+        val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .putExtra("sample", true)
+        ActivityScenario.launch<MainActivity>(intent).use {
+            compose.onNodeWithText("Sample day").assertIsDisplayed()
+            compose.onNodeWithText("Friday 18 December 2026").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Alpha, 09:00–10:00, Architecture meeting")
+                .assertIsDisplayed()
+        }
+    }
+
+    @Test fun workingDateSurvivesRecreationAndPickerCancellation() {
+        val format = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.UK)
+        val today = LocalDate.now()
+        val yesterday = today.minusDays(1).format(format)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.onNodeWithText(today.format(format)).assertIsDisplayed()
+            compose.onNodeWithText("Sample day").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Previous day").performClick()
+            compose.onNodeWithText(yesterday).performClick()
+            Espresso.pressBack()
+            compose.onNodeWithText(yesterday).assertIsDisplayed()
+            scenario.recreate()
+            compose.onNodeWithText(yesterday).assertIsDisplayed()
+            compose.onNodeWithText("Today").performClick()
+            compose.onNodeWithText(today.format(format)).assertIsDisplayed()
+        }
     }
 }
