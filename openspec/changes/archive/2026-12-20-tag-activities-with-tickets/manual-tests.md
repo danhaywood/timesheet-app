@@ -7,7 +7,7 @@ Use an empty test date if you want to save examples.
 Saved tickets stay in the client catalogue even when the last chip is removed or an activity is undone.
 Use Cancel if you only want to explore the picker.
 For repeatable checks, open `android/` in Android Studio with a disposable API 37 emulator.
-Use the [Android guide](../../../docs/android-agent-workflow.md) to launch the isolated client sample for MT-1 through MT-4 or the original sample for MT-5.
+Use the [Android guide](../../../../docs/android-agent-workflow.md) to launch the isolated client sample for MT-1 through MT-4 or the original sample for MT-5.
 The client sample has both TDA projects and an unused 07:00–08:00 hour.
 Relaunch the sample before each scenario.
 Use a disposable working database for MT-6 through MT-8.
@@ -146,4 +146,5 @@ All 43 local unit tests and 62 emulator tests passed.
 A further check at twice the default system font scale passed for chip access, Back and compressed card labels.
 The isolated client sample showed PF-123 in the editor after keyboard entry.
 The normal build installed and launched on the Pixel 6 Pro.
-Physical interaction and spoken TalkBack feedback remain for the user trial.
+The user reported on 2026-12-20 that Activity 12 worked well on the Pixel.
+Spoken TalkBack feedback was not reported.

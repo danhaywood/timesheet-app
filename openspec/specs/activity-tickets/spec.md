@@ -1,0 +1,71 @@
+# Activity tickets
+
+## Purpose
+
+Link activities to optional client-scoped tickets offline while counting each activity’s duration once.
+
+## Requirements
+
+### Requirement: Identify tickets within a client
+
+Each ticket SHALL have a stable UUID and exactly one client UUID.
+Its number SHALL be nonblank after trimming, stored as text and unique per client after trimming and locale-independent lowercasing.
+Matching SHALL preserve internal characters, punctuation and leading zeros and the display number SHALL retain the first saved casing.
+All projects of that client SHALL share the ticket catalogue.
+
+#### Scenario: Reuse a work item across projects
+- **WHEN** TDA1 uses WI#001234 and the user enters “ wi#001234 ” on TDA2
+- **THEN** the picker offers the same DSP ticket with the original spelling and prevents duplicate creation
+- **AND** WI#1234 remains a distinct number
+
+#### Scenario: Keep client identities independent
+- **WHEN** a DSP ticket called PF-123 exists and a user searches for PF-123 on ECP’s BA-CM (admin)
+- **THEN** no DSP ticket or detail appears and the user can create an independent ECP ticket
+- **AND** renaming ECP retains its ticket UUIDs and links
+
+### Requirement: Capture any number of optional tags
+
+An activity SHALL support zero or more distinct tickets of its project’s client without requiring notes, allocated hours or export readiness.
+The app SHALL leave the activity duration unchanged and count it once in applicable project and client totals.
+Removing a link SHALL affect only the selected activity.
+
+#### Scenario: Save an incomplete DSP breakdown
+- **WHEN** the user records TDA1 for 30 minutes without tickets and later adds three different work items
+- **THEN** both saves succeed and each report includes exactly 30 minutes for this work
+- **AND** shortening it to 15 minutes keeps all three links and counts 15 minutes
+
+#### Scenario: Remove the final link
+- **WHEN** TDA1 and TDA2 share a ticket and the user removes the only tag from TDA1
+- **THEN** TDA1 remains saved without tags and TDA2 retains the same ticket
+
+#### Scenario: Record an ECP activity code
+- **WHEN** BA-CM (maint) and BA-CM (admin) each have 30 minutes and only the first has PROPER-786
+- **THEN** the projects remain distinct with 30 minutes each and ECP receives one hour
+
+### Requirement: Reuse or create a ticket from the editor
+
+The editor SHALL offer up to three distinct unselected tickets from the draft client in descending order of latest linked date and start time, breaking ties by matching key.
+The user SHALL be able to add a suggestion in one tap without opening the keyboard.
+Search SHALL match number or title substrings without regard to case across the entire eligible catalogue.
+The user SHALL be able to create a ticket from a nonblank number alone, select several without leaving the editor and remove each chip independently.
+
+#### Scenario: Choose recent and older tickets
+- **WHEN** four DSP tickets have been used on successive days and the user opens a new TDA2 activity
+- **THEN** the most recent three appear first and tapping one adds it once without focusing text input
+- **AND** searching by part of the fourth ticket’s title finds it and allows adding it alongside the first
+
+#### Scenario: Create inline without duplicate links
+- **WHEN** the user enters spaces, then a new WI#1234567, then the same number again
+- **THEN** blank creation is unavailable and only one WI#1234567 chip can be attached
+- **AND** removing it before saving creates no ticket
+
+### Requirement: Maintain optional shared ticket details
+
+The user SHALL be able to edit a ticket’s optional title and description from its chip and see that those fields are shared within the client.
+Details SHALL remain separate from activity notes and project aliases.
+Saving shared details alone SHALL preserve both activity history stacks.
+
+#### Scenario: Update a shared title
+- **WHEN** TDA1 and TDA2 share WI#123456 and the user saves a title and description through TDA1
+- **THEN** TDA2 shows the same details while both activity notes and another client’s same-number ticket remain unchanged
+- **AND** cancelling a later title change preserves the saved title

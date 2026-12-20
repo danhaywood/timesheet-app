@@ -1,11 +1,11 @@
 # Tag Android activities with client tickets
 
-[Activity 12 on the roadmap](../../planned-changes/README.md)
+[Activity 12 on the roadmap](../../../planned-changes/README.md)
 
 ## Why
 
 Dan needs to record time quickly on his phone and connect it to one or more work items as he remembers them.
-The [Causeway domain](../../planned-changes/establish-timesheet-domain/proposal.md) shares ticket numbers across a client’s projects and leaves incomplete DSP breakdowns for reconciliation before export.
+The [Causeway domain](../../../planned-changes/establish-timesheet-domain/proposal.md) shares ticket numbers across a client’s projects and leaves incomplete DSP breakdowns for reconciliation before export.
 
 ## What Changes
 
@@ -38,7 +38,7 @@ The [Causeway domain](../../planned-changes/establish-timesheet-domain/proposal.
 This change covers Android Compose, session history, Room, isolated examples and tests.
 Monthly reporting keeps its existing calculation and gains regression coverage.
 No backend, web, contract or network changes are required.
-[Ticket hours](../../planned-changes/allocate-ticket-hours/proposal.md), [pre-export reconciliation](../../planned-changes/reconcile-activity-tickets/proposal.md) and [ticket transfers](../../planned-changes/move-activity-tickets/proposal.md) remain separate backend activities.
+[Ticket hours](../../../planned-changes/allocate-ticket-hours/proposal.md), [pre-export reconciliation](../../../planned-changes/reconcile-activity-tickets/proposal.md) and [ticket transfers](../../../planned-changes/move-activity-tickets/proposal.md) remain separate backend activities.
 
 ## Pixel trial
 

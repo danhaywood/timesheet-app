@@ -1,6 +1,6 @@
 ## Context
 
-[Activity 12](proposal.md) builds on the [Android editor and two-way history](../archive/2026-12-20-refine-android-editor/design.md).
+[Activity 12](proposal.md) builds on the [Android editor and two-way history](../2026-12-20-refine-android-editor/design.md).
 Android calls a timed activity an allocation.
 The backend also uses allocation to mean assigning some of an activity’s hours to a ticket.
 This change records which tickets the activity concerns and leaves their hour amounts unset.
@@ -81,10 +81,10 @@ Keep duration queries over allocations independent of the many-to-many join.
 
 | Roadmap item | Boundary |
 | --- | --- |
-| [15b – Domain](../../planned-changes/establish-timesheet-domain/proposal.md) | Map Android ticket and link IDs to Ticket and ActivityTicket with no assigned hours. |
-| [15c – Hour allocation](../../planned-changes/allocate-ticket-hours/proposal.md) and [16b – Reconciliation](../../planned-changes/reconcile-activity-tickets/proposal.md) | DSP accepts missing or infeasible links during capture and checks increments before export. |
-| [17a – ECP reporting](../../planned-changes/export-ecp-pivot-chart/proposal.md) | ECP activity codes remain projects and ticket count has no effect on hours. |
-| [14 – Sync contract](../../planned-changes/define-timesheet-sync-contract/proposal.md) and [17 – Sync](../../planned-changes/synchronise-timesheets/proposal.md) | Resolve independently created UUIDs, distinguish an explicit unlink from omitted data and preserve backend amounts or flag them for review. |
+| [15b – Domain](../../../planned-changes/establish-timesheet-domain/proposal.md) | Map Android ticket and link IDs to Ticket and ActivityTicket with no assigned hours. |
+| [15c – Hour allocation](../../../planned-changes/allocate-ticket-hours/proposal.md) and [16b – Reconciliation](../../../planned-changes/reconcile-activity-tickets/proposal.md) | DSP accepts missing or infeasible links during capture and checks increments before export. |
+| [17a – ECP reporting](../../../planned-changes/export-ecp-pivot-chart/proposal.md) | ECP activity codes remain projects and ticket count has no effect on hours. |
+| [14 – Sync contract](../../../planned-changes/define-timesheet-sync-contract/proposal.md) and [17 – Sync](../../../planned-changes/synchronise-timesheets/proposal.md) | Resolve independently created UUIDs, distinguish an explicit unlink from omitted data and preserve backend amounts or flag them for review. |
 
 ## Risks / Trade-offs
 
