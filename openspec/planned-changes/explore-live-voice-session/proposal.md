@@ -29,7 +29,7 @@ None.
 Use the existing Android `:app` module with the live integration isolated from ordinary builds.
 The [manual timeline](../../specs/daily-timeline/spec.md) stays offline and independent of voice setup.
 No real timesheets, new backend service, Room, production tools or locked-screen support are needed.
-The [roadmap](../README.md) keeps [offline storage](../../changes/persist-timesheet-locally/proposal.md) independent of the provider decision.
+The [roadmap](../README.md) keeps [offline storage](../../changes/archive/2026-12-20-persist-timesheet-locally/proposal.md) independent of the provider decision.
 
 ## Trial materials
 

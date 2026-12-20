@@ -3,7 +3,7 @@
 ## Setup
 
 Open `android/` in Android Studio with an isolated Medium Phone API 37 emulator.
-Use the [emulator guide](../../../docs/android-agent-workflow.md) to build, install and target the debug APK and to set the shell variables below.
+Use the [emulator guide](../../../../docs/android-agent-workflow.md) to build, install and target the debug APK and to set the shell variables below.
 Use an empty test installation or choose unused slots.
 All examples create their own records in the emulator’s private `timesheet.db`.
 Keep personal phones out of instrumentation runs.
@@ -93,4 +93,4 @@ Result:
 ## Pixel trial
 
 On 20 December 2026 the user reported that Activity 6 worked well on the Pixel 6 Pro.
-The [timeline ergonomics proposal](../../planned-changes/improve-timeline-ergonomics/proposal.md) records the follow-up ideas for a shared navigation and zoom row and a 25%–150% zoom range.
+The [timeline ergonomics proposal](../../../planned-changes/improve-timeline-ergonomics/proposal.md) records the follow-up ideas for a shared navigation and zoom row and a 25%–150% zoom range.

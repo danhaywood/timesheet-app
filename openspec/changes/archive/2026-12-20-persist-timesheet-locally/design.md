@@ -2,7 +2,7 @@
 
 `DailyTimeline` remembers a `TimelineDay` initialised from `SampleDay.entries`.
 `Allocation` already carries a UUID, but `Project` is an enum and a fresh process rebuilds the sample.
-The [editing design](../archive/2026-12-20-streamline-timeline-editing/design.md) introduced paired edits and a single previous snapshot.
+The [editing design](../2026-12-20-streamline-timeline-editing/design.md) introduced paired edits and a single previous snapshot.
 Today, saves and deletes publish directly to Compose and Undo bypasses the commit method.
 All three paths must agree about when an edit has succeeded.
 
@@ -71,7 +71,7 @@ Switch the repository subscription with the selected date and ignore obsolete em
 While loading, hide the previous day’s entries and prevent edits until a snapshot for the displayed date arrives.
 Treat an empty result as an editable blank grid and a read failure as an error.
 Browsing alone creates no records.
-The [totals proposal](../../planned-changes/navigate-and-summarise-days/proposal.md) will use this same date selection.
+The [totals proposal](../../../planned-changes/navigate-and-summarise-days/proposal.md) will use this same date selection.
 
 ### Commit once and publish only committed data
 

@@ -8,7 +8,7 @@ Daily and per-project totals help the user check whether the recorded day matche
 
 ## Proposed scope
 
-Show totals for the day selected through [offline day navigation](../../changes/persist-timesheet-locally/proposal.md).
+Show totals for the day selected through [offline day navigation](../../changes/archive/2026-12-20-persist-timesheet-locally/proposal.md).
 Derive daily and per-project totals from recorded intervals and refresh them after edits, Undo and date changes.
 Decide how Domestic contributes to work and overall totals.
 Preserve blank time without counting it as work.
