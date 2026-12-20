@@ -8,9 +8,8 @@ Activity 16 follows activity 3 so Android development can continue here while ac
 Branch from the completed reorganisation before starting the next Android change.
 
 Activities 1 through 4, including 3a, test whether reconstructing a day feels fast on a phone.
-Activity 5 tests voice independently, before the app needs a database.
-Its findings inform the later conversational changes.
-Manual entry can progress even if provider selection takes longer.
+Activity 5 is deferred while manual entry and offline storage progress independently.
+The voice experiment can inform later conversational changes when it resumes.
 
 ## Agreed constraints
 
@@ -41,9 +40,9 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 4. [Speed up retrospective corrections](../changes/archive/2026-12-20-streamline-timeline-editing/proposal.md) (completed 2026-12-20)
 
-## B. Test standalone voice early
+## B. Test standalone voice
 
-5. [Test live voice independently](../changes/explore-live-voice-session/proposal.md) (proposed)
+5. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
 
 ## C. Use the app offline day to day
 
