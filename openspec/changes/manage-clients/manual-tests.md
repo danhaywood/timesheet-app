@@ -1,0 +1,93 @@
+# Activity 8a manual checks
+
+## Setup
+
+Open `android/` in Android Studio, sync and run the debug app normally on an API 37 emulator or Android 17 Pixel.
+Use airplane mode after installation for offline checks.
+Use a disposable emulator for fresh installations, upgrade simulations and the [representative catalogue](proposal.md#representative-sample-data).
+Keep the working phone’s database intact.
+The fixed debug sample uses a separate timeline and does not support project management.
+Use Projects then Clients for the directory and Projects then Add project for a new assignment.
+Enter the catalogue in the table order with Include in client totals on except for Home.
+For reproducible automated fixtures run ClientDirectoryTest, ProjectStorageTest and MonthlyStoreTest from the Android test sources on the emulator.
+Each uses a private test database.
+Manual expectations below are unverified on the Pixel.
+
+## MT-1 First project and cancellation
+
+Covers initial local records, offline project management and required selection.
+
+**Given** a fresh normal database with no projects, clients or time.
+
+**When** you open Add project, start TDA1 and attempt to save without a client.
+Choose client, add DSP, save the client and cancel the project.
+Create TDA1 again, search for “ds”, select DSP and save.
+Record time and restart offline.
+
+**Then** saving without a client is blocked and adding DSP keeps the TDA1 draft.
+Cancelling leaves only DSP and restarting shows one TDA1 linked to DSP with the recorded time intact.
+
+Result:
+
+## MT-2 Directory rules and removal
+
+Covers maintaining clients and protecting references.
+
+**Given** a disposable database containing the representative catalogue with Domestic inactive.
+
+**When** you open Clients, add North Star and try to rename it to “ dsp ” or a blank name.
+Cancel, inspect Home, then remove the unused North Star.
+
+**Then** names are alphabetical, ECP has eight projects and Home has one.
+Both invalid names are rejected and cancellation preserves North Star.
+Home explains why removal is disabled and North Star can be removed.
+
+Result:
+
+## MT-3 Preserve existing work
+
+Covers project upgrades, conversion of labels and resumable legacy assignment.
+
+**Given** a disposable Activity 8 installation with TDA1 and inactive TDA2 assigned to DSP, only Domestic and Admin unassigned, aliases and saved time on two dates.
+
+**When** you install the update in place, filter Needs client, assign Domestic to a newly created Home, restart and record more time before assigning Admin.
+
+**Then** DSP appears once with both projects and TDA2 remains inactive.
+Names, aliases, palette order, notes and durations survive the upgrade.
+Only Admin remains pending and its earlier time remains visible By project.
+Use ProjectStorageTest for the injected migration failure and retry and for versions 1 and 2.
+
+Result:
+
+## MT-4 Exclusions and earlier months
+
+Covers client inclusion, client breakdowns and report consistency.
+
+**Given** the representative catalogue and a day in each of the previous and current months with only TDA1 09:00–10:00, TDA2 10:00–10:45 and Domestic 10:45–11:15.
+
+**When** you rename DSP to DSP Consulting, inspect both months, then enable Home, inspect both months again and rename Home to Household.
+
+**Then** each month initially shows both projects under DSP Consulting for 1h 45m and By project shows 2h 15m.
+After the switch Home contributes 30m and both views show 2h 15m.
+Changing the name of Home preserves its inclusion setting.
+
+Result:
+
+## MT-5 Reassign and undo an allocation
+
+Covers selection, earlier work, offline edits and report refresh.
+
+**Given** TDA1 and TDA2 under DSP and HAL admin under HAL with only one hour of TDA1 in each reporting month.
+
+**When** you reassign TDA1 to HAL, inspect both months, edit the current allocation to TDA2, inspect totals and use Undo on the timeline.
+
+**Then** the project editor explains the effect on all months.
+Both months move to HAL on reassignment and only the current hour moves to DSP on allocation edit.
+Undo restores the hour to HAL and each month retains its original duration.
+
+Result:
+
+## Coverage
+
+MT-1 through MT-5 exercise the behaviour change requiring linked clients and filtering monthly totals.
+MT-3 and MT-5 also check that timeline editing, offline history and Undo still work.
