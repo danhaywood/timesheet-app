@@ -48,6 +48,8 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 9. [Refine touch and accessibility](improve-timeline-ergonomics/proposal.md), including multi-step Undo, immediate deletion, a start/end time slider and a single row for day navigation and 25%–150% zoom
 
+9a. [Tag activities with ticket numbers](tag-activities-with-tickets/proposal.md) and control ticket sharing per project
+
 ## D. Connect to Apache Causeway
 
 10. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)

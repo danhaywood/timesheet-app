@@ -10,6 +10,9 @@ The same working day should be available through the future Java web application
 
 Build an authenticated Apache Causeway application on the VPS for projects and timesheet entries. Enforce the agreed interval rules and expose the synchronization contract. Keep the Android interaction model independent of the server's domain objects.
 
+Extend the Causeway Project with the [ticket sharing flag](../tag-activities-with-tickets/proposal.md) and support multiple ticket tags per activity.
+Enforce ticket scope when suggesting, creating and assigning tickets through the web UI and API.
+
 ## Demonstration
 
 Create a project and allocation through the web UI. Retrieve the change through the contract, update it and check the web view. Demonstrate rejection of overlapping work and unauthorised access.

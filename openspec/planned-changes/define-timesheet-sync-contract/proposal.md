@@ -13,6 +13,10 @@ Describe stable IDs, versions, incremental reads, retries, idempotency, deletion
 Define how the [pending edit count](../synchronise-timesheets/proposal.md) maps to logical edits and server acknowledgements.
 Cover retries, coalesced changes, Undo, deletions, conflicts and atomic edits affecting two allocations.
 
+Include the [project sharing flag, ticket scopes and allocation links](../tag-activities-with-tickets/proposal.md).
+Handle two clients creating the same number offline within one scope while keeping identical numbers in different scopes distinct.
+Define how to reconcile a shared ticket assignment made while another client disables sharing.
+
 ## Demonstration
 
 Walk through example exchanges for duplicate delivery, an offline deletion versus a web edit, and separately created Alpha 10:00–11:00 and Beta 10:30–11:30. Show how the conflict is surfaced without losing either edit.

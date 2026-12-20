@@ -10,6 +10,9 @@ Offline edits need to reach the server reliably while the phone remains usable.
 
 Implement incremental project and allocation synchronization, including deletions and safe retries. Evaluate WorkManager for background reconciliation. Surface conflicts for explicit resolution while keeping local editing available.
 
+Synchronise [ticket tags](../tag-activities-with-tickets/proposal.md), project sharing settings and activity links.
+Keep each activity edit and its tag changes together during retries and reconciliation.
+
 ### Show edits awaiting sync
 
 Show an accessible count of locally committed edits awaiting server acknowledgement across all dates.
