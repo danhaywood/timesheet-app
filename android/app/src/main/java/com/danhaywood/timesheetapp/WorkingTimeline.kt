@@ -28,6 +28,8 @@ internal class WorkingTimeline(
     var status by mutableStateOf(StorageStatus.Loading)
         private set
     val editable get() = status == StorageStatus.Ready || status == StorageStatus.Refreshed
+    var clients by mutableStateOf(emptyList<Client>())
+        private set
     var manager by mutableStateOf<ProjectManager?>(null)
         private set
     var report by mutableStateOf<MonthlyReport?>(null)
@@ -78,30 +80,56 @@ internal class WorkingTimeline(
     fun backFromProjects() {
         val editor = manager ?: return
         if (editor.saving) return
-        if (editor.draft == null) manager = null else editor.change(null)
+        editor.error = null
+        when {
+            editor.clientDraft != null -> editor.clientDraft = null
+            editor.showClients -> editor.showClients = false
+            editor.draft != null -> editor.change(null)
+            else -> manager = null
+        }
+    }
+
+    fun saveClient(remove: Boolean = false) {
+        val editor = manager ?: return
+        val draft = editor.clientDraft ?: return
+        if (editor.saving || !editable) return
+        val next = draft.copy(name = draft.name.displayName())
+        editor.error = if (remove) null else next.problem(clients)
+        if (editor.error != null) return
+        editor.deleting = remove
+        saveCatalogue(editor) {
+            val directory = store as ClientStore
+            if (remove) directory.removeClient(checkNotNull(editor.clientOriginal))
+            else directory.saveClient(editor.clientOriginal, next)
+        }
     }
 
     fun saveProject() {
         val editor = manager ?: return
-        val next = editor.draft?.normalised(checkNotNull(day).projects) ?: return
+        val next = editor.draft?.normalised() ?: return
         if (editor.saving || !editable) return
         editor.error = next.problem(checkNotNull(day).projects)
+            ?: if (next.client == null || next.client !in clients) "Choose or add a client" else null
         if (editor.error != null) return
+        saveCatalogue(editor) { (store as ProjectStore).saveProject(editor.original, next) }
+    }
+
+    private fun saveCatalogue(editor: ProjectManager, write: suspend () -> Unit) {
         observation?.cancel()
         editor.saving = true
         scope.launch {
             try {
-                (store as ProjectStore).saveProject(editor.original, next)
+                write()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 // The transaction may still have committed. Resolve it by UUID below.
             }
-            verifyProject(editor)
+            verifyCatalogue(editor)
         }
     }
 
-    private suspend fun verifyProject(editor: ProjectManager) {
+    private suspend fun verifyCatalogue(editor: ProjectManager) {
         // Keep the submitted draft locked through read failures and retries.
         val latest = try {
             store.observe(date).first { it.date == date }
@@ -111,13 +139,29 @@ internal class WorkingTimeline(
             status = StorageStatus.ReadFailed
             return
         }
-        val next = checkNotNull(editor.draft).normalised(latest.projects)
         if (latest != snapshot()) replace(latest) else status = StorageStatus.Ready
         editor.saving = false
+        val client = editor.clientDraft
+        if (client != null) {
+            val expected = if (editor.deleting) null else client.copy(name = client.name.displayName())
+            val actual = latest.clients.find { it.id == client.id }
+            if (actual == expected) {
+                editor.clientDraft = null
+                editor.clientQuery = ""
+                if (editor.draft != null && actual != null) editor.selectClient(actual)
+            } else {
+                editor.error = if (editor.deleting) "Cannot remove client. Check linked projects."
+                    else "Couldn’t save client. Retry or reopen to review changes."
+            }
+            observe()
+            return
+        }
+        val next = checkNotNull(editor.draft).normalised()
         when (latest.projects.find { it.id == next.id }) {
             next -> {
                 editor.change(null)
                 editor.query = ""
+                if (latest.projects.none { it.client == null }) editor.needsClient = false
             }
             editor.original -> editor.error = "Couldn’t save project. Try saving again."
             else -> editor.error = "Project changed elsewhere. Cancel and reopen it to review."
@@ -125,7 +169,7 @@ internal class WorkingTimeline(
         observe()
     }
 
-    private fun snapshot() = day?.let { DaySnapshot(date, it.projects, it.entries) }
+    private fun snapshot() = day?.let { DaySnapshot(date, it.projects, it.entries, clients) }
 
     private fun observe() {
         observation?.cancel()
@@ -150,6 +194,7 @@ internal class WorkingTimeline(
     }
 
     private fun replace(result: DaySnapshot) {
+        clients = result.clients
         val refreshed = day?.refreshed(result)
         if (refreshed != null) {
             day = refreshed
@@ -220,7 +265,7 @@ internal class WorkingTimeline(
                 status = StorageStatus.Loading
                 val editor = manager
                 when {
-                    editor?.saving == true -> scope.launch { verifyProject(editor) }
+                    editor?.saving == true -> scope.launch { verifyCatalogue(editor) }
                     edit != null -> scope.launch { reconcile(edit) }
                     else -> observe()
                 }

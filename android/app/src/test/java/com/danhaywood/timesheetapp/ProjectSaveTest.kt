@@ -11,13 +11,14 @@ class ProjectSaveTest {
     @Test fun retryKeepsRejectedDraft() = verifyRecovery(false)
 
     private fun verifyRecovery(commit: Boolean) {
+        val client = Client(name = "DSP")
         var projects = Project.entries
         var unreadable = false
         var writes = 0
         val store = object : DayStore, ProjectStore {
             override fun observe(date: LocalDate) = flow {
                 check(!unreadable)
-                emit(DaySnapshot(date, projects, emptyList()))
+                emit(DaySnapshot(date, projects, emptyList(), listOf(client)))
             }
             override suspend fun save(before: DaySnapshot, next: List<Allocation>) = error("Unexpected edit")
             override suspend fun saveProject(before: Project?, next: Project) {
@@ -32,7 +33,7 @@ class ProjectSaveTest {
         screen.openProjects()
         val editor = screen.manager!!
         editor.edit(null)
-        val draft = editor.draft!!.copy(name = "Borealis")
+        val draft = editor.draft!!.copy(name = "Borealis", client = client)
         editor.change(draft)
         screen.saveProject()
         assertEquals(StorageStatus.ReadFailed, screen.status)

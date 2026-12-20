@@ -18,12 +18,13 @@ import org.junit.Test
 
 class ProjectManagerTest {
     @get:Rule val compose = createComposeRule()
+    private val acme = Client(name = "Acme")
     private var projects = Project.entries
     private var entries = emptyList<Allocation>()
     private var fail = false
     private var attempts = mutableListOf<UUID>()
     private val store = object : DayStore, ProjectStore {
-        override fun observe(date: LocalDate) = flowOf(DaySnapshot(date, projects, entries))
+        override fun observe(date: LocalDate) = flowOf(DaySnapshot(date, projects, entries, listOf(acme)))
         override suspend fun save(before: DaySnapshot, next: List<Allocation>) {
             entries = next
         }
@@ -51,7 +52,7 @@ class ProjectManagerTest {
     private fun centre(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot.center
 
     @Test fun aliasSearchShowsBothAliasAndClient() {
-        projects = listOf(Project.Alpha.copy(client = "Acme", aliases = listOf("North")))
+        projects = listOf(Project.Alpha.copy(client = acme, aliases = listOf("North")))
         start()
         text("Projects").performClick()
         tag("projectSearch").performTextReplacement("nor")
@@ -59,29 +60,29 @@ class ProjectManagerTest {
         dialog("North").assertIsDisplayed()
     }
 
-    @Test fun suggestInactiveClientCancelRetryAndClear() {
-        projects = listOf(Project.Alpha, Project.Beta.copy(active = false, client = "Acme"))
+    @Test fun selectInactiveClientCancelRetryAndKeep() {
+        projects = listOf(Project.Alpha, Project.Beta.copy(active = false, client = acme))
         start()
         text("Projects").performClick()
         dialog("Alpha").performClick()
-        tag("projectClient").performClick().performTextReplacement("ac")
+        tag("projectClient").performClick()
+        tag("clientSearch").performTextReplacement("ac")
         dialog("Acme").performClick()
-        tag("projectClient").assertTextContains("Acme")
+        tag("projectClient").assertTextContains("Client · Acme")
         dialog("Cancel").performClick()
         assertNull(projects.first().client)
         dialog("Alpha").performClick()
-        tag("projectClient").performTextReplacement(" ACME ")
+        tag("projectClient").performClick()
+        dialog("Acme").performClick()
         fail = true
         dialog("Save").performClick()
         assertNull(projects.first().client)
         fail = false
         dialog("Save").performClick()
         dialog("Alpha").performClick()
-        tag("projectClient").assertTextContains("Acme")
-        dialog("Clear").performClick()
-        dialog("Save").performClick()
-        compose.waitForIdle()
-        assertNull(projects.first().client)
+        tag("projectClient").assertTextContains("Client · Acme")
+        dialog("Cancel").performClick()
+        assertEquals(acme, projects.first().client)
     }
 
     @Test fun createSearchRetryAndCancel() {
@@ -92,7 +93,11 @@ class ProjectManagerTest {
         dialog("Save").performClick()
         dialog("That project name is already in use").assertIsDisplayed()
         tag("projectName").performTextReplacement("Borealis")
-        dialog("Rose").performClick().assertIsSelected()
+        dialog("Save").performClick()
+        dialog("Choose or add a client").assertIsDisplayed()
+        tag("projectClient").performClick()
+        dialog("Acme").performClick()
+        dialog("Rose").performScrollTo().performClick().assertIsSelected()
         dialog("Add alias").performScrollTo().performClick()
         tag("alias-0").performScrollTo().performTextReplacement("North")
         fail = true
@@ -113,8 +118,8 @@ class ProjectManagerTest {
     }
 
     @Test fun inactiveAssignmentEmptyPaletteAndReactivation() {
-        projects = listOf(Project.Alpha)
-        entries = listOf(Allocation(Project.Alpha, 420, 450))
+        projects = listOf(Project.Alpha.copy(client = acme))
+        entries = listOf(Allocation(projects.single(), 420, 450))
         start()
         text("Palette ↓").performClick()
         compose.onNodeWithContentDescription("Zoom in").performClick()

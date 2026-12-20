@@ -31,6 +31,9 @@ class MonthlyReportUiTest {
         var db = TimesheetDatabase.open(context, name)
         try {
             val store = RoomDayStore(db)
+            db.seedLegacy()
+            val acme = store.addClient("Acme")
+            val north = store.addClient("Northwind")
             val nov = store.observe(LocalDate.of(2026, 11, 12)).first()
             store.save(nov, listOf(
                 Allocation(Project.Alpha, 360, 540), Allocation(Project.Beta, 555, 645),
@@ -38,9 +41,9 @@ class MonthlyReportUiTest {
             ))
             val dec = store.observe(LocalDate.now(clock)).first()
             store.save(dec, listOf(Allocation(Project.Alpha, 420, 450)))
-            store.saveProject(Project.Alpha, Project.Alpha.copy(client = "Acme"))
-            store.saveProject(Project.Beta, Project.Beta.copy(client = " acme "))
-            store.saveProject(Project.Gamma, Project.Gamma.copy(client = "Northwind"))
+            store.saveProject(Project.Alpha, Project.Alpha.copy(client = acme))
+            store.saveProject(Project.Beta, Project.Beta.copy(client = acme))
+            store.saveProject(Project.Gamma, Project.Gamma.copy(client = north))
             db.close()
             db = TimesheetDatabase.open(context, name)
             val screen = WorkingTimeline(RoomDayStore(db), scope) { clock }
@@ -84,7 +87,7 @@ class MonthlyReportUiTest {
         val gate = CompletableDeferred<Unit>()
         var calls = 0
         val rows = (1..20).map {
-            ProjectMinutes("$it", "A long project title number $it", null, false, Project.Alpha.argb, 75)
+            ProjectMinutes("$it", "A long project title number $it", null, false, Project.Alpha.argb, 75, null, null)
         }
         val store = object : MonthlyStore {
             override fun totals(month: YearMonth) = flow {
@@ -106,7 +109,7 @@ class MonthlyReportUiTest {
         text("Current month").performClick()
         gate.complete(Unit)
         text("Retry").performScrollTo().performClick()
-        compose.onNodeWithText("No clients assigned", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Projects without a client", substring = true).performScrollTo().assertIsDisplayed()
         text("By project").performScrollTo().performClick()
         text("25h").performScrollTo().assertIsDisplayed()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(rows.last().name))

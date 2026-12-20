@@ -8,14 +8,6 @@ class ProjectsTest {
     private val star = Project.Beta.copy(name = "North Star", active = false, aliases = listOf("North"))
     private val projects = listOf(atlas, star)
 
-    @Test fun clientNamesUseExistingSpellingEvenForInactiveProjects() {
-        val existing = star.copy(client = "North Star")
-        val draft = atlas.copy(client = " north   STAR ")
-        assertEquals("North Star", draft.normalised(listOf(existing)).client)
-        assertEquals(listOf("North Star"), listOf(existing, draft, atlas).clientNames())
-        assertNull(atlas.copy(client = "   ").normalised().client)
-    }
-
     @Test fun sharedAliasesAndPartialNamesReturnEachMatchOnce() {
         assertEquals(projects, projects.matching(" nOrTH "))
         assertEquals(listOf(star), projects.matching("TH   sta"))

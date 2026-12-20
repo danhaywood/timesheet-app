@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -14,12 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,6 +33,10 @@ internal fun ProjectsDialog(screen: WorkingTimeline, manager: ProjectManager) {
     ) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal = 16.dp)) {
+                if (manager.showClients) {
+                    ClientDirectory(screen, manager)
+                    return@Column
+                }
                 val draft = manager.draft
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(enabled = !manager.saving, onClick = screen::backFromProjects) {
@@ -47,6 +44,7 @@ internal fun ProjectsDialog(screen: WorkingTimeline, manager: ProjectManager) {
                     }
                     Spacer(Modifier.weight(1f))
                     if (draft == null) {
+                        TextButton(onClick = manager::openClients) { Text("Clients") }
                         Button(enabled = screen.editable, onClick = { manager.edit(null) }) { Text("Add project") }
                     } else {
                         Button(enabled = !manager.saving && screen.editable, onClick = screen::saveProject) {
@@ -60,7 +58,7 @@ internal fun ProjectsDialog(screen: WorkingTimeline, manager: ProjectManager) {
                         color = MaterialTheme.colorScheme.error)
                 }
                 if (draft == null) ProjectList(screen.day?.projects.orEmpty(), manager)
-                else ProjectForm(draft, manager, screen.day?.projects.orEmpty().clientNames())
+                else ProjectForm(draft, manager)
             }
         }
     }
@@ -74,7 +72,14 @@ private fun ProjectList(projects: List<Project>, manager: ProjectManager) {
         singleLine = true, label = { Text("Search names and aliases") },
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("projectSearch")
     )
-    val matches = projects.matching(manager.query)
+    val missing = projects.count { it.client == null }
+    if (missing > 0) {
+        FilterChip(selected = manager.needsClient, onClick = {
+            manager.needsClient = !manager.needsClient
+            manager.query = ""
+        }, label = { Text("Needs client ($missing)") })
+    }
+    val matches = projects.matching(manager.query).filter { !manager.needsClient || it.client == null }
     LazyColumn(Modifier.fillMaxWidth()) {
         if (matches.isEmpty()) item { Text("No matching projects") }
         for (active in listOf(true, false)) {
@@ -88,12 +93,10 @@ private fun ProjectList(projects: List<Project>, manager: ProjectManager) {
                 ListItem(
                     headlineContent = { Text(project.name) },
                     leadingContent = { Spacer(Modifier.size(18.dp).background(project.color, CircleShape)) },
-                    supportingContent = if (project.client == null && project.aliases.isEmpty()) null else {
-                        {
-                            Column {
-                                project.client?.let { Text("Client · $it") }
-                                if (project.aliases.isNotEmpty()) Text(project.aliases.joinToString(" · "))
-                            }
+                    supportingContent = {
+                        Column {
+                            Text(project.client?.let { "Client · ${it.name}" } ?: "Needs client")
+                            if (project.aliases.isNotEmpty()) Text(project.aliases.joinToString(" · "))
                         }
                     },
                     trailingContent = { Text(if (active) "Edit" else "Inactive") },
@@ -109,38 +112,7 @@ private val swatches = listOf("Blue", "Teal", "Amber", "Purple", "Rose", "Slate"
     .zip(Project.entries.map { it.argb })
 
 @Composable
-private fun ClientField(project: Project, manager: ProjectManager, clients: List<String>) {
-    var focused by remember { mutableStateOf(false) }
-    val focus = LocalFocusManager.current
-    val text = project.client.orEmpty()
-    OutlinedTextField(
-        value = text,
-        onValueChange = { manager.change(project.copy(client = it)) },
-        label = { Text("Client (optional)") },
-        supportingText = { Text("Applies to all months, including earlier work.") },
-        trailingIcon = if (text.isEmpty()) null else {
-            { TextButton(enabled = !manager.saving, onClick = { manager.change(project.copy(client = null)) }) {
-                Text("Clear")
-            } }
-        },
-        singleLine = true, enabled = !manager.saving,
-        modifier = Modifier.fillMaxWidth().testTag("projectClient").onFocusChanged { focused = it.isFocused }
-    )
-    val matches = clients.filter { text.nameKey() in it.nameKey() && it != text }
-    if (focused && matches.isNotEmpty()) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(matches) { name ->
-                SuggestionChip(label = { Text(name) }, onClick = {
-                    manager.change(project.copy(client = name))
-                    focus.clearFocus()
-                })
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProjectForm(project: Project, manager: ProjectManager, clients: List<String>) {
+private fun ProjectForm(project: Project, manager: ProjectManager) {
     val enabled = !manager.saving
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -155,7 +127,11 @@ private fun ProjectForm(project: Project, manager: ProjectManager, clients: List
             Text("Changing the name or colour updates earlier days too.",
                 style = MaterialTheme.typography.bodySmall)
         }
-        ClientField(project, manager, clients)
+        OutlinedButton(onClick = manager::openClients, enabled = enabled,
+            modifier = Modifier.fillMaxWidth().testTag("projectClient")) {
+            Text(project.client?.let { "Client · ${it.name}" } ?: "Choose client (required)")
+        }
+        Text("Client applies to all months, including earlier work.", style = MaterialTheme.typography.bodySmall)
         Text("Colour", style = MaterialTheme.typography.titleMedium)
         Column(Modifier.selectableGroup()) {
             swatches.chunked(2).forEach { pair ->

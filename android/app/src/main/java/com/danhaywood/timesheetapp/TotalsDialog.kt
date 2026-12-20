@@ -97,10 +97,9 @@ private fun ReportPeriod(report: MonthlyReport, month: YearMonth, retry: () -> U
                     }
                     when {
                         data.projects.isEmpty() -> Text("No time recorded this month.")
-                        byClient && data.clients.isEmpty() ->
-                            Text("No clients assigned. Choose By project to see recorded time, or set Client in Projects.")
-                        byClient -> Text("Projects without a client are excluded.",
-                            style = MaterialTheme.typography.bodySmall)
+                        byClient && data.omissions != null ->
+                            Text(data.omissions + " Choose By project to see all recorded time.",
+                                style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 if (byClient) {

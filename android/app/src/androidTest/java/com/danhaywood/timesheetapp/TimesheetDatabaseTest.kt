@@ -24,7 +24,7 @@ class TimesheetDatabaseTest {
 
     private fun databaseTest(test: suspend (TimesheetDatabase) -> Unit) = runBlocking {
         try {
-            withDatabase { test(it) }
+            withDatabase { it.seedLegacy(); test(it) }
         } finally {
             context.deleteDatabase(name)
         }

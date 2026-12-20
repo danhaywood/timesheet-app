@@ -49,14 +49,14 @@ class ProjectStorageTest {
             Project.entries.forEachIndexed { index, project ->
                 val fields = arrayOf<Any>(project.id.toString(), project.name, project.argb, index)
                 if (version == 1) db.execSQL("INSERT INTO projects VALUES (?, ?, ?, ?)", fields)
-                else db.execSQL("INSERT INTO projects VALUES (?, ?, ?, ?, 1, ?)", fields + project.name.nameKey())
+                else db.execSQL("INSERT INTO projects(id,name,argb,position,active,nameKey) VALUES (?, ?, ?, ?, 1, ?)", fields + project.name.nameKey())
             }
             entries.forEachIndexed { index, entry ->
                 db.execSQL("INSERT INTO allocations VALUES (?, ?, ?, ?, ?, ?)", arrayOf<Any>(
                     entry.id.toString(), entry.project.id.toString(), date.plusDays(index.toLong()).toString(),
                     entry.start, entry.end, entry.description))
             }
-            if (version == 2) {
+            if (version >= 2) {
                 db.execSQL("INSERT INTO project_aliases VALUES (?, 'north', 'North', 0)",
                     arrayOf(Project.Alpha.id.toString()))
             }
@@ -64,25 +64,81 @@ class ProjectStorageTest {
         }
     }
 
+    @Test fun upgradeMixedLabelsAfterInterruptedMigration() = runBlocking {
+        val entry = Allocation(Project.Alpha, 540, 600, "Review")
+        seed(listOf(entry), 3)
+        context.openOrCreateDatabase(name, 0, null).use {
+            it.execSQL("UPDATE projects SET client = ' North Star ' WHERE position = 0")
+            it.execSQL("UPDATE projects SET active = 0, client = ' north  STAR ' WHERE position = 1")
+            it.execSQL("UPDATE projects SET client = ' ' WHERE position = 2")
+            it.execSQL("CREATE TRIGGER stop BEFORE UPDATE ON projects BEGIN SELECT RAISE(ABORT,'blocked'); END")
+        }
+        assertTrue(runCatching { open { store, _ -> store.observe(date).first() } }.isFailure)
+        context.openOrCreateDatabase(name, 0, null).use {
+            assertEquals(3, it.version)
+            it.execSQL("DROP TRIGGER stop")
+        }
+        var saved: DaySnapshot? = null
+        open { store, _ ->
+            val day = store.observe(date).first()
+            val client = day.clients.single()
+            assertEquals("North Star", client.name)
+            assertTrue(client.included)
+            assertEquals(Project.entries.map { it.id }, day.projects.map { it.id })
+            assertEquals(listOf(client, client), day.projects.take(2).map { it.client })
+            assertFalse(day.projects[1].active)
+            assertTrue(day.projects.drop(2).all { it.client == null })
+            assertEquals(listOf(entry.copy(project = Project.Alpha.copy(
+                aliases = listOf("North"), client = client))), day.entries)
+            saved = day
+        }
+        open { store, _ -> assertEquals(saved, store.observe(date).first()) }
+    }
+
+    @Test fun protectDirectoryDuringRetriesAndConcurrentWrites() = runBlocking {
+        open { store, _ ->
+            val initial = store.observe(date).first()
+            assertTrue(initial.projects.isEmpty() && initial.clients.isEmpty() && initial.entries.isEmpty())
+            val home = store.addClient("Home", false)
+            store.saveClient(null, home)
+            assertTrue(runCatching { store.addClient(" HOME ") }.isFailure)
+            val domestic = Project.Domestic.copy(client = home, active = false)
+            assertTrue(runCatching { store.saveProject(null, Project.Domestic) }.isFailure)
+            store.saveProject(null, domestic)
+            assertTrue(runCatching { store.removeClient(home) }.isFailure)
+            val renamed = home.copy(name = "Household")
+            store.saveClient(home, renamed)
+            assertTrue(runCatching { store.saveClient(home, home.copy(name = "Old")) }.isFailure)
+            val current = store.observe(date).first().projects.single()
+            assertEquals(renamed, current.client)
+            store.saveProject(current, current.copy(client = store.addClient("HAL")))
+            store.removeClient(renamed)
+            assertTrue(runCatching { store.saveProject(null, Project.Admin.copy(client = renamed)) }.isFailure)
+            assertEquals("HAL", store.observe(date).first().clients.single().name)
+        }
+    }
+
     @Test fun migrateClientsAndKeepAliasesAndEarlierEntries() = runBlocking {
         val a = Project.Alpha.copy(aliases = listOf("North"))
         val entry = Allocation(a, 540, 645, "Meeting")
         seed(listOf(entry), version = 2)
-        val assigned = a.copy(client = "North Star")
+        val client = Client(name = "North Star")
+        val assigned = a.copy(client = client)
         open { store, _ ->
             val day = store.observe(date).first()
             assertEquals(listOf(entry), day.entries)
             assertTrue(day.projects.all { it.client == null })
+            store.saveClient(null, client)
             store.saveProject(a, assigned)
-            store.saveProject(Project.Beta, Project.Beta.copy(client = " north   STAR "))
-            assertTrue(runCatching { store.saveProject(a, a.copy(client = "Other")) }.isFailure)
+            store.saveProject(Project.Beta, Project.Beta.copy(client = client))
+            assertTrue(runCatching { store.saveProject(a, a.copy(client = store.addClient("Other"))) }.isFailure)
         }
         open { store, _ ->
             val day = store.observe(date).first()
             assertEquals(listOf(entry.copy(project = assigned)), day.entries)
-            assertEquals("North Star", day.projects[1].client)
-            store.saveProject(assigned, assigned.copy(client = "   "))
-            assertEquals(listOf(entry), store.observe(date).first().entries)
+            assertEquals("North Star", day.projects[1].client?.name)
+            assertTrue(runCatching { store.saveProject(assigned, assigned.copy(client = null)) }.isFailure)
+            assertEquals(day, store.observe(date).first())
         }
     }
 
@@ -98,13 +154,15 @@ class ProjectStorageTest {
             assertEquals(1, db.version)
             db.execSQL("DROP TRIGGER fail_update")
         }
-        val atlas = Project.Alpha.copy(name = "Atlas", active = false, aliases = listOf("North"))
+        val dsp = Client(name = "DSP")
+        val atlas = Project.Alpha.copy(client = dsp, name = "Atlas", active = false, aliases = listOf("North"))
         open { store, _ ->
             entries.forEachIndexed { index, entry ->
                 val day = store.observe(date.plusDays(index.toLong())).first()
                 assertEquals(Project.entries, day.projects)
                 assertEquals(listOf(entry), day.entries)
             }
+            store.saveClient(null, dsp)
             store.saveProject(Project.Alpha, atlas)
         }
         open { store, _ ->
@@ -116,8 +174,11 @@ class ProjectStorageTest {
     }
 
     @Test fun atomicAliasChangeIdempotencyAndCompetingUpdates() = runBlocking {
-        val new = Project.Gamma.copy(id = UUID.randomUUID(), name = "Borealis", aliases = listOf("North", "Sky"))
+        val dsp = Client(name = "DSP")
+        val new = Project.Gamma.copy(client = dsp, id = UUID.randomUUID(), name = "Borealis", aliases = listOf("North", "Sky"))
         open { store, db ->
+            db.seedLegacy()
+            store.saveClient(null, dsp)
             store.saveProject(null, new)
             store.saveProject(null, new)
             assertEquals(Project.entries + new, store.observe(date).first().projects)
@@ -140,12 +201,13 @@ class ProjectStorageTest {
     }
 
     @Test fun staleDropsInactiveEditsAndUndo() = runBlocking {
-        open { store, _ ->
+        open { store, db ->
+            db.seedLegacy()
             val original = store.observe(date).first()
             val entry = Allocation(Project.Alpha, 540, 600)
             store.save(original, listOf(entry))
             val stale = store.observe(date).first()
-            val retired = Project.Alpha.copy(active = false, name = "Atlas")
+            val retired = Project.Alpha.copy(client = store.addClient("DSP"), active = false, name = "Atlas")
             store.saveProject(Project.Alpha, retired)
             val drop = Allocation(Project.Alpha, 600, 615)
             assertTrue(runCatching { store.save(stale, stale.entries + drop) }.isFailure)

@@ -5,6 +5,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.UUID
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -27,16 +29,55 @@ class MonthlyStoreTest {
         store.save(store.observe(LocalDate.parse(date)).first(), entries.toList())
     }
 
+    @Test fun reportByStableClientAcrossBothMonths() = runBlocking {
+        val fixture = store.createClientFixture()
+        assertEquals(13, fixture.size)
+        assertEquals(2, fixture.keys.count { it.startsWith("BA-CM ") })
+        val dsp = fixture.getValue("TDA1").client!!
+        val home = fixture.getValue("Domestic").client!!
+        val months = listOf("2026-11", "2026-12")
+        for (month in months) {
+            record("$month-01", Allocation(fixture.getValue("TDA1"), 540, 600),
+                Allocation(fixture.getValue("TDA2"), 600, 645),
+                Allocation(fixture.getValue("Domestic"), 645, 675))
+        }
+        val live = store.totals(YearMonth.parse(months.first())).produceIn(this)
+        try {
+            withTimeout(5000) {
+                assertEquals("DSP", MonthlyTotals(live.receive()).clients.single().name)
+                store.saveClient(dsp, dsp.copy(name = "DSP Consulting"))
+                assertEquals("DSP Consulting", MonthlyTotals(live.receive()).clients.single().name)
+            }
+        } finally {
+            live.cancel()
+        }
+        for (month in months) {
+            val totals = report(month)
+            assertEquals("DSP Consulting", totals.clients.single().name)
+            assertEquals(listOf("TDA1", "TDA2"), totals.clients.single().projects.map { it.name })
+            assertEquals(105, totals.clientMinutes)
+            assertEquals(135, totals.recordedMinutes)
+            assertNotNull(totals.omissions)
+        }
+        store.saveClient(home, home.copy(included = true))
+        for (month in months) {
+            assertEquals(135, report(month).clientMinutes)
+            assertNull(report(month).omissions)
+        }
+    }
+
     @Test fun monthBoundariesReassignmentAndRestart() = runBlocking {
+        db.seedLegacy()
         record("2028-01-31", Allocation(Project.Alpha, 1425, 1440))
         record("2028-02-01", Allocation(Project.Alpha, 540, 600), Allocation(Project.Alpha, 615, 660))
         record("2028-02-20", Allocation(Project.Alpha, 540, 570))
         record("2028-02-29", Allocation(Project.Domestic, 1425, 1440))
         record("2028-03-01", Allocation(Project.Alpha, 300, 330))
         assertTrue(report("2028-02").clients.isEmpty())
-        val atlas = Project.Alpha.copy(name = "Atlas", active = false, client = "Acme")
+        val other = store.addClient("Other")
+        val atlas = Project.Alpha.copy(name = "Atlas", active = false, client = store.addClient("Acme"))
         store.saveProject(Project.Alpha, atlas)
-        store.saveProject(Project.Domestic, Project.Domestic.copy(client = "Other"))
+        store.saveProject(Project.Domestic, Project.Domestic.copy(client = other))
         db.close()
         db = TimesheetDatabase.open(context, name)
         store = RoomDayStore(db)
@@ -47,19 +88,21 @@ class MonthlyStoreTest {
         assertFalse(feb.projects.first().active)
         assertEquals(30, report("2028-03").clientMinutes)
         assertEquals(15, report("2028-01").recordedMinutes)
-        val moved = atlas.copy(client = "Other")
+        val moved = atlas.copy(client = other)
         store.saveProject(atlas, moved)
         assertEquals(150, report("2028-02").clients.single().minutes)
         assertEquals("Other", report("2028-03").clients.single().name)
-        store.saveProject(moved, moved.copy(client = null))
+        assertTrue(runCatching { store.saveProject(moved, moved.copy(client = null)) }.isFailure)
+        store.saveProject(moved, moved.copy(client = store.addClient("Hidden", false)))
         assertEquals(15, report("2028-02").clientMinutes)
         assertEquals(150, report("2028-02").recordedMinutes)
         assertEquals(0, report("2028-03").clientMinutes)
     }
 
     @Test fun transferUndoAndRollBack() = runBlocking {
-        val a = Project.Alpha.copy(client = "Acme")
-        val b = Project.Beta.copy(client = "Northwind")
+        db.seedLegacy()
+        val a = Project.Alpha.copy(client = store.addClient("Acme"))
+        val b = Project.Beta.copy(client = store.addClient("Northwind"))
         store.saveProject(Project.Alpha, a)
         store.saveProject(Project.Beta, b)
         val entry = Allocation(a, 540, 570)

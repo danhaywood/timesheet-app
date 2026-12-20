@@ -29,8 +29,9 @@ internal interface TimesheetDao {
     suspend fun entries(date: String): List<AllocationRow>
 
     @Query("""
-        SELECT p.id, p.name, p.client, p.active, p.argb, SUM(a.`end` - a.start) AS minutes
+        SELECT p.id, p.name, c.name AS client, p.clientId, c.included, p.active, p.argb, SUM(a.`end` - a.start) AS minutes
         FROM allocations a JOIN projects p ON p.id = a.projectId
+        LEFT JOIN clients c ON c.id = p.clientId
         WHERE a.date >= :first AND a.date < :until
         GROUP BY p.id ORDER BY p.position
     """)
@@ -42,7 +43,7 @@ internal interface TimesheetDao {
     suspend fun delete(date: String, id: String)
 }
 
-@Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class], version = 3, exportSchema = true)
+@Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class], version = 4, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun projects(): ProjectDao
     abstract fun timesheet(): TimesheetDao
@@ -50,24 +51,16 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectMigration, clientMigration)
-                .addCallback(object : Callback() {
-                    override fun onCreate(db: SupportSQLiteDatabase) {
-                        Project.entries.forEachIndexed { index, project ->
-                            db.execSQL(
-                                "INSERT INTO projects(id, name, argb, position, nameKey) VALUES (?, ?, ?, ?, ?)",
-                                arrayOf<Any>(project.id.toString(), project.name, project.argb, index, project.name.nameKey())
-                            )
-                        }
-                    }
-                }).build()
+                .addMigrations(projectMigration, clientMigration, directoryMigration)
+                .build()
     }
 }
 
 internal data class DaySnapshot(
     val date: LocalDate,
     val projects: List<Project>,
-    val entries: List<Allocation>
+    val entries: List<Allocation>,
+    val clients: List<Client> = emptyList()
 )
 
 internal interface DayStore {
@@ -76,7 +69,19 @@ internal interface DayStore {
     suspend fun restore(before: DaySnapshot, previous: List<Allocation>) = save(before, previous)
 }
 
-internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore {
+internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore, ClientStore {
+    override suspend fun saveClient(before: Client?, next: Client) {
+        db.withTransaction { db.projects().writeClient(before, next) }
+    }
+
+    override suspend fun removeClient(client: Client) {
+        db.withTransaction {
+            val dao = db.projects()
+            val current = dao.clients().find { it.id == client.id.toString() } ?: return@withTransaction
+            check(current.client() == client && dao.deleteUnused(current.id) == 1)
+        }
+    }
+
     private val dao = db.timesheet()
 
     override suspend fun saveProject(before: Project?, next: Project) {
@@ -87,19 +92,19 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
         dao.totals(month.atDay(1).toString(), month.plusMonths(1).atDay(1).toString())
 
     override fun observe(date: LocalDate) =
-        db.invalidationTracker.createFlow("projects", "project_aliases", "allocations").map {
+        db.invalidationTracker.createFlow("clients", "projects", "project_aliases", "allocations").map {
             db.withTransaction { read(date) }
         }
 
     private suspend fun read(date: LocalDate): DaySnapshot {
-        val projects = db.projects().run { catalogue(projects()) }
+        val clients = db.projects().clients().map { it.client() }
+        val projects = db.projects().run { catalogue(projects(), clients) }
         val byId = projects.associateBy { it.id.toString() }
-        check(projects.isNotEmpty())
         val entries = dao.entries(date.toString()).map {
             Allocation(byId.getValue(it.projectId), it.start, it.end, it.description, UUID.fromString(it.id))
         }
         check(validationProblem(entries) == null)
-        return DaySnapshot(date, projects, entries)
+        return DaySnapshot(date, projects, entries, clients)
     }
 
     override suspend fun save(before: DaySnapshot, next: List<Allocation>) =
