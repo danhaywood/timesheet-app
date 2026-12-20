@@ -33,7 +33,7 @@ None.
 
 The change affects Android Compose controls, timeline gestures, session history, local save coordination, tests and the Android verification guide.
 Existing installations keep their data without a Room migration.
-Ticket selection remains in [Activity 12](../../../planned-changes/tag-activities-with-tickets/proposal.md) and the pending edit count remains in [Activity 17](../../../planned-changes/synchronise-timesheets/proposal.md).
+Ticket selection remains in [Activity 12](../../tag-activities-with-tickets/proposal.md) and the pending edit count remains in [Activity 17](../../../planned-changes/synchronise-timesheets/proposal.md).
 
 ## Pixel trial
 

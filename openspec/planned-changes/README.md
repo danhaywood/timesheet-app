@@ -57,7 +57,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
       Keep Cancel and Back available.
       For a longer range, tapping the last selected endpoint again cancels it while tapping inside still shortens it.
       Cancellation leaves saved activities and Undo and Redo history unchanged.
-12. [Tag activities with ticket numbers](tag-activities-with-tickets/proposal.md) using optional, one-tap labels scoped to the project’s client
+12. [Tag activities with ticket numbers](../changes/tag-activities-with-tickets/proposal.md) (proposed) using optional, one-tap labels scoped to the project’s client
 13. [Archive and restore individual activities](archive-activities/proposal.md) with all existing activities initially unarchived
 
 ## D. Connect to Apache Causeway

@@ -4,7 +4,7 @@
 
 ## Why
 
-The Pixel trial showed that the right-hand palette is sufficient and that listing every project in the editor leaves little space for notes and [optional tickets](../tag-activities-with-tickets/proposal.md).
+The Pixel trial showed that the right-hand palette is sufficient and that listing every project in the editor leaves little space for notes and [optional tickets](../../changes/tag-activities-with-tickets/proposal.md).
 Users also need a way to reverse an accidental Undo.
 
 ## Proposed scope
