@@ -39,7 +39,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 **3a. [Zoom the daily timeline](../changes/archive/2026-12-20-zoom-daily-timeline/proposal.md)** (completed 2026-12-20)
 
-4. [Speed up retrospective corrections](../changes/streamline-timeline-editing/proposal.md) (proposed)
+4. [Speed up retrospective corrections](../changes/archive/2026-12-20-streamline-timeline-editing/proposal.md) (completed 2026-12-20)
 
 ## B. Test standalone voice early
 

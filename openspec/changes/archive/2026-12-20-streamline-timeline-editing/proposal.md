@@ -2,7 +2,7 @@
 
 ## Why
 
-[Activity 3a](../archive/2026-12-20-zoom-daily-timeline/proposal.md) made it easier to see a short interval on the Pixel, but entering an hour still takes a precise drop followed by a resize.
+[Activity 3a](../2026-12-20-zoom-daily-timeline/proposal.md) made it easier to see a short interval on the Pixel, but entering an hour still takes a precise drop followed by a resize.
 When two projects meet, correcting their handover currently takes two separate edits.
 
 ## What Changes
@@ -25,6 +25,6 @@ None.
 
 ## Impact
 
-Changes are confined to Android timeline state, gesture handling, Compose controls, tests and the [manual verification guide](../../../docs/android-agent-workflow.md).
-The [roadmap](../../planned-changes/README.md) keeps durable storage, voice and synchronisation separate.
+Changes are confined to Android timeline state, gesture handling, Compose controls, tests and the [manual verification guide](../../../../docs/android-agent-workflow.md).
+The [roadmap](../../../planned-changes/README.md) keeps durable storage, voice and synchronisation separate.
 Use the same offline sample day to measure mis-taps and compare one-handed use before choosing a preferred layout.

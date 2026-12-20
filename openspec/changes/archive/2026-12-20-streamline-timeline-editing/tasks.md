@@ -20,3 +20,5 @@
 - [x] 3.3 Test both layouts for tap and drag entry, fixed project labels, pinch and slider anchoring, and initial meeting visibility.
 - [x] 3.4 Update the emulator guide, run Android build, unit and emulator checks and inspect fresh screenshots of both layouts.
 - [ ] 3.5 Run the matched phone trials in the design and record time, mis-taps, accidental changes and the preferred interaction and palette.
+  The user reported that Activity 4 worked nicely on the Pixel 6 Pro and approved archiving on 20 December 2026 without the measurements.
+  No timings, error counts or palette preference were reported.

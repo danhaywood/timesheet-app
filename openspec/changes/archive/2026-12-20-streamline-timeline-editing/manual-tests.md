@@ -3,7 +3,7 @@
 ## Setup
 
 Run the app configuration from `android/` on an API 37 Medium Phone emulator or the Pixel 6 Pro running Android 17.
-The [emulator guide](../../../docs/android-agent-workflow.md) includes terminal launch and screenshot commands.
+The [emulator guide](../../../../docs/android-agent-workflow.md) includes terminal launch and screenshot commands.
 Begin each check with a fresh process and the Friday 18 December 2026 sample.
 Use minus to reach 50% unless a check specifies another zoom.
 Use the palette arrow to move the projects between the right and bottom.
