@@ -1,0 +1,118 @@
+package com.danhaywood.timesheetapp
+
+import android.content.Context
+import androidx.room.*
+import androidx.sqlite.db.SupportSQLiteDatabase
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+@Entity(tableName = "projects")
+internal data class ProjectRow(
+    @PrimaryKey val id: String,
+    val name: String,
+    val argb: Int,
+    val position: Int
+)
+
+@Entity(
+    tableName = "allocations",
+    foreignKeys = [ForeignKey(ProjectRow::class, ["id"], ["projectId"])],
+    indices = [Index("date", "start"), Index("projectId")]
+)
+internal data class AllocationRow(
+    @PrimaryKey val id: String,
+    val projectId: String,
+    val date: String,
+    val start: Int,
+    val end: Int,
+    val description: String
+)
+
+@Dao
+internal interface TimesheetDao {
+    @Query("SELECT * FROM projects ORDER BY position")
+    suspend fun projects(): List<ProjectRow>
+
+    @Query("SELECT * FROM allocations WHERE date = :date ORDER BY start")
+    suspend fun entries(date: String): List<AllocationRow>
+
+    @Insert suspend fun insert(row: AllocationRow)
+    @Update suspend fun update(row: AllocationRow)
+    @Query("DELETE FROM allocations WHERE date = :date AND id = :id")
+    suspend fun delete(date: String, id: String)
+}
+
+@Database(entities = [ProjectRow::class, AllocationRow::class], version = 1, exportSchema = true)
+internal abstract class TimesheetDatabase : RoomDatabase() {
+    abstract fun timesheet(): TimesheetDao
+
+    companion object {
+        fun open(context: Context, name: String): TimesheetDatabase =
+            Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
+                .addCallback(object : Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        Project.entries.forEachIndexed { index, project ->
+                            db.execSQL(
+                                "INSERT INTO projects(id, name, argb, position) VALUES (?, ?, ?, ?)",
+                                arrayOf<Any>(project.id.toString(), project.name, project.argb, index)
+                            )
+                        }
+                    }
+                }).build()
+    }
+}
+
+internal data class DaySnapshot(
+    val date: LocalDate,
+    val projects: List<Project>,
+    val entries: List<Allocation>
+)
+
+internal interface DayStore {
+    fun observe(date: LocalDate): Flow<DaySnapshot>
+    suspend fun save(before: DaySnapshot, next: List<Allocation>)
+}
+
+internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore {
+    private val dao = db.timesheet()
+
+    override fun observe(date: LocalDate) =
+        db.invalidationTracker.createFlow("projects", "allocations").map {
+            db.withTransaction { read(date) }
+        }
+
+    private suspend fun read(date: LocalDate): DaySnapshot {
+        val projects = dao.projects().associate {
+            it.id to Project(UUID.fromString(it.id), it.name, it.argb)
+        }
+        check(projects.isNotEmpty())
+        val entries = dao.entries(date.toString()).map {
+            Allocation(projects.getValue(it.projectId), it.start, it.end, it.description, UUID.fromString(it.id))
+        }
+        check(validationProblem(entries) == null)
+        return DaySnapshot(date, projects.values.toList(), entries)
+    }
+
+    override suspend fun save(before: DaySnapshot, next: List<Allocation>) {
+        db.withTransaction {
+            val current = read(before.date)
+            // A retry can follow a successful transaction whose acknowledgement was lost.
+            if (current == before.copy(entries = next)) return@withTransaction
+            check(current == before) { "Day has changed" }
+            require(validationProblem(next) == null && next.all { it.project in current.projects })
+            val date = before.date.toString()
+            val original = current.entries.associateBy { it.id }
+            val retained = next.map { it.id }.toSet()
+            for (id in original.keys - retained) dao.delete(date, id.toString())
+            for (entry in next) {
+                val old = original[entry.id]
+                if (old == entry) continue
+                val row = AllocationRow(entry.id.toString(), entry.project.id.toString(), date,
+                    entry.start, entry.end, entry.description)
+                if (old == null) dao.insert(row) else dao.update(row)
+            }
+        }
+    }
+}
