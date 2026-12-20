@@ -27,7 +27,10 @@ internal class WorkingTimeline(
     var status by mutableStateOf(StorageStatus.Loading)
         private set
     val editable get() = status == StorageStatus.Ready || status == StorageStatus.Refreshed
-    val canNavigate get() = pending == null
+    var manager by mutableStateOf<ProjectManager?>(null)
+        private set
+    val canNavigate get() = pending == null && manager == null
+    val canManage get() = editable && canNavigate && store is ProjectStore
 
     private var pending by mutableStateOf<Edit?>(null)
     private var observation: Job? = null
@@ -40,7 +43,7 @@ internal class WorkingTimeline(
     fun start() {
         active = true
         refreshToday()
-        if (pending == null && status != StorageStatus.ReadFailed) observe()
+        if (pending == null && manager?.saving != true && status != StorageStatus.ReadFailed) observe()
     }
 
     fun stop() {
@@ -53,6 +56,60 @@ internal class WorkingTimeline(
         date = target
         day = null
         status = StorageStatus.Loading
+        observe()
+    }
+
+    fun openProjects() {
+        if (canManage) manager = ProjectManager()
+    }
+
+    fun backFromProjects() {
+        val editor = manager ?: return
+        if (editor.saving) return
+        if (editor.draft == null) manager = null else editor.change(null)
+    }
+
+    fun saveProject() {
+        val editor = manager ?: return
+        val next = editor.draft?.normalised() ?: return
+        if (editor.saving || !editable) return
+        editor.error = next.problem(checkNotNull(day).projects)
+        if (editor.error != null) return
+        observation?.cancel()
+        editor.saving = true
+        scope.launch {
+            try {
+                (store as ProjectStore).saveProject(editor.original, next)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // The transaction may still have committed. Resolve it by UUID below.
+            }
+            verifyProject(editor)
+        }
+    }
+
+    private suspend fun verifyProject(editor: ProjectManager) {
+        // Keep the submitted draft locked through read failures and retries.
+        val next = checkNotNull(editor.draft).normalised()
+        val latest = try {
+            store.observe(date).first { it.date == date }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            status = StorageStatus.ReadFailed
+            return
+        }
+        if (latest != snapshot()) replace(latest) else status = StorageStatus.Ready
+        editor.saving = false
+        when (latest.projects.find { it.id == next.id }) {
+            next -> {
+                editor.change(null)
+                editor.query = ""
+            }
+            editor.original -> editor.error = "Couldn’t save project. Try saving again."
+            else -> editor.error = "Project changed elsewhere. Cancel and reopen it to review."
+        }
         observe()
     }
 
@@ -92,7 +149,7 @@ internal class WorkingTimeline(
     }
 
     private fun submit(source: TimelineDay, next: List<Allocation>, undo: Boolean): Boolean {
-        if (!editable || source !== day || pending != null) return false
+        if (!editable || source !== day || !canNavigate) return false
         write(Edit(checkNotNull(snapshot()), next, undo))
         return true
     }
@@ -149,7 +206,12 @@ internal class WorkingTimeline(
             StorageStatus.SaveFailed -> write(checkNotNull(edit))
             StorageStatus.ReadFailed -> {
                 status = StorageStatus.Loading
-                if (edit == null) observe() else scope.launch { reconcile(edit) }
+                val editor = manager
+                when {
+                    editor?.saving == true -> scope.launch { verifyProject(editor) }
+                    edit != null -> scope.launch { reconcile(edit) }
+                    else -> observe()
+                }
             }
             else -> Unit
         }

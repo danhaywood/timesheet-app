@@ -22,6 +22,8 @@ internal class TimelineGestures(
     private val screen: WorkingTimeline?
 ) {
     val editable get() = screen?.editable != false
+    val canManage get() = screen?.canManage == true && editing == null
+    fun openProjects() = screen?.openProjects() ?: Unit
     var touching by mutableStateOf(false)
     var bottom by placement
     val paletteScroll = ScrollState(0)

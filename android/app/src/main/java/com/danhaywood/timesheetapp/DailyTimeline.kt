@@ -41,6 +41,7 @@ internal val Project.color get() = Color(argb)
 internal fun WorkingDay(modifier: Modifier, screen: WorkingTimeline) {
     val placeholder = remember { TimelineDay(emptyList(), emptyList()) }
     DailyTimeline(modifier, screen.day ?: placeholder, screen)
+    screen.manager?.let { ProjectsDialog(screen, it) }
 }
 
 @Composable
@@ -63,6 +64,9 @@ internal fun DailyTimeline(
         if (screen?.status == StorageStatus.SaveFailed || screen?.status == StorageStatus.ReadFailed) {
             gestures.dismiss()
         }
+    }
+    LaunchedEffect(screen?.manager) {
+        if (screen?.manager != null) gestures.dismiss()
     }
     BackHandler(gestures.selected != null || gestures.range != null) { gestures.dismiss() }
     LaunchedEffect(scroll.isScrollInProgress) {
@@ -163,7 +167,7 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
         }
         if (screen != null && (!screen.editable || (gestures.range == null && gestures.preview == null &&
                 gestures.handover == null && gestures.selected == null && gestures.message == null))) {
-            StorageBar(screen)
+            StorageBar(screen, projects = !gestures.touching && gestures.editing == null)
         } else EditBar(gestures)
     }
 }
@@ -225,7 +229,11 @@ private fun EditBar(gestures: TimelineGestures) {
 private fun Palette(gestures: TimelineGestures) {
     val colors = MaterialTheme.colorScheme
     val surface = Modifier.background(colors.surfaceContainerLow)
-    if (gestures.bottom) {
+    if (gestures.day.activeProjects.isEmpty() && gestures.canManage) {
+        TextButton(onClick = gestures::openProjects, modifier = surface.heightIn(min = 48.dp)) {
+            Text("Add project")
+        }
+    } else if (gestures.bottom) {
         Row(surface.fillMaxWidth().heightIn(min = 48.dp).horizontalScroll(gestures.bottomScroll).padding(horizontal = 6.dp)) {
             gestures.day.activeProjects.forEach { PaletteItem(it, gestures) }
         }

@@ -1,0 +1,127 @@
+package com.danhaywood.timesheetapp
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.Density
+import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class ProjectManagerTest {
+    @get:Rule val compose = createComposeRule()
+    private var projects = Project.entries
+    private var entries = emptyList<Allocation>()
+    private var fail = false
+    private var attempts = mutableListOf<UUID>()
+    private val store = object : DayStore, ProjectStore {
+        override fun observe(date: LocalDate) = flowOf(DaySnapshot(date, projects, entries))
+        override suspend fun save(before: DaySnapshot, next: List<Allocation>) {
+            entries = next
+        }
+        override suspend fun saveProject(before: Project?, next: Project) {
+            attempts.add(next.id)
+            check(!fail)
+            projects = if (before == null) projects + next else projects.map { if (it == before) next else it }
+            entries = entries.map { if (it.project == before) it.copy(project = next) else it }
+        }
+    }
+    private val screen = WorkingTimeline(store, CoroutineScope(Dispatchers.Main.immediate))
+
+    private fun start(fontScale: Float = 1f) {
+        compose.runOnUiThread { screen.start() }
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                TimesheetAppTheme { WorkingDay(Modifier, screen) }
+            }
+        }
+    }
+
+    private fun text(name: String) = compose.onNodeWithText(name)
+    private fun tag(name: String) = compose.onNodeWithTag(name)
+    private fun dialog(name: String) = compose.onNode(hasText(name) and hasAnyAncestor(isDialog()))
+    private fun centre(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot.center
+
+    @Test fun createSearchRetryAndCancel() {
+        start()
+        text("Projects").performClick()
+        dialog("Add project").performClick()
+        tag("projectName").performTextReplacement(" beta ")
+        dialog("Save").performClick()
+        dialog("That project name is already in use").assertIsDisplayed()
+        tag("projectName").performTextReplacement("Borealis")
+        dialog("Rose").performClick().assertIsSelected()
+        dialog("Add alias").performScrollTo().performClick()
+        tag("alias-0").performScrollTo().performTextReplacement("North")
+        fail = true
+        dialog("Save").performClick()
+        dialog("Couldn’t save project. Try saving again.").assertIsDisplayed()
+        fail = false
+        dialog("Save").performClick()
+        tag("projectSearch").performTextReplacement("north")
+        dialog("Borealis").performClick()
+        tag("projectName").performTextReplacement("Cancel me")
+        dialog("Cancel").performClick()
+        dialog("Done").performClick()
+        assertEquals(2, attempts.size)
+        assertEquals(attempts.first(), attempts.last())
+        assertEquals("Borealis", projects.last().name)
+        assertEquals(Project.Admin.argb, projects.last().argb)
+        assertEquals(listOf("North"), projects.last().aliases)
+    }
+
+    @Test fun inactiveAssignmentEmptyPaletteAndReactivation() {
+        projects = listOf(Project.Alpha)
+        entries = listOf(Allocation(Project.Alpha, 420, 450))
+        start()
+        text("Palette ↓").performClick()
+        compose.onNodeWithContentDescription("Zoom in").performClick()
+        text("Projects").performClick()
+        dialog("Alpha").performClick()
+        tag("projectActive").performScrollTo().performClick()
+        dialog("Save").performClick()
+        dialog("Done").performClick()
+        text("150%").assertIsDisplayed()
+        text("Palette →").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Alpha, 07:00–07:30").performClick()
+        dialog("Alpha (inactive)").assertIsDisplayed()
+        tag("description").performTextReplacement("Review")
+        dialog("Save").performClick()
+        text("Add project").performClick()
+        dialog("Alpha").performClick()
+        tag("projectActive").performScrollTo().performClick()
+        dialog("Save").performClick()
+        dialog("Done").performClick()
+        text("Alpha").assertIsDisplayed()
+        text("Undo").performClick()
+        assertTrue(entries.single().description.isEmpty())
+        assertTrue(entries.single().project.active)
+    }
+
+    @Test fun reachLastLongNameInBothPalettes() {
+        projects = (1..20).map { Project.Alpha.copy(id = UUID.randomUUID(), name = "Long project number $it") }
+        start(1.4f)
+        val last = text(projects.last().name)
+        val grid = tag("timeGrid")
+        last.performScrollTo().assertIsDisplayed()
+        val target = Offset(centre(grid).x, centre(text("07:00")).y + 25)
+        compose.onRoot().performTouchInput { click(target) }
+        last.performTouchInput { click() }
+        assertEquals(projects.last(), entries.single().project)
+        text("Undo").performClick()
+        text("Palette ↓").performClick()
+        last.performScrollTo().assertIsDisplayed()
+        val start = centre(last)
+        val end = Offset(centre(grid).x, centre(text("07:00")).y + 25)
+        compose.onRoot().performTouchInput { down(start); moveTo(end); up() }
+        assertEquals(projects.last(), entries.single().project)
+    }
+}
