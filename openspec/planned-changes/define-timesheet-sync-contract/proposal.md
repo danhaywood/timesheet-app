@@ -16,6 +16,7 @@ Cover offline client creation followed by project creation, client renames and c
 Define how the [pending edit count](../synchronise-timesheets/proposal.md) maps to logical edits and server acknowledgements.
 Cover retries, coalesced changes, Undo, deletions, conflicts and atomic edits affecting two allocations.
 
+Synchronise the [activity archive flag](../archive-activities/proposal.md) independently of project retirement and activity deletion.
 Include the [project sharing flag, ticket scopes and allocation links](../tag-activities-with-tickets/proposal.md).
 Support activities with no ticket links, including an explicit removal of the last link.
 Allow optional ticket details to change independently of activity notes.

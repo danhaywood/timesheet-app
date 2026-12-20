@@ -51,6 +51,8 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 9a. [Tag activities with ticket numbers](tag-activities-with-tickets/proposal.md) using optional, one-tap labels with project sharing controls and room for ticket details
 
+9b. [Archive and restore individual activities](archive-activities/proposal.md) with all existing activities initially unarchived
+
 ## D. Connect to Apache Causeway
 
 10. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
