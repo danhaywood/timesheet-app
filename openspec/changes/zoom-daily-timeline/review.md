@@ -2,6 +2,7 @@
 
 Baseline `fa2ca70` precedes proposal `f1ecb83`.
 Reviewed `c692baf` plus local timeline, test, emulator guide, task and manual test changes, including the follow-up corrections.
+The slider follow-up compares `791520a` with the local header, zoom state, range, instrumentation test, emulator guide and manual checks.
 
 ## Regressions introduced by this change
 
@@ -30,4 +31,8 @@ No findings.
 
 Strict OpenSpec validation and Git whitespace checks passed.
 I inspected the unit test reports and serial-specific instrumentation output showing 10 unit tests and 13 emulator tests passing.
+The slider follow-up passed all 14 emulator tests after correcting the test gesture at `android/app/src/androidTest/java/com/danhaywood/timesheetapp/DailyTimelineTest.kt:57–70` to start on the track and drag beyond each endpoint.
+The test checks centre anchoring, accessible progress at 125%, stepping to 150% and resetting to 100%.
+I checked the revised button coordinates against the fresh 100% emulator screenshot.
+No outstanding slider findings.
 The Pixel usability trial remains open.
