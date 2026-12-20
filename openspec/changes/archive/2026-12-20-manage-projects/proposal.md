@@ -32,7 +32,7 @@ The palette should reflect current work while keeping earlier timesheets readabl
 
 The Android `:app` module needs a Compose project manager, a Room migration from schema 1, updated repository queries and tests for both palette layouts and previously recorded work.
 No network, account or new runtime service is required.
-Project hierarchies, manual reordering, permanent deletion, [totals](../../../planned-changes/navigate-and-summarise-days/proposal.md), voice and sync remain outside this change.
+Project hierarchies, manual reordering, permanent deletion, [totals](../../navigate-and-summarise-days/proposal.md), voice and sync remain outside this change.
 
 ## Demonstration
 
