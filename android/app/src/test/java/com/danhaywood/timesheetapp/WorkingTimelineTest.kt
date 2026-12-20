@@ -113,6 +113,25 @@ class WorkingTimelineTest {
         assertTrue(rows.getValue(initial).isEmpty())
     }
 
+    @Test fun uncertainUndoConsumesOnlyOneStep() {
+        day.save(last)
+        day.save(last.copy(description = "Edited"))
+        lostAck = true
+        failRead = true
+        day.undo()
+        day.undo()
+        assertEquals(3, writes)
+        assertEquals(StorageStatus.ReadFailed, screen.status)
+        failRead = false
+        screen.retry()
+        assertEquals(listOf(last), day.entries)
+        assertTrue(day.canUndo)
+        day.undo()
+        assertFalse(day.canUndo)
+        assertTrue(rows.getValue(initial).isEmpty())
+        assertEquals(4, writes)
+    }
+
     @Test fun uncertainOutcomeRetryAndStaleBaseline() {
         failWrite = true
         day.save(last)
