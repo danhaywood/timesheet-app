@@ -42,6 +42,7 @@ internal fun WorkingDay(modifier: Modifier, screen: WorkingTimeline) {
     val placeholder = remember { TimelineDay(emptyList(), emptyList()) }
     DailyTimeline(modifier, screen.day ?: placeholder, screen)
     screen.manager?.let { ProjectsDialog(screen, it) }
+    screen.report?.let { TotalsDialog(it, screen::closeTotals) }
 }
 
 @Composable
@@ -167,7 +168,7 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
         }
         if (screen != null && (!screen.editable || (gestures.range == null && gestures.preview == null &&
                 gestures.handover == null && gestures.selected == null && gestures.message == null))) {
-            StorageBar(screen, projects = !gestures.touching && gestures.editing == null)
+            StorageBar(screen, actions = true, enabled = !gestures.touching && gestures.editing == null)
         } else EditBar(gestures)
     }
 }

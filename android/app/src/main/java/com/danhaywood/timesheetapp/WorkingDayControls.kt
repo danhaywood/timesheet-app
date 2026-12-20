@@ -50,7 +50,7 @@ internal fun DateControls(screen: WorkingTimeline, enabled: Boolean) {
 }
 
 @Composable
-internal fun StorageBar(screen: WorkingTimeline, projects: Boolean = false) {
+internal fun StorageBar(screen: WorkingTimeline, actions: Boolean = false, enabled: Boolean = true) {
     val status = screen.status
     val failed = status == StorageStatus.ReadFailed || status == StorageStatus.SaveFailed
     val message = when (status) {
@@ -64,8 +64,9 @@ internal fun StorageBar(screen: WorkingTimeline, projects: Boolean = false) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(message, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
             color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-        if (projects && screen.canManage) {
-            TextButton(onClick = screen::openProjects) { Text("Projects") }
+        if (actions && screen.editable) {
+            TextButton(enabled = enabled && screen.canReport, onClick = screen::openTotals) { Text("Totals") }
+            TextButton(enabled = enabled && screen.canManage, onClick = screen::openProjects) { Text("Projects") }
         }
         if (failed) TextButton(onClick = screen::retry) { Text("Retry") }
         if (status == StorageStatus.SaveFailed) TextButton(onClick = screen::discard) { Text("Discard") }

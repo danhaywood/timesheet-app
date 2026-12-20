@@ -22,9 +22,25 @@ class MainActivityTest {
             .putExtra("sample", true)
         ActivityScenario.launch<MainActivity>(intent).use {
             compose.onNodeWithText("Sample day").assertIsDisplayed()
+            compose.onNodeWithText("Totals").assertDoesNotExist()
             compose.onNodeWithText("Friday 18 December 2026").assertIsDisplayed()
             compose.onNodeWithContentDescription("Alpha, 09:00–10:00, Architecture meeting")
                 .assertIsDisplayed()
+        }
+    }
+
+    @Test fun totalsRetainMonthAndViewThroughRecreation() {
+        val month = LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK))
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitUntil(5000) { compose.onAllNodesWithText("Totals").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Totals").performClick()
+            compose.onNodeWithText("By project").performClick()
+            compose.onNodeWithText("Current month").performClick()
+            scenario.recreate()
+            compose.onNodeWithText(month).assertIsDisplayed()
+            compose.onNodeWithText("By project").assertIsSelected()
+            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithText("Totals").assertIsDisplayed()
         }
     }
 

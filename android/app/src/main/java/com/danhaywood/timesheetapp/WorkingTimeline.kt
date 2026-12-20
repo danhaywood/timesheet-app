@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.time.Clock
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 
@@ -29,7 +30,10 @@ internal class WorkingTimeline(
     val editable get() = status == StorageStatus.Ready || status == StorageStatus.Refreshed
     var manager by mutableStateOf<ProjectManager?>(null)
         private set
-    val canNavigate get() = pending == null && manager == null
+    var report by mutableStateOf<MonthlyReport?>(null)
+        private set
+    val canNavigate get() = pending == null && manager == null && report == null
+    val canReport get() = editable && canNavigate && store is MonthlyStore
     val canManage get() = editable && canNavigate && store is ProjectStore
 
     private var pending by mutableStateOf<Edit?>(null)
@@ -57,6 +61,14 @@ internal class WorkingTimeline(
         day = null
         status = StorageStatus.Loading
         observe()
+    }
+
+    fun openTotals() {
+        if (canReport) report = MonthlyReport(store as MonthlyStore) { YearMonth.now(clock()) }
+    }
+
+    fun closeTotals() {
+        report = null
     }
 
     fun openProjects() {
