@@ -37,7 +37,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 2. [Display a sample working day](../changes/archive/2026-12-19-introduce-daily-timeline/proposal.md) (completed 2026-12-19)
 3. [Edit allocations directly](../changes/archive/2026-12-19-enable-timeline-entry/proposal.md) (completed 2026-12-19)
 
-**3a. [Zoom the daily timeline](../changes/zoom-daily-timeline/proposal.md)** (proposed)
+**3a. [Zoom the daily timeline](../changes/archive/2026-12-20-zoom-daily-timeline/proposal.md)** (completed 2026-12-20)
 
 4. [Speed up retrospective corrections](streamline-timeline-editing/proposal.md)
 

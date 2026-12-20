@@ -3,7 +3,7 @@
 ## Setup
 
 Open `android/` in Android Studio, select the app configuration and run on the Medium Phone API 37 emulator or Pixel running Android 17.
-Follow the [emulator guide](../../../docs/android-agent-workflow.md) for a terminal launch and screenshots.
+Follow the [emulator guide](../../../../docs/android-agent-workflow.md) for a terminal launch and screenshots.
 Start each check with a fresh app process showing the Friday 18 December 2026 sample at 06:00 and 100%.
 Use the right-hand project palette.
 All checks cover the timeline zoom UI change.

@@ -26,6 +26,6 @@ None.
 
 ## Impact
 
-The Android Compose screen, time axis, gesture handling, tests and [emulator guide](../../../docs/android-agent-workflow.md) change together.
-The [roadmap](../../planned-changes/README.md) keeps Activity 4 focused on editing techniques.
+The Android Compose screen, time axis, gesture handling, tests and [emulator guide](../../../../docs/android-agent-workflow.md) change together.
+The [roadmap](../../../planned-changes/README.md) keeps Activity 4 focused on editing techniques.
 No backend, data model, persistence or new library is required.

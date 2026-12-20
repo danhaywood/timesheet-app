@@ -3,9 +3,7 @@
 ## Purpose
 
 Enable a coding agent to build, launch, inspect and troubleshoot the Android app on an emulator from a terminal.
-
 ## Requirements
-
 ### Requirement: Reproduce a debug run from the terminal
 The repository SHALL document how to locate the SDK tools, identify and boot the intended emulator, build and test the app from `android/`, and install and launch the debug build outside the IDE.
 
@@ -28,7 +26,7 @@ The workflow SHALL include a Compose instrumentation assertion on the launched a
 #### Scenario: Sample timeline appears
 - **WHEN** MainActivity opens the sample day on the reference emulator
 - **THEN** the connected test verifies the sample date and the displayed Alpha architecture meeting from 09:00 to 10:00 through semantics
-- **AND** the agent inspects fresh Overview and Detail screenshots of the morning and records whether the meeting, coffee gap, short Admin entry and palette are distinguishable
+- **AND** the agent inspects fresh 50% and 150% screenshots of the morning and records whether the meeting, coffee gap, short Admin entry and palette are distinguishable
 
 #### Scenario: Expected allocation is missing
 - **WHEN** the expected meeting is absent or hidden in the initial view
