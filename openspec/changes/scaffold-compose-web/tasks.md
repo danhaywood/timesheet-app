@@ -6,4 +6,4 @@
 ## 2. Desktop preview
 
 - [x] 2.1 Render the palette, day columns, intervals, totals and navigation.
-- [ ] 2.2 Document launch and verify tests, browser build, sample layout and navigation.
+- [x] 2.2 Document launch and verify tests, browser build, sample layout and navigation.

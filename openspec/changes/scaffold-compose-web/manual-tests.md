@@ -33,5 +33,8 @@ Each reload seeds the browser's current local week.
 ## Coverage
 
 MT-1, MT-2 and MT-3 cover the three weekly web timeline requirements respectively.
-The IntelliJ launcher and MT-3 pointer interaction are unverified.
-The IDE Browser rendered MT-2 but timed out during mouse dispatch.
+The IDE Browser rendered the sample but timed out during mouse dispatch.
+Chrome at 1280 × 900 confirmed the four MT-3 clicks on 20 December 2026.
+The weeks starting 21, 14, 7 and 14 December showed 0h, 26h, 0h and 26h respectively.
+The header controls remained visible at 820 × 700.
+The Gradle task was exercised directly and the IntelliJ launcher remains unverified.
