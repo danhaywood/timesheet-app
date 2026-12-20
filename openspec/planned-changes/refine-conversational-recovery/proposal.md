@@ -1,6 +1,6 @@
 # Recover interrupted reconstructions
 
-[Roadmap](../README.md) · Outline proposal 13 of 18
+[Roadmap](../README.md) · Outline proposal
 
 ## Why
 

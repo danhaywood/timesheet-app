@@ -1,6 +1,6 @@
 # Save the day offline
 
-[Roadmap](../README.md) · Outline proposal 6 of 18
+[Roadmap](../README.md) · Outline proposal
 
 ## Why
 

@@ -1,4 +1,4 @@
-# Activity 5 — Test live voice independently
+# Test live voice independently
 
 ## Why
 
@@ -29,7 +29,7 @@ None.
 Use the existing Android `:app` module with the live integration isolated from ordinary builds.
 The [manual timeline](../../specs/daily-timeline/spec.md) stays offline and independent of voice setup.
 No real timesheets, new backend service, Room, production tools or locked-screen support are needed.
-The [roadmap](../README.md) keeps Activity 6 independent of the provider decision.
+The [roadmap](../README.md) keeps [offline storage](../persist-timesheet-locally/proposal.md) independent of the provider decision.
 
 ## Trial materials
 

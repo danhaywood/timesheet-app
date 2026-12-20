@@ -1,6 +1,6 @@
 # Synchronize mobile and web edits
 
-[Roadmap](../README.md) · Outline proposal 18 of 18
+[Roadmap](../README.md) · Outline proposal
 
 ## Why
 

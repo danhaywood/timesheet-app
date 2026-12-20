@@ -1,6 +1,6 @@
 # Reconstruct yesterday in conversation
 
-[Roadmap](../README.md) · Outline proposal 11 of 18
+[Roadmap](../README.md) · Outline proposal
 
 ## Why
 

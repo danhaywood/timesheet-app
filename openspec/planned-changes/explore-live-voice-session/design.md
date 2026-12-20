@@ -8,7 +8,7 @@ Use a deterministic fake for automated tests and a separate live run for provide
 
 Test whether a continuous conversation can safely drive a small set of sample edits and survive a connection change.
 Treat Gemini Live via Firebase AI Logic as the first candidate.
-Defer a production provider decision, real data, historical dates, database access, background audio, headset handling and the full Activity 10 tool set.
+Defer a production provider decision, real data, historical dates, database access, background audio, headset handling and the full [timesheet tool set](../expose-timesheet-tools/proposal.md).
 
 ## Decisions
 

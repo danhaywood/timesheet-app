@@ -1,6 +1,6 @@
 # Share timesheet operations with voice
 
-[Roadmap](../README.md) · Outline proposal 10 of 18
+[Roadmap](../README.md) · Outline proposal
 
 ## Why
 

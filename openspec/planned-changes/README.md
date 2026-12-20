@@ -1,14 +1,13 @@
 # Personal timesheet roadmap
 
-Activity numbers are stable references.
-Sections show the planned order of work.
+Activity numbers show the current roadmap order and may change when work moves.
+Use the descriptive OpenSpec change name, such as `persist-timesheet-locally`, for permanent references.
 Keep one active change per worktree.
 When promoting a draft, expand its proposal, resolve the relevant questions and update this index.
 
-Activity 16 follows activity 3 so Android development can continue here while activity 17 starts in a separate backend worktree.
-Branch from the completed reorganisation before starting the next Android change.
+The completed monorepo reorganisation allows Android and Apache Causeway development to proceed in [separate worktrees](../../docs/parallel-development.md).
 
-Activities 1 through 4, including 3a, test whether reconstructing a day feels fast on a phone.
+The timeline interaction trials test whether reconstructing a day feels fast on a phone.
 Voice work follows offline editing, accessibility and mobile–web synchronisation.
 The voice experiment can inform later conversational changes when it resumes.
 
@@ -20,7 +19,7 @@ The voice experiment can inform later conversational changes when it resumes.
 - Touch and voice share application operations. The model has no direct database access. Screen-on voice is enough initially.
 - Use real work data only under terms excluding model training. Keep unrestricted provider credentials off the device.
 - Develop the Causeway web application independently of Android.
-  Agree the contract in activity 15 before implementing the synchronization endpoints in activity 17 and mobile synchronization in activity 18.
+  Agree the [sync contract](define-timesheet-sync-contract/proposal.md) before implementing [web endpoints](introduce-causeway-backend/proposal.md) and [mobile synchronisation](synchronise-timesheets/proposal.md).
 
 ## Questions for exploration
 
@@ -36,10 +35,8 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 1. [Establish the emulator feedback loop](../../docs/android-agent-workflow.md) (completed 2026-12-19)
 2. [Display a sample working day](../changes/archive/2026-12-19-introduce-daily-timeline/proposal.md) (completed 2026-12-19)
 3. [Edit allocations directly](../changes/archive/2026-12-19-enable-timeline-entry/proposal.md) (completed 2026-12-19)
-
-**3a. [Zoom the daily timeline](../changes/archive/2026-12-20-zoom-daily-timeline/proposal.md)** (completed 2026-12-20)
-
-4. [Speed up retrospective corrections](../changes/archive/2026-12-20-streamline-timeline-editing/proposal.md) (completed 2026-12-20)
+4. [Zoom the daily timeline](../changes/archive/2026-12-20-zoom-daily-timeline/proposal.md) (completed 2026-12-20)
+5. [Speed up retrospective corrections](../changes/archive/2026-12-20-streamline-timeline-editing/proposal.md) (completed 2026-12-20)
 
 ## B. Use the app offline day to day
 
@@ -49,26 +46,52 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ## C. Refine touch and accessibility
 
-14. [Refine touch and accessibility](improve-timeline-ergonomics/proposal.md)
+9. [Refine touch and accessibility](improve-timeline-ergonomics/proposal.md)
 
 ## D. Connect to Apache Causeway
 
-15. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
-16. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
-17. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
-18. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md)
+10. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
+11. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
+12. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
+13. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md)
 
 ## E. Test standalone voice
 
-5. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
+14. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
 
 ## F. Reconstruct a day by voice
 
-9. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
-10. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
-11. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
+15. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
+16. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
+17. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
 
 ## G. Refine hands-free conversations and recovery
 
-12. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
-13. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
+18. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
+19. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
+
+## Previous activity numbers
+
+Use this table to look up numbers from archived proposals, earlier discussions and commits before the 2026-12-20 renumbering.
+
+| Previous | New | Activity |
+| ---: | ---: | --- |
+| 1 | 1 | Establish the emulator feedback loop |
+| 2 | 2 | Display a sample working day |
+| 3 | 3 | Edit allocations directly |
+| 3a | 4 | Zoom the daily timeline |
+| 4 | 5 | Speed up retrospective corrections |
+| 5 | 14 | Test live voice independently |
+| 6 | 6 | Save the day offline |
+| 7 | 7 | Manage the project palette |
+| 8 | 8 | Review previous days and totals |
+| 9 | 15 | Review estimates on the timeline |
+| 10 | 16 | Share timesheet operations with voice |
+| 11 | 17 | Reconstruct yesterday in conversation |
+| 12 | 18 | Continue a conversation on a walk |
+| 13 | 19 | Recover interrupted reconstructions |
+| 14 | 9 | Refine touch and accessibility |
+| 15 | 10 | Agree how mobile and web edits merge |
+| 16 | 11 | Prepare the monorepo for Apache Causeway |
+| 17 | 12 | Edit the timesheet on the web |
+| 18 | 13 | Synchronize mobile and web edits |

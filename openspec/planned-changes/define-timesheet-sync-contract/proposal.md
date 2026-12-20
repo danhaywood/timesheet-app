@@ -1,6 +1,6 @@
 # Agree how mobile and web edits merge
 
-[Roadmap](../README.md) · Outline proposal 15 of 18
+[Roadmap](../README.md) · Outline proposal
 
 ## Why
 
