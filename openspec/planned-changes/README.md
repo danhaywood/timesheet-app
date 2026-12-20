@@ -46,7 +46,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ## C. Refine touch and accessibility
 
-9. [Refine touch and accessibility](improve-timeline-ergonomics/proposal.md), including immediate deletion with Undo and a start/end time slider
+9. [Refine touch and accessibility](improve-timeline-ergonomics/proposal.md), including a single row for day navigation and 25%–150% zoom, immediate deletion with Undo and a start/end time slider
 
 ## D. Connect to Apache Causeway
 

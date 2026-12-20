@@ -4,10 +4,20 @@
 
 ## Why
 
+On the Pixel, the day pager and zoom slider take up two rows above the grid.
+Sharing a row and allowing a more compressed view would make more of the day visible at once.
+
 The detail editor already lets the user change a project or description.
 It should also allow precise time adjustments and quick deletion with recovery through Undo.
 
 ## Proposed scope
+
+### Combine day navigation and zoom
+
+Put Previous, the tappable date and Next on the same row as the zoom slider and its − and + buttons.
+Keep Today and the 100% reset accessible.
+Set the zoom range to 25%–150% and use the same limits for the slider, buttons and pinch gesture.
+Keep the selected zoom when switching days.
 
 ### Delete in one action
 
@@ -35,10 +45,14 @@ Recheck the neighbours on save and explain any conflict without overwriting work
 
 ### Other touch improvements
 
-Use observed friction to prioritise zoom, edge scrolling, handle sizes, palette placement and alternatives to dragging.
+Use observed friction to prioritise edge scrolling, handle sizes, palette placement and alternatives to dragging.
 Include readable labels and cues independent of colour.
 
 ## Demonstration
+
+On the Pixel in portrait, check that the date stays readable and the pager and slider are easy to operate independently on one row.
+Zoom out to 25%, select a 15-minute entry and page to the next day without changing zoom.
+Check the 150% upper limit and reset to 100%.
 
 Open a 10:00–11:00 entry with a previous entry ending at 09:30 and a next entry starting at 12:00.
 Check that the slider spans 09:30–12:00 and extend the entry to 09:45–11:30.
