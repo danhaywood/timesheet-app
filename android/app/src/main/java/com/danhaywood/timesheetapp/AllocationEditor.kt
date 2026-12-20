@@ -40,6 +40,7 @@ internal fun AllocationEditor(draft: AllocationDraft, day: TimelineDay, screen: 
                     if (draft.slots > 1) TimeControls(draft, enabled)
                     else Text("Times fixed by adjacent entries", style = MaterialTheme.typography.bodySmall)
                     ProjectField(draft, day.activeProjects, enabled)
+                    TicketField(draft, day, screen?.date ?: SampleDay.date, enabled)
                     OutlinedTextField(
                         value = value.description,
                         onValueChange = { draft.change(value.copy(description = it)) },
@@ -53,8 +54,11 @@ internal fun AllocationEditor(draft: AllocationDraft, day: TimelineDay, screen: 
                         Text("Delete", color = MaterialTheme.colorScheme.error)
                     }
                     TextButton(enabled = enabled, onClick = ::close) { Text("Cancel") }
-                    Button(enabled = enabled, onClick = {
-                        if (value == entry) close() else draft.problem = day.save(value)
+                    val eligible = draft.selected(day.book).all { it.clientId == value.project.client?.id }
+                    Button(enabled = enabled && eligible && draft.review.isEmpty(), onClick = {
+                        val changes = draft.changes(day.book)
+                        if (value == entry && changes.isEmpty()) close()
+                        else draft.problem = day.save(value, changes)
                     }) { Text("Save") }
                 }
             }

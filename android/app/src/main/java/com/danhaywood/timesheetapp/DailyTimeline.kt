@@ -429,6 +429,7 @@ private fun ResizeHandle(
 @Composable
 private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGestures, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
+    val numbers = entry.links.joinToString(", ") { gestures.day.book.tickets.getValue(it.ticketId).number }
     val held = gestures.moving && gestures.selected == entry
     val foreground = if (held) colors.onPrimary else LocalContentColor.current
     val ink = entry.project.color
@@ -437,7 +438,7 @@ private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGest
     val twoLines = height >= with(LocalDensity.current) { 50.sp.toDp() + 10.dp }
     Row(
         modifier.fillMaxWidth().height(height).clearAndSetSemantics {
-            contentDescription = listOf(entry.project.name, entry.timeRange, entry.description)
+            contentDescription = listOf(entry.project.name, entry.timeRange, entry.description, numbers)
                 .filter { it.isNotEmpty() }.joinToString(", ")
             if (gestures.editable) {
                 onClick("Edit") { gestures.edit(entry); true }
@@ -465,9 +466,15 @@ private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGest
                     }
                 }
             }
-            if (!compact) {
+            if (!compact && entry.description.isNotEmpty()) {
                 Text(entry.description, color = foreground, fontSize = 13.sp, lineHeight = 17.sp,
                     maxLines = if (twoLines) 2 else 1, overflow = TextOverflow.Ellipsis)
+            }
+            val roomForTags = if (entry.description.isEmpty()) !compact
+                else height >= with(LocalDensity.current) { 68.sp.toDp() + 10.dp }
+            if (numbers.isNotEmpty() && roomForTags) {
+                Text(numbers, color = foreground, fontSize = 12.sp, lineHeight = 16.sp,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
