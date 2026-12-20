@@ -93,19 +93,29 @@ pkg=com.danhaywood.timesheetapp
 ```
 
 Check that MainActivity is resumed and wait for the first frame.
-Start with a fresh launch so the timeline is at 06:00 in Overview.
+Start with a fresh launch at 06:00 and 100%.
+Tap minus once to reach 50%.
+For a headless emulator measure button centres on the launch screenshot and use the coordinates with ADB.
+The commands below assume a 1080 × 2400 Medium Phone at 420 dpi with default text size and insets.
 
 ```sh
 shots="$(mktemp -d)"
-"$adb" -s "$serial" exec-out screencap -p > "$shots/overview.png"
-echo "$shots"
+"$adb" -s "$serial" exec-out screencap -p > "$shots/launch.png"
+"$adb" -s "$serial" shell input tap 210 329
+sleep 1
+"$adb" -s "$serial" exec-out screencap -p > "$shots/50.png"
 ```
 
-Tap Detail in the emulator or use `"$adb" -s "$serial" shell input tap X Y` with the centre of the Detail control measured in the full-resolution image.
-Scroll Detail to 08:00 to bring the meeting and Admin into view before capturing the morning.
+Tap plus twice to reach 150% and bring 10:00 near the centre.
 
 ```sh
-"$adb" -s "$serial" exec-out screencap -p > "$shots/detail.png"
+"$adb" -s "$serial" shell input tap 867 329
+sleep 1
+"$adb" -s "$serial" shell input tap 867 329
+sleep 1
+"$adb" -s "$serial" shell input swipe 460 1750 460 1320 1200
+sleep 1
+"$adb" -s "$serial" exec-out screencap -p > "$shots/150.png"
 ```
 
 Inspect both PNGs independently of the test results.
@@ -117,7 +127,7 @@ Reject launcher, splash or obscured captures.
 
 - JVM report at `app/build/reports/tests/testDebugUnitTest/index.html`.
 - Device report at `app/build/reports/androidTests/connected/debug/index.html`.
-  Check `ExampleInstrumentedTest.useAppContext`, `MainActivityTest.displaysSampleDay` and both `DailyTimelineTest` cases.
+  Check `ExampleInstrumentedTest.useAppContext`, `MainActivityTest.displaysSampleDay` and all `DailyTimelineTest` cases.
   The activity assertion identifies the date and meeting independently of the palette.
 - Device XML under `app/build/outputs/androidTest-results/connected/debug/`.
   Inspect failures before rerunning because results can be replaced.
@@ -154,7 +164,14 @@ If Gradle reuses the old configuration after a dependency edit, retry once with 
 The optional paths remain unverified.
 The Gradle and ADB procedure works independently of these integrations.
 
-## Timeline observations on 19 December 2026
+## Zoom observations on 20 December 2026
+
+On the reference emulator the 50% screenshot covered approximately 05:00–13:40 and the 150% screenshot covered 08:27–11:25.
+Both showed the blank 10:00 quarter-hour, Admin and the adjoining Beta card with all six palette labels in the same positions.
+Admin showed the project and times at 50% and also showed Email at 150%.
+Visible hours vary with display and font settings.
+
+## Historical observations before zoom on 19 December 2026
 
 The Medium Phone API 37 emulator ran offline at 1080 × 2400 pixels, 420 dpi and default font size.
 Before the day was extended to 05:00–24:00, the two captures showed these ranges.
@@ -168,18 +185,17 @@ The Admin heights come from the accessibility bounds for the Email entry in `"$a
 In both themes the blank coffee interval was distinct from Admin, the six palette names were legible and the morning labels fit without clipping.
 In dark mode the card fills were subtle, with names and coloured edges providing the clearest distinction.
 Scrolling to the bottom exposed the 17:45 end of Alpha and the 18:00 label.
-Use Overview to reconstruct the order of work and start the first drag and resize experiment in Detail for the larger targets.
 This comparison establishes available space only.
 Gesture accuracy, larger font sizes and physical devices still need testing.
 
 ## Check direct timeline editing
 
-Run `./gradlew :app:connectedDebugAndroidTest` and check the seven `TimelineEntryTest` cases in the device report.
+Run `./gradlew :app:connectedDebugAndroidTest` and check all `TimelineEntryTest` cases in the device report.
 They inject touch events using measured bounds and verify committed entries as well as visible labels.
 If a new test is missing from a cached run, repeat with `--no-watch-fs --no-configuration-cache` and check the XML for its name.
 
 Start a fresh sample session using the launch commands above.
-Use Overview for the following sequence.
+Tap minus to use 50% for the following sequence.
 
 1. Drag Alpha from the right-hand palette into the blank quarter-hour above Domestic.
    Pause before release and inspect the 12:15–12:30 preview in the header.
@@ -188,19 +204,19 @@ Use Overview for the following sequence.
 3. Hold the centre of Domestic, release and drag its upper-left handle down one slot to 12:45.
 4. Hold the new Alpha entry and release, then drag its lower-right handle to 12:45.
    Tap the time gutter to clear the handles.
-5. Capture an Overview PNG, select Detail, scroll to midday and capture another PNG.
+5. Capture a 50% PNG, tap plus twice, scroll to midday and capture another PNG.
    Verify Alpha at 12:15–12:45 and Domestic at 12:45–13:00 in both.
 6. Force-stop and relaunch to verify the original gap returns.
 
-For a headless preview on the reference emulator (1080 × 2400, default text size, fresh Overview), the following coordinates worked.
+For a headless preview on the reference emulator (1080 × 2400, default text size, 50% after a fresh launch), the following coordinates worked.
 Check a fresh screenshot first and adjust for device size and insets.
 
 ```sh
 "$adb" -s "$serial" shell input motionevent DOWN 942 630
 "$adb" -s "$serial" shell input motionevent MOVE 760 670
-"$adb" -s "$serial" shell input motionevent MOVE 420 1855
+"$adb" -s "$serial" shell input motionevent MOVE 420 2060
 "$adb" -s "$serial" exec-out screencap -p > "$shots/preview.png"
-"$adb" -s "$serial" shell input motionevent UP 420 1855
+"$adb" -s "$serial" shell input motionevent UP 420 2060
 ```
 
 A quick vertical swipe over a card scrolls.
@@ -208,6 +224,6 @@ Hold until the card highlights and the header shows “Drag to move · Release t
 Drag without lifting to move the card, or release to reveal its resize handles.
 Tap a card to edit its details or request deletion.
 The viewport stays still during editing, so bring the destination into view first.
-Overview handles can cover part of a short entry.
-Use the centre for taps and holds, or switch to Detail for larger targets.
+At 50%, handles can cover part of a short entry.
+Use the centre for taps and holds, or zoom in for larger targets.
 On API 37 a steep drag into 23:45–24:00 succeeded and a resize to zero duration showed “Minimum 15 minutes”.

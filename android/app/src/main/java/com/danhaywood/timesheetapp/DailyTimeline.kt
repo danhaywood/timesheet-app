@@ -5,8 +5,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -23,7 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -39,31 +38,25 @@ internal fun DailyTimeline(
     modifier: Modifier = Modifier,
     day: TimelineDay = remember { TimelineDay() }
 ) {
-    var detail by remember { mutableStateOf(false) }
     val density = LocalDensity.current
-    fun axis(expanded: Boolean) = with(density) {
-        val slot = if (expanded) 48.dp else 20.dp
-        TimeAxis(maxOf(slot.toPx(), 18.sp.toPx() + 2.dp.toPx()), 14.sp.roundToPx())
+    val zoom = remember(density) {
+        with(density) {
+            TimelineZoom(maxOf(20.dp.toPx(), 18.sp.toPx() + 2.dp.toPx()), 14.sp.roundToPx())
+        }
     }
-    val scale = axis(detail)
-    var scroll by remember { mutableStateOf(ScrollState(scale.initialScroll)) }
-    val gestures = remember(day, scroll) { TimelineGestures(day) }
+    val scroll = zoom.scroll
+    val gestures = remember(day) { TimelineGestures(day) }
     BackHandler(gestures.selected != null) { gestures.dismiss() }
     LaunchedEffect(scroll.isScrollInProgress) {
         if (scroll.isScrollInProgress) gestures.dismiss()
     }
     gestures.editing?.let { AllocationEditor(it, day) { gestures.editing = null } }
 
-    Column(modifier.fillMaxSize()) {
-        Header(detail, gestures) { expanded ->
-            if (detail != expanded) {
-                scroll = ScrollState(axis(expanded).rescale(scroll.value, scale, scroll.viewportSize))
-                detail = expanded
-            }
-        }
+    Column(modifier.fillMaxSize().gridZoom(gestures, zoom)) {
+        Header(zoom, gestures)
         HorizontalDivider()
-        Row(Modifier.weight(1f).timelineGestures(gestures, scale, scroll)) {
-            TimeGrid(scale, scroll, gestures, Modifier.weight(1f))
+        Row(Modifier.weight(1f).timelineGestures(gestures, zoom)) {
+            TimeGrid(zoom.axis, scroll, gestures, Modifier.weight(1f))
             VerticalDivider()
             Palette(gestures)
         }
@@ -71,7 +64,7 @@ internal fun DailyTimeline(
 }
 
 @Composable
-private fun Header(detail: Boolean, gestures: TimelineGestures, select: (Boolean) -> Unit) {
+private fun Header(zoom: TimelineZoom, gestures: TimelineGestures) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -98,22 +91,29 @@ private fun Header(detail: Boolean, gestures: TimelineGestures, select: (Boolean
             fontWeight = FontWeight.SemiBold
         )
         Row(
-            Modifier.fillMaxWidth().selectableGroup()
-                .background(colors.surfaceContainerHigh, RoundedCornerShape(14.dp)).padding(3.dp)
+            Modifier.fillMaxWidth().background(colors.surfaceContainerHigh, RoundedCornerShape(14.dp)),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            listOf("Overview", "Detail").forEachIndexed { index, label ->
-                val selected = detail == (index == 1)
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(11.dp))
-                        .background(if (selected) colors.primary else Color.Transparent)
-                        .selectable(selected, role = Role.Tab) { select(index == 1) }
-                        .heightIn(min = 44.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(label, color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelLarge)
-                }
+            fun applyZoom(value: Float) {
+                gestures.dismiss()
+                zoom.change(value)
             }
+            val smaller = Zoom.smaller(zoom.factor)
+            val larger = Zoom.larger(zoom.factor)
+            IconButton(
+                onClick = { smaller?.let(::applyZoom) }, enabled = smaller != null,
+                modifier = Modifier.weight(1f).semantics { contentDescription = "Zoom out" }
+            ) { Text("−", style = MaterialTheme.typography.headlineSmall) }
+            TextButton(
+                onClick = { applyZoom(1f) },
+                modifier = Modifier.weight(1f).semantics { contentDescription = "Reset zoom" }
+            ) {
+                Text("${(zoom.factor * 100).roundToInt()}%", fontWeight = FontWeight.Bold)
+            }
+            IconButton(
+                onClick = { larger?.let(::applyZoom) }, enabled = larger != null,
+                modifier = Modifier.weight(1f).semantics { contentDescription = "Zoom in" }
+            ) { Text("+", style = MaterialTheme.typography.headlineSmall) }
         }
         val candidate = gestures.preview
         val error = gestures.message

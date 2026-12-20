@@ -42,6 +42,7 @@ class TimelineEntryTest {
 
     @Test
     fun draggingALongEntryPastMidnightPreservesTheDay() {
+        node("Zoom out").performClick()
         compose.runOnIdle {
             day.entries.forEach(day::delete)
             assertNull(day.save(Allocation(Project.Beta, 300, 1440)))
@@ -66,11 +67,10 @@ class TimelineEntryTest {
 
     @Test
     fun opensAtCoreStartAndAllowsEarlyWorkAcrossBothScales() {
-        for (scale in listOf("Overview", "Detail")) {
-            text(scale).performClick()
-            text("06:00").assertIsDisplayed()
-            text("05:00").assertIsNotDisplayed()
-        }
+        text("100%").assertIsDisplayed()
+        text("06:00").assertIsDisplayed()
+        text("05:00").assertIsNotDisplayed()
+        node("Zoom in").performClick()
         text("05:00").performScrollTo().assertIsDisplayed()
         val start = centre(text("05:00")).y
         val slot = (centre(text("06:00")).y - start) / 4
@@ -79,7 +79,7 @@ class TimelineEntryTest {
         node("Alpha, 05:00–05:15").assertIsDisplayed()
         resize("Adjust end", 4 * slot)
         node("Alpha, 05:00–06:15").assertIsDisplayed()
-        text("Overview").performClick()
+        node("Reset zoom").performClick()
         node("Alpha, 05:00–06:15").assertIsDisplayed()
         assertEquals(300, day.entries.first().start)
         assertEquals(375, day.entries.first().end)
@@ -103,10 +103,10 @@ class TimelineEntryTest {
 
     @Test
     fun scrollCreateRejectAndResizeBothEnds() {
-        text("Detail").performClick()
+        node("Zoom in").performClick()
         text("12:00").performScrollTo()
         compose.waitForIdle()
-        val hour = bounds(meeting).height
+        val hour = centre(text("12:00")).y - centre(text("11:00")).y
         val slot = hour / 4
         val initial = day.entries
         val beta = node("Beta, 10:30–12:15, Development")
@@ -138,13 +138,14 @@ class TimelineEntryTest {
         node("Alpha, 12:15–12:45").assertIsDisplayed()
         assertEquals(alpha.copy(end = 765), day.entries.single { it.id == alpha.id })
         assertEquals(9, day.entries.size)
-        text("Overview").performClick()
+        node("Reset zoom").performClick()
         node("Alpha, 12:15–12:45").assertIsDisplayed()
         assertEquals(initial, TimelineDay().entries)
     }
 
     @Test
     fun holdSignalsMoveBeforeDraggingAndReleaseShowsResizeHandles() {
+        node("Zoom out").performClick()
         val original = day.entries
         val start = centre(admin)
         compose.onRoot().performTouchInput { down(start) }
@@ -162,6 +163,7 @@ class TimelineEntryTest {
 
     @Test
     fun previewCancelRejectAndMovePastOccupiedTime() {
+        node("Zoom out").performClick()
         val original = day.entries
         val start = centre(admin)
         val gap = bounds(domestic).topCenter - Offset(0f, bounds(meeting).height / 8)
@@ -190,6 +192,7 @@ class TimelineEntryTest {
 
     @Test
     fun editCancelAndConfirmDeletion() {
+        node("Zoom out").performClick()
         val original = day.entries
         admin.performTouchInput { click() }
         compose.onNodeWithTag("description").performTextReplacement("Discard")
@@ -210,5 +213,48 @@ class TimelineEntryTest {
         text("Delete").performClick()
         updated.assertDoesNotExist()
         assertEquals(original - original[2], day.entries)
+    }
+
+    @Test
+    fun secondTouchCancelsPaletteAndMovePreviews() {
+        node("Zoom out").performClick()
+        val original = day.entries
+        val gap = bounds(domestic).topCenter - Offset(0f, bounds(meeting).height / 8)
+        for (palette in listOf(true, false)) {
+            val start = if (palette) centre(text("Alpha")) else centre(admin)
+            compose.onRoot().performTouchInput {
+                down(start)
+                advanceEventTime(700)
+                moveTo(gap, 100)
+            }
+            text("12:15–12:30  ·  " + if (palette) "Alpha" else "Admin").assertIsDisplayed()
+            compose.onRoot().performTouchInput {
+                down(1, gap - Offset(0f, 120f))
+                moveTo(1, gap - Offset(0f, 240f))
+                up(0)
+                up(1)
+            }
+            assertSame(original, day.entries)
+            text(if (palette) "50%" else "100%").assertIsDisplayed()
+            compose.onNodeWithTag("description").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun touchingHeaderDuringPaletteDropCancelsBothActions() {
+        node("Zoom out").performClick()
+        val original = day.entries
+        val start = centre(text("Alpha"))
+        val plus = centre(node("Zoom in"))
+        val gap = bounds(domestic).topCenter - Offset(0f, bounds(meeting).height / 8)
+        compose.onRoot().performTouchInput {
+            down(start)
+            moveTo(gap)
+            down(1, plus)
+            up(1)
+            up(0)
+        }
+        text("50%").assertIsDisplayed()
+        assertSame(original, day.entries)
     }
 }

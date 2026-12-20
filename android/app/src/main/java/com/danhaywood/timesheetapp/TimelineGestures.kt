@@ -63,14 +63,93 @@ private suspend fun AwaitPointerEventScope.nextChange(id: PointerId): PointerInp
     return event.changes.singleOrNull()?.takeIf { it.id == id && !it.isConsumed }
 }
 
-internal fun Modifier.timelineGestures(
-    gestures: TimelineGestures,
-    axis: TimeAxis,
-    scroll: ScrollState
-) = onGloballyPositioned { gestures.origin = it.positionInRoot() }
-    .pointerInput(gestures, scroll, axis.slotPx, axis.insetPx) {
+internal class TimelineZoom(private val minimumPx: Float, private val insetPx: Int) {
+    var factor by mutableStateOf(1f)
+        private set
+    var axis by mutableStateOf(TimeAxis(minimumPx * 2, insetPx))
+        private set
+    var scroll by mutableStateOf(ScrollState(axis.initialScroll))
+        private set
+
+    fun change(
+        value: Float,
+        focus: Float = scroll.viewportSize / 2f,
+        anchor: TimeAnchor = axis.anchor(scroll.value, focus),
+        viewport: Int = scroll.viewportSize
+    ) {
+        factor = Zoom.limit(value)
+        axis = TimeAxis(minimumPx * 2 * factor, insetPx)
+        scroll = ScrollState(anchor.scrollOn(axis, focus, viewport))
+    }
+}
+
+// Observe before the edit handler and verticalScroll, even when a swipe is already underway.
+internal fun Modifier.gridZoom(gestures: TimelineGestures, zoom: TimelineZoom) =
+    pointerInput(gestures, zoom) {
+        var lastTap: PointerInputChange? = null
+        awaitEachGesture {
+            val down = awaitFirstDown(false, PointerEventPass.Initial)
+            val lane = gestures.lane
+            // This observer spans the header too, so a second finger there cancels a drop.
+            val gridTop = size.height - lane.height
+            val start = Offset(down.position.x, down.position.y - gridTop) + gestures.origin
+            val previous = lastTap
+            lastTap = null
+            val onGrid = start.y >= lane.top && start.x < lane.right
+            var gutterTap = onGrid && start.x < lane.left
+            var event = currentEvent
+            while (event.changes.size == 1) {
+                val finger = event.changes.first()
+                if ((finger.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                    gutterTap = false
+                }
+                if (!finger.pressed) {
+                    if (gutterTap && finger.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis) {
+                        if (previous != null &&
+                            down.uptimeMillis - previous.uptimeMillis <= viewConfiguration.doubleTapTimeoutMillis &&
+                            (down.position - previous.position).getDistance() < viewConfiguration.touchSlop * 4
+                        ) {
+                            zoom.change(1f, down.position.y - gridTop)
+                            finger.consume()
+                        } else lastTap = finger
+                    }
+                    return@awaitEachGesture
+                }
+                event = awaitPointerEvent(PointerEventPass.Initial)
+            }
+
+            gestures.dismiss()
+            val pair = event.changes
+            val initial = zoom.factor
+            val viewport = lane.height.toInt()
+            val midpoint = (pair[0].position.y + pair[1].position.y) / 2f - gridTop
+            val anchor = zoom.axis.anchor(zoom.scroll.value, midpoint)
+            val span = (pair[0].position - pair[1].position).getDistance()
+            var pinching = onGrid && span > 0 && pair.all {
+                it.position.y >= gridTop && it.position.x + gestures.origin.x < lane.right
+            }
+            while (true) {
+                val fingers = event.changes
+                fingers.forEach { it.consume() }
+                if (fingers.size != 2 || fingers.any { !it.pressed }) pinching = false
+                if (pinching && event.type == PointerEventType.Move) {
+                    val a = fingers[0].position
+                    val b = fingers[1].position
+                    zoom.change(initial * ((a - b).getDistance() / span), (a.y + b.y) / 2f - gridTop, anchor, viewport)
+                }
+                if (fingers.none { it.pressed }) break
+                event = awaitPointerEvent(PointerEventPass.Initial)
+            }
+        }
+    }
+
+internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: TimelineZoom) =
+    onGloballyPositioned { gestures.origin = it.positionInRoot() }
+    .pointerInput(gestures, zoom.scroll) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val axis = zoom.axis
+            val scroll = zoom.scroll
             val start = gestures.origin + down.position
             val lane = gestures.lane
             val project = gestures.projects.entries.firstOrNull { start in it.value }?.key
