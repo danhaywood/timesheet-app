@@ -53,3 +53,36 @@ I reviewed the test code and did not independently run the app or verify the Pix
 Both review gaps are resolved.
 The mixed-label test now preserves Chores and Unassigned with unresolved client links, and the report scenario places Domestic under excluded Home.
 The implementation session passed 27 unit tests and 44 emulator tests and reran all seven storage tests successfully after extending the mixed-label check.
+
+## Client example review for manage-clients
+
+Reviewed `206e353..b1e0ddc` including MT-7, excluding the separate activity archiving roadmap.
+
+### Regressions introduced by this change
+
+No application regressions found.
+`android/app/src/main/java/com/danhaywood/timesheetapp/MainActivity.kt:35–73` gates the client example on both debug sample mode and the clients flag.
+`android/app/src/main/java/com/danhaywood/timesheetapp/SampleDay.kt:20–43` creates an in-memory timeline without a working store.
+
+**P3 — Link MT-7 to the two-flag launch.**
+At `openspec/changes/manage-clients/manual-tests.md:111`, point to the normal offline section at `docs/android-agent-workflow.md:138` so testers reach the client example command directly.
+
+### Pre-existing defects
+
+**P3 — Update the normal offline instructions.**
+The six-project expectation and Alpha/Beta steps in `docs/android-agent-workflow.md:149–173` predate this example and need the thirteen-project catalogue with TDA1/TDA2.
+
+**P3 — Check Domestic before filtering.**
+At `openspec/changes/manage-clients/manual-tests.md:53`, the Needs client filter hides Domestic once linked to Home.
+
+### Verification and open questions
+
+I confirmed both earlier mixed-label and reporting corrections.
+Strict change validation and the revision whitespace check passed.
+The implementation session is running the Android suite separately.
+
+### Resolution
+
+All three documentation findings are resolved.
+MT-7 now links to the two-flag command, normal offline checks use the thirteen-project catalogue and MT-3 checks Domestic before filtering.
+The implementation session passed 45 emulator tests including the client example launch.
