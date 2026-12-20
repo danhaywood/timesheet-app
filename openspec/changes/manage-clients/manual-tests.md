@@ -50,7 +50,7 @@ Covers project upgrades, conversion of labels and resumable legacy assignment.
 
 **Given** a disposable Activity 8 installation with TDA1 and inactive TDA2 assigned to DSP, only Domestic, Chores and inactive Admin unassigned, aliases and saved time on two dates.
 
-**When** you install the update in place, filter Needs client, check Domestic is already linked to Home, assign Chores to Home, restart and record more time before assigning Admin.
+**When** you install the update in place, check Domestic is already linked to Home, filter Needs client, assign Chores to Home, restart and record more time before assigning Admin.
 
 **Then** DSP appears once with both projects and TDA2 remains inactive.
 Existing custom names, aliases, relative order, notes and durations survive the upgrade.
@@ -108,7 +108,7 @@ Covers the additional isolated debug launch.
 
 **Given** the debug build and an existing working timesheet.
 
-**When** you follow the [client example launch instructions](../../../docs/android-agent-workflow.md#inspect-a-fresh-debug-sample-launch) with both sample and clients enabled.
+**When** you follow the [client example launch instructions](../../../docs/android-agent-workflow.md#check-normal-offline-work-on-an-isolated-emulator) with both sample and clients enabled.
 Edit the 09:00 TDA1 meeting, exit with Back and launch normally.
 
 **Then** the sample shows eight example activities and a palette of thirteen projects.

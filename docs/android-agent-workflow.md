@@ -146,8 +146,8 @@ Edits last only for that sample session and do not contribute to reports.
 ```
 
 Finish the example with Back and launch normally to return to saved work.
-Omit the extra for normal use.
-The normal launch opens today with six projects and no allocations on a new installation.
+Omit both flags for normal use.
+The normal launch opens today with four clients, thirteen projects and no allocations on a new installation.
 Work is local to this installation and excluded from cloud backup and device transfer.
 Uninstalling, clearing storage or letting Gradle remove the app can erase it.
 Use only disposable test data on the emulator and upgrade personal devices in place.
@@ -160,17 +160,17 @@ Use only disposable test data on the emulator and upgrade personal devices in pl
 
 1. Note the original airplane mode and verify the full local date and device-only status.
    Use Previous to find a free time yesterday, for example 07:00.
-   Tap the slot and Alpha, then long-press the entry and drag its end to 07:30.
+   Tap the slot and TDA1, then long-press the entry and drag its end to 07:30.
    Tap the entry and save the description Review.
 2. Wait for the saved status, use Next and repeat the force-stop and launch command above.
    Today should open without yesterday’s entry.
-   Create Beta at the same time and wait for save.
+   Create TDA2 at the same time and wait for save.
 3. Force-stop and relaunch again.
-   Verify Beta today and use Previous to confirm Alpha, Review and both times yesterday with Undo disabled.
-   Use Today, tap the date, select yesterday in the picker and verify the same Alpha again.
-4. Delete Alpha, confirm and wait for save.
-   Force-stop and relaunch, check Beta and use Previous to verify the deletion persisted.
-   Remove the test Beta and repeat the restart.
+   Verify TDA2 today and use Previous to confirm TDA1, Review and both times yesterday with Undo disabled.
+   Use Today, tap the date, select yesterday in the picker and verify the same TDA1 again.
+4. Delete TDA1, confirm and wait for save.
+   Force-stop and relaunch, check TDA2 and use Previous to verify the deletion persisted.
+   Remove the test TDA2 and repeat the restart.
    Restore the original airplane setting with `cmd connectivity airplane-mode disable` if it was off.
 
 Pair this check with TimesheetDatabaseTest for UUID continuity and rollback between the two writes of a handover.
