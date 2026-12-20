@@ -121,3 +121,8 @@ Result:
 
 MT-1 through MT-5 exercise the behaviour change requiring linked clients and filtering monthly totals.
 MT-3 and MT-5 also check that timeline editing, offline history and Undo still work.
+
+## Pixel trial on 20 December 2026
+
+The user reported that the examples looked fine on the Pixel 6 Pro after eight labelled activities were saved on 30 October 2026.
+This feedback covers the trial as a whole and leaves the individual scenario results unreported.
