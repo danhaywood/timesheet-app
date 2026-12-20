@@ -22,6 +22,21 @@ Use **Projects → List All** to check the saved project.
 For the starter catalogue enable the `demo` Spring profile locally.
 The default is an empty database and either `prod` or `production` disables seeding.
 
+## Record and review a working day
+
+Use **Catalogue → Create Owner** to set the booking increment in hours.
+The demo uses 0.25 for Dan and 0.01 for Seb and Andi.
+Select **Timesheets → Open Day** with an owner and date to open or create the day.
+Choose **Record** and enter decimal hours, leaving the start time empty for an unscheduled booking.
+Use **Adjust Boundary** on the earlier of two adjacent activities to change their shared endpoint.
+The day totals count each activity once, including activities without tickets.
+
+Create work items under **Catalogue → Create Ticket** and use **Add Ticket** on an activity of the same client.
+Use **Allocate** on a link to set or clear an amount.
+The export status highlights missing or mismatched amounts for itemised clients such as DSP.
+Correcting a booking preserves the existing breakdown.
+Moving a ticket within the same day transfers its amount and leaves both activity durations unchanged.
+
 ## Build and run from a terminal
 
 From this directory with Maven and JDK 21, run the following commands.
@@ -33,5 +48,5 @@ TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
 
 The server binds to loopback for development.
 Use the demo password only for local testing.
-Allocations, deployment and synchronization are future [roadmap work](../openspec/planned-changes/README.md).
+Assisted allocation, deployment and synchronization are future [roadmap work](../openspec/planned-changes/README.md).
 The [shared contract](../contract/) will define synchronization independently of the web domain.

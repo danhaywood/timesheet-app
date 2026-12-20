@@ -1,6 +1,13 @@
 <menuBars xmlns="https://causeway.apache.org/applib/layout/menubars/bootstrap3">
     <primary>
         <menu>
+            <named>Timesheets</named>
+            <section>
+                <serviceAction objectType="timesheet.WorkingDays" id="openDay"/>
+                <serviceAction objectType="timesheet.WorkingDays" id="listDays"/>
+            </section>
+        </menu>
+        <menu>
             <named>Projects</named>
             <section>
                 <serviceAction objectType="timesheet.Projects" id="create"/>
