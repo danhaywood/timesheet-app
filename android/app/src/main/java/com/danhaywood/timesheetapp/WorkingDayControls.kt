@@ -18,7 +18,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-internal fun DateControls(screen: WorkingTimeline, enabled: Boolean) {
+internal fun DateControls(screen: WorkingTimeline, enabled: Boolean, modifier: Modifier, compact: Boolean) {
     val date = screen.date
     var picking by remember(date) { mutableStateOf(false) }
     val context = LocalContext.current
@@ -32,16 +32,17 @@ internal fun DateControls(screen: WorkingTimeline, enabled: Boolean) {
             onDispose { dialog.dismiss() }
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val fullDate = date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.UK))
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = { screen.select(date.minusDays(1)) }, enabled = enabled,
             modifier = Modifier.semantics { contentDescription = "Previous day" }
         ) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
         TextButton(
             onClick = { picking = true }, enabled = enabled,
-            modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)
+            modifier = Modifier.weight(1f).semantics { contentDescription = fullDate }, contentPadding = PaddingValues(0.dp)
         ) {
-            Text(date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.UK)),
+            Text(if (compact) date.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK)) else fullDate,
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
         IconButton(

@@ -61,16 +61,16 @@ class MainActivityTest {
         val today = LocalDate.now()
         val yesterday = today.minusDays(1).format(format)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.onNodeWithText(today.format(format)).assertIsDisplayed()
+            compose.onNodeWithContentDescription(today.format(format)).assertIsDisplayed()
             compose.onNodeWithText("Sample day").assertDoesNotExist()
             compose.onNodeWithContentDescription("Previous day").performClick()
-            compose.onNodeWithText(yesterday).performClick()
+            compose.onNodeWithContentDescription(yesterday).performClick()
             Espresso.pressBack()
-            compose.onNodeWithText(yesterday).assertIsDisplayed()
+            compose.onNodeWithContentDescription(yesterday).assertIsDisplayed()
             scenario.recreate()
-            compose.onNodeWithText(yesterday).assertIsDisplayed()
+            compose.onNodeWithContentDescription(yesterday).assertIsDisplayed()
             compose.onNodeWithText("Today").performClick()
-            compose.onNodeWithText(today.format(format)).assertIsDisplayed()
+            compose.onNodeWithContentDescription(today.format(format)).assertIsDisplayed()
         }
     }
 }

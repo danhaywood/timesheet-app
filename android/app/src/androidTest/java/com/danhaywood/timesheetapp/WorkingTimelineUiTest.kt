@@ -37,7 +37,11 @@ class WorkingTimelineUiTest {
         fun button(name: String) = compose.onNodeWithContentDescription(name)
         fun text(value: String) = compose.onNodeWithText(value)
         fun seven() = text("07:00").fetchSemanticsNode().boundsInRoot.center.y
-        button("Zoom in").performClick()
+        val pager = button("Next day").fetchSemanticsNode().boundsInRoot
+        val slider = button("Timeline zoom").fetchSemanticsNode().boundsInRoot
+        assertEquals(pager.center.y, slider.center.y, 1f)
+        assertTrue(pager.right <= slider.left)
+        repeat(2) { button("Zoom in").performClick() }
         text("Palette ↓").performClick()
         val top = seven()
         compose.onRoot().performTouchInput { click(Offset(center.x, top + 20)) }
@@ -59,6 +63,21 @@ class WorkingTimelineUiTest {
         text("Today").performClick()
         button("Alpha, 07:00–07:15").assertIsDisplayed()
         assertEquals(2, writes)
+    }
+
+    @Test fun minimumZoomSurvivesPagingAndRestoresDefault() {
+        val store = object : DayStore {
+            override fun observe(date: LocalDate) = flowOf(DaySnapshot(date, Project.entries, emptyList()))
+            override suspend fun save(before: DaySnapshot, next: List<Allocation>) = error("Unexpected edit")
+        }
+        val screen = WorkingTimeline(store, CoroutineScope(Dispatchers.Main.immediate))
+        compose.runOnUiThread { screen.start() }
+        compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
+        repeat(3) { compose.onNodeWithContentDescription("Zoom out").performClick() }
+        compose.onNodeWithContentDescription("Next day").performClick()
+        compose.onNodeWithText("25%").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Reset zoom").performClick()
+        compose.onNodeWithText("100%").assertIsDisplayed()
     }
 
     @Test fun retryKeepsDraftAndLoadingKeepsEndOfDayVisible() {

@@ -31,11 +31,29 @@ class RetrospectiveUiTest {
         compose.setContent { TimesheetAppTheme { DailyTimeline(day = day) } }
     }
 
+    @Test fun compressedTapOffersTimeOrderedChoicesWithoutChangingEntries() {
+        zoom(0.25f)
+        val centre = centre(node("Admin, 10:15–10:30, Email"))
+        tap(centre.y)
+        val free = text("10:00–10:15 · Free").assertIsDisplayed()
+        val admin = text("10:15–10:30 · Admin").assertIsDisplayed()
+        text("10:30–12:15 · Beta").assertIsDisplayed()
+        admin.performClick()
+        compose.onNodeWithTag("description").assertTextContains("Email")
+        text("Cancel").performClick()
+        tap(centre.y)
+        free.performClick()
+        text("10:00–10:15 · 15 min").assertIsDisplayed()
+        assertFalse(day.canUndo)
+        assertEquals(SampleDay.entries, day.entries)
+    }
+
     @Test fun freeRangeSurvivesZoomAndScrollThenAssignsOnce() {
         zoom(0.5f)
         tap(hour("07:00") + 10)
+        text("07:00–07:15 · Free").performClick()
         text("Fill gap").assertDoesNotExist()
-        zoom(3f)
+        zoom(1.5f)
         text("05:00").performScrollTo()
         tap(hour("05:00") + 20)
         text("05:00–07:15 · 135 min").assertIsDisplayed()
@@ -70,11 +88,14 @@ class RetrospectiveUiTest {
         zoom(0.5f)
         val before = day.entries
         tap(hour("10:00") + 15)
+        text("10:00–10:15 · Free").performClick()
         tap(hour("11:00") + 15)
+        text("11:00–11:15 · Free").performClick()
         text("Overlaps Admin").assertIsDisplayed()
         text("10:00–10:15 · 15 min").assertIsDisplayed()
         text("Cancel").performClick()
         tap(hour("11:00") + 15)
+        text("11:00–11:15 · Free").performClick()
         text("Fill gap").performClick()
         text("11:00–12:30 · 90 min").assertIsDisplayed()
         assertSame(before, day.entries)

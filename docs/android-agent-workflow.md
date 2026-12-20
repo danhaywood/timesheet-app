@@ -106,24 +106,22 @@ pkg=com.danhaywood.timesheetapp
 
 Check that MainActivity is resumed and wait for the first frame.
 Start with a fresh launch at 06:00 and 100%.
-Tap minus once to reach 50%.
+Tap minus twice to reach 50%.
 For a headless emulator measure button centres on the launch screenshot and use the coordinates with ADB.
 The commands below assume a 1080 × 2400 Medium Phone at 420 dpi with default text size and insets.
 
 ```sh
 shots="$(mktemp -d)"
 "$adb" -s "$serial" exec-out screencap -p > "$shots/launch.png"
-"$adb" -s "$serial" shell input tap 110 400
+for tap in 1 2; do "$adb" -s "$serial" shell input tap 110 400; sleep 1; done
 sleep 1
 "$adb" -s "$serial" exec-out screencap -p > "$shots/50.png"
 ```
 
-Tap plus twice to reach 150% and bring 10:00 near the centre.
+Tap plus four times to reach 150% and bring 10:00 near the centre.
 
 ```sh
-"$adb" -s "$serial" shell input tap 970 400
-sleep 1
-"$adb" -s "$serial" shell input tap 970 400
+for tap in 1 2 3 4; do "$adb" -s "$serial" shell input tap 970 400; sleep 1; done
 sleep 1
 "$adb" -s "$serial" shell input swipe 460 1750 460 1110 1200
 sleep 1
@@ -168,7 +166,7 @@ Use only disposable test data on the emulator and upgrade personal devices in pl
 3. Force-stop and relaunch again.
    Verify TDA2 today and use Previous to confirm TDA1, Review and both times yesterday with Undo disabled.
    Use Today, tap the date, select yesterday in the picker and verify the same TDA1 again.
-4. Delete TDA1, confirm and wait for save.
+4. Tap Delete once on TDA1 and wait for save.
    Force-stop and relaunch, check TDA2 and use Previous to verify the deletion persisted.
    Remove the test TDA2 and repeat the restart.
    Restore the original airplane setting with `cmd connectivity airplane-mode disable` if it was off.
@@ -248,7 +246,7 @@ They inject touch events using measured bounds and verify committed entries as w
 If a new test is missing from a cached run, repeat with `--no-watch-fs --no-configuration-cache` and check the XML for its name.
 
 Start a fresh sample session using the launch commands above.
-Tap minus to use 50% for the following sequence.
+Tap minus twice to use 50% for the following sequence.
 
 1. Drag Alpha from the right-hand palette into the blank quarter-hour above Domestic.
    Pause before release and inspect the 12:15–12:30 preview in the header.
@@ -275,7 +273,12 @@ Check a fresh screenshot first and adjust for device size and insets.
 A quick vertical swipe over a card scrolls.
 Hold until the card highlights and the header shows “Drag to move · Release to resize”.
 Drag without lifting to move the card, or release to reveal its resize handles.
-Tap a card to edit its details or request deletion.
+Tap a card to adjust either endpoint by slider or by 15-minute buttons, change project and notes, or delete in one tap.
+At 25% and 50% with standard text, use the time chooser to distinguish adjacent entries and empty quarter-hours.
+On a disposable working day, create a quarter-hour, extend it, add a note and delete it.
+Undo four times, waiting for each save, and confirm the day stays empty after restart.
+Check the working day pager and zoom slider share a row in standard portrait and remain usable with enlarged text.
+Verify the full date, both endpoint controls and the deletion announcement with TalkBack.
 The viewport stays still during editing, so bring the destination into view first.
 At 50%, handles can cover part of a short entry.
 Use the centre for taps and holds, or zoom in for larger targets.

@@ -51,7 +51,7 @@ class MonthlyReportUiTest {
             compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
             await("Totals")
             text("Palette ↓").performClick()
-            compose.onNodeWithContentDescription("Zoom in").performClick()
+            repeat(2) { compose.onNodeWithContentDescription("Zoom in").performClick() }
             compose.runOnIdle { screen.day!!.save(screen.day!!.entries.single().copy(description = "Review")) }
             compose.waitUntil(5000) { screen.day?.canUndo == true }
             val y = text("07:00").fetchSemanticsNode().boundsInRoot.center.y

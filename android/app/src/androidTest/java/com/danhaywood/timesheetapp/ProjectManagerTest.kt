@@ -122,7 +122,7 @@ class ProjectManagerTest {
         entries = listOf(Allocation(projects.single(), 420, 450))
         start()
         text("Palette ↓").performClick()
-        compose.onNodeWithContentDescription("Zoom in").performClick()
+        repeat(2) { compose.onNodeWithContentDescription("Zoom in").performClick() }
         text("Projects").performClick()
         dialog("Alpha").performClick()
         tag("projectActive").performScrollTo().performClick()

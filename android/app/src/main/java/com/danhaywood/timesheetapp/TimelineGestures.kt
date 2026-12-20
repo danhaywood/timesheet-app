@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import kotlin.math.abs
+import androidx.compose.ui.unit.dp
 
 /** One gesture owner spans the independently scrolling palette and timeline. */
 internal class TimelineGestures(
@@ -36,6 +37,27 @@ internal class TimelineGestures(
     val gap get() = anchor?.let(day::gap)
     var handover by mutableStateOf<Handover?>(null)
     val sharedHandles = mutableMapOf<Handover, Rect>()
+
+    var choices by mutableStateOf<List<TimeRange>>(emptyList())
+
+    fun tap(slot: Int, axis: TimeAxis, y: Float, radius: Float) {
+        val entry = day.entries.firstOrNull { slot in it.start until it.end }
+        if (radius > 0f) {
+            val options = (GridHours.start until GridHours.end step GridHours.interval)
+                .filter { axis.y(it) < y + radius && axis.y(it + GridHours.interval) > y - radius }
+                .map { minute ->
+                    val match = day.entries.firstOrNull { minute in it.start until it.end }
+                    if (match == null) TimeRange(minute, minute + GridHours.interval)
+                    else TimeRange(match.start, match.end)
+                }.distinct()
+            if (options.size > 1) {
+                dismiss(keepRange = true)
+                choices = options
+                return
+            }
+        }
+        if (entry == null) tapSlot(slot) else edit(entry)
+    }
 
     fun tapSlot(slot: Int) {
         dismiss(keepRange = true)
@@ -83,6 +105,7 @@ internal class TimelineGestures(
             anchor = null
             range = null
         }
+        choices = emptyList()
         handover = null
         sharedHandles.clear()
         moving = false
@@ -241,6 +264,7 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val axis = zoom.axis
+            val choiceRadius = if (axis.slotPx < 24.dp.toPx()) 24.dp.toPx() else 0f
             val scroll = zoom.scroll
             val start = gestures.origin + down.position
             val lane = gestures.lane
@@ -286,7 +310,7 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                         val next = nextChange(down.id) ?: return@awaitEachGesture
                         if ((next.position - down.position).getDistance() > slop) return@awaitEachGesture
                         if (!next.pressed) {
-                            gestures.tapSlot(slot)
+                            gestures.tap(slot, axis, start.y - lane.top + scroll.value, choiceRadius)
                             next.consume()
                             return@awaitEachGesture
                         }
@@ -298,7 +322,7 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                         val next = nextChange(down.id) ?: break
                         if ((next.position - down.position).getDistance() > slop) break
                         if (!next.pressed) {
-                            gestures.edit(entry)
+                            gestures.tap(entry.start, axis, start.y - lane.top + scroll.value, choiceRadius)
                             next.consume()
                             break
                         }

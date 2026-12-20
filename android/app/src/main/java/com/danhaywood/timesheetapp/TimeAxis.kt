@@ -44,7 +44,7 @@ internal fun TimeAxis.anchor(scroll: Int, focusY: Float): TimeAnchor {
 }
 
 internal object Zoom {
-    private val stops = listOf(0.5f, 1f, 1.5f, 2f, 3f)
+    private val stops = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f)
     val range = stops.first()..stops.last()
     fun limit(value: Float) = value.coerceIn(range)
     fun larger(value: Float) = stops.firstOrNull { it > value }
