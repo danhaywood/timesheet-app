@@ -64,7 +64,14 @@ internal data class DaySnapshot(
     val entries: List<Allocation>,
     val clients: List<Client> = emptyList(),
     val book: TicketBook = TicketBook()
-)
+) {
+    // Other days can change recent suggestions without invalidating this edit.
+    fun sameRecords(other: DaySnapshot) =
+        book.tickets == other.book.tickets && copy(book = other.book) == other
+
+    fun confirms(before: DaySnapshot, next: List<Allocation>, changes: List<Ticket>) =
+        date == before.date && entries == next && changes.all { book.tickets[it.id] == it }
+}
 
 internal interface DayStore {
     fun observe(date: LocalDate): Flow<DaySnapshot>
@@ -136,8 +143,8 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             require(changes.all { ticket -> next.any { entry -> entry.links.any { it.ticketId == ticket.id } } })
             require(next.all(book::accepts))
             // A retry can follow a successful transaction whose acknowledgement was lost.
-            if (current == before.copy(entries = next, book = book)) return@withTransaction
-            check(current == before) { "Day has changed" }
+            if (current.confirms(before, next, changes)) return@withTransaction
+            check(current.sameRecords(before)) { "Day has changed" }
             require(validationProblem(next) == null && next.all { it.project in current.projects })
             val date = before.date.toString()
             val original = current.entries.associateBy { it.id }

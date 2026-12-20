@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.first
 
 internal enum class StorageStatus { Loading, Ready, Saving, ReadFailed, SaveFailed, Refreshed }
 
-private data class Edit(val before: DaySnapshot, val next: List<Allocation>, val kind: EditKind)
+private data class Edit(val before: DaySnapshot, val next: List<Allocation>, val kind: EditKind,
+    val changes: List<Ticket>)
 
 /** Main-thread state retained for the activity lifetime. Only the store performs I/O. */
 internal class WorkingTimeline(
@@ -112,6 +113,9 @@ internal class WorkingTimeline(
         if (editor.saving || !editable) return
         editor.error = next.problem(checkNotNull(day).projects)
             ?: if (next.client == null || next.client !in clients) "Choose or add a client" else null
+        if (editor.error == null && editor.original?.client?.id != next.client?.id) {
+            editor.error = day?.reassignmentProblem(next.id)
+        }
         if (editor.error != null) return
         saveCatalogue(editor) { (store as ProjectStore).saveProject(editor.original, next) }
     }
@@ -152,7 +156,7 @@ internal class WorkingTimeline(
                 editor.clientQuery = ""
                 if (editor.draft != null && actual != null) editor.selectClient(actual)
             } else {
-                editor.error = if (editor.deleting) "Cannot remove client. Check linked projects."
+                editor.error = if (editor.deleting) "Cannot remove client. Check linked projects and tickets."
                     else "Couldn’t save client. Retry or reopen to review changes."
             }
             observe()
@@ -165,13 +169,17 @@ internal class WorkingTimeline(
                 editor.query = ""
                 if (latest.projects.none { it.client == null }) editor.needsClient = false
             }
-            editor.original -> editor.error = "Couldn’t save project. Try saving again."
+            editor.original -> {
+                val moving = editor.original?.client?.id != next.client?.id
+                editor.error = day?.reassignmentProblem(next.id)?.takeIf { moving }
+                    ?: "Couldn’t save project. Try saving again."
+            }
             else -> editor.error = "Project changed elsewhere. Cancel and reopen it to review."
         }
         observe()
     }
 
-    private fun snapshot() = day?.let { DaySnapshot(date, it.projects, it.entries, clients) }
+    private fun snapshot() = day?.let { DaySnapshot(date, it.projects, it.entries, clients, it.book) }
 
     private fun observe() {
         observation?.cancel()
@@ -205,12 +213,12 @@ internal class WorkingTimeline(
         }
         editorConflict = day?.editor != null
         status = if (day == null) StorageStatus.Ready else StorageStatus.Refreshed
-        day = TimelineDay(result.entries, result.projects, ::submit)
+        day = TimelineDay(result.entries, result.projects, ::submit, result.book)
     }
 
-    private fun submit(source: TimelineDay, next: List<Allocation>, kind: EditKind): Boolean {
+    private fun submit(source: TimelineDay, next: List<Allocation>, kind: EditKind, changes: List<Ticket>): Boolean {
         if (!editable || source !== day || !canNavigate) return false
-        write(Edit(checkNotNull(snapshot()), next, kind))
+        write(Edit(checkNotNull(snapshot()), next, kind, changes))
         return true
     }
 
@@ -221,7 +229,7 @@ internal class WorkingTimeline(
         scope.launch {
             try {
                 if (edit.kind != EditKind.Change) store.restore(edit.before, edit.next)
-                else store.save(edit.before, edit.next)
+                else store.saveWithTickets(edit.before, edit.next, edit.changes)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -233,7 +241,7 @@ internal class WorkingTimeline(
     }
 
     private fun committed(edit: Edit) {
-        checkNotNull(day).publish(edit.next, edit.kind)
+        checkNotNull(day).publish(edit.next, edit.kind, edit.changes)
         pending = null
         status = StorageStatus.Ready
         observe()
@@ -249,9 +257,9 @@ internal class WorkingTimeline(
             status = StorageStatus.ReadFailed
             return
         }
-        when (actual) {
-            edit.before.copy(entries = edit.next) -> committed(edit)
-            edit.before -> status = StorageStatus.SaveFailed
+        when {
+            actual.confirms(edit.before, edit.next, edit.changes) -> committed(edit)
+            actual.sameRecords(edit.before) -> status = StorageStatus.SaveFailed
             else -> {
                 pending = null
                 replace(actual)

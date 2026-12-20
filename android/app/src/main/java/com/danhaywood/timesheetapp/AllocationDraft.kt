@@ -1,5 +1,6 @@
 package com.danhaywood.timesheetapp
 
+import java.util.UUID
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,7 +17,54 @@ internal class AllocationDraft(val original: Allocation, entries: List<Allocatio
         private set
     var problem by mutableStateOf<String?>(null)
 
+    private var staged by mutableStateOf(emptyMap<UUID, Ticket>())
+    var review by mutableStateOf(emptyMap<UUID, Ticket>())
+        private set
+    var query by mutableStateOf("")
+    var searching by mutableStateOf(false)
+    var details by mutableStateOf<Ticket?>(null)
+
+    fun selected(book: TicketBook) = value.links.map { staged[it.ticketId] ?: book.tickets.getValue(it.ticketId) }
+
+    fun changes(book: TicketBook) = selected(book).filter { book.tickets[it.id] != it }
+
+    fun attach(ticket: Ticket) {
+        if (value.project.client?.id != ticket.clientId || value.links.any { it.ticketId == ticket.id }) return
+        val link = original.links.find { it.ticketId == ticket.id } ?: TicketLink(ticket.id)
+        change(value.copy(links = value.links + link))
+        query = ""
+    }
+
+    fun create(book: TicketBook) {
+        val client = value.project.client ?: return
+        val number = query.trim()
+        if (number.isEmpty()) return
+        val existing = (book.tickets.values + staged.values).find {
+            it.clientId == client.id && it.key == number.lowercase()
+        }
+        val ticket = existing ?: Ticket(client.id, number).also { stage(it) }
+        attach(ticket)
+    }
+
+    fun stage(ticket: Ticket) {
+        staged = staged + (ticket.id to ticket)
+        finishReview(ticket.id)
+    }
+
+    fun finishReview(id: UUID) {
+        review = review - id
+        problem = null
+        details = null
+    }
+
+    fun detach(ticket: Ticket) {
+        review = review - ticket.id
+        staged = staged - ticket.id
+        change(value.copy(links = value.links.filterNot { it.ticketId == ticket.id }.toSet()))
+    }
+
     fun change(next: Allocation) {
+        if (next.project.client?.id != value.project.client?.id) query = ""
         value = next
         problem = null
     }
@@ -28,10 +76,32 @@ internal class AllocationDraft(val original: Allocation, entries: List<Allocatio
             else value.copy(end = snapped.coerceIn(value.start + step, upper)))
     }
 
-    fun rebind(projects: List<Project>, entries: List<Allocation>): AllocationDraft {
+    fun rebind(projects: List<Project>, entries: List<Allocation>, old: TicketBook, book: TicketBook): AllocationDraft {
         val current = entries.single { it.id == original.id }
         return AllocationDraft(current, entries).also { draft ->
             draft.change(value.copy(project = projects.single { it.id == value.project.id }))
+            draft.staged = staged
+            draft.review = review
+            draft.query = query
+            draft.searching = searching
+            draft.details = details?.takeIf { it.clientId == draft.value.project.client?.id }
+            // A competing save may have created the same number under another UUID.
+            for (ticket in staged.values + listOfNotNull(details)) {
+                val existing = book.tickets.values.find { it.clientId == ticket.clientId && it.key == ticket.key }
+                    ?: continue
+                if (existing == old.tickets[ticket.id] || existing == ticket) continue
+                draft.staged = draft.staged - ticket.id
+                draft.value = draft.value.copy(links = draft.value.links.map {
+                    if (it.ticketId == ticket.id) it.copy(ticketId = existing.id) else it
+                }.toSet())
+                if (details?.id == ticket.id) draft.details = null
+                val local = existing.copy(title = ticket.title, description = ticket.description)
+                if (local != existing && (ticket.id in old.tickets || ticket.title.isNotEmpty() ||
+                        ticket.description.isNotEmpty())) {
+                    draft.review = draft.review + (existing.id to local)
+                }
+                draft.problem = "Ticket ${ticket.number} changed. Review the saved details before saving."
+            }
         }
     }
 }

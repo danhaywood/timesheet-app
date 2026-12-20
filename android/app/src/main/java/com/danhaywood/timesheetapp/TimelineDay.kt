@@ -1,5 +1,6 @@
 package com.danhaywood.timesheetapp
 
+import java.util.UUID
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,8 +36,11 @@ internal data class Handover(val before: Allocation, val after: Allocation, val 
 internal class TimelineDay(
     initial: List<Allocation> = SampleDay.entries,
     val projects: List<Project> = Project.entries,
-    private val submit: ((TimelineDay, List<Allocation>, EditKind) -> Boolean)? = null
+    private val submit: ((TimelineDay, List<Allocation>, EditKind, List<Ticket>) -> Boolean)? = null,
+    initialBook: TicketBook = TicketBook()
 ) {
+    var book by mutableStateOf(initialBook)
+        private set
     var editor by mutableStateOf<AllocationDraft?>(null)
     var deleted by mutableStateOf(false)
     val activeProjects = projects.filter { it.active }
@@ -47,6 +51,17 @@ internal class TimelineDay(
     val canRedo get() = future.isNotEmpty()
     val canUndo get() = history.isNotEmpty()
 
+    fun reassignmentProblem(projectId: UUID): String? {
+        fun tagged(items: List<Allocation>) = items.any { it.project.id == projectId && it.links.isNotEmpty() }
+        return when {
+            tagged(entries) || projectId in book.otherTaggedProjects ->
+                "Remove ticket links from this project’s activities before changing client."
+            history.any(::tagged) || future.any(::tagged) ->
+                "Undo or Redo could restore tickets for this project. Change day to clear history first."
+            else -> null
+        }
+    }
+
     // A catalogue refresh changes display values even when no allocation has changed.
     fun refreshed(snapshot: DaySnapshot): TimelineDay? {
         val byId = snapshot.projects.associateBy { it.id }
@@ -54,10 +69,14 @@ internal class TimelineDay(
             it.copy(project = byId.getValue(it.project.id))
         }
         if (rebind(entries) != snapshot.entries) return null
-        return TimelineDay(snapshot.entries, snapshot.projects, submit).also {
-            it.history.addAll(history.map(::rebind))
-            it.future.addAll(future.map(::rebind))
-            it.editor = editor?.rebind(snapshot.projects, snapshot.entries)
+        return TimelineDay(snapshot.entries, snapshot.projects, submit, snapshot.book).also {
+            val past = history.map(::rebind)
+            val upcoming = future.map(::rebind)
+            if ((past + upcoming).all { step -> step.all(snapshot.book::accepts) }) {
+                it.history.addAll(past)
+                it.future.addAll(upcoming)
+            }
+            it.editor = editor?.rebind(snapshot.projects, snapshot.entries, book, snapshot.book)
         }
     }
 
@@ -99,28 +118,34 @@ internal class TimelineDay(
         })
     }
 
-    fun save(candidate: Allocation): String? {
+    fun save(candidate: Allocation, changes: List<Ticket> = emptyList()): String? {
         if (candidate.project !in projects || (!candidate.project.active &&
                 entries.none { it.id == candidate.id && it.project.id == candidate.project.id })) {
             return "Project unavailable"
         }
         problem(candidate)?.let { return it }
-        return commit((entries.filterNot { it.id == candidate.id } + candidate).sortedBy { it.start })
+        return commit((entries.filterNot { it.id == candidate.id } + candidate).sortedBy { it.start }, changes = changes)
     }
 
     fun delete(entry: Allocation) {
         commit(entries.filterNot { it.id == entry.id })
     }
 
-    private fun commit(next: List<Allocation>, kind: EditKind = EditKind.Change): String? {
-        if (next == entries) return null
+    private fun commit(next: List<Allocation>, kind: EditKind = EditKind.Change,
+        changes: List<Ticket> = emptyList()): String? {
+        if (next == entries && changes.isEmpty()) return null
+        val updated = book.updated(changes)
+        if (!next.all(updated::accepts)) return "Remove tickets belonging to another client"
         validationProblem(next)?.let { return it }
-        if (submit == null) publish(next, kind)
-        else if (!submit.invoke(this, next, kind)) return "Day unavailable"
+        if (submit == null) publish(next, kind, changes)
+        else if (!submit.invoke(this, next, kind, changes)) return "Day unavailable"
         return null
     }
 
-    fun publish(next: List<Allocation>, kind: EditKind) {
+    fun publish(next: List<Allocation>, kind: EditKind, changes: List<Ticket>) {
+        book = book.updated(changes)
+        editor = null
+        if (entries == next) return
         when (kind) {
             EditKind.Change -> {
                 history.add(entries)
@@ -136,7 +161,6 @@ internal class TimelineDay(
             }
         }
         deleted = kind != EditKind.Undo && next.size < entries.size
-        editor = null
         entries = next
     }
 }
