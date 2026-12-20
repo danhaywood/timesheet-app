@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+internal val Project.color get() = Color(argb)
+
 @Composable
 internal fun DailyTimeline(
     modifier: Modifier = Modifier,
@@ -242,11 +244,11 @@ private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGest
             Modifier.fillMaxWidth().height(with(LocalDensity.current) { axis.height.toDp() })
                 .drawBehind {
                     val shade = colors.onSurface.copy(alpha = 0.06f)
-                    val morning = axis.y(SampleDay.coreStart).toFloat()
-                    val evening = axis.y(SampleDay.coreEnd).toFloat()
+                    val morning = axis.y(GridHours.coreStart).toFloat()
+                    val evening = axis.y(GridHours.coreEnd).toFloat()
                     drawRect(shade, size = Size(size.width, morning))
                     drawRect(shade, Offset(0f, evening), Size(size.width, size.height - evening))
-                    for (minute in SampleDay.start..SampleDay.end step SampleDay.interval) {
+                    for (minute in GridHours.start..GridHours.end step GridHours.interval) {
                         val y = axis.y(minute).toFloat()
                         val hour = minute % 60 == 0
                         val tick = if (minute % 30 == 0) 10.dp else 5.dp
@@ -261,7 +263,7 @@ private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGest
                     }
                 }
         ) {
-            for (minute in SampleDay.start..SampleDay.end step 60) {
+            for (minute in GridHours.start..GridHours.end step 60) {
                 Box(
                     Modifier.offset { IntOffset(0, axis.y(minute) - axis.insetPx) }
                         .width(gutter).height(with(LocalDensity.current) { (axis.insetPx * 2).toDp() }),

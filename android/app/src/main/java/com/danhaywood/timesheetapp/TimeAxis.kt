@@ -5,15 +5,15 @@ import kotlin.math.roundToInt
 /** Round shared boundaries once, so neighbouring entries meet even at fractional densities. */
 internal class TimeAxis(val slotPx: Float, val insetPx: Int) {
     fun y(minute: Int) = insetPx +
-        ((minute - SampleDay.start) * slotPx / SampleDay.interval).roundToInt()
+        ((minute - GridHours.start) * slotPx / GridHours.interval).roundToInt()
 
-    val initialScroll = y(SampleDay.coreStart) - insetPx
-    val height = y(SampleDay.end) + insetPx
+    val initialScroll = y(GridHours.coreStart) - insetPx
+    val height = y(GridHours.end) + insetPx
 
     fun slotAt(viewY: Float, scroll: Int): Int? {
         val pixel = viewY + scroll
-        if (pixel < y(SampleDay.start) || pixel >= y(SampleDay.end)) return null
-        return (SampleDay.start until SampleDay.end step SampleDay.interval).last { y(it) <= pixel }
+        if (pixel < y(GridHours.start) || pixel >= y(GridHours.end)) return null
+        return (GridHours.start until GridHours.end step GridHours.interval).last { y(it) <= pixel }
     }
 
     fun snap(minute: Int, displacement: Float): Int {
@@ -21,7 +21,7 @@ internal class TimeAxis(val slotPx: Float, val insetPx: Int) {
         val estimate = ((pixel - insetPx) / slotPx).roundToInt()
         // Include out-of-day candidates so validation can explain the limit.
         return (estimate + 1 downTo estimate - 1)
-            .map { SampleDay.start + it * SampleDay.interval }
+            .map { GridHours.start + it * GridHours.interval }
             .minBy { kotlin.math.abs(y(it) - pixel) }
     }
 }
@@ -30,17 +30,17 @@ internal class TimeAxis(val slotPx: Float, val insetPx: Int) {
 internal data class TimeAnchor(val minute: Int, val fraction: Float) {
     fun scrollOn(axis: TimeAxis, focusY: Float, viewport: Int): Int {
         val top = axis.y(minute)
-        val span = axis.y(minute + SampleDay.interval) - top
+        val span = axis.y(minute + GridHours.interval) - top
         return (top + fraction * span - focusY).roundToInt()
             .coerceIn(0, (axis.height - viewport).coerceAtLeast(0))
     }
 }
 
 internal fun TimeAxis.anchor(scroll: Int, focusY: Float): TimeAnchor {
-    val minute = slotAt(focusY, scroll) ?: if (scroll + focusY < insetPx) SampleDay.start
-        else SampleDay.end - SampleDay.interval
+    val minute = slotAt(focusY, scroll) ?: if (scroll + focusY < insetPx) GridHours.start
+        else GridHours.end - GridHours.interval
     val top = y(minute)
-    return TimeAnchor(minute, (scroll + focusY - top) / (y(minute + SampleDay.interval) - top))
+    return TimeAnchor(minute, (scroll + focusY - top) / (y(minute + GridHours.interval) - top))
 }
 
 internal object Zoom {

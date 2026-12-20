@@ -12,7 +12,7 @@ class SampleDayTest {
         assertEquals(6, Project.entries.size)
         assertEquals(Project.entries.toSet(), entries.map { it.project }.toSet())
         entries.forEach {
-            assertTrue(it.start >= SampleDay.start && it.start < it.end && it.end <= SampleDay.end)
+            assertTrue(it.start >= GridHours.start && it.start < it.end && it.end <= GridHours.end)
             assertEquals(0, it.start % 15)
             assertEquals(0, it.end % 15)
         }

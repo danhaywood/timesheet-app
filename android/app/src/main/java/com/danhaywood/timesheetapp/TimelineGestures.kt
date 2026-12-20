@@ -305,7 +305,7 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                             val candidate = when {
                                 point !in lane -> null
                                 newEntry != null -> axis.slotAt(point.y - lane.top, scroll.value)?.let {
-                                    newEntry.copy(start = it, end = it + SampleDay.interval)
+                                    newEntry.copy(start = it, end = it + GridHours.interval)
                                 }
                                 else -> entry?.drag(handle ?: DragPart.Move, axis, delta.y)
                             }

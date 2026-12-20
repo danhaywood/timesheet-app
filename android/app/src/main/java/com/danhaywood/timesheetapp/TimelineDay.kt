@@ -20,7 +20,7 @@ internal data class TimeRange(val start: Int, val end: Int) {
 
     companion object {
         fun slots(first: Int, last: Int) =
-            TimeRange(minOf(first, last), maxOf(first, last) + SampleDay.interval)
+            TimeRange(minOf(first, last), maxOf(first, last) + GridHours.interval)
     }
 }
 
@@ -48,24 +48,15 @@ internal class TimelineDay {
 
     fun problem(range: TimeRange): String? = problem(range, entries)
 
-    private fun problem(range: TimeRange, others: List<Allocation>): String? {
-        val (start, end) = range
-        if (start < SampleDay.start || end > SampleDay.end) return "Outside ${time(SampleDay.start)}–${time(SampleDay.end)}"
-        if (end - start < SampleDay.interval) return "Minimum 15 minutes"
-        if (start % SampleDay.interval != 0 || end % SampleDay.interval != 0) return "Use quarter-hours"
-        val conflict = others.firstOrNull { it.start < end && start < it.end }
-        return conflict?.let { "Overlaps ${it.project.name}" }
-    }
-
     fun problem(candidate: Allocation) = problem(TimeRange(candidate.start, candidate.end),
         entries.filterNot { it.id == candidate.id })
 
     fun problem(move: Handover): String? {
         if (move.before.end != move.after.start || move.before !in entries || move.after !in entries)
             return "Entries no longer meet"
-        if (move.at - move.before.start < SampleDay.interval || move.after.end - move.at < SampleDay.interval)
+        if (move.at - move.before.start < GridHours.interval || move.after.end - move.at < GridHours.interval)
             return "Minimum 15 minutes"
-        return if (move.at % SampleDay.interval != 0) "Use quarter-hours" else null
+        return if (move.at % GridHours.interval != 0) "Use quarter-hours" else null
     }
 
     fun save(move: Handover): String? {
@@ -90,12 +81,28 @@ internal class TimelineDay {
 
     private fun commit(next: List<Allocation>): String? {
         if (next == entries) return null
-        next.forEachIndexed { index, entry ->
-            val neighbour = next.getOrNull(index - 1)
-            problem(TimeRange(entry.start, entry.end), listOfNotNull(neighbour))?.let { return it }
-        }
+        validationProblem(next)?.let { return it }
         previous = entries
         entries = next
         return null
     }
+}
+
+private fun problem(range: TimeRange, others: List<Allocation>): String? {
+    val (start, end) = range
+    if (start < GridHours.start || end > GridHours.end) return "Outside ${time(GridHours.start)}–${time(GridHours.end)}"
+    if (end - start < GridHours.interval) return "Minimum 15 minutes"
+    if (start % GridHours.interval != 0 || end % GridHours.interval != 0) return "Use quarter-hours"
+    val conflict = others.firstOrNull { it.start < end && start < it.end }
+    return conflict?.let { "Overlaps ${it.project.name}" }
+}
+
+internal fun validationProblem(next: List<Allocation>): String? {
+    if (next.distinctBy { it.id }.size != next.size) return "Duplicate entry"
+    next.forEachIndexed { index, entry ->
+        val neighbour = next.getOrNull(index - 1)
+        if (neighbour != null && neighbour.start > entry.start) return "Unordered entries"
+        problem(TimeRange(entry.start, entry.end), listOfNotNull(neighbour))?.let { return it }
+    }
+    return null
 }
