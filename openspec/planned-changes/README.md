@@ -14,7 +14,12 @@ The voice experiment can inform later conversational changes when it resumes.
 ## Agreed constraints
 
 - Use Kotlin, Compose and Material 3 on Android. Keep manual entry available offline and save completed edits locally once persistence lands.
-- Preserve chronological placement in non-overlapping 15-minute increments. Short breaks may remain blank. Longer chores can be recorded as Domestic.
+- Keep Dan's timed activities on a non-overlapping 15-minute grid.
+  Short breaks may remain blank.
+  Longer chores can be recorded as Domestic.
+  Preserve subcontractors' decimal hours without inventing time slots.
+- Scope tickets to clients and defer DSP work item completeness checks until export.
+  ECP activity codes are projects and tickets are optional.
 - Record precise, unambiguous voice statements immediately. Count estimates only after confirmation. Never invent work to fill a gap.
 - Touch and voice share application operations. The model has no direct database access. Screen-on voice is enough initially.
 - Use real work data only under terms excluding model training. Keep unrestricted provider credentials off the device.
@@ -48,14 +53,27 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 10. [Refine touch and accessibility](../changes/archive/2026-12-20-improve-timeline-ergonomics/proposal.md) (completed 2026-12-20), including multi-step Undo, immediate deletion, a start/end time slider, a wider activity editor that keeps ECP project names on one line and a single row for day navigation and 25%–150% zoom
 11. [Simplify the Android palette and activity editor](refine-android-editor/proposal.md) with a right-hand palette, Undo and Redo icons and a project drop-down
-12. [Tag activities with ticket numbers](tag-activities-with-tickets/proposal.md) using optional, one-tap labels with project sharing controls and room for ticket details
+12. [Tag activities with ticket numbers](tag-activities-with-tickets/proposal.md) using optional, one-tap labels scoped to the project’s client
 13. [Archive and restore individual activities](archive-activities/proposal.md) with all existing activities initially unarchived
 
 ## D. Connect to Apache Causeway
 
 14. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
 15. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
+15a. [Scaffold the Compose weekly preview](../changes/archive/2026-12-20-scaffold-compose-web/proposal.md) (completed 2026-12-20)
+
+15b. [Establish the timesheet domain in Causeway](establish-timesheet-domain/proposal.md) with owners, working days, projects and client-scoped tickets
+
+15c. [Allocate booked hours to tickets](allocate-ticket-hours/proposal.md) in whole owner increments
+
 16. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
+
+16a. [Import Seb's DSP and Andi's ECP spreadsheets](import-subcontractor-timesheets/proposal.md)
+
+16b. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) with equal splits, numeric edits and a slider
+
+16c. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
+
 17. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md) and show the number of edits awaiting sync
 
 ### Client reporting in the backend web app only

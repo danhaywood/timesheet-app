@@ -8,10 +8,14 @@ Offline edits need to reach the server reliably while the phone remains usable.
 
 ## Proposed scope
 
-Implement incremental project and allocation synchronization, including deletions and safe retries. Evaluate WorkManager for background reconciliation. Surface conflicts for explicit resolution while keeping local editing available.
+Implement incremental project and allocation synchronization, including deletions and safe retries.
+Evaluate WorkManager for background reconciliation.
+Surface conflicts for explicit resolution while keeping local editing available.
 
 Synchronise [clients](../../changes/archive/2026-12-20-manage-clients/proposal.md) and preserve the required client reference when creating or reassigning a project offline.
-Synchronise [ticket tags](../tag-activities-with-tickets/proposal.md), any available ticket details, project sharing settings and activity links.
+Synchronise Dan's [client-scoped ticket tags](../tag-activities-with-tickets/proposal.md), available ticket details and activity links.
+Preserve backend reconciliation work when uploading mobile edits under the agreed contract.
+Keep subcontractors' time off the Android timeline.
 Verify that removing the final tag leaves the activity intact on both devices.
 Keep each activity edit and its tag changes together during retries and reconciliation.
 
@@ -27,7 +31,9 @@ Refresh the count after restart, reconciliation, Undo, Redo and acknowledgements
 
 ## Demonstration
 
-Edit offline on the phone and independently on the web. Reconnect, interrupt and retry sync. Resolve an overlap, verify both views converge, then repeat sync and check that nothing changes.
+Edit offline on the phone and independently on the web.
+Reconnect, interrupt and retry sync.
+Resolve an overlap, verify both views converge, then repeat sync and check that nothing changes.
 
 Starting from a fully synced day, move one shared boundary and delete an unrelated entry on another date while offline.
 Verify two pending edits after restarting and after a failed retry.
