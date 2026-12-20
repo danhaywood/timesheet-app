@@ -69,3 +69,8 @@ Use the twenty-project fixture in MonthlyReportUiTest.retryAndLargeText to check
 Spoken audio quality is *unverified manually*.
 
 Result:
+
+## Pixel trial
+
+On 20 December 2026 the user reported that Activity 8 worked well on the Pixel 6 Pro.
+The request for separate client maintenance and mandatory project assignments is follow-up roadmap work.
