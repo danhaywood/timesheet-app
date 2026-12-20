@@ -24,4 +24,4 @@ Strict OpenSpec validation and Git whitespace checks passed.
 I inspected the JVM reports showing 13 passing tests.
 I also checked the six manual scenarios and the connected reports for 19 passing tests, including the existing Admin move check after the compact shared handle correction.
 The connected report includes the passing palette return regression test.
-The Pixel comparison is pending.
+The Pixel comparison was pending at review time.

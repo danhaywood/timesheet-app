@@ -9,7 +9,8 @@ Use minus to reach 50% unless a check specifies another zoom.
 Use the palette arrow to move the projects between the right and bottom.
 Changes last only for this session.
 These checks cover the range, boundary, undo and palette UI change.
-Physical phone results and timings are unverified.
+The user reported that Activity 4 worked nicely on the Pixel 6 Pro on 20 December 2026.
+The individual comparisons below have no recorded timings, mis-tap counts or preferred layout.
 
 ## MT-1 — Assign a selected range
 
