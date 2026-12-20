@@ -8,7 +8,11 @@ Dragging is awkward on a phone, especially for short entries and adjacent blocks
 
 ## Proposed scope
 
-Compare range selection followed by a project tap with palette dragging. Try explicit gap filling, moving a shared boundary and undoing a whole edit. Compare a bottom palette with the right-hand palette. Leave painting and pinch zoom for later evidence.
+Use the zoomable grid from Activity 3a.
+Compare range selection followed by a project tap with palette dragging.
+Try explicit gap filling, moving a shared boundary and undoing a whole edit.
+Compare a bottom palette with the right-hand palette.
+Leave painting for later evidence.
 
 ## Demonstration
 

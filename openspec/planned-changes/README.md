@@ -7,7 +7,10 @@ When promoting a draft, expand its proposal, resolve the relevant questions and 
 Activity 16 follows activity 3 so Android development can continue here while activity 17 starts in a separate backend worktree.
 Branch from the completed reorganisation before starting the next Android change.
 
-The first four changes test whether reconstructing a day feels fast on a phone. The fifth tests voice independently, before the app needs a database. Its findings inform the later conversational changes. Manual entry can progress even if provider selection takes longer.
+Activities 1 through 4, including 3a, test whether reconstructing a day feels fast on a phone.
+Activity 5 tests voice independently, before the app needs a database.
+Its findings inform the later conversational changes.
+Manual entry can progress even if provider selection takes longer.
 
 ## Agreed constraints
 
@@ -33,6 +36,9 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 1. [Establish the emulator feedback loop](../../docs/android-agent-workflow.md) (completed 2026-12-19)
 2. [Display a sample working day](../changes/archive/2026-12-19-introduce-daily-timeline/proposal.md) (completed 2026-12-19)
 3. [Edit allocations directly](../changes/archive/2026-12-19-enable-timeline-entry/proposal.md) (completed 2026-12-19)
+
+**3a. [Zoom the daily timeline](../changes/zoom-daily-timeline/proposal.md)** (proposed)
+
 4. [Speed up retrospective corrections](streamline-timeline-editing/proposal.md)
 
 ## B. Test standalone voice early
