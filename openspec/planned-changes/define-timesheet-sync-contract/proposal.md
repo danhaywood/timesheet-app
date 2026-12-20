@@ -30,6 +30,15 @@ Handle concurrent creation of the same ticket number for one client and preserve
 Resolve a project reassignment that conflicts with offline ticket links.
 Agree how to match starter records created independently with different UUIDs.
 
+### Trial GraphQL as an alternative to REST
+
+Keep the sync rules independent of the API choice.
+Prototype a GraphQL query that fetches a day with project names and ticket numbers, then request ticket details only when the editor needs them.
+Try a mutation that moves a shared boundary and retry it after a lost acknowledgement.
+Compare the same flows with REST for request count, payload size and the effort to change the fields the Android app needs.
+Check that the app can distinguish an acknowledged edit from a conflict or a partial failure.
+Record whether the flexibility is worth the implementation effort in Android and Apache Causeway before choosing the API.
+
 ## Demonstration
 
 Walk through example exchanges for duplicate delivery, an offline deletion versus a web edit, and separately created Alpha 10:00–11:00 and Beta 10:30–11:30. Show how the conflict is surfaced without losing either edit.

@@ -110,7 +110,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
     override suspend fun save(before: DaySnapshot, next: List<Allocation>) =
         writeDay(before, next, restoring = false)
 
-    // Only TimelineDay.undo supplies a retained, previously committed snapshot.
+    // Only Undo and Redo supply a retained, previously committed snapshot.
     override suspend fun restore(before: DaySnapshot, previous: List<Allocation>) =
         writeDay(before, previous, restoring = true)
 

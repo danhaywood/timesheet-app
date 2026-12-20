@@ -40,7 +40,7 @@ Changes of device zone or daylight-saving offset SHALL preserve recorded dates a
 - **AND** the user can switch to today after resolving outstanding edits without shifting earlier times or carrying Undo into the new day
 
 ### Requirement: Save a complete edit atomically
-Every successful creation, range assignment, gap fill, move, resize, shared adjustment, detail change, immediate deletion and individual Undo step SHALL be committed locally as one transaction.
+Every successful creation, range assignment, gap fill, move, resize, shared adjustment, detail change, immediate deletion and individual Undo or Redo step SHALL be committed locally as one transaction.
 The app SHALL validate the resulting day against current stored data, preserve identities of surviving entries and reject stale or invalid changes.
 A process interruption SHALL leave either the old or new complete day.
 
@@ -66,8 +66,18 @@ A process interruption SHALL leave either the old or new complete day.
 - **THEN** all four changes are present on the same allocation or all four original fields remain if the transaction rolled back
 
 #### Scenario: Recover a lost acknowledgement
-- **WHEN** a deletion or Undo commits but the acknowledgement fails and a subsequent read verifies the intended day
-- **THEN** the app records the deletion or consumes the restored step exactly once and retains all earlier history
+- **WHEN** a deletion, Undo or Redo commits but the acknowledgement fails and a subsequent read verifies the intended day
+- **THEN** the app publishes the verified history transition exactly once
+
+#### Scenario: Recover a failed Redo
+- **WHEN** Redo of a shared adjustment rolls back and verification cannot read the day
+- **THEN** both history controls remain disabled until the result is known
+- **AND** retrying the read and confirming rollback leaves the original boundary and both stacks intact
+- **AND** a successful retry commits both sides once and a restart shows the redone boundary
+
+#### Scenario: Refresh after a conflicting write
+- **WHEN** another writer changes the day before Redo can commit
+- **THEN** the app preserves the newer work, refreshes the displayed day and clears incompatible history
 
 ### Requirement: Communicate storage outcomes
 The app SHALL distinguish loading, saving, saved and failed states and SHALL acknowledge a save only after commit.

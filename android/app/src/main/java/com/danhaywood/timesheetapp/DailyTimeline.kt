@@ -7,7 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -61,8 +62,7 @@ internal fun DailyTimeline(
         }
     }
     val scroll = zoom.scroll
-    val placement = remember { mutableStateOf(false) }
-    val gestures = remember(day) { TimelineGestures(day, placement, screen) }
+    val gestures = remember(day) { TimelineGestures(day, screen) }
     val editable = screen?.editable != false
     LaunchedEffect(screen?.status) {
         if (screen?.status == StorageStatus.SaveFailed || screen?.status == StorageStatus.ReadFailed) {
@@ -88,18 +88,10 @@ internal fun DailyTimeline(
     Column(modifier.fillMaxSize().gridZoom(gestures, zoom)) {
         Header(zoom, gestures, screen)
         HorizontalDivider()
-        Column(Modifier.weight(1f).then(if (editable) Modifier.timelineGestures(gestures, zoom) else Modifier)) {
-            Row(Modifier.weight(1f)) {
-                TimeGrid(zoom.axis, scroll, gestures, Modifier.weight(1f))
-                if (!gestures.bottom) {
-                    VerticalDivider()
-                    Palette(gestures)
-                }
-            }
-            if (gestures.bottom) {
-                HorizontalDivider()
-                Palette(gestures)
-            }
+        Row(Modifier.weight(1f).then(if (editable) Modifier.timelineGestures(gestures, zoom) else Modifier)) {
+            TimeGrid(zoom.axis, scroll, gestures, Modifier.weight(1f))
+            VerticalDivider()
+            Palette(gestures)
         }
     }
 }
@@ -151,18 +143,19 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
                 color = colors.onSecondaryContainer, style = MaterialTheme.typography.labelMedium
             )
             if (screen != null) ResetZoom(percentage) { applyZoom(1f) }
-            TextButton(onClick = {
-                gestures.dismiss(keepRange = true)
-                gestures.bottom = !gestures.bottom
-            }) { Text(if (gestures.bottom) "Palette →" else "Palette ↓") }
-            TextButton(
-                enabled = screen?.editable != false && gestures.day.canUndo && !gestures.moving &&
-                    gestures.preview == null && gestures.handover == null && gestures.editing == null,
-                onClick = {
+            val day = gestures.day
+            val available = gestures.editable && !gestures.touching && !gestures.moving &&
+                gestures.preview == null && gestures.handover == null && gestures.editing == null
+            Row {
+                IconButton(enabled = available && day.canUndo, onClick = {
                     gestures.dismiss()
-                    gestures.day.undo()
-                }
-            ) { Text("Undo") }
+                    day.undo()
+                }) { Icon(painterResource(R.drawable.ic_undo), "Undo") }
+                IconButton(enabled = available && day.canRedo, onClick = {
+                    gestures.dismiss()
+                    day.redo()
+                }) { Icon(painterResource(R.drawable.ic_redo), "Redo") }
+            }
         }
         if (screen == null) Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -287,13 +280,9 @@ private fun Palette(gestures: TimelineGestures) {
         TextButton(onClick = gestures::openProjects, modifier = surface.heightIn(min = 48.dp)) {
             Text("Add project")
         }
-    } else if (gestures.bottom) {
-        Row(surface.fillMaxWidth().heightIn(min = 48.dp).horizontalScroll(gestures.bottomScroll).padding(horizontal = 6.dp)) {
-            gestures.day.activeProjects.forEach { PaletteItem(it, gestures) }
-        }
     } else {
-        Column(surface.fillMaxHeight().widthIn(min = 90.dp, max = 124.dp)
-            .verticalScroll(gestures.paletteScroll).padding(vertical = 16.dp),
+        Column(surface.fillMaxHeight().width(112.dp)
+            .verticalScroll(gestures.paletteScroll).padding(horizontal = 3.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text("PROJECTS", Modifier.padding(horizontal = 10.dp), color = colors.onSurfaceVariant,
@@ -305,17 +294,23 @@ private fun Palette(gestures: TimelineGestures) {
 
 @Composable
 private fun PaletteItem(project: Project, gestures: TimelineGestures) {
-    Row(
-        Modifier.heightIn(min = 48.dp).widthIn(min = if (gestures.bottom) 52.dp else 92.dp)
+    val fill = project.color.copy(alpha = 1f)
+    val ink = if (fill.luminance() > 0.179f) Color.Black else Color.White
+    val shape = RoundedCornerShape(7.dp)
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .background(fill, shape)
+            .then(if (gestures.pressedProject == project) Modifier.border(3.dp, ink, shape) else Modifier)
             .onGloballyPositioned { gestures.projects[project] = it.boundsInRoot() }
-            .semantics {
-                if (gestures.editable && gestures.range != null) onClick("Assign ${project.name}") { gestures.assign(project); true }
-            }.padding(horizontal = if (gestures.bottom) 5.dp else 9.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .semantics(mergeDescendants = true) {
+                if (gestures.editable && gestures.range != null) {
+                    onClick("Assign ${project.name}") { gestures.assign(project); true }
+                }
+            }.padding(horizontal = 4.dp, vertical = 4.dp),
+        contentAlignment = Alignment.CenterStart
     ) {
-        Spacer(Modifier.size(10.dp).background(project.color, RoundedCornerShape(3.dp)))
-        Text(project.name, Modifier.padding(start = 6.dp).widthIn(max = 144.dp),
-            maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+        Text(project.name, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 

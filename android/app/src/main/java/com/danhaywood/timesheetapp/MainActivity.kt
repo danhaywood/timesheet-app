@@ -16,7 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
@@ -30,7 +31,13 @@ internal class TimelineViewModel(application: Application) : AndroidViewModel(ap
     }
 }
 
+// Retain the in-memory sample on rotation without ever opening the working database.
+internal class SampleTimelineViewModel(state: SavedStateHandle) : ViewModel() {
+    val day = if (state.get<Boolean>("clients") == true) SampleDay.clientDay() else TimelineDay()
+}
+
 class MainActivity : ComponentActivity() {
+    private val sampleModel by viewModels<SampleTimelineViewModel>()
     private val model by viewModels<TimelineViewModel>()
     private val sample by lazy { BuildConfig.DEBUG && intent.getBooleanExtra("sample", false) }
     private val dateReceiver = object : BroadcastReceiver() {
@@ -69,10 +76,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     val modifier = Modifier.padding(innerPadding)
                     if (sample) {
-                        val day = remember {
-                            if (intent.getBooleanExtra("clients", false)) SampleDay.clientDay() else TimelineDay()
-                        }
-                        DailyTimeline(modifier, day)
+                        DailyTimeline(modifier, sampleModel.day)
                     } else WorkingDay(modifier, model.screen)
                 }
             }

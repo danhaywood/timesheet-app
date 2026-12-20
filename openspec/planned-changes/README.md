@@ -52,13 +52,17 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 ## C. Refine touch and accessibility
 
 10. [Refine touch and accessibility](../changes/archive/2026-12-20-improve-timeline-ergonomics/proposal.md) (completed 2026-12-20), including multi-step Undo, immediate deletion, a start/end time slider, a wider activity editor that keeps ECP project names on one line and a single row for day navigation and 25%–150% zoom
-11. [Simplify the Android palette and activity editor](refine-android-editor/proposal.md) with a right-hand palette, Undo and Redo icons and a project drop-down
+11. [Simplify the Android palette and activity editor](../changes/archive/2026-12-20-refine-android-editor/proposal.md) (completed 2026-12-20) with a right-hand palette, Undo and Redo icons and a project drop-down
+    - Tap a pending quarter-hour again to cancel it before choosing a project.
+      Keep Cancel and Back available.
+      For a longer range, tapping the last selected endpoint again cancels it while tapping inside still shortens it.
+      Cancellation leaves saved activities and Undo and Redo history unchanged.
 12. [Tag activities with ticket numbers](tag-activities-with-tickets/proposal.md) using optional, one-tap labels scoped to the project’s client
 13. [Archive and restore individual activities](archive-activities/proposal.md) with all existing activities initially unarchived
 
 ## D. Connect to Apache Causeway
 
-14. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
+14. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md) and trial GraphQL as an alternative to REST
 15. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
 15a. [Scaffold the Compose weekly preview](../changes/archive/2026-12-20-scaffold-compose-web/proposal.md) (completed 2026-12-20)
 

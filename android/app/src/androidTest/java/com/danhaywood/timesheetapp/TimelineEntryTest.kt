@@ -201,6 +201,7 @@ class TimelineEntryTest {
         assertEquals(original, day.entries)
         admin.performTouchInput { click() }
         text("10:15–10:30 · Admin").performClick()
+        compose.onNodeWithTag("projectField").performScrollTo().performClick()
         compose.onNodeWithTag("choose-Gamma").performScrollTo().performClick()
         compose.onNodeWithTag("description").performScrollTo().performTextReplacement("Follow-up")
         text("Save").performClick()
@@ -213,10 +214,15 @@ class TimelineEntryTest {
         text("Delete").performClick()
         updated.assertDoesNotExist()
         assertEquals(original - original[2], day.entries)
-        text("Undo").performClick()
+        compose.onNodeWithContentDescription("Undo").performClick()
         assertEquals(edited, day.entries[2])
-        text("Undo").performClick()
+        compose.onNodeWithContentDescription("Undo").performClick()
         assertEquals(original, day.entries)
+        node("Redo").performClick()
+        assertEquals(edited, day.entries[2])
+        node("Redo").performClick()
+        text("Deleted · Undo to restore").assertIsDisplayed()
+        updated.assertDoesNotExist()
     }
 
     @Test

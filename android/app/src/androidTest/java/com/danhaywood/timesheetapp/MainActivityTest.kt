@@ -41,6 +41,29 @@ class MainActivityTest {
         }
     }
 
+    @Test fun sampleDraftAndRedoSurviveRecreation() {
+        val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .putExtra("sample", true)
+            .putExtra("clients", true)
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            val meeting = compose.onNodeWithContentDescription("TDA1, 09:00–10:00, Architecture meeting")
+            meeting.performClick()
+            compose.onNodeWithText("Delete").performClick()
+            compose.onNodeWithContentDescription("Undo").performClick()
+            meeting.performClick()
+            compose.onNodeWithTag("description").performScrollTo().performTextReplacement("Draft")
+            compose.onNodeWithTag("projectField").performScrollTo().performClick()
+            compose.onNodeWithTag("choose-TDA2").performClick()
+            scenario.recreate()
+            compose.onNodeWithTag("projectField").assertTextContains("TDA2")
+            compose.onNodeWithTag("description").assertTextContains("Draft")
+            compose.onNodeWithText("Cancel").performClick()
+            meeting.assertIsDisplayed()
+            compose.onNodeWithContentDescription("Redo").performClick()
+            meeting.assertDoesNotExist()
+        }
+    }
+
     @Test fun totalsRetainMonthAndViewThroughRecreation() {
         val month = LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
