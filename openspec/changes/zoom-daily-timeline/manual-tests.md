@@ -60,3 +60,14 @@ Result:
 Scroll to 19:00 and check that evening shading starts there and continues to midnight (unverified).
 
 Result:
+
+## MT-6 — Compare timeline scales with the slider
+
+**Given** the morning with 10:00 near the grid centre, find the slider between minus and plus.
+**When** you drag the thumb slowly to the right, reverse direction and release between presets, watch the time grid and percentage beside the date.
+**Then** the grid scales around the centre while the percentage updates, and the selected value remains after release.
+Tap plus to advance to the next stop, tap the percentage to return to 100% and pinch to a new value.
+The slider should follow each change and the entries should remain intact.
+The physical phone trial is unverified.
+
+Result:
