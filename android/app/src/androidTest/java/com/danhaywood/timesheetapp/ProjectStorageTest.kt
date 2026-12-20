@@ -30,8 +30,8 @@ class ProjectStorageTest {
         }
     }
 
-    private fun seedV1(entries: List<Allocation>) {
-        val asset = "${TimesheetDatabase::class.java.name}/1.json"
+    private fun seed(entries: List<Allocation>, version: Int = 1) {
+        val asset = "${TimesheetDatabase::class.java.name}/$version.json"
         val schema = runner.context.assets.open(asset).bufferedReader().use {
             JSONObject(it.readText()).getJSONObject("database")
         }
@@ -47,21 +47,48 @@ class ProjectStorageTest {
                 for (j in 0 until indices.length()) create(indices.getJSONObject(j))
             }
             Project.entries.forEachIndexed { index, project ->
-                db.execSQL("INSERT INTO projects VALUES (?, ?, ?, ?)",
-                    arrayOf<Any>(project.id.toString(), project.name, project.argb, index))
+                val fields = arrayOf<Any>(project.id.toString(), project.name, project.argb, index)
+                if (version == 1) db.execSQL("INSERT INTO projects VALUES (?, ?, ?, ?)", fields)
+                else db.execSQL("INSERT INTO projects VALUES (?, ?, ?, ?, 1, ?)", fields + project.name.nameKey())
             }
             entries.forEachIndexed { index, entry ->
                 db.execSQL("INSERT INTO allocations VALUES (?, ?, ?, ?, ?, ?)", arrayOf<Any>(
                     entry.id.toString(), entry.project.id.toString(), date.plusDays(index.toLong()).toString(),
                     entry.start, entry.end, entry.description))
             }
-            db.version = 1
+            if (version == 2) {
+                db.execSQL("INSERT INTO project_aliases VALUES (?, 'north', 'North', 0)",
+                    arrayOf(Project.Alpha.id.toString()))
+            }
+            db.version = version
+        }
+    }
+
+    @Test fun migrateClientsAndKeepAliasesAndEarlierEntries() = runBlocking {
+        val a = Project.Alpha.copy(aliases = listOf("North"))
+        val entry = Allocation(a, 540, 645, "Meeting")
+        seed(listOf(entry), version = 2)
+        val assigned = a.copy(client = "North Star")
+        open { store, _ ->
+            val day = store.observe(date).first()
+            assertEquals(listOf(entry), day.entries)
+            assertTrue(day.projects.all { it.client == null })
+            store.saveProject(a, assigned)
+            store.saveProject(Project.Beta, Project.Beta.copy(client = " north   STAR "))
+            assertTrue(runCatching { store.saveProject(a, a.copy(client = "Other")) }.isFailure)
+        }
+        open { store, _ ->
+            val day = store.observe(date).first()
+            assertEquals(listOf(entry.copy(project = assigned)), day.entries)
+            assertEquals("North Star", day.projects[1].client)
+            store.saveProject(assigned, assigned.copy(client = "   "))
+            assertEquals(listOf(entry), store.observe(date).first().entries)
         }
     }
 
     @Test fun migrateTwoDaysAfterFailureThenReopen() = runBlocking {
         val entries = listOf(Allocation(Project.Alpha, 540, 600, "Review"), Allocation(Project.Beta, 1425, 1440))
-        seedV1(entries)
+        seed(entries)
         // Fail after ALTER TABLE to prove the schema changes roll back too.
         context.openOrCreateDatabase(name, 0, null).use { db ->
             db.execSQL("CREATE TRIGGER fail_update BEFORE UPDATE ON projects BEGIN SELECT RAISE(ABORT,'blocked'); END")

@@ -71,7 +71,7 @@ internal class WorkingTimeline(
 
     fun saveProject() {
         val editor = manager ?: return
-        val next = editor.draft?.normalised() ?: return
+        val next = editor.draft?.normalised(checkNotNull(day).projects) ?: return
         if (editor.saving || !editable) return
         editor.error = next.problem(checkNotNull(day).projects)
         if (editor.error != null) return
@@ -91,7 +91,6 @@ internal class WorkingTimeline(
 
     private suspend fun verifyProject(editor: ProjectManager) {
         // Keep the submitted draft locked through read failures and retries.
-        val next = checkNotNull(editor.draft).normalised()
         val latest = try {
             store.observe(date).first { it.date == date }
         } catch (cancelled: CancellationException) {
@@ -100,6 +99,7 @@ internal class WorkingTimeline(
             status = StorageStatus.ReadFailed
             return
         }
+        val next = checkNotNull(editor.draft).normalised(latest.projects)
         if (latest != snapshot()) replace(latest) else status = StorageStatus.Ready
         editor.saving = false
         when (latest.projects.find { it.id == next.id }) {

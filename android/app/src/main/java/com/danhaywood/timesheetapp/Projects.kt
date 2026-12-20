@@ -11,7 +11,16 @@ internal fun String.displayName() = buildString {
 
 internal fun String.nameKey() = displayName().lowercase(Locale.ROOT)
 
-internal fun Project.normalised() = copy(name = name.displayName(), aliases = aliases.map { it.displayName() })
+internal fun List<Project>.clientNames() = mapNotNull { it.client }
+    .distinctBy { it.nameKey() }.sortedBy { it.nameKey() }
+
+internal fun Project.normalised(projects: List<Project> = emptyList()): Project {
+    val label = client?.displayName()?.takeIf { it.isNotEmpty() }
+    val existing = label?.let { name ->
+        projects.firstOrNull { it.client?.nameKey() == name.nameKey() }?.client
+    }
+    return copy(name = name.displayName(), aliases = aliases.map { it.displayName() }, client = existing ?: label)
+}
 
 internal fun Project.problem(projects: List<Project>): String? {
     val key = name.nameKey()

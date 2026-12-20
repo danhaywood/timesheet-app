@@ -12,7 +12,8 @@ internal data class ProjectRow(
     val argb: Int,
     val position: Int,
     @ColumnInfo(defaultValue = "1") val active: Boolean,
-    @ColumnInfo(defaultValue = "''") val nameKey: String
+    @ColumnInfo(defaultValue = "''") val nameKey: String,
+    val client: String?
 )
 
 @Entity(
@@ -42,6 +43,12 @@ internal val projectMigration = object : Migration(1, 2) {
     }
 }
 
+internal val clientMigration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE projects ADD COLUMN client TEXT")
+    }
+}
+
 @Dao
 internal interface ProjectDao {
     @Query("SELECT * FROM projects ORDER BY position")
@@ -61,22 +68,23 @@ internal interface ProjectDao {
 internal suspend fun ProjectDao.catalogue(rows: List<ProjectRow>): List<Project> {
     val aliases = aliases().groupBy({ it.projectId }, { it.alias })
     return rows.map {
-        Project(UUID.fromString(it.id), it.name, it.argb, it.active, aliases[it.id].orEmpty())
+        Project(UUID.fromString(it.id), it.name, it.argb, it.active, aliases[it.id].orEmpty(), it.client)
     }
 }
 
 internal class ProjectConflict : Exception()
 
-internal suspend fun ProjectDao.write(before: Project?, next: Project) {
+internal suspend fun ProjectDao.write(before: Project?, draft: Project) {
     val rows = projects()
     val projects = catalogue(rows)
+    val next = draft.normalised(projects)
     val current = projects.find { it.id == next.id }
     if (current == next) return
     if (current != before || (before != null && before.id != next.id)) throw ProjectConflict()
     require(next.problem(projects) == null)
     val id = next.id.toString()
     val position = rows.find { it.id == id }?.position ?: ((rows.lastOrNull()?.position ?: -1) + 1)
-    val row = ProjectRow(id, next.name, next.argb, position, next.active, next.name.nameKey())
+    val row = ProjectRow(id, next.name, next.argb, position, next.active, next.name.nameKey(), next.client)
     if (before == null) insert(row) else update(row)
     clearAliases(id)
     insertAliases(next.aliases.mapIndexed { index, alias -> AliasRow(id, alias.nameKey(), alias, index) })

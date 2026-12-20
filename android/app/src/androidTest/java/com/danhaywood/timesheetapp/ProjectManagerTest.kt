@@ -50,6 +50,40 @@ class ProjectManagerTest {
     private fun dialog(name: String) = compose.onNode(hasText(name) and hasAnyAncestor(isDialog()))
     private fun centre(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot.center
 
+    @Test fun aliasSearchShowsBothAliasAndClient() {
+        projects = listOf(Project.Alpha.copy(client = "Acme", aliases = listOf("North")))
+        start()
+        text("Projects").performClick()
+        tag("projectSearch").performTextReplacement("nor")
+        dialog("Client · Acme").assertIsDisplayed()
+        dialog("North").assertIsDisplayed()
+    }
+
+    @Test fun suggestInactiveClientCancelRetryAndClear() {
+        projects = listOf(Project.Alpha, Project.Beta.copy(active = false, client = "Acme"))
+        start()
+        text("Projects").performClick()
+        dialog("Alpha").performClick()
+        tag("projectClient").performClick().performTextReplacement("ac")
+        dialog("Acme").performClick()
+        tag("projectClient").assertTextContains("Acme")
+        dialog("Cancel").performClick()
+        assertNull(projects.first().client)
+        dialog("Alpha").performClick()
+        tag("projectClient").performTextReplacement(" ACME ")
+        fail = true
+        dialog("Save").performClick()
+        assertNull(projects.first().client)
+        fail = false
+        dialog("Save").performClick()
+        dialog("Alpha").performClick()
+        tag("projectClient").assertTextContains("Acme")
+        dialog("Clear").performClick()
+        dialog("Save").performClick()
+        compose.waitForIdle()
+        assertNull(projects.first().client)
+    }
+
     @Test fun createSearchRetryAndCancel() {
         start()
         text("Projects").performClick()

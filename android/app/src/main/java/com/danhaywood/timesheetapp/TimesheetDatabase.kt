@@ -33,7 +33,7 @@ internal interface TimesheetDao {
     suspend fun delete(date: String, id: String)
 }
 
-@Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class], version = 2, exportSchema = true)
+@Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class], version = 3, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun projects(): ProjectDao
     abstract fun timesheet(): TimesheetDao
@@ -41,7 +41,7 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectMigration)
+                .addMigrations(projectMigration, clientMigration)
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         Project.entries.forEachIndexed { index, project ->
@@ -71,7 +71,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
     private val dao = db.timesheet()
 
     override suspend fun saveProject(before: Project?, next: Project) {
-        db.withTransaction { db.projects().write(before, next.normalised()) }
+        db.withTransaction { db.projects().write(before, next) }
     }
 
     override fun observe(date: LocalDate) =

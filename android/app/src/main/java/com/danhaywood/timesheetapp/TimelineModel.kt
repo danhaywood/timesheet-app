@@ -8,7 +8,8 @@ internal data class Project(
     val name: String,
     val argb: Int,
     val active: Boolean = true,
-    val aliases: List<String> = emptyList()
+    val aliases: List<String> = emptyList(),
+    val client: String? = null
 ) {
     companion object {
         val Alpha = Project(UUID.fromString("cbffbf42-0299-412c-8f9c-8f0455999229"), "Alpha", 0xFF4772E8.toInt())
