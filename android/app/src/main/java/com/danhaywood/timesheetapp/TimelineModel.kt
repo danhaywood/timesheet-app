@@ -3,7 +3,13 @@ package com.danhaywood.timesheetapp
 import java.time.LocalTime
 import java.util.UUID
 
-internal data class Project(val id: UUID, val name: String, val argb: Int) {
+internal data class Project(
+    val id: UUID,
+    val name: String,
+    val argb: Int,
+    val active: Boolean = true,
+    val aliases: List<String> = emptyList()
+) {
     companion object {
         val Alpha = Project(UUID.fromString("cbffbf42-0299-412c-8f9c-8f0455999229"), "Alpha", 0xFF4772E8.toInt())
         val Beta = Project(UUID.fromString("37ee8322-5eb2-4021-a6e6-06afd4245e59"), "Beta", 0xFF009579.toInt())

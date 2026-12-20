@@ -1,0 +1,114 @@
+package com.danhaywood.timesheetapp
+
+import android.content.Context
+import androidx.test.platform.app.InstrumentationRegistry
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+
+class ProjectStorageTest {
+    private val runner = InstrumentationRegistry.getInstrumentation()
+    private val context = runner.targetContext
+    private val name = "projects-${UUID.randomUUID()}.db"
+    private val date = LocalDate.of(2026, 12, 20)
+
+    @After fun cleanup() {
+        context.deleteDatabase(name)
+    }
+
+    private suspend fun open(block: suspend (RoomDayStore, TimesheetDatabase) -> Unit) {
+        val db = TimesheetDatabase.open(context, name)
+        try {
+            block(RoomDayStore(db), db)
+        } finally {
+            db.close()
+        }
+    }
+
+    private fun seedV1(entries: List<Allocation>) {
+        val asset = "${TimesheetDatabase::class.java.name}/1.json"
+        val schema = runner.context.assets.open(asset).bufferedReader().use {
+            JSONObject(it.readText()).getJSONObject("database")
+        }
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            val tables = schema.getJSONArray("entities")
+            for (i in 0 until tables.length()) {
+                val table = tables.getJSONObject(i)
+                fun create(item: JSONObject) {
+                    db.execSQL(item.getString("createSql").replace("\${TABLE_NAME}", table.getString("tableName")))
+                }
+                create(table)
+                val indices = table.optJSONArray("indices") ?: continue
+                for (j in 0 until indices.length()) create(indices.getJSONObject(j))
+            }
+            Project.entries.forEachIndexed { index, project ->
+                db.execSQL("INSERT INTO projects VALUES (?, ?, ?, ?)",
+                    arrayOf<Any>(project.id.toString(), project.name, project.argb, index))
+            }
+            entries.forEachIndexed { index, entry ->
+                db.execSQL("INSERT INTO allocations VALUES (?, ?, ?, ?, ?, ?)", arrayOf<Any>(
+                    entry.id.toString(), entry.project.id.toString(), date.plusDays(index.toLong()).toString(),
+                    entry.start, entry.end, entry.description))
+            }
+            db.version = 1
+        }
+    }
+
+    @Test fun migrateTwoDaysAfterFailureThenReopen() = runBlocking {
+        val entries = listOf(Allocation(Project.Alpha, 540, 600, "Review"), Allocation(Project.Beta, 1425, 1440))
+        seedV1(entries)
+        // Fail after ALTER TABLE to prove the schema changes roll back too.
+        context.openOrCreateDatabase(name, 0, null).use { db ->
+            db.execSQL("CREATE TRIGGER fail_update BEFORE UPDATE ON projects BEGIN SELECT RAISE(ABORT,'blocked'); END")
+        }
+        assertTrue(runCatching { open { store, _ -> store.observe(date).first() } }.isFailure)
+        context.openOrCreateDatabase(name, 0, null).use { db ->
+            assertEquals(1, db.version)
+            db.execSQL("DROP TRIGGER fail_update")
+        }
+        val atlas = Project.Alpha.copy(name = "Atlas", active = false, aliases = listOf("North"))
+        open { store, _ ->
+            entries.forEachIndexed { index, entry ->
+                val day = store.observe(date.plusDays(index.toLong())).first()
+                assertEquals(Project.entries, day.projects)
+                assertEquals(listOf(entry), day.entries)
+            }
+            store.saveProject(Project.Alpha, atlas)
+        }
+        open { store, _ ->
+            val day = store.observe(date).first()
+            assertEquals(listOf(atlas) + Project.entries.drop(1), day.projects)
+            assertEquals(listOf(entries.first().copy(project = atlas)), day.entries)
+            assertEquals(listOf(entries.last()), store.observe(date.plusDays(1)).first().entries)
+        }
+    }
+
+    @Test fun atomicAliasChangeIdempotencyAndCompetingUpdates() = runBlocking {
+        val new = Project.Gamma.copy(id = UUID.randomUUID(), name = "Borealis", aliases = listOf("North", "Sky"))
+        open { store, db ->
+            store.saveProject(null, new)
+            store.saveProject(null, new)
+            assertEquals(Project.entries + new, store.observe(date).first().projects)
+            db.openHelper.writableDatabase.execSQL("""
+                CREATE TRIGGER reject_alias BEFORE INSERT ON project_aliases
+                WHEN NEW.alias = 'Reject' BEGIN SELECT RAISE(ABORT, 'rejected'); END
+            """.trimIndent())
+            val bad = new.copy(name = "Other", aliases = listOf("OK", "Reject"))
+            assertTrue(runCatching { store.saveProject(new, bad) }.isFailure)
+            assertEquals(new, store.observe(date).first().projects.last())
+            val results = listOf("One", "Two").map {
+                async { runCatching { store.saveProject(new, new.copy(name = it)) } }
+            }.awaitAll()
+            assertEquals(1, results.count { it.isSuccess })
+            assertTrue(results.single { it.isFailure }.exceptionOrNull() is ProjectConflict)
+            val saved = store.observe(date).first().projects.last()
+            assertEquals(new.aliases, saved.aliases)
+            assertTrue(runCatching { store.saveProject(saved, saved.copy(name = " beta ")) }.isFailure)
+        }
+    }
+}
