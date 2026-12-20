@@ -27,7 +27,8 @@ internal data class Allocation(
     val start: Int,
     val end: Int,
     val description: String = "",
-    val id: UUID = UUID.randomUUID()
+    val id: UUID = UUID.randomUUID(),
+    val links: Set<TicketLink> = emptySet()
 ) {
     val timeRange get() = "${time(start)}–${time(end)}"
 }
