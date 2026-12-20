@@ -35,4 +35,4 @@ The slider follow-up passed all 14 emulator tests after correcting the test gest
 The test checks centre anchoring, accessible progress at 125%, stepping to 150% and resetting to 100%.
 I checked the revised button coordinates against the fresh 100% emulator screenshot.
 No outstanding slider findings.
-The Pixel usability trial remains open.
+The Pixel usability trial was still open at review time.

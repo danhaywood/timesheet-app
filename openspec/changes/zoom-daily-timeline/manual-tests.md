@@ -7,7 +7,8 @@ Follow the [emulator guide](../../../docs/android-agent-workflow.md) for a termi
 Start each check with a fresh app process showing the Friday 18 December 2026 sample at 06:00 and 100%.
 Use the right-hand project palette.
 All checks cover the timeline zoom UI change.
-Physical-device results are unverified.
+The user confirmed the slider build worked well on the Pixel 6 Pro on 20 December 2026.
+Individual scenario results remain unverified on the phone.
 
 ## MT-1 — Compare timeline scales and verify the running screen independently
 
@@ -68,6 +69,6 @@ Result:
 **Then** the grid scales around the centre while the percentage updates, and the selected value remains after release.
 Tap plus to advance to the next stop, tap the percentage to return to 100% and pinch to a new value.
 The slider should follow each change and the entries should remain intact.
-The physical phone trial is unverified.
+The user reported a positive overall result without separate measurements for each step.
 
 Result:

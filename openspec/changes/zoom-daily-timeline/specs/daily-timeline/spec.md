@@ -29,7 +29,7 @@ Each allocation SHALL show its project name and matching colour and expose a sep
 
 ### Requirement: Compare timeline scales
 The user SHALL be able to zoom the vertical grid continuously from 50% to 300% by pinching, with a fresh session at 100%.
-The screen SHALL replace Overview and Detail with labelled zoom out and zoom in buttons, a visible current percentage and an accessible reset action.
+The screen SHALL replace Overview and Detail with a continuous slider between labelled zoom out and zoom in buttons, a visible current percentage and an accessible reset action.
 Zoom SHALL scale quarter-hour heights proportionally while keeping the header, palette and text sizes fixed.
 Zoom SHALL preserve the anchor time within one pixel unless scrolling must stop at a day boundary.
 
@@ -37,6 +37,11 @@ Zoom SHALL preserve the anchor time within one pixel unless scrolling must stop 
 - **WHEN** the user spreads two fingers centred on 11:00 from 100% to 125% away from either day boundary
 - **THEN** the quarter-hours grow by a quarter and 11:00 stays under the midpoint
 - **AND** releasing keeps 125% and leaves allocations unchanged
+
+#### Scenario: Adjust zoom with the slider
+- **WHEN** the user drags the slider to 125% away from the day boundaries
+- **THEN** the grid scales around the viewport centre and the percentage reads 125%
+- **AND** the slider follows changes made by pinching, stepping and resetting
 
 #### Scenario: Zoom with one hand
 - **WHEN** the user presses plus at 125% and then minus
