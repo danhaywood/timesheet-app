@@ -8,6 +8,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -16,7 +18,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-internal fun DateControls(screen: WorkingTimeline, enabled: Boolean) {
+internal fun DateControls(screen: WorkingTimeline, enabled: Boolean, modifier: Modifier, compact: Boolean) {
     val date = screen.date
     var picking by remember(date) { mutableStateOf(false) }
     val context = LocalContext.current
@@ -30,16 +32,17 @@ internal fun DateControls(screen: WorkingTimeline, enabled: Boolean) {
             onDispose { dialog.dismiss() }
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val fullDate = date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.UK))
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         IconButton(
             onClick = { screen.select(date.minusDays(1)) }, enabled = enabled,
             modifier = Modifier.semantics { contentDescription = "Previous day" }
         ) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
         TextButton(
             onClick = { picking = true }, enabled = enabled,
-            modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)
+            modifier = Modifier.weight(1f).semantics { contentDescription = fullDate }, contentPadding = PaddingValues(0.dp)
         ) {
-            Text(date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.UK)),
+            Text(if (compact) date.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK)) else fullDate,
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
         IconButton(
@@ -58,11 +61,12 @@ internal fun StorageBar(screen: WorkingTimeline, actions: Boolean = false, enabl
         StorageStatus.Saving -> "Saving…"
         StorageStatus.ReadFailed -> "Couldn’t read day"
         StorageStatus.SaveFailed -> "Couldn’t save edit"
-        StorageStatus.Ready -> "Saved on this device only"
-        StorageStatus.Refreshed -> "Day changed · Reloaded from this device"
+        StorageStatus.Ready -> if (screen.day?.deleted == true) "Deleted · Undo to restore" else "Saved on this device only"
+        StorageStatus.Refreshed -> if (screen.editorConflict) "Day changed · Edit not saved. Reopen to review."
+            else "Day changed · Reloaded from this device"
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(message, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+        Text(message, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelMedium,
             color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         if (actions && screen.editable) {
             TextButton(enabled = enabled && screen.canReport, onClick = screen::openTotals) { Text("Totals") }

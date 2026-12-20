@@ -44,7 +44,7 @@ class RetrospectiveTest {
     }
 
     @Test
-    fun undoRecordsOnlyTheLastRealChange() {
+    fun undoSkipsInvalidAndUnchangedEdits() {
         val created = Allocation(Project.Gamma, 735, 750)
         for (candidate in listOf(created, beta.copy(start = 645), beta.copy(description = "Test"),
             domestic.copy(start = 735, end = 765))) {
@@ -59,7 +59,27 @@ class RetrospectiveTest {
         day.save(created)
         day.delete(beta)
         day.undo()
-        day.undo()
         assertEquals((original + created).sortedBy { it.start }, day.entries)
+        day.undo()
+        assertEquals(original, day.entries)
+    }
+
+    @Test fun reverseFourEditsAndBranchAfterUndo() {
+        val day = TimelineDay(emptyList())
+        val first = Allocation(Project.Alpha, 540, 555)
+        val hour = first.copy(end = 600)
+        val noted = hour.copy(description = "Review")
+        listOf(first, hour, noted).forEach { day.save(it) }
+        day.delete(noted)
+        for (expected in listOf(noted, hour, first)) {
+            day.undo()
+            assertEquals(listOf(expected), day.entries)
+        }
+        day.save(first.copy(end = 570))
+        day.undo()
+        assertEquals(listOf(first), day.entries)
+        day.undo()
+        assertTrue(day.entries.isEmpty())
+        assertFalse(day.canUndo)
     }
 }

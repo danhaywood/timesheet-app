@@ -42,67 +42,74 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 6. [Save and navigate days offline](../changes/archive/2026-12-20-persist-timesheet-locally/proposal.md) (completed 2026-12-20)
 7. [Manage the project palette](../changes/archive/2026-12-20-manage-projects/proposal.md) (completed 2026-12-20)
 8. [Review monthly totals by client and project](../changes/archive/2026-12-20-navigate-and-summarise-days/proposal.md) (completed 2026-12-20)
-
-8a. [Maintain clients separately and require a client for every project](../changes/archive/2026-12-20-manage-clients/proposal.md) (completed 2026-12-20)
+9. [Maintain clients separately and require a client for every project](../changes/archive/2026-12-20-manage-clients/proposal.md) (completed 2026-12-20)
 
 ## C. Refine touch and accessibility
 
-9. [Refine touch and accessibility](improve-timeline-ergonomics/proposal.md), including multi-step Undo, immediate deletion, a start/end time slider and a single row for day navigation and 25%–150% zoom
-
-9a. [Tag activities with ticket numbers](tag-activities-with-tickets/proposal.md) using optional, one-tap labels with project sharing controls and room for ticket details
-
-9b. [Archive and restore individual activities](archive-activities/proposal.md) with all existing activities initially unarchived
+10. [Refine touch and accessibility](../changes/archive/2026-12-20-improve-timeline-ergonomics/proposal.md) (completed 2026-12-20), including multi-step Undo, immediate deletion, a start/end time slider, a wider activity editor that keeps ECP project names on one line and a single row for day navigation and 25%–150% zoom
+11. [Simplify the Android palette and activity editor](refine-android-editor/proposal.md) with a right-hand palette, Undo and Redo icons and a project drop-down
+12. [Tag activities with ticket numbers](tag-activities-with-tickets/proposal.md) using optional, one-tap labels with project sharing controls and room for ticket details
+13. [Archive and restore individual activities](archive-activities/proposal.md) with all existing activities initially unarchived
 
 ## D. Connect to Apache Causeway
 
-10. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
-11. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
-12. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
-13. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md) and show the number of edits awaiting sync
+14. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
+15. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
+16. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
+17. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md) and show the number of edits awaiting sync
 
 ### Client reporting in the backend web app only
 
-13a. [Download an Excel PivotChart for ECP](export-ecp-pivot-chart/proposal.md)
+17a. [Download an Excel PivotChart for ECP](export-ecp-pivot-chart/proposal.md)
 
-13b. [Generate a timesheet approval email cover note for DSP](draft-dsp-approval-note/proposal.md)
+17b. [Generate a timesheet approval email cover note for DSP](draft-dsp-approval-note/proposal.md)
 
 ## E. Test standalone voice
 
-14. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
+18. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
 
 ## F. Reconstruct a day by voice
 
-15. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
-16. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
-17. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
+19. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
+20. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
+21. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
 
 ## G. Refine hands-free conversations and recovery
 
-18. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
-19. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
+22. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
+23. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
 
 ## Previous activity numbers
 
-Use this table to look up numbers from archived proposals, earlier discussions and commits before the 2026-12-20 renumbering.
+Use this table to match archived proposals, discussions and commits to the current roadmap.
+The first renumbering moved voice work to the end.
+The second gave the inserted activities consecutive numbers without changing their order.
+A dash means the activity had not yet been added.
 
-| Previous | New | Activity |
-| ---: | ---: | --- |
-| 1 | 1 | Establish the emulator feedback loop |
-| 2 | 2 | Display a sample working day |
-| 3 | 3 | Edit allocations directly |
-| 3a | 4 | Zoom the daily timeline |
-| 4 | 5 | Speed up retrospective corrections |
-| 5 | 14 | Test live voice independently |
-| 6 | 6 | Save the day offline |
-| 7 | 7 | Manage the project palette |
-| 8 | 8 | Review previous days and totals |
-| 9 | 15 | Review estimates on the timeline |
-| 10 | 16 | Share timesheet operations with voice |
-| 11 | 17 | Reconstruct yesterday in conversation |
-| 12 | 18 | Continue a conversation on a walk |
-| 13 | 19 | Recover interrupted reconstructions |
-| 14 | 9 | Refine touch and accessibility |
-| 15 | 10 | Agree how mobile and web edits merge |
-| 16 | 11 | Prepare the monorepo for Apache Causeway |
-| 17 | 12 | Edit the timesheet on the web |
-| 18 | 13 | Synchronize mobile and web edits |
+| Original | After voice deferral | Current | Activity |
+| ---: | ---: | ---: | --- |
+| 1 | 1 | 1 | Establish the emulator feedback loop |
+| 2 | 2 | 2 | Display a sample working day |
+| 3 | 3 | 3 | Edit allocations directly |
+| 3a | 4 | 4 | Zoom the daily timeline |
+| 4 | 5 | 5 | Speed up retrospective corrections |
+| 6 | 6 | 6 | Save and navigate days offline |
+| 7 | 7 | 7 | Manage the project palette |
+| 8 | 8 | 8 | Review monthly totals by client and project |
+| — | 8a | 9 | Maintain clients separately and require a client for every project |
+| 14 | 9 | 10 | Refine touch and accessibility |
+| — | 9.1 | 11 | Simplify the Android palette and activity editor |
+| — | 9a | 12 | Tag activities with ticket numbers |
+| — | 9b | 13 | Archive and restore individual activities |
+| 15 | 10 | 14 | Agree how mobile and web edits merge |
+| 16 | 11 | 15 | Prepare the monorepo for Apache Causeway |
+| 17 | 12 | 16 | Edit the timesheet on the web |
+| 18 | 13 | 17 | Synchronize mobile and web edits |
+| — | 13a | 17a | Download an Excel PivotChart for ECP |
+| — | 13b | 17b | Generate a timesheet approval email cover note for DSP |
+| 5 | 14 | 18 | Test live voice independently |
+| 9 | 15 | 19 | Review estimates on the timeline |
+| 10 | 16 | 20 | Share timesheet operations with voice |
+| 11 | 17 | 21 | Reconstruct yesterday in conversation |
+| 12 | 18 | 22 | Continue a conversation on a walk |
+| 13 | 19 | 23 | Recover interrupted reconstructions |

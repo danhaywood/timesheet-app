@@ -1,5 +1,6 @@
 package com.danhaywood.timesheetapp
 
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,11 +35,13 @@ internal class TimelineDay(
     val projects: List<Project> = Project.entries,
     private val submit: ((TimelineDay, List<Allocation>, Boolean) -> Boolean)? = null
 ) {
+    var editor by mutableStateOf<AllocationDraft?>(null)
+    var deleted by mutableStateOf(false)
     val activeProjects = projects.filter { it.active }
     var entries by mutableStateOf(initial)
         private set
-    private var previous by mutableStateOf<List<Allocation>?>(null)
-    val canUndo get() = previous != null
+    private val history = mutableStateListOf<List<Allocation>>()
+    val canUndo get() = history.isNotEmpty()
 
     // A catalogue refresh changes display values even when no allocation has changed.
     fun refreshed(snapshot: DaySnapshot): TimelineDay? {
@@ -48,12 +51,13 @@ internal class TimelineDay(
         }
         if (rebind(entries) != snapshot.entries) return null
         return TimelineDay(snapshot.entries, snapshot.projects, submit).also {
-            it.previous = previous?.let(::rebind)
+            it.history.addAll(history.map(::rebind))
+            it.editor = editor?.rebind(snapshot.projects, snapshot.entries)
         }
     }
 
     fun undo() {
-        commit(previous ?: return, undo = true)
+        commit(history.lastOrNull() ?: return, undo = true)
     }
 
     fun gap(slot: Int): TimeRange? {
@@ -108,7 +112,9 @@ internal class TimelineDay(
     }
 
     fun publish(next: List<Allocation>, undo: Boolean) {
-        previous = if (undo) null else entries
+        if (undo) history.removeAt(history.lastIndex) else history.add(entries)
+        deleted = !undo && next.size < entries.size
+        editor = null
         entries = next
     }
 }

@@ -1,0 +1,309 @@
+## MODIFIED Requirements
+
+### Requirement: Display a scrollable sample day
+Normal launch SHALL open the current local date offline with its stored allocations and show the selected date and local save status.
+The complete date SHALL be available in the picker and accessible label even when the visible button uses an abbreviated date.
+An explicit debug launch SHALL provide an isolated, labelled sample day.
+Both modes SHALL provide a vertical quarter-hour grid, distinct hour marks and a single lane of editable allocations.
+
+#### Scenario: Open the working day
+- **WHEN** the user launches normally without connectivity
+- **THEN** the timeline opens at 06:00 on the current local date and shows only that date’s saved entries after loading
+- **AND** the sample badge and temporary-edit hint are absent
+
+#### Scenario: Launch without connectivity
+- **WHEN** the tester explicitly opens the debug sample in airplane mode
+- **THEN** the screen identifies Friday 18 December 2026 as sample data and initially shows the morning from 06:00
+- **AND** each hour contains four equally spaced quarter-hour intervals
+
+#### Scenario: Inspect the end of the day
+- **WHEN** the user scrolls to the bottom of a freshly opened sample day
+- **THEN** the 24:00 boundary is visible and the time after the last sample entry at 17:45 is empty
+- **AND** scrolling back reveals the same morning allocations without changes
+
+### Requirement: Identify projects and allocations
+The working timeline SHALL keep the active project palette accessible as the grid scrolls and allow every active project to be reached in either layout.
+The original isolated debug sample SHALL retain its original six named projects with distinct colours and exclude project management.
+A fresh session SHALL use the right-hand palette and offer a bottom position with the same project order, colours, tap and drag actions.
+Each allocation SHALL show its matching colour and a readable project name wherever it fits and expose a separate semantics node with the project, start, end and any description.
+
+#### Scenario: Identify work while scrolling
+- **WHEN** the user scrolls on the sample day from the morning meeting to the afternoon
+- **THEN** Alpha, Beta, Gamma, Delta, Admin and Domestic remain in the same palette positions
+- **AND** both Alpha entries use the same project name and colour as the palette
+
+#### Scenario: Inspect a short allocation without relying on colour
+- **WHEN** the Admin allocation is visible at any zoom level
+- **THEN** its name is readable inside its interval or through an accessible chooser when space is insufficient
+- **AND** a Compose test can identify the entry independently of the palette by Admin, 10:15, 10:30 and Email
+
+#### Scenario: Switch palette while reviewing an edit
+- **WHEN** the user switches to the bottom palette at 125% after adding Alpha at 12:15
+- **THEN** the same active projects are reachable below the grid and the zoom and entries are unchanged
+- **AND** switching back leaves the previous edit available to undo
+
+#### Scenario: Drag upwards from the bottom
+- **WHEN** the user drags Gamma upwards from the bottom palette onto 23:45 on the original day
+- **THEN** one Gamma entry occupies 23:45–24:00
+- **AND** scrolling the palette alone creates no entry
+
+#### Scenario: Use a longer palette
+- **WHEN** more projects are active than fit on the screen
+- **THEN** the user can scroll either palette independently and tap or drag the last project to assign time
+- **AND** long names remain available in full through accessibility labels
+
+### Requirement: Compare timeline scales
+The user SHALL be able to zoom the vertical grid continuously from 25% to 150% by pinching, with a fresh session at 100%.
+The screen SHALL provide a continuous slider between labelled zoom out and zoom in buttons, a visible current percentage and an accessible reset action.
+Zoom SHALL scale quarter-hour heights proportionally while keeping the header, palette and text sizes fixed.
+Zoom SHALL preserve the anchor time within one pixel unless scrolling must stop at a day boundary.
+
+#### Scenario: Enlarge a time between presets
+- **WHEN** the user spreads two fingers centred on 11:00 from 100% to 125% away from either day boundary
+- **THEN** the quarter-hours grow by a quarter and 11:00 stays under the midpoint
+- **AND** releasing keeps 125% and leaves allocations unchanged
+
+#### Scenario: Adjust zoom with the slider
+- **WHEN** the user drags the slider to 125% away from the day boundaries
+- **THEN** the grid scales around the viewport centre and the percentage reads 125%
+- **AND** the slider follows changes made by pinching, stepping and resetting
+
+#### Scenario: Zoom with one hand
+- **WHEN** the user presses plus at 125% and then minus
+- **THEN** zoom goes to 150% and then 125%, keeping the time at the viewport centre fixed where possible
+- **AND** each button moves to the next stop in its direction among 25%, 50%, 75%, 100%, 125% and 150%
+
+#### Scenario: Reach a limit
+- **WHEN** the user pinches or slides beyond either zoom limit
+- **THEN** the percentage stops at that limit and the button for continuing past it is disabled
+- **AND** zooming out near 05:00 or 24:00 stops scrolling at the nearest valid offset if the anchor cannot be retained
+
+#### Scenario: Reset while reviewing the afternoon
+- **WHEN** the user double-taps 14:00 on the time axis at 150%
+- **THEN** the grid returns to 100% with 14:00 at the tapped height where possible
+- **AND** the accessible reset control offers the same scale using the viewport centre
+
+#### Scenario: Interrupt a move with a pinch
+- **WHEN** a second finger touches the grid during a pending long press or a move or resize preview
+- **THEN** the pending edit clears and the fingers can zoom
+- **AND** lifting either finger and then the other leaves the editor closed and all committed entries unchanged
+
+#### Scenario: Interrupt a palette drag
+- **WHEN** a second finger touches during a palette drag and both fingers lift
+- **THEN** the preview clears without creating an entry or starting a zoom
+
+#### Scenario: Fit the whole day
+- **WHEN** the grid at 25% is shorter than the viewport
+- **THEN** scrolling stays at zero and 05:00 and 24:00 are visible
+- **AND** touching below 24:00 creates no selection or allocation
+
+### Requirement: Edit details and delete an allocation
+
+Opening an allocation SHALL offer a single draft for its times, project and description.
+Save SHALL commit the validated fields together under the same ID and Cancel or Back SHALL discard the draft.
+One tap on Delete SHALL submit deletion of the original entry without confirmation or saving draft values.
+The editor SHALL close on success and the timeline SHALL announce deletion and expose Undo.
+Pending submissions SHALL block repeat actions and failed writes SHALL offer recovery.
+
+#### Scenario: Save changed details
+- **WHEN** the user taps Admin, changes its project to Gamma and description to Follow-up, then saves
+- **THEN** the same 10:15–10:30 entry shows Gamma's name and colour and exposes the updated description in its semantics
+
+#### Scenario: Cancel a draft
+- **WHEN** the user adjusts both times, changes project and notes and dismisses the editor
+- **THEN** the committed allocation and the Undo history remain unchanged
+
+#### Scenario: Delete with unsaved changes
+- **WHEN** the user edits a draft for Admin and taps Delete once
+- **THEN** successful deletion frees 10:15–10:30 without a confirmation dialog or changes to other entries
+- **AND** Undo restores the original ID, times, project and Email description
+
+#### Scenario: Recover from failed deletion
+- **WHEN** deletion rolls back
+- **THEN** the entry and history remain intact and the editor offers Retry or Discard
+- **AND** successful retry removes only the original entry and adds exactly one Undo step
+
+### Requirement: Keep edits during the session
+The working timeline SHALL retain the selected date across scrolling, zoom, palette changes and activity recreation.
+A fresh process SHALL open today and restore earlier saved work when the user revisits its date.
+The debug sample SHALL identify its edits as temporary and use isolated in-memory data.
+
+#### Scenario: Review an edit at another scale
+- **WHEN** the user adds Alpha at 12:15, zooms from 100% to 125% and scrolls away and back
+- **THEN** the same entry appears exactly once at the same time
+
+#### Scenario: Start a fresh session
+- **WHEN** the tester relaunches the debug sample after editing it
+- **THEN** the original eight entries appear on the sample day
+- **AND** the normal timeline retains its own saved data even if its date matches the sample date
+
+### Requirement: Undo the last committed edit
+
+The app SHALL support repeated Undo in reverse order for every successful changed creation, range assignment, gap fill, move, resize, shared adjustment, editor save and deletion in the displayed day’s session.
+Each step SHALL restore the prior ordered allocations with their IDs, times, project links and descriptions while retaining current view settings.
+Undo SHALL consume one step only after successful restoration and SHALL NOT add another step.
+Undo SHALL be disabled while a write is unresolved or history is empty.
+Failed, cancelled and unchanged edits SHALL preserve the remaining steps.
+History SHALL survive activity recreation, zoom, palette changes, totals and catalogue maintenance and expire when the displayed date changes or the process restarts.
+
+#### Scenario: Walk back four edits
+- **WHEN** the user creates TDA1 at 09:00–09:15, extends it to 10:00, adds Review and deletes it
+- **THEN** successive Undo taps restore the annotated hour, the unannotated hour, the original quarter-hour and the empty day
+- **AND** Undo becomes disabled and restarting preserves the empty day
+
+#### Scenario: Undo both sides at once
+- **WHEN** the user moves the Alpha/Beta boundary from 11:00 to 11:15, zooms and invokes Undo once
+- **THEN** Alpha ends and Beta starts at 11:00 with both original descriptions and the new zoom retained
+- **AND** any earlier steps remain available
+
+#### Scenario: Recover a deletion after an invalid drop
+- **WHEN** the user deletes Admin, attempts to drop Alpha onto the occupied 09:00 meeting and invokes Undo
+- **THEN** the original Admin entry returns at 10:15–10:30 with description Email
+
+#### Scenario: Continue after Undo
+- **WHEN** the user creates an entry, adds a note, undoes the note and extends the entry
+- **THEN** the next two Undo taps reverse the extension and creation in that order
+
+#### Scenario: Retain the stack through recreation
+- **WHEN** the user creates an entry, edits its description, changes palette, opens and closes Totals and recreates the Android activity
+- **THEN** Undo can still reverse the description and then creation
+- **AND** a process restart instead preserves the last saved state with Undo disabled
+
+#### Scenario: Undo fails to save
+- **WHEN** the user invokes Undo and the storage transaction rolls back
+- **THEN** the latest committed edit remains visible with a failure message and the same step remains available after recovery
+
+### Requirement: Navigate working days offline
+The working timeline SHALL offer accessible Previous, Next and Today controls and a date picker on the displayed date without connectivity.
+Each date SHALL be editable with the same grid and project palette.
+The debug sample SHALL remain fixed to its sample date.
+
+#### Scenario: Step through calendar boundaries
+- **WHEN** the user taps Previous on 1 January
+- **THEN** the timeline shows 31 December of the preceding year even if that day is empty
+- **AND** Next returns to 1 January without creating any records
+
+#### Scenario: Pick a date and return to today
+- **WHEN** the user taps the date, selects 29 February 2028 and saves Alpha at 09:00
+- **THEN** the entry belongs to 29 February in the displayed calendar regardless of device zone
+- **AND** Today returns to the device’s current local date and reopening the selected date shows Alpha exactly once
+
+#### Scenario: Leave a day and return after restart
+- **WHEN** the user edits yesterday, waits for save and restarts the process offline
+- **THEN** the timeline opens today and Previous shows yesterday’s committed work with Undo unavailable
+- **AND** editing the same time today leaves yesterday unchanged
+
+#### Scenario: Preserve view settings and isolate transient state
+- **WHEN** the user changes date with the bottom palette at 150% and a range highlighted
+- **THEN** the visible time, zoom and palette position remain stable while the range, handles and Undo are cleared
+- **AND** cancelling the picker or choosing the current selection instead preserves the existing day and its full Undo history
+
+#### Scenario: Page without losing compression
+- **WHEN** the user selects 25%, edits a day and taps Next after saving
+- **THEN** the next day opens at 25% with empty Undo history
+- **AND** returning to the original day shows its saved edit with Undo disabled
+
+### Requirement: Preserve work through project changes
+All dates SHALL display the current name and colour for each allocation’s project UUID, including inactive projects.
+Only active projects SHALL be available for new assignments or reassignment.
+The user SHALL be able to retain an inactive assignment when correcting notes or times and to replace it with an active project.
+Project edits SHALL preserve the selected date, zoom, visible time, palette placement and the entire allocation Undo history.
+
+#### Scenario: Retire yesterday’s project
+- **WHEN** the user renames Alpha to Atlas, changes its colour and deactivates it
+- **THEN** yesterday’s Alpha entry shows Atlas with its new colour and unchanged times and notes
+- **AND** neither palette nor another allocation’s editor offers Atlas for assignment
+
+#### Scenario: Correct earlier work
+- **WHEN** the user edits the description and end time of an inactive Atlas entry
+- **THEN** the saved entry retains its original project UUID and indicates the inactive status in the editor
+- **AND** the user can subsequently reassign it to an active project
+
+#### Scenario: Undo after project maintenance
+- **WHEN** the user reassigns an entry from Alpha to Beta, renames Alpha to Atlas, deactivates Atlas and invokes Undo
+- **THEN** the entry returns to the original project UUID labelled Atlas and Atlas stays inactive
+- **AND** the selected date, visible time, zoom and palette placement are unchanged
+
+#### Scenario: Rebind older steps
+- **WHEN** the user edits an Alpha note, reassigns the entry to Beta, renames Alpha to Atlas and retires it
+- **THEN** two Undo taps restore the assignment and then the old note using the current inactive Atlas project
+
+## ADDED Requirements
+
+### Requirement: Share header space and keep controls accessible
+
+At default display and text settings in Pixel 6 Pro portrait, Previous, the date picker button, Next, minus, the slider and plus SHALL share one row.
+Today, the zoom percentage, reset and Undo SHALL remain directly accessible without opening a menu.
+Controls SHALL have accessible names and distinct touch targets of at least 48 dp in each dimension.
+When controls cannot fit, the zoom group SHALL wrap without clipping or overlapping navigation.
+
+#### Scenario: Operate the compact header
+- **WHEN** the user moves the slider between its limits and taps the date at standard Pixel portrait size
+- **THEN** the selected day has not changed and the picker shows the complete date
+- **AND** tapping the percentage after dismissing the picker restores 100%
+
+#### Scenario: Use large text
+- **WHEN** a narrow viewport or enlarged font leaves insufficient room for the combined controls
+- **THEN** the user can still page, choose a date, return to Today, adjust zoom, reset and invoke available Undo steps with TalkBack
+
+### Requirement: Select tightly spaced times precisely
+
+The grid SHALL retain true time boundaries at all scales and offer labelled selection without precision dragging.
+When a tap could target several compressed entries or empty slots, the app SHALL offer individually selectable candidates in time order with full times and project names for occupied intervals.
+Dismissing the chooser SHALL leave the day unchanged.
+Hour labels SHALL remain legible without overlapping and both palettes SHALL remain independently scrollable.
+
+#### Scenario: Choose a short entry at 25%
+- **WHEN** a tap covers a free 10:00 quarter-hour, Admin at 10:15 and Beta starting at 10:30
+- **THEN** selecting Admin opens its editor and selecting 10:00 instead selects only the empty quarter-hour
+- **AND** neither action commits an edit or consumes Undo
+
+### Requirement: Show complete project names in the activity editor
+
+The Android activity editor SHALL use enough width to show each starter ECP project name on one line in Pixel 6 Pro portrait at default text and display sizes.
+The editor SHALL preserve the full name, chosen text size and accessible touch targets as available width changes.
+
+#### Scenario: Select each ECP project
+- **WHEN** the user opens an activity and selects each ECP project in turn
+- **THEN** BA-CM (maint), BA-CM (admin), BA-CP-EINVFR, BA-CP-GRANim, BA-CS (incidents), BA-M-ESTUIX, DP-CM-PFMAIN and DP-CP-UPGDT each remain on one line without clipping or ellipses in both selection states
+
+#### Scenario: Enlarge the text
+- **WHEN** a project name no longer fits in half a row
+- **THEN** the editor gives it a full row before allowing wrapping and keeps every project reachable
+
+### Requirement: Adjust allocation endpoints in the editor
+
+The editor SHALL provide a two-handle slider with live start, end and duration and independent labelled quarter-hour controls for both endpoints usable with TalkBack.
+The lower limit SHALL be the previous end or, if absent, two hours before the original start.
+The upper limit SHALL be the next start or, if absent, two hours after the original end.
+Limits SHALL remain fixed during the edit and clamp to 05:00–24:00.
+Each endpoint SHALL snap to 15 minutes, leave at least 15 minutes between endpoints and allow touching a neighbour without modifying it.
+The editor SHALL retain the draft across activity recreation and recheck conflicts on save.
+
+#### Scenario: Correct several fields together
+- **WHEN** the user opens 10:00–11:00 between 09:30 and 12:00, adjusts it to 09:45–11:30 and changes the note and project
+- **THEN** the slider still spans 09:30–12:00 and reports 1h 45m before saving
+- **AND** saving changes only this entry and one Undo restores all four original fields
+
+#### Scenario: Apply each fallback independently
+- **WHEN** the user opens 10:00–11:00 without neighbours
+- **THEN** the limits are 08:00 and 13:00
+- **AND** with only a previous end at 09:30 they are 09:30 and 13:00
+- **AND** with only a next start at 12:00 they are 08:00 and 12:00
+
+#### Scenario: Respect day boundaries and prevent crossing
+- **WHEN** an isolated 05:15–23:45 entry is opened
+- **THEN** the outer limits are 05:00 and 24:00 and both endpoints can reach them
+- **AND** moving either endpoint towards the other stops one quarter-hour away
+
+#### Scenario: Keep fixed times accessible
+- **WHEN** the user opens 10:15–10:30 between touching neighbours
+- **THEN** both times and the 15-minute duration are announced, time adjustment is unavailable and the project and notes remain editable
+
+#### Scenario: Use exact controls and preserve a draft
+- **WHEN** the user moves the start earlier by one quarter-hour using TalkBack and recreates the activity
+- **THEN** the original limits, adjusted start and unchanged end remain in the draft with the updated duration
+
+#### Scenario: Detect a new conflict
+- **WHEN** another committed edit occupies part of a proposed extension before Save
+- **THEN** the app explains the conflict, preserves the newer work and offers a refreshed view without applying any draft field

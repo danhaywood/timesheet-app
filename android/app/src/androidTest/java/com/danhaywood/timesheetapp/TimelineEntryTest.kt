@@ -42,7 +42,7 @@ class TimelineEntryTest {
 
     @Test
     fun draggingALongEntryPastMidnightPreservesTheDay() {
-        node("Zoom out").performClick()
+        repeat(2) { node("Zoom out").performClick() }
         compose.runOnIdle {
             day.entries.forEach(day::delete)
             assertNull(day.save(Allocation(Project.Beta, 300, 1440)))
@@ -70,7 +70,7 @@ class TimelineEntryTest {
         text("100%").assertIsDisplayed()
         text("06:00").assertIsDisplayed()
         text("05:00").assertIsNotDisplayed()
-        node("Zoom in").performClick()
+        repeat(2) { node("Zoom in").performClick() }
         text("05:00").performScrollTo().assertIsDisplayed()
         val start = centre(text("05:00")).y
         val slot = (centre(text("06:00")).y - start) / 4
@@ -103,7 +103,7 @@ class TimelineEntryTest {
 
     @Test
     fun scrollCreateRejectAndResizeBothEnds() {
-        node("Zoom in").performClick()
+        repeat(2) { node("Zoom in").performClick() }
         text("12:00").performScrollTo()
         compose.waitForIdle()
         val hour = centre(text("12:00")).y - centre(text("11:00")).y
@@ -145,7 +145,7 @@ class TimelineEntryTest {
 
     @Test
     fun holdSignalsMoveBeforeDraggingAndReleaseShowsResizeHandles() {
-        node("Zoom out").performClick()
+        repeat(2) { node("Zoom out").performClick() }
         val original = day.entries
         val start = centre(admin)
         compose.onRoot().performTouchInput { down(start) }
@@ -163,7 +163,7 @@ class TimelineEntryTest {
 
     @Test
     fun previewCancelRejectAndMovePastOccupiedTime() {
-        node("Zoom out").performClick()
+        repeat(2) { node("Zoom out").performClick() }
         val original = day.entries
         val start = centre(admin)
         val gap = bounds(domestic).topCenter - Offset(0f, bounds(meeting).height / 8)
@@ -191,33 +191,37 @@ class TimelineEntryTest {
     }
 
     @Test
-    fun editCancelAndConfirmDeletion() {
-        node("Zoom out").performClick()
+    fun editCancelDeleteAndUndo() {
+        repeat(2) { node("Zoom out").performClick() }
         val original = day.entries
         admin.performTouchInput { click() }
-        compose.onNodeWithTag("description").performTextReplacement("Discard")
+        text("10:15–10:30 · Admin").performClick()
+        compose.onNodeWithTag("description").performScrollTo().performTextReplacement("Discard")
         text("Cancel").performClick()
         assertEquals(original, day.entries)
         admin.performTouchInput { click() }
-        compose.onNodeWithTag("choose-Gamma").performClick()
-        compose.onNodeWithTag("description").performTextReplacement("Follow-up")
+        text("10:15–10:30 · Admin").performClick()
+        compose.onNodeWithTag("choose-Gamma").performScrollTo().performClick()
+        compose.onNodeWithTag("description").performScrollTo().performTextReplacement("Follow-up")
         text("Save").performClick()
         val updated = node("Gamma, 10:15–10:30, Follow-up").assertIsDisplayed()
         val edited = original[2].copy(project = Project.Gamma, description = "Follow-up")
         assertEquals(edited, day.entries[2])
         updated.performTouchInput { click() }
-        text("Delete").performClick()
-        text("Cancel").performClick()
-        assertEquals(edited, day.entries[2])
-        text("Delete").performClick()
+        text("10:15–10:30 · Gamma").performClick()
+        compose.onNodeWithTag("description").performScrollTo().performTextReplacement("Discard this")
         text("Delete").performClick()
         updated.assertDoesNotExist()
         assertEquals(original - original[2], day.entries)
+        text("Undo").performClick()
+        assertEquals(edited, day.entries[2])
+        text("Undo").performClick()
+        assertEquals(original, day.entries)
     }
 
     @Test
     fun secondTouchCancelsPaletteAndMovePreviews() {
-        node("Zoom out").performClick()
+        repeat(2) { node("Zoom out").performClick() }
         val original = day.entries
         val gap = bounds(domestic).topCenter - Offset(0f, bounds(meeting).height / 8)
         for (palette in listOf(true, false)) {
@@ -242,7 +246,7 @@ class TimelineEntryTest {
 
     @Test
     fun touchingHeaderDuringPaletteDropCancelsBothActions() {
-        node("Zoom out").performClick()
+        repeat(2) { node("Zoom out").performClick() }
         val original = day.entries
         val start = centre(text("Alpha"))
         val plus = centre(node("Zoom in"))

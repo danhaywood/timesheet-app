@@ -122,7 +122,7 @@ class ProjectManagerTest {
         entries = listOf(Allocation(projects.single(), 420, 450))
         start()
         text("Palette ↓").performClick()
-        compose.onNodeWithContentDescription("Zoom in").performClick()
+        repeat(2) { compose.onNodeWithContentDescription("Zoom in").performClick() }
         text("Projects").performClick()
         dialog("Alpha").performClick()
         tag("projectActive").performScrollTo().performClick()
@@ -132,7 +132,7 @@ class ProjectManagerTest {
         text("Palette →").assertIsDisplayed()
         compose.onNodeWithContentDescription("Alpha, 07:00–07:30").performClick()
         dialog("Alpha (inactive)").assertIsDisplayed()
-        tag("description").performTextReplacement("Review")
+        tag("description").performScrollTo().performTextReplacement("Review")
         dialog("Save").performClick()
         text("Add project").performClick()
         dialog("Alpha").performClick()

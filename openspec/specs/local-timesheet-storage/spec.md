@@ -40,7 +40,7 @@ Changes of device zone or daylight-saving offset SHALL preserve recorded dates a
 - **AND** the user can switch to today after resolving outstanding edits without shifting earlier times or carrying Undo into the new day
 
 ### Requirement: Save a complete edit atomically
-Every successful creation, range assignment, gap fill, move, resize, shared adjustment, detail change, confirmed deletion and Undo SHALL be committed locally as one transaction.
+Every successful creation, range assignment, gap fill, move, resize, shared adjustment, detail change, immediate deletion and individual Undo step SHALL be committed locally as one transaction.
 The app SHALL validate the resulting day against current stored data, preserve identities of surviving entries and reject stale or invalid changes.
 A process interruption SHALL leave either the old or new complete day.
 
@@ -51,7 +51,7 @@ A process interruption SHALL leave either the old or new complete day.
 #### Scenario: Roll back a partial write
 - **WHEN** a storage error is injected after writing the first side of the boundary move and before writing the second
 - **THEN** the displayed and reopened day both show the two original intervals meeting at 10:00
-- **AND** the failed change has not replaced the prior undo opportunity
+- **AND** the failed change has not replaced any earlier Undo steps
 
 #### Scenario: Reject an outdated edit
 - **WHEN** another completed edit changes a neighbour after a preview was calculated
@@ -60,6 +60,14 @@ A process interruption SHALL leave either the old or new complete day.
 #### Scenario: Ignore unfinished actions
 - **WHEN** the user selects a range, cancels a drag, dismisses a draft or attempts an overlap and then restarts
 - **THEN** storage contains only previously committed work
+
+#### Scenario: Save several editor fields
+- **WHEN** one save changes both endpoints, project and notes and the process restarts
+- **THEN** all four changes are present on the same allocation or all four original fields remain if the transaction rolled back
+
+#### Scenario: Recover a lost acknowledgement
+- **WHEN** a deletion or Undo commits but the acknowledgement fails and a subsequent read verifies the intended day
+- **THEN** the app records the deletion or consumes the restored step exactly once and retains all earlier history
 
 ### Requirement: Communicate storage outcomes
 The app SHALL distinguish loading, saving, saved and failed states and SHALL acknowledge a save only after commit.

@@ -27,7 +27,7 @@ class DailyTimelineTest {
     }
 
     private fun centreMorning() {
-        // Centre the coffee break boundary so the full Admin slot fits even at 300%.
+        // Centre the coffee break boundary so the full Admin slot fits even at 150%.
         val dy = bounds(meeting).bottom - bounds(grid).center.y
         grid.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dy) }
         compose.waitForIdle()
@@ -36,11 +36,14 @@ class DailyTimelineTest {
     @Test
     fun coffeeAndAdminKeepTheirSlotsAcrossTheZoomRange() {
         centreMorning()
-        select("Zoom out")
+        repeat(3) { select("Zoom out") }
         compose.onNodeWithContentDescription("Zoom out").assertIsNotEnabled()
-        for (percent in listOf(50, 100, 150, 200, 300)) {
-            if (percent > 50) select("Zoom in")
+        for (percent in 25..150 step 25) {
+            if (percent > 25) select("Zoom in")
             compose.onNodeWithText("$percent%").assertIsDisplayed()
+            // Zooming out can clamp at 05:00, shifting the centre before we zoom in.
+            admin.performScrollTo()
+            centreMorning()
             val email = bounds(admin.assertIsDisplayed())
             val beta = bounds(compose.onNodeWithContentDescription("Beta, 10:30–12:15, Development"))
             assertEquals(email.height, email.top - bounds(meeting).bottom, 1f)
@@ -56,7 +59,7 @@ class DailyTimelineTest {
         val anchor = bounds(meeting).bottom
         // Begin on the track and drag past the endpoint to allow for touch slop.
         slider.performTouchInput { swipe(center, centerRight + Offset(60f, 0f), 450) }
-        compose.onNodeWithText("300%").assertIsDisplayed()
+        compose.onNodeWithText("150%").assertIsDisplayed()
         assertEquals(anchor, bounds(meeting).bottom, 1f)
         slider.performSemanticsAction(SemanticsActions.SetProgress) { it(1.25f) }
         compose.onNodeWithText("125%").assertIsDisplayed()
@@ -66,8 +69,8 @@ class DailyTimelineTest {
         select("Reset zoom")
         compose.onNodeWithText("100%").assertIsDisplayed()
         slider.performTouchInput { swipe(center, centerLeft - Offset(60f, 0f), 450) }
-        compose.onNodeWithText("50%").assertIsDisplayed()
-        assertEquals(anchor, bounds(meeting).bottom, 1f)
+        compose.onNodeWithText("25%").assertIsDisplayed()
+        compose.onNodeWithText("05:00").assertIsDisplayed()
     }
 
     @Test

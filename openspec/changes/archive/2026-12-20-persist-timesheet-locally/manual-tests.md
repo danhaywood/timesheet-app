@@ -93,4 +93,4 @@ Result:
 ## Pixel trial
 
 On 20 December 2026 the user reported that Activity 6 worked well on the Pixel 6 Pro.
-The [timeline ergonomics proposal](../../../planned-changes/improve-timeline-ergonomics/proposal.md) records the follow-up ideas for a shared navigation and zoom row and a 25%–150% zoom range.
+The [timeline ergonomics proposal](../../improve-timeline-ergonomics/proposal.md) records the follow-up ideas for a shared navigation and zoom row and a 25%–150% zoom range.

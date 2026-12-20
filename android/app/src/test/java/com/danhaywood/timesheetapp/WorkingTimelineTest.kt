@@ -113,6 +113,63 @@ class WorkingTimelineTest {
         assertTrue(rows.getValue(initial).isEmpty())
     }
 
+    @Test fun retainEditorUntilAcknowledgedOrDiscarded() {
+        day.save(last)
+        val draft = AllocationDraft(last, day.entries)
+        day.editor = draft
+        draft.change(last.copy(start = 1410, description = "Draft"))
+        failWrite = true
+        day.save(draft.value)
+        assertSame(draft, day.editor)
+        assertEquals(listOf(last), day.entries)
+        screen.retry()
+        screen.discard()
+        assertNull(day.editor)
+        day.editor = draft
+        day.delete(last)
+        assertSame(draft, day.editor)
+        assertTrue(day.canUndo)
+        failWrite = false
+        screen.retry()
+        assertNull(day.editor)
+        assertTrue(day.deleted)
+        day.undo()
+        assertEquals(listOf(last), day.entries)
+        day.undo()
+        assertFalse(day.canUndo)
+    }
+
+    @Test fun staleEditorCannotReplaceNewNeighbour() {
+        day.save(last)
+        day.editor = AllocationDraft(last, day.entries)
+        val neighbour = Allocation(Project.Alpha, 1410, 1425)
+        rows[initial] = listOf(neighbour, last)
+        day.save(last.copy(start = 1410, description = "Stale"))
+        assertEquals(rows[initial], day.entries)
+        assertTrue(screen.editorConflict)
+        assertNull(day.editor)
+        assertFalse(day.canUndo)
+    }
+
+    @Test fun uncertainUndoConsumesOnlyOneStep() {
+        day.save(last)
+        day.save(last.copy(description = "Edited"))
+        lostAck = true
+        failRead = true
+        day.undo()
+        day.undo()
+        assertEquals(3, writes)
+        assertEquals(StorageStatus.ReadFailed, screen.status)
+        failRead = false
+        screen.retry()
+        assertEquals(listOf(last), day.entries)
+        assertTrue(day.canUndo)
+        day.undo()
+        assertFalse(day.canUndo)
+        assertTrue(rows.getValue(initial).isEmpty())
+        assertEquals(4, writes)
+    }
+
     @Test fun uncertainOutcomeRetryAndStaleBaseline() {
         failWrite = true
         day.save(last)
