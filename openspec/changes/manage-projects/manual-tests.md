@@ -64,3 +64,8 @@ Long lists and enlarged text were exercised through Compose tests.
 Spoken output is *unverified manually*.
 
 Result:
+
+## Pixel trial
+
+On 20 December 2026 the user reported that Activity 7 worked well on the Pixel 6 Pro.
+The request for multi-step Undo is recorded separately in the [timeline ergonomics roadmap](../../planned-changes/improve-timeline-ergonomics/proposal.md).
