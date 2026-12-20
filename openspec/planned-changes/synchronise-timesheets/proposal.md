@@ -12,7 +12,8 @@ Implement incremental project and allocation synchronization, including deletion
 Evaluate WorkManager for background reconciliation.
 Surface conflicts for explicit resolution while keeping local editing available.
 
-Synchronise [clients](../../changes/archive/2026-12-20-manage-clients/proposal.md) and preserve the required client reference when creating or reassigning a project offline.
+Synchronise [clients](../../changes/archive/2026-12-20-manage-clients/proposal.md) and preserve the required client reference on creation and all subsequent edits.
+Align Android with permanent client ownership before enabling sync.
 Synchronise Dan's [client-scoped ticket tags](../../changes/archive/2026-12-20-tag-activities-with-tickets/proposal.md), available ticket details and activity links.
 Apply changes to a project’s active status to the palette while preserving all historical activities and totals.
 Preserve backend reconciliation work when uploading mobile edits under the agreed contract.

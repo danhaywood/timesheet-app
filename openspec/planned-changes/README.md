@@ -20,7 +20,8 @@ The voice experiment can inform later conversational changes when it resumes.
   Preserve subcontractors' decimal hours without inventing time slots.
 - Archive a project by marking it inactive in [Projects](../specs/project-management/spec.md).
   This hides it from the palette while retaining recorded time and ticket links.
-  Individual activities have no archive status.
+  Individual activities have no archive status in the sync contract.
+  Before enabling sync, remove the independent activity archive action and flag from Causeway and update the [backend requirements](../specs/timesheet-domain/spec.md).
 - Scope tickets to clients and defer DSP work item completeness checks until export.
   ECP activity codes are projects and tickets are optional.
 - Record precise, unambiguous voice statements immediately. Count estimates only after confirmation. Never invent work to fill a gap.
@@ -67,7 +68,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 13. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md) and trial GraphQL as an alternative to REST
 14. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
 15. [Scaffold the Compose weekly preview](../changes/archive/2026-12-20-scaffold-compose-web/proposal.md) (completed 2026-12-20)
-16. [Establish the timesheet domain in Causeway](establish-timesheet-domain/proposal.md) with owners, working days, projects and client-scoped tickets
+16. [Establish the timesheet domain in Causeway](../changes/archive/2026-12-20-establish-timesheet-domain/proposal.md) (completed 2026-12-20) with owners, working days, projects and client-scoped tickets
 17. [Allocate booked hours to tickets](allocate-ticket-hours/proposal.md) in whole owner increments
 18. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
 19. [Import Seb's DSP and Andi's ECP spreadsheets](import-subcontractor-timesheets/proposal.md)
