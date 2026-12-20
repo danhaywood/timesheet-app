@@ -118,7 +118,7 @@ class RetrospectiveUiTest {
         text("Undo").performClick()
         text("125%").assertIsDisplayed()
         assertEquals(before, day.entries)
-        text("Undo").assertIsNotEnabled()
+        text("Undo").assertIsEnabled()
     }
 
     @Test fun bottomPaletteDragAndZoomUseGridBounds() {

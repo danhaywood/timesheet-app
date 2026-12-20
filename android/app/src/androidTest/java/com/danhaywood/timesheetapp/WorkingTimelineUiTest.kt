@@ -80,7 +80,7 @@ class WorkingTimelineUiTest {
         compose.runOnUiThread { screen.start() }
         compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
         compose.onNodeWithContentDescription("Alpha, 07:00–07:30").performClick()
-        compose.onNodeWithTag("description").performTextInput("Draft")
+        compose.onNodeWithTag("description").performScrollTo().performTextInput("Draft")
         compose.runOnIdle {
             screen.stop()
             failRead = true

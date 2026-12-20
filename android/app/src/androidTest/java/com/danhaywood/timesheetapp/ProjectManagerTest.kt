@@ -132,7 +132,7 @@ class ProjectManagerTest {
         text("Palette →").assertIsDisplayed()
         compose.onNodeWithContentDescription("Alpha, 07:00–07:30").performClick()
         dialog("Alpha (inactive)").assertIsDisplayed()
-        tag("description").performTextReplacement("Review")
+        tag("description").performScrollTo().performTextReplacement("Review")
         dialog("Save").performClick()
         text("Add project").performClick()
         dialog("Alpha").performClick()

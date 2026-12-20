@@ -7,7 +7,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -27,6 +27,52 @@ class MonthlyStoreTest {
 
     private suspend fun record(date: String, vararg entries: Allocation) {
         store.save(store.observe(LocalDate.parse(date)).first(), entries.toList())
+    }
+
+    @Test fun reverseFourEditsAcrossReportsAndReopen() = runBlocking {
+        val date = LocalDate.of(2026, 11, 2)
+        val scope = CoroutineScope(Dispatchers.Main.immediate)
+        val screen = WorkingTimeline(store, scope)
+        suspend fun ready() = withContext(Dispatchers.Main) {
+            withTimeout(5000) { while (!screen.editable) delay(10) }
+            checkNotNull(screen.day)
+        }
+        suspend fun edit(action: TimelineDay.() -> Unit) {
+            val day = ready()
+            withContext(Dispatchers.Main) { day.action() }
+            ready()
+        }
+        try {
+            withContext(Dispatchers.Main) { screen.start(); screen.select(date) }
+            val projects = ready().projects.associateBy { it.name }
+            val first = Allocation(projects.getValue("TDA1"), 540, 555)
+            val hour = first.copy(end = 600)
+            val noted = hour.copy(description = "Review")
+            for (entry in listOf(first, hour, noted)) edit { save(entry) }
+            edit { delete(noted) }
+            for (expected in listOf(noted, hour, first, null)) {
+                edit { undo() }
+                assertEquals(listOfNotNull(expected), store.observe(date).first().entries)
+                assertEquals(expected?.let { it.end - it.start } ?: 0, report("2026-11").clientMinutes)
+            }
+            assertFalse(ready().canUndo)
+            edit { save(hour) }
+            val revised = hour.copy(start = 525, end = 630, project = projects.getValue("Causeway"),
+                description = "Design")
+            edit { save(revised) }
+            assertEquals("HAL", report("2026-11").clients.single().name)
+            assertEquals(105, report("2026-11").clientMinutes)
+            edit { undo() }
+            assertEquals(listOf(hour), store.observe(date).first().entries)
+            edit { undo() }
+        } finally {
+            withContext(Dispatchers.Main) { screen.stop(); scope.cancel() }
+        }
+        db.close()
+        db = TimesheetDatabase.open(context, name)
+        store = RoomDayStore(db)
+        assertTrue(store.observe(date).first().entries.isEmpty())
+        assertEquals(0, report("2026-11").recordedMinutes)
     }
 
     @Test fun reportByStableClientAcrossBothMonths() = runBlocking {

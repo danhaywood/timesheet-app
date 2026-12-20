@@ -191,28 +191,29 @@ class TimelineEntryTest {
     }
 
     @Test
-    fun editCancelAndConfirmDeletion() {
+    fun editCancelDeleteAndUndo() {
         node("Zoom out").performClick()
         val original = day.entries
         admin.performTouchInput { click() }
-        compose.onNodeWithTag("description").performTextReplacement("Discard")
+        compose.onNodeWithTag("description").performScrollTo().performTextReplacement("Discard")
         text("Cancel").performClick()
         assertEquals(original, day.entries)
         admin.performTouchInput { click() }
-        compose.onNodeWithTag("choose-Gamma").performClick()
-        compose.onNodeWithTag("description").performTextReplacement("Follow-up")
+        compose.onNodeWithTag("choose-Gamma").performScrollTo().performClick()
+        compose.onNodeWithTag("description").performScrollTo().performTextReplacement("Follow-up")
         text("Save").performClick()
         val updated = node("Gamma, 10:15–10:30, Follow-up").assertIsDisplayed()
         val edited = original[2].copy(project = Project.Gamma, description = "Follow-up")
         assertEquals(edited, day.entries[2])
         updated.performTouchInput { click() }
-        text("Delete").performClick()
-        text("Cancel").performClick()
-        assertEquals(edited, day.entries[2])
-        text("Delete").performClick()
+        compose.onNodeWithTag("description").performScrollTo().performTextReplacement("Discard this")
         text("Delete").performClick()
         updated.assertDoesNotExist()
         assertEquals(original - original[2], day.entries)
+        text("Undo").performClick()
+        assertEquals(edited, day.entries[2])
+        text("Undo").performClick()
+        assertEquals(original, day.entries)
     }
 
     @Test

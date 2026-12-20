@@ -74,7 +74,7 @@ internal class TimelineGestures(
 
     var moving by mutableStateOf(false)
     var selected by mutableStateOf<Allocation?>(null)
-    var editing by mutableStateOf<Allocation?>(null)
+    val editing get() = day.editor
     var preview by mutableStateOf<Allocation?>(null)
     var message by mutableStateOf<String?>(null)
 
@@ -93,7 +93,7 @@ internal class TimelineGestures(
 
     fun edit(entry: Allocation) {
         dismiss()
-        editing = entry
+        day.editor = AllocationDraft(entry, day.entries)
     }
 
     fun select(entry: Allocation) {

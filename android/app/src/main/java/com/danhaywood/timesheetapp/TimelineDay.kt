@@ -35,6 +35,8 @@ internal class TimelineDay(
     val projects: List<Project> = Project.entries,
     private val submit: ((TimelineDay, List<Allocation>, Boolean) -> Boolean)? = null
 ) {
+    var editor by mutableStateOf<AllocationDraft?>(null)
+    var deleted by mutableStateOf(false)
     val activeProjects = projects.filter { it.active }
     var entries by mutableStateOf(initial)
         private set
@@ -50,6 +52,7 @@ internal class TimelineDay(
         if (rebind(entries) != snapshot.entries) return null
         return TimelineDay(snapshot.entries, snapshot.projects, submit).also {
             it.history.addAll(history.map(::rebind))
+            it.editor = editor?.rebind(snapshot.projects, snapshot.entries)
         }
     }
 
@@ -110,6 +113,8 @@ internal class TimelineDay(
 
     fun publish(next: List<Allocation>, undo: Boolean) {
         if (undo) history.removeAt(history.lastIndex) else history.add(entries)
+        deleted = !undo && next.size < entries.size
+        editor = null
         entries = next
     }
 }

@@ -8,6 +8,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,11 +60,12 @@ internal fun StorageBar(screen: WorkingTimeline, actions: Boolean = false, enabl
         StorageStatus.Saving -> "Saving…"
         StorageStatus.ReadFailed -> "Couldn’t read day"
         StorageStatus.SaveFailed -> "Couldn’t save edit"
-        StorageStatus.Ready -> "Saved on this device only"
-        StorageStatus.Refreshed -> "Day changed · Reloaded from this device"
+        StorageStatus.Ready -> if (screen.day?.deleted == true) "Deleted · Undo to restore" else "Saved on this device only"
+        StorageStatus.Refreshed -> if (screen.editorConflict) "Day changed · Edit not saved. Reopen to review."
+            else "Day changed · Reloaded from this device"
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(message, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+        Text(message, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelMedium,
             color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         if (actions && screen.editable) {
             TextButton(enabled = enabled && screen.canReport, onClick = screen::openTotals) { Text("Totals") }

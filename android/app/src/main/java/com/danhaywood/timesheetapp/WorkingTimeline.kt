@@ -25,6 +25,8 @@ internal class WorkingTimeline(
         private set
     var day by mutableStateOf<TimelineDay?>(null)
         private set
+    var editorConflict by mutableStateOf(false)
+        private set
     var status by mutableStateOf(StorageStatus.Loading)
         private set
     val editable get() = status == StorageStatus.Ready || status == StorageStatus.Refreshed
@@ -201,6 +203,7 @@ internal class WorkingTimeline(
             status = StorageStatus.Ready
             return
         }
+        editorConflict = day?.editor != null
         status = if (day == null) StorageStatus.Ready else StorageStatus.Refreshed
         day = TimelineDay(result.entries, result.projects, ::submit)
     }
@@ -277,6 +280,7 @@ internal class WorkingTimeline(
     fun discard() {
         if (status != StorageStatus.SaveFailed) return
         pending = null
+        day?.editor = null
         status = StorageStatus.Ready
         observe()
     }

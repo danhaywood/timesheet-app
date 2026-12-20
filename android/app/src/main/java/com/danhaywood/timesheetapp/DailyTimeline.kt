@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import kotlin.math.roundToInt
@@ -73,7 +75,13 @@ internal fun DailyTimeline(
     LaunchedEffect(scroll.isScrollInProgress) {
         if (scroll.isScrollInProgress) gestures.dismiss(keepRange = true)
     }
-    gestures.editing?.let { AllocationEditor(it, day, screen) { gestures.editing = null } }
+    day.editor?.let { AllocationEditor(it, day, screen) }
+    LaunchedEffect(day, day.deleted) {
+        if (day.deleted) {
+            kotlinx.coroutines.delay(4000)
+            day.deleted = false
+        }
+    }
 
     Column(modifier.fillMaxSize().gridZoom(gestures, zoom)) {
         Header(zoom, gestures, screen)
@@ -210,10 +218,11 @@ private fun EditBar(gestures: TimelineGestures) {
                 gestures.selected?.let { gestures.neighbours(it).isNotEmpty() } == true ->
                     "Drag Both to shift the boundary · Ends resize one entry"
                 gestures.selected != null -> "Drag a handle to resize · Tap to edit"
+                gestures.day.deleted -> "Deleted · Undo to restore"
                 else -> "Tap free time or drag a project · Edits are temporary"
             }
             Column {
-                Text(hint, style = MaterialTheme.typography.labelMedium,
+                Text(hint, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (gestures.moving) FontWeight.Bold else null,
                     color = when {
                         error != null -> colors.error
