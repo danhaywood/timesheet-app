@@ -49,6 +49,8 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 9. [Refine touch and accessibility](../changes/archive/2026-12-20-improve-timeline-ergonomics/proposal.md) (completed 2026-12-20), including multi-step Undo, immediate deletion, a start/end time slider, a wider activity editor that keeps ECP project names on one line and a single row for day navigation and 25%–150% zoom
 
+9.1. [Simplify the Android palette and activity editor](refine-android-editor/proposal.md) with a right-hand palette, Undo and Redo icons and a project drop-down
+
 9a. [Tag activities with ticket numbers](tag-activities-with-tickets/proposal.md) using optional, one-tap labels with project sharing controls and room for ticket details
 
 9b. [Archive and restore individual activities](archive-activities/proposal.md) with all existing activities initially unarchived
