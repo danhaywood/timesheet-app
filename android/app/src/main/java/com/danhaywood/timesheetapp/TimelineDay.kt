@@ -29,15 +29,18 @@ internal data class Handover(val before: Allocation, val after: Allocation, val 
     val right get() = after.copy(start = at)
 }
 
-internal class TimelineDay {
-    var entries by mutableStateOf(SampleDay.entries)
+internal class TimelineDay(
+    initial: List<Allocation> = SampleDay.entries,
+    val projects: List<Project> = Project.entries,
+    private val submit: ((TimelineDay, List<Allocation>, Boolean) -> Boolean)? = null
+) {
+    var entries by mutableStateOf(initial)
         private set
     private var previous by mutableStateOf<List<Allocation>?>(null)
     val canUndo get() = previous != null
 
     fun undo() {
-        entries = previous ?: return
-        previous = null
+        commit(previous ?: return, undo = true)
     }
 
     fun gap(slot: Int): TimeRange? {
@@ -79,12 +82,17 @@ internal class TimelineDay {
         commit(entries.filterNot { it.id == entry.id })
     }
 
-    private fun commit(next: List<Allocation>): String? {
+    private fun commit(next: List<Allocation>, undo: Boolean = false): String? {
         if (next == entries) return null
         validationProblem(next)?.let { return it }
-        previous = entries
-        entries = next
+        if (submit == null) publish(next, undo)
+        else if (!submit.invoke(this, next, undo)) return "Day unavailable"
         return null
+    }
+
+    fun publish(next: List<Allocation>, undo: Boolean) {
+        previous = if (undo) null else entries
+        entries = next
     }
 }
 
