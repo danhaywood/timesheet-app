@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.*
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -26,6 +27,14 @@ internal data class AllocationRow(
 internal interface TimesheetDao {
     @Query("SELECT * FROM allocations WHERE date = :date ORDER BY start")
     suspend fun entries(date: String): List<AllocationRow>
+
+    @Query("""
+        SELECT p.id, p.name, p.client, p.active, p.argb, SUM(a.`end` - a.start) AS minutes
+        FROM allocations a JOIN projects p ON p.id = a.projectId
+        WHERE a.date >= :first AND a.date < :until
+        GROUP BY p.id ORDER BY p.position
+    """)
+    fun totals(first: String, until: String): Flow<List<ProjectMinutes>>
 
     @Insert suspend fun insert(row: AllocationRow)
     @Update suspend fun update(row: AllocationRow)
@@ -67,12 +76,15 @@ internal interface DayStore {
     suspend fun restore(before: DaySnapshot, previous: List<Allocation>) = save(before, previous)
 }
 
-internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore {
+internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore {
     private val dao = db.timesheet()
 
     override suspend fun saveProject(before: Project?, next: Project) {
         db.withTransaction { db.projects().write(before, next) }
     }
+
+    override fun totals(month: YearMonth) =
+        dao.totals(month.atDay(1).toString(), month.plusMonths(1).atDay(1).toString())
 
     override fun observe(date: LocalDate) =
         db.invalidationTracker.createFlow("projects", "project_aliases", "allocations").map {
