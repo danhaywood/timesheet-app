@@ -43,7 +43,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ## B. Test standalone voice early
 
-5. [Test live voice independently](explore-live-voice-session/proposal.md)
+5. [Test live voice independently](../changes/explore-live-voice-session/proposal.md) (proposed)
 
 ## C. Use the app offline day to day
 
