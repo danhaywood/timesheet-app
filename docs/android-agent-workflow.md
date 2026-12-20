@@ -274,6 +274,8 @@ A quick vertical swipe over a card scrolls.
 Hold until the card highlights and the header shows “Drag to move · Release to resize”.
 Drag without lifting to move the card, or release to reveal its resize handles.
 Tap a card to adjust either endpoint by slider or by 15-minute buttons, change project and notes, or delete in one tap.
+Open Project, check the selected mark and press Back to close the list without discarding the draft.
+Check each ECP name in the list and in the collapsed field on the client sample.
 At 25% and 50% with standard text, use the time chooser to distinguish adjacent entries and empty quarter-hours.
 On a disposable working day, create a quarter-hour, extend it, add a note and delete it.
 Undo four times, waiting for each save, and confirm the day stays empty after restart.

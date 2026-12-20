@@ -31,11 +31,12 @@ class AllocationEditorTest {
     @Test fun allEcpNamesFitBeforeAndAfterSelection() {
         open()
         for (name in starterProjects.getValue("ECP")) {
-            val chip = compose.onNodeWithTag("choose-$name")
+            val field = compose.onNodeWithTag("projectField").performScrollTo().performClick()
+            val option = compose.onNodeWithTag("choose-$name").performScrollTo()
             repeat(2) {
-                chip.performScrollTo()
+                val target = if (it == 0) option else field
                 val results = mutableListOf<TextLayoutResult>()
-                compose.onNode(hasText(name) and hasAnyAncestor(isDialog()), useUnmergedTree = true)
+                target.assertTextContains(name)
                     .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
                 assertEquals(name, 1, results.single().lineCount)
                 val layout = results.single()
@@ -43,9 +44,48 @@ class AllocationEditorTest {
                 assertEquals(name, name.length, layout.getLineEnd(0, visibleEnd = true))
                 assertTrue(name, layout.getLineRight(0) <= layout.size.width)
                 assertTrue(name, layout.getLineBottom(0) <= layout.size.height)
-                if (it == 0) chip.performClick()
+                if (it == 0) option.performClick()
             }
         }
+    }
+
+    @Test fun backDismissesOnlyProjectMenuAndKeepsDraft() {
+        open()
+        compose.onNodeWithTag("description").performScrollTo().performTextInput("Draft")
+        compose.onNodeWithTag("projectField").performScrollTo()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.RequestFocus)).performClick()
+        compose.onNodeWithTag("choose-${entry.project.name}").assertIsSelected()
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithTag("choose-${entry.project.name}").assertDoesNotExist()
+        compose.onNodeWithTag("description").assertTextContains("Draft")
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(entry, day.entries[1])
+        assertFalse(day.canUndo)
+    }
+
+    @Test fun enlargedMenuAndFieldKeepFullNames() {
+        open(2f)
+        val name = "BA-CS (incidents)"
+        val field = compose.onNodeWithTag("projectField").performScrollTo().performClick()
+        val option = compose.onNodeWithTag("choose-$name").performScrollTo()
+        for (node in listOf(option, field)) {
+            val results = mutableListOf<TextLayoutResult>()
+            node.assertTextContains(name).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            val label = results.single()
+            // The semantics paragraph spans the available width even when the label is narrower.
+            // Check each rendered line against the actual text box.
+            for (line in 0 until label.lineCount) {
+                assertFalse(label.isLineEllipsized(line))
+                assertTrue(label.getLineLeft(line) >= 0f)
+                assertTrue(label.getLineRight(line) <= label.size.width)
+                assertTrue(label.getLineBottom(line) <= label.size.height)
+            }
+            assertEquals(name.length, label.getLineEnd(label.lineCount - 1, visibleEnd = true))
+            if (node === option) node.performClick()
+        }
+        compose.onNodeWithText("Cancel").assertIsDisplayed()
+        compose.onNodeWithText("Save").assertIsDisplayed()
     }
 
     @Test fun sliderChangesDraftOnlyAndCancelRestoresBothEnds() {
@@ -69,6 +109,7 @@ class AllocationEditorTest {
         adjust("Start 15 minutes earlier")
         repeat(2) { adjust("End 15 minutes later") }
         compose.onNodeWithText("09:45–11:30 · 1h 45m").assertIsDisplayed()
+        compose.onNodeWithTag("projectField").performScrollTo().performClick()
         compose.onNodeWithTag("choose-Causeway").performScrollTo().performClick()
         compose.onNodeWithTag("description").performScrollTo().performTextInput("Design")
         compose.onNodeWithText("Save").performClick()

@@ -1,17 +1,18 @@
 package com.danhaywood.timesheetapp
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -38,32 +39,7 @@ internal fun AllocationEditor(draft: AllocationDraft, day: TimelineDay, screen: 
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (draft.slots > 1) TimeControls(draft, enabled)
                     else Text("Times fixed by adjacent entries", style = MaterialTheme.typography.bodySmall)
-                    Text("Project", style = MaterialTheme.typography.labelLarge)
-                    val options = if (entry.project.active) day.activeProjects
-                        else listOf(entry.project) + day.activeProjects
-                    val measurer = rememberTextMeasurer()
-                    val labelStyle = MaterialTheme.typography.labelLarge
-                    FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 2,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (option in options) {
-                            val name = option.name + if (option.active) "" else " (inactive)"
-                            val size = measurer.measure(name, style = labelStyle).size
-                            val label = with(LocalDensity.current) {
-                                Modifier.sizeIn(minWidth = size.width.toDp() + 2.dp,
-                                    minHeight = size.height.toDp() + 2.dp)
-                            }
-                            FilterChip(
-                                selected = option == value.project,
-                                enabled = enabled,
-                                onClick = { draft.change(value.copy(project = option)) },
-                                modifier = Modifier.testTag("choose-${option.name}"),
-                                leadingIcon = {
-                                    Spacer(Modifier.size(10.dp).background(option.color, CircleShape))
-                                },
-                                label = { Text(name, label, style = labelStyle) }
-                            )
-                        }
-                    }
+                    ProjectField(draft, day.activeProjects, enabled)
                     OutlinedTextField(
                         value = value.description,
                         onValueChange = { draft.change(value.copy(description = it)) },
@@ -81,6 +57,59 @@ internal fun AllocationEditor(draft: AllocationDraft, day: TimelineDay, screen: 
                         if (value == entry) close() else draft.problem = day.save(value)
                     }) { Text("Save") }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ProjectField(draft: AllocationDraft, active: List<Project>, enabled: Boolean) {
+    val original = draft.original.project
+    val current = draft.value.project
+    val options = if (original.active) active else listOf(original) + active
+    val canChoose = enabled && options.size > 1
+    var expanded by remember(draft, canChoose) { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun label(project: Project) = project.name + if (project.active) "" else " (inactive)"
+
+    Text("Project", style = MaterialTheme.typography.labelLarge)
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = {
+            if (it) keyboard?.hide()
+            expanded = it
+        }
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .testTag("projectField")
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = canChoose)
+                .focusable(enabled = canChoose)
+                .semantics(mergeDescendants = true) { contentDescription = "Project, ${label(current)}" }
+                .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Spacer(Modifier.size(14.dp).background(current.color, CircleShape))
+            Text(label(current), Modifier.weight(1f))
+            if (canChoose) ExposedDropdownMenuDefaults.TrailingIcon(expanded)
+        }
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
+            modifier = Modifier.heightIn(max = 320.dp)) {
+            for (option in options) {
+                val chosen = current.id == option.id
+                DropdownMenuItem(
+                    text = { Text(label(option)) },
+                    leadingIcon = { Spacer(Modifier.size(14.dp).background(option.color, CircleShape)) },
+                    trailingIcon = { if (chosen) Text("✓", Modifier.clearAndSetSemantics {}) },
+                    modifier = Modifier.testTag("choose-${option.name}").semantics { selected = chosen },
+                    onClick = {
+                        draft.change(draft.value.copy(project = option))
+                        expanded = false
+                    }
+                )
             }
         }
     }
