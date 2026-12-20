@@ -42,15 +42,17 @@ internal interface TimesheetDao {
     suspend fun delete(date: String, id: String)
 }
 
-@Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class], version = 5, exportSchema = true)
+@Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
+    TicketRow::class, LinkRow::class], version = 6, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
+    abstract fun tickets(): TicketDao
     abstract fun projects(): ProjectDao
     abstract fun timesheet(): TimesheetDao
 
     companion object {
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration)
+                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration, ticketMigration)
                 .addCallback(starterCallback)
                 .build()
     }
@@ -60,12 +62,17 @@ internal data class DaySnapshot(
     val date: LocalDate,
     val projects: List<Project>,
     val entries: List<Allocation>,
-    val clients: List<Client> = emptyList()
+    val clients: List<Client> = emptyList(),
+    val book: TicketBook = TicketBook()
 )
 
 internal interface DayStore {
     fun observe(date: LocalDate): Flow<DaySnapshot>
     suspend fun save(before: DaySnapshot, next: List<Allocation>)
+    suspend fun saveWithTickets(before: DaySnapshot, next: List<Allocation>, changes: List<Ticket>) {
+        require(changes.isEmpty())
+        save(before, next)
+    }
     suspend fun restore(before: DaySnapshot, previous: List<Allocation>) = save(before, previous)
 }
 
@@ -92,7 +99,8 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
         dao.totals(month.atDay(1).toString(), month.plusMonths(1).atDay(1).toString())
 
     override fun observe(date: LocalDate) =
-        db.invalidationTracker.createFlow("clients", "projects", "project_aliases", "allocations").map {
+        db.invalidationTracker.createFlow("clients", "projects", "project_aliases", "allocations",
+            "tickets", "activity_tickets").map {
             db.withTransaction { read(date) }
         }
 
@@ -100,30 +108,41 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
         val clients = db.projects().clients().map { it.client() }
         val projects = db.projects().run { catalogue(projects(), clients) }
         val byId = projects.associateBy { it.id.toString() }
+        val book = db.tickets().book(date.toString())
+        val links = db.tickets().links(date.toString()).groupBy { it.allocationId }
         val entries = dao.entries(date.toString()).map {
-            Allocation(byId.getValue(it.projectId), it.start, it.end, it.description, UUID.fromString(it.id))
+            Allocation(byId.getValue(it.projectId), it.start, it.end, it.description, UUID.fromString(it.id),
+                links[it.id].orEmpty().map { row -> row.link() }.toSet())
         }
-        check(validationProblem(entries) == null)
-        return DaySnapshot(date, projects, entries, clients)
+        check(validationProblem(entries) == null && entries.all(book::accepts))
+        return DaySnapshot(date, projects, entries, clients, book)
     }
 
     override suspend fun save(before: DaySnapshot, next: List<Allocation>) =
         writeDay(before, next, restoring = false)
 
+    override suspend fun saveWithTickets(before: DaySnapshot, next: List<Allocation>, changes: List<Ticket>) =
+        writeDay(before, next, restoring = false, changes = changes)
+
     // Only Undo and Redo supply a retained, previously committed snapshot.
     override suspend fun restore(before: DaySnapshot, previous: List<Allocation>) =
         writeDay(before, previous, restoring = true)
 
-    private suspend fun writeDay(before: DaySnapshot, next: List<Allocation>, restoring: Boolean) {
+    private suspend fun writeDay(before: DaySnapshot, next: List<Allocation>, restoring: Boolean,
+        changes: List<Ticket> = emptyList()) {
         db.withTransaction {
             val current = read(before.date)
+            val book = before.book.updated(changes)
+            require(changes.all { ticket -> next.any { entry -> entry.links.any { it.ticketId == ticket.id } } })
+            require(next.all(book::accepts))
             // A retry can follow a successful transaction whose acknowledgement was lost.
-            if (current == before.copy(entries = next)) return@withTransaction
+            if (current == before.copy(entries = next, book = book)) return@withTransaction
             check(current == before) { "Day has changed" }
             require(validationProblem(next) == null && next.all { it.project in current.projects })
             val date = before.date.toString()
             val original = current.entries.associateBy { it.id }
             require(restoring || next.all { it.project.active || original[it.id]?.project?.id == it.project.id })
+            db.tickets().writeTickets(before.book, changes)
             val retained = next.map { it.id }.toSet()
             for (id in original.keys - retained) dao.delete(date, id.toString())
             for (entry in next) {
@@ -132,6 +151,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
                 val row = AllocationRow(entry.id.toString(), entry.project.id.toString(), date,
                     entry.start, entry.end, entry.description)
                 if (old == null) dao.insert(row) else dao.update(row)
+                db.tickets().writeLinks(old, entry)
             }
         }
     }

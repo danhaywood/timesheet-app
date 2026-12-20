@@ -64,6 +64,23 @@ class ProjectStorageTest {
         }
     }
 
+    @Test fun upgradeVersionFivePreservesUnresolvedAndInactiveTime() = runBlocking {
+        val entry = Allocation(Project.Beta, 540, 600, "PF-123")
+        seed(listOf(entry), 5)
+        val client = Client(name = "Home", included = false)
+        context.openOrCreateDatabase(name, 0, null).use {
+            it.execSQL("INSERT INTO clients VALUES (?, 'Home', 'home', 0)", arrayOf(client.id.toString()))
+            it.execSQL("UPDATE projects SET active = 0, clientId = ? WHERE name = 'Beta'", arrayOf(client.id.toString()))
+        }
+        open { store, _ ->
+            val snapshot = store.observe(date).first()
+            assertEquals(listOf(entry.copy(project = Project.Beta.copy(client = client, active = false))), snapshot.entries)
+            assertNull(snapshot.projects.first().client)
+            assertEquals(TicketBook(), snapshot.book)
+            assertEquals(60, MonthlyTotals(store.totals(java.time.YearMonth.from(date)).first()).recordedMinutes)
+        }
+    }
+
     @Test fun upgradeCatalogueOncePreservingWorkAndCustomisations() = runBlocking {
         val history = Allocation(Project.Beta, 540, 600, "Review")
         val home = Allocation(Project.Domestic, 720, 750)

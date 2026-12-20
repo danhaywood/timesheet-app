@@ -57,8 +57,12 @@ internal interface ProjectDao {
 
     @Insert suspend fun insert(row: ClientRow)
     @Update suspend fun update(row: ClientRow)
-    @Query("DELETE FROM clients WHERE id = :id AND NOT EXISTS (SELECT 1 FROM projects WHERE clientId = :id)")
+    @Query("DELETE FROM clients WHERE id = :id AND NOT EXISTS (SELECT 1 FROM projects WHERE clientId = :id) AND NOT EXISTS (SELECT 1 FROM tickets WHERE clientId = :id)")
     suspend fun deleteUnused(id: String): Int
+
+    @Query("""SELECT EXISTS(SELECT 1 FROM allocations a JOIN activity_tickets l ON a.id = l.allocationId
+        WHERE a.projectId = :projectId)""")
+    suspend fun hasTickets(projectId: String): Boolean
 
     @Query("SELECT * FROM projects ORDER BY position")
     suspend fun projects(): List<ProjectRow>
@@ -96,6 +100,7 @@ internal suspend fun ProjectDao.write(before: Project?, draft: Project) {
     if (current != before || (before != null && before.id != next.id)) throw ProjectConflict()
     require(next.problem(projects) == null)
     val id = next.id.toString()
+    if (current?.client?.id != client.id) require(!hasTickets(id))
     val position = rows.find { it.id == id }?.position ?: ((rows.lastOrNull()?.position ?: -1) + 1)
     val row = ProjectRow(id, next.name, next.argb, position, next.active, next.name.nameKey(), client.id.toString())
     if (before == null) insert(row) else update(row)
