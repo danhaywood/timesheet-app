@@ -1,65 +1,73 @@
 ## Context
 
-[Activity 6](../archive/2026-12-20-persist-timesheet-locally/design.md) already handles Previous, Next, Today and the date picker.
-WorkingTimeline exposes the selected local date, storage status and a TimelineDay whose entries change after commit.
-[Activity 7](../archive/2026-12-20-manage-projects/design.md) separates the full project catalogue from the active palette.
-The [proposal](proposal.md) uses those existing sources for the summary.
+[Activity 6](../archive/2026-12-20-persist-timesheet-locally/design.md) stores local dates and wall-clock minutes, with an index on date and start.
+[Activity 7](../archive/2026-12-20-manage-projects/design.md) gives each project a stable UUID and retains inactive projects in the catalogue.
+The [monthly report](proposal.md) needs intervals across many days while the editor observes one day at a time.
 
 ## Goals / Non-Goals
 
-Make it possible to check one day offline at a glance and inspect how its time is distributed across projects.
-Keep the full timeline available for editing and avoid adding a permanent panel above the grid.
-Exclude new navigation, editing from the summary, reports across dates and changes to the debug sample.
+Make the previous calendar month immediately useful for client reporting and the current month easy to check.
+Retain an independent project view for reconciling all recorded time.
+Keep the existing day navigation, editing and save recovery behaviour.
+Exclude separate client administration, historical client assignments, a Work classification and daily or weekly reports.
 
 ## Decisions
 
-### Calculate once from the displayed day
+### Keep one optional client name on the project
 
-Use a pure Kotlin calculation taking the selected date, committed entries and full ordered catalogue.
-For each allocation add its exclusive end minute minus its start minute to its project UUID’s subtotal.
-Use integer wall-clock minutes throughout, including 1440 for the end of the selected date.
-There are at most 76 disjoint quarter-hour entries between 05:00 and 24:00.
-Recomputing from these entries is cheap and avoids coordinating a second query or repairing cached totals after Undo.
+Add a nullable client name to Project and ProjectRow.
+Use a text field with suggestions from distinct existing client names across active and inactive projects.
+Reuse the project name helpers to trim and collapse whitespace and compare case-insensitively using Locale.ROOT.
+Treat blank input as null and reuse an existing spelling for matching names.
+Keep project name uniqueness and aliases unchanged.
+Include the field in project validation, stale checks, retries and the existing project save transaction.
 
-Build rows by walking the catalogue in palette order, including inactive projects with recorded time.
-Keep the current name, colour and active status alongside each duration.
-Skip unused projects and sum the rows to obtain Recorded.
-The original Domestic project is identified by its stable UUID, so a rename preserves its treatment and a different project called Domestic counts as work.
-Subtract the original Domestic subtotal from Recorded to obtain Work.
-Include Admin and new projects in Work.
-Label the excluded row “Excluded from Work” so its treatment remains visible after a rename.
+A single field lets the user classify existing work without editing individual allocations or maintaining a separate client directory.
+Apply the current assignment to every month and explain that effect in the form.
+Changing or clearing a client affects only that project’s grouping, including earlier months.
+If a project moves between clients and earlier reports must keep their old grouping, create a separate project for the new work.
 
-### Keep review within the timeline
+### Select months independently of day navigation
 
-Place a text button such as **Recorded 2h 15m** beside Projects in the existing idle status area.
-Keep the device-only message visible and allow wrapping on narrow screens or with enlarged text.
-Editing guidance and recovery actions take precedence while the user is interacting or storage is busy.
-Present the breakdown as a scrollable Material 3 bottom sheet with the full selected date, Recorded, Work and the project rows.
-Use a text label for inactive projects and provide spoken durations in hours and minutes.
-Use compact durations such as 0m, 45m, 1h and 1h 45m.
-A sheet avoids squeezing the grid when many projects have entries.
-Back, dismissal or a labelled Close button returns to the same timeline without issuing a write.
+Open a read-only Compose report from a labelled Totals action in the idle working timeline.
+Keep the timeline mounted underneath and use the existing guards for edits and unresolved writes.
+Keep the debug sample separate.
+On opening, use the device’s current local YearMonth minus one month, even when the timeline shows an older day.
+Provide Previous month and Current month controls, a full month and year heading, and By client and By project views.
+Keep the chosen month and view through recreation and preserve the view when switching months.
+Keep the displayed period explicit if the calendar rolls over while reviewing it.
+Resolve the two shortcuts against the current local month when invoked.
+Reopen on the previous month in By client.
 
-### Keep dates and storage outcomes consistent
+### Derive both views from the same project rows
 
-Read the current entries in Compose so that replacing entries within the same TimelineDay invalidates the result.
-Derive the button and sheet from the same summary.
-Only offer review for an available, committed day when the timeline is idle.
-Treat Loading and ReadFailed as unavailable and prioritise Saving, Retry and Discard over any summary action.
-Close the sheet if the selected day changes or becomes unavailable.
-A refreshed snapshot of the same day updates the visible rows.
-An empty, successfully loaded day has zero minutes and a clear empty state.
+Query committed allocations with dates from the first local date of the selected month inclusive to the first date of the next month exclusive.
+Include all saved dates in that calendar month.
+Join projects by UUID, including inactive projects, and sum end minute minus start minute per project using integer minutes.
+An allocation ending at 24:00 belongs entirely to its recorded date.
+Use a single observable Room query referencing both tables, avoiding a query per day or a stored totals cache.
+Switch subscriptions with the selected month, reject results for obsolete periods and distinguish loading, error with retry and an empty result.
+
+By project shows all returned rows in catalogue order and their combined recorded duration.
+By client groups only rows with a client by normalised name, sorts clients by name and keeps catalogue order within each group.
+Each client subtotal is the sum of its project rows and the client total sums those subtotals.
+Label the two totals distinctly and explain that By client omits projects without a client.
+When time exists only on unassigned projects, offer By project and explain where to set Client.
+Use scrollable rows, wrapping names, readable durations such as 1h 45m and accessible labels for project, client, duration and inactive status.
 
 ## Risks / Trade-offs
 
-- A user may repurpose the original Domestic project.
-  Make its exclusion explicit and revisit configurable work categories separately if needed.
-- Long labels or a large font can obscure durations.
-  Allow names to wrap and test a scrollable breakdown with both palette positions and TalkBack.
-- Future [ticket tags](../../planned-changes/tag-activities-with-tickets/proposal.md) can associate several tickets with one allocation.
-  Keep the calculation based on the allocation list so every interval contributes once.
+- Spelling differences can split a client’s total.
+  Suggest existing names and test case and whitespace variants.
+- The initial client view may be empty after upgrading.
+  Distinguish missing assignments from a month with no time and keep project totals immediately accessible.
+- Current assignments can revise an earlier report.
+  Make the effect visible before saving and test reassignment across both periods.
 
 ## Migration Plan
 
-The existing Room schema and snapshots contain all required inputs.
-The change needs no data migration and can be reverted without affecting stored timesheets.
+Export Room schema 3 and add a nullable client column to projects in the version 2 to 3 migration.
+Keep the version 1 to 2 path and existing database exclusions.
+Leave every existing and newly seeded project unassigned, including Domestic.
+Verify direct and chained upgrades on populated test databases without rewriting allocations or aliases.
+Keep the database intact on failure and support retry without destructive fallback.

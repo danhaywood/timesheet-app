@@ -24,7 +24,6 @@ The voice experiment can inform later conversational changes when it resumes.
 ## Questions for exploration
 
 - What does a representative day look like, and are descriptions, client hierarchies or billing categories needed?
-- Should Domestic appear in working totals, a separate total or both?
 - How should overnight work and time zone changes appear?
 - Would suggested calendar anchors save enough time to justify calendar access?
 
@@ -42,7 +41,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 6. [Save and navigate days offline](../changes/archive/2026-12-20-persist-timesheet-locally/proposal.md) (completed 2026-12-20)
 7. [Manage the project palette](../changes/archive/2026-12-20-manage-projects/proposal.md) (completed 2026-12-20)
-8. [Review daily and per-project totals](../changes/navigate-and-summarise-days/proposal.md) (proposed)
+8. [Review monthly totals by client and project](../changes/navigate-and-summarise-days/proposal.md) (proposed)
 
 ## C. Refine touch and accessibility
 

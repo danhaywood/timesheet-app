@@ -1,44 +1,54 @@
-# Review daily and per-project totals
+# Review monthly totals by client and project
 
 ## Why
 
-The [working timeline](../archive/2026-12-20-persist-timesheet-locally/proposal.md) shows when each activity happened, but checking a day still means adding up separate intervals by hand.
-A daily total and a project breakdown help the user spot missing work or time assigned to the wrong project before leaving the day.
+At month end the user needs to see how much time each client received and which projects contributed to that total.
+The same report for the current month helps check progress before month end.
 
 ## What Changes
 
-- Show a compact recorded duration for the selected day on the working timeline.
-  Tap it to open a read-only breakdown with the full date and one row per project with recorded time.
-- Count each saved interval once, including short entries and the final quarter-hour ending at 24:00.
-  Leave gaps out of the calculation.
-- Include Domestic in **Recorded** and exclude it from **Work**.
-  Show both figures in the breakdown and identify the excluded project.
-- Group entries by [project identity](../archive/2026-12-20-manage-projects/design.md) and show current names and colours, including projects that have since become inactive.
-- Update the figures after successful edits, Undo and date changes.
-  Keep drafts, previews and failed saves out of the totals.
-- Make an empty day distinguishable from loading and read failure.
-  Preserve the selected date, zoom, scroll position, palette placement and Undo when reviewing the breakdown.
+- Add an optional **Client** field to the [project editor](../archive/2026-12-20-manage-projects/proposal.md).
+  Suggest existing client names and allow entering a new name or clearing the field.
+- Open **Totals** from the working timeline in airplane mode.
+  Default to the previous calendar month and provide a one-tap switch to the current month.
+  Show the month and year independently of the date being edited.
+- Default to **By client**, showing each client’s subtotal followed by the contributing projects and their durations.
+  Omit projects without a client from this view and its total.
+- Offer **By project** for every project with recorded time, including inactive projects and those without a client.
+  Domestic follows the same rules as every other project.
+  Leaving its Client blank keeps it out of client reports.
+- Use the current project information for earlier work, so assigning a client today also groups last month’s time.
+  Count each committed interval once and ignore gaps.
+- Return to the same day, scroll position, zoom, palette placement and Undo state after reviewing totals.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `daily-totals` defines offline duration calculations, project grouping and the read-only summary for the selected working day.
+- `monthly-totals` defines month selection, project durations and client breakdowns from saved allocations.
 
 ### Modified Capabilities
 
-The existing timeline, project and storage requirements remain in force.
+- `project-management` adds an optional client to each project and defines its effect on previous months.
 
 ## Impact
 
-This change affects Android’s `:app` module and its unit and Compose tests.
-Use the existing selected day and project catalogue without a new database table, network request or backend change.
-Weekly reports, billing, ticket breakdowns, export, sync and the [later timeline refinements](../../planned-changes/improve-timeline-ergonomics/proposal.md) remain separate.
+Android’s `:app` needs a project editor field, a Room migration, a monthly query and a read-only report.
+Existing projects start with no client and all saved allocations retain their project IDs.
+The [roadmap](../../planned-changes/README.md) keeps web editing, export and sync separate.
+This change excludes billing rates, invoices, a separate client directory and per-activity client overrides.
 
 ## Demonstration
 
-In airplane mode, record Alpha from 09:00 to 10:00 and Beta from 10:15 to 11:00.
-The breakdown shows 1h 45m recorded and worked, with 1h for Alpha and 45m for Beta.
-Add Domestic from 11:00 to 11:30 and check that Recorded rises to 2h 15m while Work stays at 1h 45m.
-Reassign Beta’s entry to Alpha and verify that Alpha now accounts for all 1h 45m of work.
-Undo the reassignment, visit an empty date and return to verify the original three rows.
+On 20 December 2026, open Totals while editing any date.
+The default period is November 2026.
+For November, record Alpha for 3h and Beta for 1h 30m under Acme, Gamma for 2h under Northwind and Domestic for 45m with no client.
+
+| November report | Expected result |
+| --- | --- |
+| By client | Acme 4h 30m (Alpha 3h, Beta 1h 30m) and Northwind 2h (Gamma 2h) |
+| Client total | 6h 30m |
+| By project | Alpha, Beta, Gamma and Domestic, totalling 7h 15m |
+
+Switch to December and check that a 30m Alpha entry appears only in December.
+Return to November, then close Totals and verify the original timeline date is unchanged.

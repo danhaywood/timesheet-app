@@ -15,7 +15,7 @@ Every activity (an allocation on the timeline) can have zero, one or several dis
 An untagged activity is complete and valid for every project, including during export and sync.
 Store ticket numbers as text so values such as `PF-123`, `PROPER-786` and `WI#1234567` keep their punctuation and any leading zeros.
 Keep ticket links separate from free-text notes and project aliases.
-An allocation still belongs to one project and contributes its duration to daily and project totals exactly once.
+An allocation still belongs to one project and contributes its duration to monthly project and applicable client totals exactly once.
 
 Add a boolean `allowSharedTickets` to Project, exposed as **Allow shared tickets** in the project editor.
 Default it to off for existing and new projects.
