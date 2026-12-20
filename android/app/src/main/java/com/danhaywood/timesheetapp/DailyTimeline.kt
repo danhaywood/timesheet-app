@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -85,34 +86,51 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures) {
                 color = colors.onSecondaryContainer, style = MaterialTheme.typography.labelMedium
             )
         }
-        Text(
-            SampleDay.date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.UK)),
-            Modifier.padding(vertical = 6.dp), style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold
-        )
+        val percentage = "${(zoom.factor * 100).roundToInt()}%"
+        fun applyZoom(value: Float) {
+            gestures.dismiss()
+            zoom.change(value)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                SampleDay.date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.UK)),
+                Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            TextButton(
+                onClick = { applyZoom(1f) },
+                modifier = Modifier.width(76.dp).semantics { contentDescription = "Reset zoom" },
+                contentPadding = PaddingValues(horizontal = 4.dp)
+            ) {
+                Text(percentage, fontWeight = FontWeight.Bold)
+            }
+        }
         Row(
             Modifier.fillMaxWidth().background(colors.surfaceContainerHigh, RoundedCornerShape(14.dp)),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            fun applyZoom(value: Float) {
-                gestures.dismiss()
-                zoom.change(value)
-            }
             val smaller = Zoom.smaller(zoom.factor)
             val larger = Zoom.larger(zoom.factor)
             IconButton(
                 onClick = { smaller?.let(::applyZoom) }, enabled = smaller != null,
-                modifier = Modifier.weight(1f).semantics { contentDescription = "Zoom out" }
+                modifier = Modifier.semantics { contentDescription = "Zoom out" }
             ) { Text("−", style = MaterialTheme.typography.headlineSmall) }
-            TextButton(
-                onClick = { applyZoom(1f) },
-                modifier = Modifier.weight(1f).semantics { contentDescription = "Reset zoom" }
-            ) {
-                Text("${(zoom.factor * 100).roundToInt()}%", fontWeight = FontWeight.Bold)
-            }
+            Slider(
+                value = zoom.factor,
+                valueRange = Zoom.range,
+                onValueChange = {
+                    gestures.dismiss()
+                    zoom.slide(it)
+                },
+                onValueChangeFinished = zoom::finishSlide,
+                modifier = Modifier.weight(1f).semantics {
+                    contentDescription = "Timeline zoom"
+                    stateDescription = percentage
+                }
+            )
             IconButton(
                 onClick = { larger?.let(::applyZoom) }, enabled = larger != null,
-                modifier = Modifier.weight(1f).semantics { contentDescription = "Zoom in" }
+                modifier = Modifier.semantics { contentDescription = "Zoom in" }
             ) { Text("+", style = MaterialTheme.typography.headlineSmall) }
         }
         val candidate = gestures.preview

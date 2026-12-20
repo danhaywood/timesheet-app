@@ -4,6 +4,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -49,6 +50,27 @@ class DailyTimelineTest {
     }
 
     @Test
+    fun sliderUsesTheGridCentreAndTracksButtonChanges() {
+        centreMorning()
+        val slider = compose.onNodeWithContentDescription("Timeline zoom")
+        val anchor = bounds(meeting).bottom
+        // Begin on the track and drag past the endpoint to allow for touch slop.
+        slider.performTouchInput { swipe(center, centerRight + Offset(60f, 0f), 450) }
+        compose.onNodeWithText("300%").assertIsDisplayed()
+        assertEquals(anchor, bounds(meeting).bottom, 1f)
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(1.25f) }
+        compose.onNodeWithText("125%").assertIsDisplayed()
+        assertEquals(anchor, bounds(meeting).bottom, 1f)
+        select("Zoom in")
+        assertEquals(1.5f, slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current)
+        select("Reset zoom")
+        compose.onNodeWithText("100%").assertIsDisplayed()
+        slider.performTouchInput { swipe(center, centerLeft - Offset(60f, 0f), 450) }
+        compose.onNodeWithText("50%").assertIsDisplayed()
+        assertEquals(anchor, bounds(meeting).bottom, 1f)
+    }
+
+    @Test
     fun pinchFollowsMovingFingersThenStepsAndResets() {
         centreMorning()
         val palette = Project.entries.map { bounds(compose.onNodeWithText(it.name)) }
@@ -68,6 +90,8 @@ class DailyTimelineTest {
             up(0)
         }
         compose.onNodeWithText("125%").assertIsDisplayed()
+        val slider = compose.onNodeWithContentDescription("Timeline zoom")
+        assertEquals(1.25f, slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current)
         compose.onNodeWithTag("description").assertDoesNotExist()
         assertEquals(before.center.y + 60, bounds(meeting).center.y, 1f)
         assertEquals(before.height * 1.25f, bounds(meeting).height, 1f)

@@ -101,7 +101,7 @@ The commands below assume a 1080 × 2400 Medium Phone at 420 dpi with default te
 ```sh
 shots="$(mktemp -d)"
 "$adb" -s "$serial" exec-out screencap -p > "$shots/launch.png"
-"$adb" -s "$serial" shell input tap 210 329
+"$adb" -s "$serial" shell input tap 110 340
 sleep 1
 "$adb" -s "$serial" exec-out screencap -p > "$shots/50.png"
 ```
@@ -109,9 +109,9 @@ sleep 1
 Tap plus twice to reach 150% and bring 10:00 near the centre.
 
 ```sh
-"$adb" -s "$serial" shell input tap 867 329
+"$adb" -s "$serial" shell input tap 970 340
 sleep 1
-"$adb" -s "$serial" shell input tap 867 329
+"$adb" -s "$serial" shell input tap 970 340
 sleep 1
 "$adb" -s "$serial" shell input swipe 460 1750 460 1320 1200
 sleep 1

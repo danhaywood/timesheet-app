@@ -71,6 +71,22 @@ internal class TimelineZoom(private val minimumPx: Float, private val insetPx: I
     var scroll by mutableStateOf(ScrollState(axis.initialScroll))
         private set
 
+    // Several slider events can arrive before the replacement scroll state is measured.
+    private var slideAnchor: TimeAnchor? = null
+    private var slideHeight = 0
+
+    fun slide(value: Float) {
+        if (slideAnchor == null) slideHeight = scroll.viewportSize
+        val centre = slideHeight / 2f
+        val anchor = slideAnchor ?: axis.anchor(scroll.value, centre)
+        slideAnchor = anchor
+        change(value, centre, anchor, slideHeight)
+    }
+
+    fun finishSlide() {
+        slideAnchor = null
+    }
+
     fun change(
         value: Float,
         focus: Float = scroll.viewportSize / 2f,
