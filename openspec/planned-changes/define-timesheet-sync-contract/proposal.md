@@ -10,7 +10,7 @@ Independently valid edits can overlap after synchronization even when they have 
 
 Describe stable IDs, versions, incremental reads, retries, idempotency, deletions and reference data. Compare day-level revisions with entry-level conflict handling. Decide whether proposals stay local. Keep the contract independent of the Causeway UI.
 
-Include [clients](../manage-clients/proposal.md) as independently versioned records and require a client ID on each project.
+Include [clients](../../changes/manage-clients/proposal.md) as independently versioned records and require a client ID on each project.
 Cover offline client creation followed by project creation, client renames and conflicting project reassignments.
 
 Define how the [pending edit count](../synchronise-timesheets/proposal.md) maps to logical edits and server acknowledgements.

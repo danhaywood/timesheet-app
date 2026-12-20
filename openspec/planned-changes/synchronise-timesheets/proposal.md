@@ -10,7 +10,7 @@ Offline edits need to reach the server reliably while the phone remains usable.
 
 Implement incremental project and allocation synchronization, including deletions and safe retries. Evaluate WorkManager for background reconciliation. Surface conflicts for explicit resolution while keeping local editing available.
 
-Synchronise [clients](../manage-clients/proposal.md) and preserve the required client reference when creating or reassigning a project offline.
+Synchronise [clients](../../changes/manage-clients/proposal.md) and preserve the required client reference when creating or reassigning a project offline.
 Synchronise [ticket tags](../tag-activities-with-tickets/proposal.md), any available ticket details, project sharing settings and activity links.
 Verify that removing the final tag leaves the activity intact on both devices.
 Keep each activity edit and its tag changes together during retries and reconciliation.

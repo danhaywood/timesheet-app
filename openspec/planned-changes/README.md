@@ -43,7 +43,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 7. [Manage the project palette](../changes/archive/2026-12-20-manage-projects/proposal.md) (completed 2026-12-20)
 8. [Review monthly totals by client and project](../changes/archive/2026-12-20-navigate-and-summarise-days/proposal.md) (completed 2026-12-20)
 
-8a. [Maintain clients separately and require a client for every project](manage-clients/proposal.md)
+8a. [Maintain clients separately and require a client for every project](../changes/manage-clients/proposal.md) (proposed)
 
 ## C. Refine touch and accessibility
 
