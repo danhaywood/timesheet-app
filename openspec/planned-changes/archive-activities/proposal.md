@@ -1,6 +1,6 @@
 # Archive and restore individual activities
 
-[Roadmap](../README.md) · Activity 9b · Outline proposal
+[Roadmap](../README.md) · Activity 13 · Outline proposal
 
 ## Why
 

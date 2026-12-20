@@ -23,7 +23,7 @@ Keep the count distinct from local saving and error indicators.
 Include deletions and count a shared boundary adjustment once, even though it changes two entries.
 Exclude drafts, failed local writes and duplicate delivery attempts.
 Keep unresolved conflicts visible and pending until resolved.
-Refresh the count after restart, reconciliation, Undo and acknowledgements.
+Refresh the count after restart, reconciliation, Undo, Redo and acknowledgements.
 
 ## Demonstration
 
