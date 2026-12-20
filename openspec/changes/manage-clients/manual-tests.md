@@ -102,6 +102,21 @@ The renamed project stays renamed without a second TDA1 appearing.
 
 Result:
 
+## MT-7 Try the client example day
+
+Covers the additional isolated debug launch.
+
+**Given** the debug build and an existing working timesheet.
+
+**When** you follow the [client example launch instructions](../../../docs/android-agent-workflow.md#inspect-a-fresh-debug-sample-launch) with both sample and clients enabled.
+Edit the 09:00 TDA1 meeting, exit with Back and launch normally.
+
+**Then** the sample shows eight example activities and a palette of thirteen projects.
+The working timeline and monthly reports retain their original records.
+Opening the example again restores the original meeting.
+
+Result:
+
 ## Coverage
 
 MT-1 through MT-5 exercise the behaviour change requiring linked clients and filtering monthly totals.
