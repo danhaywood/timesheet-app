@@ -11,7 +11,8 @@ Unrelated projects can also use identical ticket numbers for different work.
 
 ### Ticket identity and sharing
 
-Give each new activity (an allocation on the timeline) one or more distinct ticket tags.
+Every activity (an allocation on the timeline) can have zero, one or several distinct ticket tags.
+An untagged activity is complete and valid for every project, including during export and sync.
 Store ticket numbers as text so values such as `PF-123`, `PROPER-786` and `WI#1234567` keep their punctuation and any leading zeros.
 Keep ticket links separate from free-text notes and project aliases.
 An allocation still belongs to one project and contributes its duration to daily and project totals exactly once.
@@ -28,32 +29,42 @@ Default it to off for existing and new projects.
 Identify a ticket by its scope and number, with a stable ID for links from multiple allocations.
 Changing the flag governs future choices and preserves historical links.
 Enabling sharing never publishes or merges existing local tickets automatically.
-When reassigning an activity, retain eligible tags and ask the user to resolve incompatible ones before saving.
+When reassigning an activity, retain eligible tags and let the user remove incompatible ones without selecting replacements.
 
 ### Timeline and editor
 
-Show ticket numbers as removable, accessible chips in the activity editor.
-Let the user type a number, pick a matching ticket or create one, then add more without leaving the editor.
+Keep quick entry unchanged so a tap or drag can save an activity immediately without opening a ticket picker.
+Show selected tickets as removable, accessible chips in the activity editor.
+Show recently used eligible tickets as suggestions that the user can add with one tap without opening the keyboard.
+Filter suggestions as the user types part of a number or title.
+Allow creating a ticket from its number alone and selecting several tickets without leaving the editor.
 Offer only tickets eligible for the selected project and prevent duplicate links.
-Removing a chip detaches it from this activity alone.
+Removing a chip detaches it from this activity alone, even when it is the last chip.
 Show tags on the timeline where space permits and expose the full list in the editor.
 
-For a new allocation, keep the chosen time and project as a draft until the user supplies at least one ticket.
-Explain why the last tag is required and let the user cancel without creating an entry.
 Save the activity and its ticket links together offline and restore them together on Undo.
 Keep existing untagged entries readable without inventing ticket numbers during migration.
 
+### Optional ticket details for export and sync
+
+Consider letting the user open a ticket from its chip to add a short title and a longer description later.
+Store those details once on the ticket so linked activities can reuse them while keeping their own notes.
+Keep details separate for identically numbered tickets in different scopes.
+Use the stable ticket ID for sync and allow exports to include the number and available details without duplicating activity duration.
+
 ### Questions before implementation
 
-- Should quick entry allow an explicitly incomplete activity that can be tagged later, especially for Domestic or Admin?
+- Which ticket fields would make exported timesheets more useful?
 - Should ticket matching ignore letter case, and should a project be able to promote a local ticket to shared explicitly?
 
 ## Demonstration
 
 Enable sharing for Alpha and Beta and leave it off for Gamma.
-Record 09:00–10:00 on Alpha with shared `PF-123` and local `PROPER-786`.
+Record 09:00–10:00 on Alpha without a ticket and verify that the hour saves immediately.
+Reopen the activity and add shared `PF-123` and local `PROPER-786`.
 Verify the hour counts once.
-On Beta, reuse the same shared `PF-123` and add `WI#1234567`.
+On Beta, tap the recent `PF-123` suggestion and add `WI#1234567`.
 On Gamma, confirm that the shared ticket is absent from suggestions and that typing `PF-123` creates a separate local ticket.
-Remove `PF-123` from Alpha and verify Beta still has it.
+If ticket details are enabled, add a title to the shared ticket and verify that Alpha and Beta see it while Gamma’s local ticket stays unchanged.
+Remove both tags from Alpha in one edit and verify it saves without tags while Beta still has both of its tickets.
 Undo, restart offline and verify all three activities retain the correct tags and scopes.
