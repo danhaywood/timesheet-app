@@ -39,19 +39,21 @@ Show a Needs client list including inactive projects and allow assignment withou
 Continue to allow timeline work with existing active projects while assignments are pending.
 A synthetic shared client would combine unrelated time and a blocking setup wizard would interrupt time entry.
 
-### Keep sample data isolated
+### Install the catalogue once
 
-Remove the normal database seeding callback.
-Offer Create project from the empty palette with inline client creation.
-Keep the six-project timeline example and colour choices independent of the normal database.
-Use the [four-client catalogue](proposal.md#representative-sample-data) in an isolated test database and provide repeatable setup for manual checks.
-Never insert it into a working database.
+Use the [four-client catalogue](proposal.md#representative-sample-data) on creation and in a data-only Room migration from version 4 to 5.
+Create missing clients with Home excluded, retaining any existing preferences.
+Match existing names using the normalised key and fill missing assignments on matching projects.
+Preserve custom projects and existing client links.
+Remove untouched Alpha, Beta, Gamma, Delta and Admin rows only when no allocations reference them.
+Retire referenced originals in place so their histories remain accessible.
+Keep the separate six-project debug timeline unchanged.
 
 ### Derive both reports from the same saved minutes
 
 Left join clients to the grouped project rows in the observable monthly query.
 An inner join would drop unresolved projects from By project.
-Store Include in client totals on the client, enabled for new and migrated records.
+Store Include in client totals on the client, enabled by default except for the starter Home record.
 Apply this preference across months only in By client so a rename cannot change eligibility.
 Group eligible rows by client UUID, sort headings by normalised name and keep project order within each group.
 Observe client changes alongside projects and allocations so both months reflect renames and reassignment.
@@ -62,14 +64,14 @@ Observe client changes alongside projects and allocations so both months reflect
   Explain this before saving and suggest a separate project for a new engagement when historical grouping matters.
 - A table rebuild can break foreign keys from aliases and allocations.
   Preserve dependent rows during migration, restore them in dependency order and verify row counts and foreign keys before committing.
-- An empty catalogue changes first launch.
-  Test the full first-project path and explicitly set up projects for tests that previously depended on the seed.
+- Repeating setup could undo user changes.
+  Test renaming a starter project and reopening the database.
 
 ## Migration Plan
 
-Export Room schema 4 and chain existing migrations through version 3.
+Export Room schemas 4 and 5 and chain earlier migrations through version 4.
 In one migration transaction, visit projects in palette order and create one client per distinct nonblank key using the first cleaned spelling.
 Preserve all project fields except the replaced label, populate references and leave blank assignments pending.
 Derive the pending list from stored links so completed assignments survive restarts.
 On failure roll back and offer retry without destructive recreation.
-After a successful upgrade use a forward repair migration if needed because the previous binary cannot read schema 4.
+After a successful upgrade use a forward repair migration if needed because the previous binary cannot read schema 5.

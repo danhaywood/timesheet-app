@@ -16,8 +16,9 @@ A shared client record lets the user rename DSP once and keep TDA1 and TDA2 toge
 - Group previous and current month totals by client identity.
   Use each project’s current assignment for all its recorded time.
 - Add **Include in client totals** to each client, enabled by default.
-  Turn it off for Home in the example so Domestic remains visible only in By project.
-- Start fresh installations with an empty catalogue and a route to create the first project and client.
+  Turn it off when creating the starter Home client so Domestic remains visible only in By project.
+- Install the starter catalogue once on new and existing installations.
+  Remove unused original placeholders and retire those with history.
   Keep the existing timeline demonstration separate.
 
 ## Capabilities
@@ -39,7 +40,7 @@ The backend, sync contract, billing and historical versions of client assignment
 
 ## Representative sample data
 
-Use these four clients and thirteen projects for an isolated demonstration and regression tests.
+Use these four clients and thirteen projects in the normal app and regression tests, without creating any time entries.
 Preserve the spelling, case and punctuation shown here.
 
 | Client | Projects |

@@ -8,12 +8,12 @@ Domestic SHALL follow the same assignment rule as every other project.
 Both views SHALL provide accessible names and durations independent of colour.
 
 #### Scenario: Reconcile the two views
-- **WHEN** Acme has Alpha 3h and Beta 1h 30m, Northwind has Gamma 2h and unassigned Domestic has 45m
+- **WHEN** Acme has Alpha 3h and Beta 1h 30m, Northwind has Gamma 2h and Domestic has 45m under excluded Home
 - **THEN** Acme shows both projects and 4h 30m, Northwind shows Gamma and 2h, and the client total is 6h 30m
 - **AND** By project includes all four projects and totals 7h 15m
 
 #### Scenario: Apply ordinary project rules to Domestic
-- **WHEN** Domestic has 45m assigned to a client and Admin has 15m with no client
+- **WHEN** Domestic has 45m assigned to an included client and Admin has 15m with no client
 - **THEN** the client breakdown includes Domestic and excludes Admin
 - **AND** By project includes both
 

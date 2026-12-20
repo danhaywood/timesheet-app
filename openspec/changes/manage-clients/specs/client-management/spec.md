@@ -9,7 +9,7 @@ A rename SHALL retain the client UUID and update linked projects and reports acr
 A failed save SHALL retain the draft for correction and cancellation SHALL discard unsaved edits.
 
 #### Scenario: Create and rename a client
-- **WHEN** the user creates DSP in airplane mode, assigns TDA1 and TDA2 and renames DSP to DSP Consulting
+- **WHEN** the user opens the starter catalogue in airplane mode and renames DSP to DSP Consulting
 - **THEN** the list shows DSP Consulting once with two projects after restart
 - **AND** both projects refer to the same original client ID
 
@@ -33,7 +33,7 @@ The app SHALL allow removal of unused clients and prevent deletion while any pro
 
 ### Requirement: Choose whether a client contributes to client totals
 
-The client editor SHALL offer Include in client totals, enabled by default for new and migrated clients.
+The client editor SHALL offer Include in client totals, enabled by default for new and migrated clients except the preconfigured Home client.
 Saving this choice SHALL affect all months without changing project totals.
 
 #### Scenario: Persist an exclusion independently of the name

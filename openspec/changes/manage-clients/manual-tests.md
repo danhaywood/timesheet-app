@@ -8,24 +8,24 @@ Use a disposable emulator for fresh installations, upgrade simulations and the [
 Keep the working phone’s database intact.
 The fixed debug sample uses a separate timeline and does not support project management.
 Use Projects then Clients for the directory and Projects then Add project for a new assignment.
-Enter the catalogue in the table order with Include in client totals on except for Home.
+The normal app provides the catalogue with Include in client totals on except for Home.
 For reproducible automated fixtures run ClientDirectoryTest, ProjectStorageTest and MonthlyStoreTest from the Android test sources on the emulator.
 Each uses a private test database.
 Manual expectations below are unverified on the Pixel.
 
-## MT-1 First project and cancellation
+## MT-1 Starter catalogue and cancellation
 
 Covers initial local records, offline project management and required selection.
 
-**Given** a fresh normal database with no projects, clients or time.
+**Given** a fresh normal database with the four starter clients, thirteen projects and no time.
 
-**When** you open Add project, start TDA1 and attempt to save without a client.
-Choose client, add DSP, save the client and cancel the project.
-Create TDA1 again, search for “ds”, select DSP and save.
+**When** you open Add project, start Demo and attempt to save without a client.
+Choose client, add Acme, save the client and cancel the project.
+Create Demo again, search for “ac”, select Acme and save.
 Record time and restart offline.
 
-**Then** saving without a client is blocked and adding DSP keeps the TDA1 draft.
-Cancelling leaves only DSP and restarting shows one TDA1 linked to DSP with the recorded time intact.
+**Then** saving without a client is blocked and adding Acme keeps the Demo draft.
+Cancelling keeps Acme and restarting shows one Demo linked to Acme with the recorded time intact.
 
 Result:
 
@@ -48,12 +48,12 @@ Result:
 
 Covers project upgrades, conversion of labels and resumable legacy assignment.
 
-**Given** a disposable Activity 8 installation with TDA1 and inactive TDA2 assigned to DSP, only Domestic and Admin unassigned, aliases and saved time on two dates.
+**Given** a disposable Activity 8 installation with TDA1 and inactive TDA2 assigned to DSP, only Domestic, Chores and inactive Admin unassigned, aliases and saved time on two dates.
 
-**When** you install the update in place, filter Needs client, assign Domestic to a newly created Home, restart and record more time before assigning Admin.
+**When** you install the update in place, filter Needs client, check Domestic is already linked to Home, assign Chores to Home, restart and record more time before assigning Admin.
 
 **Then** DSP appears once with both projects and TDA2 remains inactive.
-Names, aliases, palette order, notes and durations survive the upgrade.
+Existing custom names, aliases, relative order, notes and durations survive the upgrade.
 Only Admin remains pending and its earlier time remains visible By project.
 Use ProjectStorageTest for the injected migration failure and retry and for versions 1 and 2.
 
@@ -84,6 +84,21 @@ Covers selection, earlier work, offline edits and report refresh.
 **Then** the project editor explains the effect on all months.
 Both months move to HAL on reassignment and only the current hour moves to DSP on allocation edit.
 Undo restores the hour to HAL and each month retains its original duration.
+
+Result:
+
+## MT-6 Upgrade the original palette
+
+Covers starter projects and retirement of unused placeholders.
+
+**Given** a disposable version 4 database with the original six unchanged projects, saved time under Beta and Domestic, and no client assignments.
+
+**When** you install the update, inspect the palette and Clients, rename TDA1 and restart.
+
+**Then** the palette has thirteen active projects with the four specified clients.
+Alpha, Gamma, Delta and Admin are gone, Beta is inactive and its recorded time is still available By project.
+Domestic retains its recorded time under Home and stays out of client totals.
+The renamed project stays renamed without a second TDA1 appearing.
 
 Result:
 

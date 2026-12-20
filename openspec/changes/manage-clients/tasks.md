@@ -11,7 +11,7 @@
 - [x] 2.2 Replace the optional text field with a required searchable picker and inline creation that preserves the draft and supports cancellation and retry.
 - [x] 2.3 Show current assignments and explain the effect on earlier months before saving a change.
 - [x] 2.4 Add a resumable Needs client list for active and inactive projects and verify continued timeline use during setup.
-- [x] 2.5 Remove normal seeding, expose first-project setup from the empty palette and update seed-dependent tests while retaining the isolated debug day.
+- [x] 2.5 Support project setup from the empty palette while retaining the isolated debug day.
 
 ## 3. Monthly reports
 
@@ -21,6 +21,7 @@
 
 ## 4. End-to-end verification
 
-- [x] 4.1 Build the isolated four-client, thirteen-project fixture from the proposal and verify the two BA-CM names remain distinct.
+- [x] 4.1 Use the four-client, thirteen-project starter catalogue from the proposal and verify the two BA-CM names remain distinct.
 - [x] 4.2 Cover offline first use, validation, inline creation, cancellation, blocked deletion and partial upgrade completion across restart in Android UI tests.
 - [x] 4.3 Verify DSP totals 1h 45m after rename and Domestic adds 30m only to By project when Home is excluded, then re-enable Home and reconcile both views.
+- [x] 4.4 Preconfigure the catalogue on creation and upgrade, preserve prior work and check that edits survive reopening.
