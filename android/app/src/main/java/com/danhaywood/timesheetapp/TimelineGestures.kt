@@ -16,7 +16,48 @@ import kotlin.math.abs
 
 /** One gesture owner spans the independently scrolling palette and timeline. */
 internal class TimelineGestures(val day: TimelineDay) {
+    var bottom by mutableStateOf(false)
     val paletteScroll = ScrollState(0)
+    val bottomScroll = ScrollState(0)
+    var screenOrigin = Offset.Zero
+    var grid = Rect.Zero
+    var range by mutableStateOf<TimeRange?>(null)
+        private set
+    private var anchor: Int? = null
+    val gap get() = anchor?.let(day::gap)
+    var handover by mutableStateOf<Handover?>(null)
+    val sharedHandles = mutableMapOf<Handover, Rect>()
+
+    fun tapSlot(slot: Int) {
+        dismiss(keepRange = true)
+        val candidate = TimeRange.slots(anchor ?: slot, slot)
+        message = day.problem(candidate)
+        if (message == null) {
+            if (anchor == null) anchor = slot
+            range = candidate
+        }
+    }
+
+    fun fillGap() {
+        val bounded = gap ?: return
+        message = null
+        range = bounded
+    }
+
+    fun assign(project: Project) {
+        val target = range ?: return
+        message = day.save(Allocation(project, target.start, target.end))
+        if (message == null) dismiss()
+    }
+
+    fun neighbours(entry: Allocation): List<Handover> = day.entries.mapNotNull {
+        when {
+            it.end == entry.start -> Handover(it, entry, entry.start)
+            it.start == entry.end -> Handover(entry, it, entry.end)
+            else -> null
+        }
+    }
+
     var origin = Offset.Zero
     var lane = Rect.Zero
     val projects = mutableMapOf<Project, Rect>()
@@ -28,7 +69,13 @@ internal class TimelineGestures(val day: TimelineDay) {
     var preview by mutableStateOf<Allocation?>(null)
     var message by mutableStateOf<String?>(null)
 
-    fun dismiss() {
+    fun dismiss(keepRange: Boolean = false) {
+        if (!keepRange) {
+            anchor = null
+            range = null
+        }
+        handover = null
+        sharedHandles.clear()
         moving = false
         selected = null
         preview = null
@@ -41,7 +88,7 @@ internal class TimelineGestures(val day: TimelineDay) {
     }
 
     fun select(entry: Allocation) {
-        message = null
+        dismiss()
         selected = entry
     }
 
@@ -51,6 +98,12 @@ internal class TimelineGestures(val day: TimelineDay) {
     }
 
     fun release() {
+        handover?.let {
+            val error = day.save(it)
+            dismiss()
+            message = error
+            return
+        }
         val candidate = preview ?: return
         preview = null
         message = day.save(candidate)
@@ -101,17 +154,18 @@ internal class TimelineZoom(private val minimumPx: Float, private val insetPx: I
 
 // Observe before the edit handler and verticalScroll, even when a swipe is already underway.
 internal fun Modifier.gridZoom(gestures: TimelineGestures, zoom: TimelineZoom) =
-    pointerInput(gestures, zoom) {
+    onGloballyPositioned { gestures.screenOrigin = it.positionInRoot() }
+    .pointerInput(gestures, zoom) {
         var lastTap: PointerInputChange? = null
         awaitEachGesture {
             val down = awaitFirstDown(false, PointerEventPass.Initial)
             val lane = gestures.lane
             // This observer spans the header too, so a second finger there cancels a drop.
-            val gridTop = size.height - lane.height
-            val start = Offset(down.position.x, down.position.y - gridTop) + gestures.origin
+            val gridTop = lane.top - gestures.screenOrigin.y
+            val start = down.position + gestures.screenOrigin
             val previous = lastTap
             lastTap = null
-            val onGrid = start.y >= lane.top && start.x < lane.right
+            val onGrid = start in gestures.grid
             var gutterTap = onGrid && start.x < lane.left
             var event = currentEvent
             while (event.changes.size == 1) {
@@ -134,7 +188,7 @@ internal fun Modifier.gridZoom(gestures: TimelineGestures, zoom: TimelineZoom) =
                 event = awaitPointerEvent(PointerEventPass.Initial)
             }
 
-            gestures.dismiss()
+            gestures.dismiss(keepRange = true)
             val pair = event.changes
             val initial = zoom.factor
             val viewport = lane.height.toInt()
@@ -142,7 +196,7 @@ internal fun Modifier.gridZoom(gestures: TimelineGestures, zoom: TimelineZoom) =
             val anchor = zoom.axis.anchor(zoom.scroll.value, midpoint)
             val span = (pair[0].position - pair[1].position).getDistance()
             var pinching = onGrid && span > 0 && pair.all {
-                it.position.y >= gridTop && it.position.x + gestures.origin.x < lane.right
+                it.position + gestures.screenOrigin in gestures.grid
             }
             while (true) {
                 val fingers = event.changes
@@ -161,7 +215,7 @@ internal fun Modifier.gridZoom(gestures: TimelineGestures, zoom: TimelineZoom) =
 
 internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: TimelineZoom) =
     onGloballyPositioned { gestures.origin = it.positionInRoot() }
-    .pointerInput(gestures, zoom.scroll) {
+    .pointerInput(gestures, zoom.scroll, gestures.bottom) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val axis = zoom.axis
@@ -169,6 +223,9 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
             val start = gestures.origin + down.position
             val lane = gestures.lane
             val project = gestures.projects.entries.firstOrNull { start in it.value }?.key
+            val shared = gestures.selected?.let { entry ->
+                gestures.neighbours(entry).firstOrNull { gestures.sharedHandles[it]?.contains(start) == true }
+            }
             val handle = gestures.selected?.let {
                 gestures.handles.entries.firstOrNull { start in it.value }?.key
             }
@@ -180,21 +237,38 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
             var change = down
             gestures.message = null
             if (project != null) {
-                gestures.dismiss()
-                // Let a vertical gesture scroll the palette before a horizontal drag wins.
+                // Motion along the strip scrolls it, motion towards the grid starts a drop.
+                val palette = if (gestures.bottom) gestures.bottomScroll else gestures.paletteScroll
+                var tap = true
                 do {
                     change = nextChange(down.id) ?: return@awaitEachGesture
-                    if (!change.pressed) return@awaitEachGesture
                     val delta = change.position - down.position
-                    if (delta.x < -slop) break
-                    if (gestures.paletteScroll.maxValue > 0 && abs(delta.y) > slop) {
+                    if (delta.getDistance() > slop) tap = false
+                    if (!change.pressed) {
+                        if (tap) gestures.assign(project)
                         return@awaitEachGesture
                     }
+                    val towards = if (gestures.bottom) -delta.y else -delta.x
+                    val along = abs(if (gestures.bottom) delta.x else delta.y)
+                    if (towards > slop && (palette.maxValue == 0 || towards >= along)) break
+                    if (palette.maxValue > 0 && along > slop) return@awaitEachGesture
                 } while (true)
-            } else if (handle == null) {
+                gestures.dismiss()
+            } else if (handle == null && shared == null) {
                 if (entry == null) {
-                    gestures.dismiss()
-                    return@awaitEachGesture
+                    if (start !in lane || slot == null) {
+                        gestures.dismiss(keepRange = true)
+                        return@awaitEachGesture
+                    }
+                    while (true) {
+                        val next = nextChange(down.id) ?: return@awaitEachGesture
+                        if ((next.position - down.position).getDistance() > slop) return@awaitEachGesture
+                        if (!next.pressed) {
+                            gestures.tapSlot(slot)
+                            next.consume()
+                            return@awaitEachGesture
+                        }
+                    }
                 }
                 // Until the timeout or a tap, leave movement to verticalScroll.
                 val finished = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
@@ -223,14 +297,20 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                     if (delta.getDistance() > slop) dragging = true
                     if (dragging) {
                         val point = gestures.origin + change.position
-                        val candidate = when {
-                            point !in lane -> null
-                            newEntry != null -> axis.slotAt(point.y - lane.top, scroll.value)?.let {
-                                newEntry.copy(start = it, end = it + SampleDay.interval)
+                        if (shared != null) {
+                            val move = shared.copy(at = axis.snap(shared.at, delta.y))
+                            gestures.handover = move.takeIf { point in lane }
+                            gestures.message = gestures.handover?.let(gestures.day::problem)
+                        } else {
+                            val candidate = when {
+                                point !in lane -> null
+                                newEntry != null -> axis.slotAt(point.y - lane.top, scroll.value)?.let {
+                                    newEntry.copy(start = it, end = it + SampleDay.interval)
+                                }
+                                else -> entry?.drag(handle ?: DragPart.Move, axis, delta.y)
                             }
-                            else -> entry?.drag(handle ?: DragPart.Move, axis, delta.y)
+                            gestures.show(candidate)
                         }
-                        gestures.show(candidate)
                     }
                     if (!change.pressed) {
                         gestures.release()
@@ -241,6 +321,7 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
             } finally {
                 gestures.moving = false
                 gestures.preview = null
+                gestures.handover = null
             }
         }
     }

@@ -101,7 +101,7 @@ The commands below assume a 1080 × 2400 Medium Phone at 420 dpi with default te
 ```sh
 shots="$(mktemp -d)"
 "$adb" -s "$serial" exec-out screencap -p > "$shots/launch.png"
-"$adb" -s "$serial" shell input tap 110 340
+"$adb" -s "$serial" shell input tap 110 400
 sleep 1
 "$adb" -s "$serial" exec-out screencap -p > "$shots/50.png"
 ```
@@ -109,11 +109,11 @@ sleep 1
 Tap plus twice to reach 150% and bring 10:00 near the centre.
 
 ```sh
-"$adb" -s "$serial" shell input tap 970 340
+"$adb" -s "$serial" shell input tap 970 400
 sleep 1
-"$adb" -s "$serial" shell input tap 970 340
+"$adb" -s "$serial" shell input tap 970 400
 sleep 1
-"$adb" -s "$serial" shell input swipe 460 1750 460 1320 1200
+"$adb" -s "$serial" shell input swipe 460 1750 460 1110 1200
 sleep 1
 "$adb" -s "$serial" exec-out screencap -p > "$shots/150.png"
 ```
@@ -190,7 +190,7 @@ Gesture accuracy, larger font sizes and physical devices still need testing.
 
 ## Check direct timeline editing
 
-Run `./gradlew :app:connectedDebugAndroidTest` and check all `TimelineEntryTest` cases in the device report.
+Run `./gradlew :app:connectedDebugAndroidTest` and check all `TimelineEntryTest` and `RetrospectiveUiTest` cases in the device report.
 They inject touch events using measured bounds and verify committed entries as well as visible labels.
 If a new test is missing from a cached run, repeat with `--no-watch-fs --no-configuration-cache` and check the XML for its name.
 
@@ -212,11 +212,11 @@ For a headless preview on the reference emulator (1080 × 2400, default text siz
 Check a fresh screenshot first and adjust for device size and insets.
 
 ```sh
-"$adb" -s "$serial" shell input motionevent DOWN 942 630
-"$adb" -s "$serial" shell input motionevent MOVE 760 670
-"$adb" -s "$serial" shell input motionevent MOVE 420 2060
+"$adb" -s "$serial" shell input motionevent DOWN 942 760
+"$adb" -s "$serial" shell input motionevent MOVE 760 800
+"$adb" -s "$serial" shell input motionevent MOVE 420 2197
 "$adb" -s "$serial" exec-out screencap -p > "$shots/preview.png"
-"$adb" -s "$serial" shell input motionevent UP 420 2060
+"$adb" -s "$serial" shell input motionevent UP 420 2197
 ```
 
 A quick vertical swipe over a card scrolls.
@@ -227,3 +227,24 @@ The viewport stays still during editing, so bring the destination into view firs
 At 50%, handles can cover part of a short entry.
 Use the centre for taps and holds, or zoom in for larger targets.
 On API 37 a steep drag into 23:45–24:00 succeeded and a resize to zero duration showed “Minimum 15 minutes”.
+
+## Check retrospective corrections
+
+Start a fresh day at 50% and inspect the right-hand palette.
+Tap 07:00, then 07:45 and verify that the highlighted interval ends at 08:00.
+Tap Alpha to assign the hour and Undo to clear it.
+Select the 10:00 break and check that Fill gap previews the gap without booking it.
+Cancel and confirm that the break remains empty.
+
+Hold Beta at 11:00 and release.
+The centre control labelled Both at 10:30 moves the handover with Admin.
+Drag it to 10:45, check both preview intervals and release.
+Undo must restore both original entries together.
+Use the outer handles for changing only Beta.
+
+Tap Palette ↓ to move the projects below the grid.
+Compare the same morning in both layouts and capture a screenshot of each.
+Check that the palette stays fixed when scrolling the day and that zoom is centred in the remaining grid.
+Drag a project upwards from the bottom palette to create a single slot.
+On a narrow device slide the bottom palette sideways to reach the remaining projects.
+Tap Palette → to return to the right.

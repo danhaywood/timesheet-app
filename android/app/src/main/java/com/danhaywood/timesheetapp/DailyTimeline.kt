@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,19 +48,27 @@ internal fun DailyTimeline(
     }
     val scroll = zoom.scroll
     val gestures = remember(day) { TimelineGestures(day) }
-    BackHandler(gestures.selected != null) { gestures.dismiss() }
+    BackHandler(gestures.selected != null || gestures.range != null) { gestures.dismiss() }
     LaunchedEffect(scroll.isScrollInProgress) {
-        if (scroll.isScrollInProgress) gestures.dismiss()
+        if (scroll.isScrollInProgress) gestures.dismiss(keepRange = true)
     }
     gestures.editing?.let { AllocationEditor(it, day) { gestures.editing = null } }
 
     Column(modifier.fillMaxSize().gridZoom(gestures, zoom)) {
         Header(zoom, gestures)
         HorizontalDivider()
-        Row(Modifier.weight(1f).timelineGestures(gestures, zoom)) {
-            TimeGrid(zoom.axis, scroll, gestures, Modifier.weight(1f))
-            VerticalDivider()
-            Palette(gestures)
+        Column(Modifier.weight(1f).timelineGestures(gestures, zoom)) {
+            Row(Modifier.weight(1f)) {
+                TimeGrid(zoom.axis, scroll, gestures, Modifier.weight(1f))
+                if (!gestures.bottom) {
+                    VerticalDivider()
+                    Palette(gestures)
+                }
+            }
+            if (gestures.bottom) {
+                HorizontalDivider()
+                Palette(gestures)
+            }
         }
     }
 }
@@ -69,26 +78,29 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(
-                Modifier.background(colors.primary, RoundedCornerShape(7.dp)).padding(6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                for (length in listOf(13, 8, 11)) {
-                    Spacer(Modifier.size(length.dp, 3.dp).background(colors.onPrimary, RoundedCornerShape(2.dp)))
-                }
-            }
-            Text("Timesheet", Modifier.padding(start = 8.dp), fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
             Text(
                 "Sample day",
                 Modifier.background(colors.secondaryContainer, RoundedCornerShape(20.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                 color = colors.onSecondaryContainer, style = MaterialTheme.typography.labelMedium
             )
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = {
+                gestures.dismiss(keepRange = true)
+                gestures.bottom = !gestures.bottom
+            }) { Text(if (gestures.bottom) "Palette →" else "Palette ↓") }
+            TextButton(
+                enabled = gestures.day.canUndo && !gestures.moving &&
+                    gestures.preview == null && gestures.handover == null && gestures.editing == null,
+                onClick = {
+                    gestures.dismiss()
+                    gestures.day.undo()
+                }
+            ) { Text("Undo") }
         }
         val percentage = "${(zoom.factor * 100).roundToInt()}%"
         fun applyZoom(value: Float) {
-            gestures.dismiss()
+            gestures.dismiss(keepRange = true)
             zoom.change(value)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -119,7 +131,7 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures) {
                 value = zoom.factor,
                 valueRange = Zoom.range,
                 onValueChange = {
-                    gestures.dismiss()
+                    gestures.dismiss(keepRange = true)
                     zoom.slide(it)
                 },
                 onValueChangeFinished = zoom::finishSlide,
@@ -133,46 +145,86 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures) {
                 modifier = Modifier.semantics { contentDescription = "Zoom in" }
             ) { Text("+", style = MaterialTheme.typography.headlineSmall) }
         }
-        val candidate = gestures.preview
-        val error = gestures.message
-        val hint = when {
-            candidate != null -> listOfNotNull(candidate.timeRange, error ?: candidate.project.name).joinToString("  ·  ")
-            error != null -> error
-            gestures.moving -> "Drag to move · Release to resize"
-            gestures.selected != null -> "Drag a handle to resize · Tap to edit"
-            else -> "Drag a project · Hold to move · Edits are temporary"
+        EditBar(gestures)
+    }
+}
+
+@Composable
+private fun EditBar(gestures: TimelineGestures) {
+    val colors = MaterialTheme.colorScheme
+    val range = gestures.range
+    val candidate = gestures.preview
+    val pair = gestures.handover
+    val error = gestures.message
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (range != null) {
+            Column(Modifier.weight(1f)) {
+                Text("${range.label} · ${range.end - range.start} min",
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(error ?: "Tap a project to assign", style = MaterialTheme.typography.labelSmall,
+                    color = if (error == null) colors.primary else colors.error)
+            }
+            if (gestures.gap != null) {
+                TextButton(onClick = gestures::fillGap) { Text("Fill gap") }
+            }
+            TextButton(onClick = { gestures.dismiss() }) { Text("Cancel") }
+        } else {
+            val hint = when {
+                pair != null -> "${pair.left.timeRange}  ·  ${pair.right.timeRange}"
+                candidate != null -> listOf(candidate.timeRange, error ?: candidate.project.name).joinToString("  ·  ")
+                error != null -> error
+                gestures.moving -> "Drag to move · Release to resize"
+                gestures.selected?.let { gestures.neighbours(it).isNotEmpty() } == true ->
+                    "Drag Both to shift the boundary · Ends resize one entry"
+                gestures.selected != null -> "Drag a handle to resize · Tap to edit"
+                else -> "Tap free time or drag a project · Edits are temporary"
+            }
+            Column {
+                Text(hint, style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (gestures.moving) FontWeight.Bold else null,
+                    color = when {
+                        error != null -> colors.error
+                        gestures.moving -> colors.primary
+                        else -> colors.onSurfaceVariant
+                    })
+                if (pair != null && error != null) Text(error, color = colors.error, style = MaterialTheme.typography.labelSmall)
+            }
         }
-        Text(hint, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-            fontWeight = if (gestures.moving) FontWeight.Bold else null,
-            color = when {
-                error != null -> colors.error
-                gestures.moving -> colors.primary
-                else -> colors.onSurfaceVariant
-            })
     }
 }
 
 @Composable
 private fun Palette(gestures: TimelineGestures) {
     val colors = MaterialTheme.colorScheme
-    Column(
-        Modifier.fillMaxHeight().widthIn(min = 90.dp).background(colors.surfaceContainerLow)
-            .verticalScroll(gestures.paletteScroll).padding(horizontal = 10.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Text("PROJECTS", color = colors.onSurfaceVariant, letterSpacing = 1.sp,
-            style = MaterialTheme.typography.labelSmall)
-        Project.entries.forEach { project ->
-            Row(
-                Modifier.widthIn(min = 72.dp).heightIn(min = 46.dp).onGloballyPositioned {
-                    gestures.projects[project] = it.boundsInRoot()
-                }, verticalAlignment = Alignment.CenterVertically
-            ) {
-                Spacer(Modifier.size(10.dp).background(project.color, RoundedCornerShape(3.dp)))
-                Text(project.name, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
-            }
+    val surface = Modifier.background(colors.surfaceContainerLow)
+    if (gestures.bottom) {
+        Row(surface.fillMaxWidth().horizontalScroll(gestures.bottomScroll).padding(horizontal = 6.dp)) {
+            Project.entries.forEach { PaletteItem(it, gestures) }
         }
+    } else {
+        Column(surface.fillMaxHeight().widthIn(min = 90.dp)
+            .verticalScroll(gestures.paletteScroll).padding(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text("PROJECTS", Modifier.padding(horizontal = 10.dp), color = colors.onSurfaceVariant,
+                letterSpacing = 1.sp, style = MaterialTheme.typography.labelSmall)
+            Project.entries.forEach { PaletteItem(it, gestures) }
+        }
+    }
+}
+
+@Composable
+private fun PaletteItem(project: Project, gestures: TimelineGestures) {
+    Row(
+        Modifier.heightIn(min = 48.dp).widthIn(min = if (gestures.bottom) 52.dp else 92.dp)
+            .onGloballyPositioned { gestures.projects[project] = it.boundsInRoot() }
+            .semantics {
+                if (gestures.range != null) onClick("Assign ${project.name}") { gestures.assign(project); true }
+            }.padding(horizontal = if (gestures.bottom) 5.dp else 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Spacer(Modifier.size(10.dp).background(project.color, RoundedCornerShape(3.dp)))
+        Text(project.name, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -183,6 +235,7 @@ private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGest
     val densityScope = LocalDensity.current
     Box(modifier.testTag("timeGrid").onGloballyPositioned {
         val bounds = it.boundsInRoot()
+        gestures.grid = bounds
         gestures.lane = bounds.copy(left = bounds.left + with(densityScope) { gutter.toPx() })
     }.verticalScroll(scroll)) {
         Box(
@@ -218,6 +271,18 @@ private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGest
                         color = colors.onSurfaceVariant)
                 }
             }
+            gestures.range?.let { range ->
+                val top = axis.y(range.start)
+                Box(Modifier.offset { IntOffset(0, top) }.padding(start = gutter, end = 8.dp)
+                    .fillMaxWidth().height(with(densityScope) { (axis.y(range.end) - top).toDp() })
+                    .background(colors.primaryContainer, RoundedCornerShape(6.dp))
+                    .border(2.dp, colors.primary, RoundedCornerShape(6.dp))
+                    .semantics { contentDescription = "Selected ${range.label}" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(range.label, color = colors.onPrimaryContainer, style = MaterialTheme.typography.labelSmall)
+                }
+            }
             gestures.day.entries.forEach { entry ->
                 val top = axis.y(entry.start)
                 val height = with(LocalDensity.current) { (axis.y(entry.end) - top).toDp() }
@@ -227,8 +292,24 @@ private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGest
             gestures.selected?.takeUnless { gestures.moving }?.let { entry ->
                 ResizeHandle(gestures, DragPart.Start, axis.y(entry.start), gutter, Modifier.align(Alignment.TopStart))
                 ResizeHandle(gestures, DragPart.End, axis.y(entry.end), 8.dp, Modifier.align(Alignment.TopEnd))
+                gestures.neighbours(entry).forEach { pair ->
+                    val height = minOf(40.dp, with(densityScope) { (axis.slotPx * 0.8f).toDp() })
+                    Box(Modifier.align(Alignment.TopCenter).padding(start = gutter)
+                        .offset { IntOffset(0, axis.y(pair.at) - height.roundToPx() / 2) }
+                        .width(64.dp).height(height)
+                        .onGloballyPositioned { gestures.sharedHandles[pair] = it.boundsInRoot() }
+                        .clearAndSetSemantics { contentDescription = "Move boundary at ${time(pair.at)}" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("↕ Both", Modifier.background(colors.tertiary, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 7.dp), color = colors.onTertiary,
+                            style = MaterialTheme.typography.labelSmall)
+                    }
+                }
             }
-            gestures.preview?.let { entry ->
+            val pair = gestures.handover
+            val previews = if (pair == null) listOfNotNull(gestures.preview) else listOf(pair.left, pair.right)
+            previews.forEach { entry ->
                 val top = axis.y(entry.start)
                 val height = (axis.y(entry.end) - top).coerceAtLeast(4)
                 val color = if (gestures.message == null) colors.primary else colors.error

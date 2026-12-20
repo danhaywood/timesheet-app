@@ -1,0 +1,153 @@
+package com.danhaywood.timesheetapp
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+class RetrospectiveUiTest {
+    @get:Rule val compose = createComposeRule()
+    private val day = TimelineDay()
+    private val grid get() = compose.onNodeWithTag("timeGrid")
+    private fun text(value: String) = compose.onNodeWithText(value)
+    private fun node(value: String) = compose.onNodeWithContentDescription(value)
+    private fun centre(target: SemanticsNodeInteraction) = target.fetchSemanticsNode().boundsInRoot.center
+    private fun hour(label: String) = centre(text(label)).y
+    private fun tap(y: Float) {
+        val x = centre(grid).x
+        compose.onRoot().performTouchInput { click(Offset(x, y)) }
+    }
+    private fun zoom(value: Float) {
+        node("Timeline zoom").performSemanticsAction(SemanticsActions.SetProgress) { it(value) }
+        compose.waitForIdle()
+    }
+
+    @Before fun start() {
+        compose.setContent { TimesheetAppTheme { DailyTimeline(day = day) } }
+    }
+
+    @Test fun freeRangeSurvivesZoomAndScrollThenAssignsOnce() {
+        zoom(0.5f)
+        tap(hour("07:00") + 10)
+        text("Fill gap").assertDoesNotExist()
+        zoom(3f)
+        text("05:00").performScrollTo()
+        tap(hour("05:00") + 20)
+        text("05:00–07:15 · 135 min").assertIsDisplayed()
+        zoom(1.25f)
+        text("Beta").performTouchInput { click() }
+        val created = day.entries.first()
+        assertEquals(Allocation(Project.Beta, 300, 435, id = created.id), created)
+        text("Alpha").performTouchInput { click() }
+        assertEquals(9, day.entries.size)
+        text("Undo").performClick()
+        assertEquals(SampleDay.entries, day.entries)
+        text("Undo").assertIsNotEnabled()
+    }
+
+    @Test fun returningToPaletteAfterExceedingTouchSlopIsNotATap() {
+        tap(hour("07:00") + 20)
+        val alpha = centre(text("Alpha"))
+        val beta = centre(text("Beta"))
+        compose.onRoot().performTouchInput {
+            down(alpha)
+            moveTo(beta)
+            moveTo(alpha)
+            up()
+        }
+        text("07:00–07:15 · 15 min").assertIsDisplayed()
+        text("Undo").assertIsNotEnabled()
+        assertEquals(SampleDay.entries, day.entries)
+    }
+
+    @Test fun conflictCancelAndFillRequireExplicitProject() {
+        compose.runOnIdle { day.save(day.entries[3].copy(end = 660)) }
+        zoom(0.5f)
+        val before = day.entries
+        tap(hour("10:00") + 15)
+        tap(hour("11:00") + 15)
+        text("Overlaps Admin").assertIsDisplayed()
+        text("10:00–10:15 · 15 min").assertIsDisplayed()
+        text("Cancel").performClick()
+        tap(hour("11:00") + 15)
+        text("Fill gap").performClick()
+        text("11:00–12:30 · 90 min").assertIsDisplayed()
+        assertSame(before, day.entries)
+        text("Palette ↓").performClick()
+        text("Gamma").performTouchInput { click() }
+        assertTrue(day.entries.any { it.project == Project.Gamma && it.start == 660 && it.end == 750 })
+        text("Undo").performClick()
+        assertEquals(before, day.entries)
+        text("Palette →").assertIsDisplayed()
+    }
+
+    @Test fun moveSharedBoundaryCancelThenSaveAndUndo() {
+        compose.runOnIdle {
+            day.save(day.entries[3].copy(start = 660))
+            day.save(Allocation(Project.Alpha, 630, 660, "Planning"))
+        }
+        val before = day.entries
+        zoom(0.5f)
+        val alpha = node("Alpha, 10:30–11:00, Planning")
+        alpha.performTouchInput { longClick() }
+        val handle = node("Move boundary at 11:00")
+        val from = centre(handle)
+        val to = from + Offset(0f, (hour("12:00") - hour("11:00")) / 4)
+        compose.onRoot().performTouchInput {
+            down(from)
+            moveTo(to)
+        }
+        text("10:30–11:15  ·  11:15–12:15").assertIsDisplayed()
+        assertSame(before, day.entries)
+        compose.onRoot().performTouchInput {
+            down(1, to - Offset(100f, 0f))
+            up(1)
+            up(0)
+        }
+        assertSame(before, day.entries)
+        alpha.performTouchInput { longClick() }
+        compose.onRoot().performTouchInput { down(from); moveTo(to); up() }
+        assertEquals(before[3].copy(end = 675), day.entries[3])
+        assertEquals(before[4].copy(start = 675), day.entries[4])
+        zoom(1.25f)
+        text("Undo").performClick()
+        text("125%").assertIsDisplayed()
+        assertEquals(before, day.entries)
+        text("Undo").assertIsNotEnabled()
+    }
+
+    @Test fun bottomPaletteDragAndZoomUseGridBounds() {
+        text("Palette ↓").performClick()
+        node("Alpha, 09:00–10:00, Architecture meeting").assertIsDisplayed()
+        val from = centre(text("Gamma"))
+        val focus = centre(grid)
+        val y = hour("08:00")
+        zoom(1.25f)
+        assertEquals(focus.y + (y - focus.y) * 1.25f, hour("08:00"), 1f)
+        val anchor = Offset(focus.x, hour("08:00"))
+        compose.onRoot().performTouchInput {
+            down(0, anchor - Offset(100f, 0f))
+            down(1, anchor + Offset(100f, 0f))
+            updatePointerTo(0, anchor - Offset(120f, 0f))
+            updatePointerTo(1, anchor + Offset(120f, 0f))
+            move()
+            up(0)
+            up(1)
+        }
+        text("150%").assertIsDisplayed()
+        assertEquals(anchor.y, hour("08:00"), 1f)
+        text("24:00").performScrollTo()
+        assertEquals(from, centre(text("Gamma")))
+        val target = Offset(from.x, hour("24:00") - 60)
+        compose.onRoot().performTouchInput { down(from); moveTo(target); up() }
+        node("Gamma, 23:45–24:00").assertIsDisplayed()
+        text("Palette →").performClick()
+        text("Undo").performClick()
+        assertEquals(SampleDay.entries, day.entries)
+    }
+}
