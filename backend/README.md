@@ -7,8 +7,8 @@ The in-memory H2 database resets when the application stops.
 
 Open the worktree root to keep `openspec/` visible and import `backend/pom.xml` as a Maven project.
 Use **Find Action** (⇧⌘A on macOS) to open **Load/Unload Modules**.
-Keep both `backend` (worktree files) and `timesheet-backend` (Java sources and Maven dependencies) loaded.
-If IntelliJ highlights `TimesheetApplication` in red, check that `timesheet-backend` is loaded and reload the Maven project if needed.
+Keep both `backend` (worktree files) and the four Maven modules (including `webapp`) loaded.
+If IntelliJ highlights `TimesheetApplication` in red, check that `webapp` is loaded and reload the Maven project if needed.
 Select the **Timesheet Backend (standalone)** Spring Boot configuration and click **Run** or **Debug**.
 It launches `TimesheetApplication` directly with the `temurin-21` SDK and a local demo password.
 To test a breakpoint, set one in `Projects.create` and create a project while debugging.
@@ -23,7 +23,7 @@ From this directory with Maven and JDK 21, run the following commands.
 
 ```sh
 mvn clean verify
-TIMESHEET_PASSWORD=local-demo mvn spring-boot:run
+TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
 ```
 
 The server binds to loopback for development.
