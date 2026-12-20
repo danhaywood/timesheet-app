@@ -41,7 +41,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 ## B. Use the app offline day to day
 
 6. [Save and navigate days offline](../changes/archive/2026-12-20-persist-timesheet-locally/proposal.md) (completed 2026-12-20)
-7. [Manage the project palette](../changes/manage-projects/proposal.md) (proposed)
+7. [Manage the project palette](../changes/archive/2026-12-20-manage-projects/proposal.md) (completed 2026-12-20)
 8. [Review daily and per-project totals](navigate-and-summarise-days/proposal.md)
 
 ## C. Refine touch and accessibility

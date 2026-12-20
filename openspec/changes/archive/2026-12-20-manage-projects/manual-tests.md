@@ -2,7 +2,7 @@
 
 ## Setup
 
-Open `android/` in Android Studio and use the Medium Phone API 37 emulator from the [Android guide](../../../docs/android-agent-workflow.md).
+Open `android/` in Android Studio and use the Medium Phone API 37 emulator from the [Android guide](../../../../docs/android-agent-workflow.md).
 Use a disposable installation with the six starter projects and free slots for each independent scenario.
 Run the normal debug app in airplane mode unless a scenario specifies the debug sample.
 Use the guide’s normal force-stop and launch command to restart without deleting data.
@@ -68,4 +68,4 @@ Result:
 ## Pixel trial
 
 On 20 December 2026 the user reported that Activity 7 worked well on the Pixel 6 Pro.
-The request for multi-step Undo is recorded separately in the [timeline ergonomics roadmap](../../planned-changes/improve-timeline-ergonomics/proposal.md).
+The request for multi-step Undo is recorded separately in the [timeline ergonomics roadmap](../../../planned-changes/improve-timeline-ergonomics/proposal.md).

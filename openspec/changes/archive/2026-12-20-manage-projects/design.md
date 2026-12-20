@@ -1,6 +1,6 @@
 ## Context
 
-The [offline design](../archive/2026-12-20-persist-timesheet-locally/design.md) stores project UUIDs, names, ARGB colours and positions in Room.
+The [offline design](../2026-12-20-persist-timesheet-locally/design.md) stores project UUIDs, names, ARGB colours and positions in Room.
 Allocations reference projects by UUID, but the UI embeds entire Project values in entries and Undo snapshots.
 RoomDayStore currently resolves allocations and palette choices from the same list.
 WorkingTimeline currently replaces the whole TimelineDay when any part of a snapshot changes, which loses Undo.
