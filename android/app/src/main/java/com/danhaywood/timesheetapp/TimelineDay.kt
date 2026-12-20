@@ -15,29 +15,87 @@ internal fun Allocation.drag(part: DragPart, axis: TimeAxis, dy: Float): Allocat
     }
 }
 
+internal data class TimeRange(val start: Int, val end: Int) {
+    val label get() = "${time(start)}–${time(end)}"
+
+    companion object {
+        fun slots(first: Int, last: Int) =
+            TimeRange(minOf(first, last), maxOf(first, last) + SampleDay.interval)
+    }
+}
+
+internal data class Handover(val before: Allocation, val after: Allocation, val at: Int) {
+    val left get() = before.copy(end = at)
+    val right get() = after.copy(start = at)
+}
+
 internal class TimelineDay {
     var entries by mutableStateOf(SampleDay.entries)
         private set
+    private var previous by mutableStateOf<List<Allocation>?>(null)
+    val canUndo get() = previous != null
 
-    fun problem(candidate: Allocation): String? {
-        val (_, start, end) = candidate
+    fun undo() {
+        entries = previous ?: return
+        previous = null
+    }
+
+    fun gap(slot: Int): TimeRange? {
+        val start = entries.lastOrNull { it.end <= slot }?.end ?: return null
+        val end = entries.firstOrNull { it.start > slot }?.start ?: return null
+        return TimeRange(start, end).takeIf { problem(it) == null }
+    }
+
+    fun problem(range: TimeRange): String? = problem(range, entries)
+
+    private fun problem(range: TimeRange, others: List<Allocation>): String? {
+        val (start, end) = range
         if (start < SampleDay.start || end > SampleDay.end) return "Outside ${time(SampleDay.start)}–${time(SampleDay.end)}"
         if (end - start < SampleDay.interval) return "Minimum 15 minutes"
         if (start % SampleDay.interval != 0 || end % SampleDay.interval != 0) return "Use quarter-hours"
-        val conflict = entries.firstOrNull {
-            it.id != candidate.id && it.start < end && start < it.end
-        }
+        val conflict = others.firstOrNull { it.start < end && start < it.end }
         return conflict?.let { "Overlaps ${it.project.name}" }
     }
 
-    /** Insert or replace by stable identity, validating again at release. */
+    fun problem(candidate: Allocation) = problem(TimeRange(candidate.start, candidate.end),
+        entries.filterNot { it.id == candidate.id })
+
+    fun problem(move: Handover): String? {
+        if (move.before.end != move.after.start || move.before !in entries || move.after !in entries)
+            return "Entries no longer meet"
+        if (move.at - move.before.start < SampleDay.interval || move.after.end - move.at < SampleDay.interval)
+            return "Minimum 15 minutes"
+        return if (move.at % SampleDay.interval != 0) "Use quarter-hours" else null
+    }
+
+    fun save(move: Handover): String? {
+        problem(move)?.let { return it }
+        return commit(entries.map {
+            when (it) {
+                move.before -> move.left
+                move.after -> move.right
+                else -> it
+            }
+        })
+    }
+
     fun save(candidate: Allocation): String? {
         problem(candidate)?.let { return it }
-        entries = (entries.filterNot { it.id == candidate.id } + candidate).sortedBy { it.start }
-        return null
+        return commit((entries.filterNot { it.id == candidate.id } + candidate).sortedBy { it.start })
     }
 
     fun delete(entry: Allocation) {
-        entries = entries.filterNot { it.id == entry.id }
+        commit(entries.filterNot { it.id == entry.id })
+    }
+
+    private fun commit(next: List<Allocation>): String? {
+        if (next == entries) return null
+        next.forEachIndexed { index, entry ->
+            val neighbour = next.getOrNull(index - 1)
+            problem(TimeRange(entry.start, entry.end), listOfNotNull(neighbour))?.let { return it }
+        }
+        previous = entries
+        entries = next
+        return null
     }
 }
