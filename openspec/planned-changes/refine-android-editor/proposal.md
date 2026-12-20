@@ -28,7 +28,7 @@ Cancelling a draft or failing to save must leave both histories intact.
 Replace the list of project chips in the activity editor with a drop-down showing the current project.
 Keep the full ECP names readable in the field and menu on the Pixel, with a large-text fallback.
 Preserve draft times and notes while choosing a project.
-Leave space for the optional ticket picker planned in Activity 9a.
+Leave space for the optional ticket picker planned in Activity 12.
 
 ## Pixel trial
 
