@@ -14,6 +14,7 @@ Surface conflicts for explicit resolution while keeping local editing available.
 
 Synchronise [clients](../../changes/archive/2026-12-20-manage-clients/proposal.md) and preserve the required client reference when creating or reassigning a project offline.
 Synchronise Dan's [client-scoped ticket tags](../../changes/archive/2026-12-20-tag-activities-with-tickets/proposal.md), available ticket details and activity links.
+Apply changes to a project’s active status to the palette while preserving all historical activities and totals.
 Preserve backend reconciliation work when uploading mobile edits under the agreed contract.
 Keep subcontractors' time off the Android timeline.
 Verify that removing the final tag leaves the activity intact on both devices.
@@ -34,6 +35,10 @@ Refresh the count after restart, reconciliation, Undo, Redo and acknowledgements
 Edit offline on the phone and independently on the web.
 Reconnect, interrupt and retry sync.
 Resolve an overlap, verify both views converge, then repeat sync and check that nothing changes.
+
+Deactivate TDA1 on the web and sync the phone.
+Verify TDA1 disappears from the palette while its saved time, tickets and totals remain unchanged.
+Reactivate TDA1 and check that it returns to its original position after sync.
 
 Starting from a fully synced day, move one shared boundary and delete an unrelated entry on another date while offline.
 Verify two pending edits after restarting and after a failed retry.

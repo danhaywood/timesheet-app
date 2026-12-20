@@ -18,6 +18,9 @@ The voice experiment can inform later conversational changes when it resumes.
   Short breaks may remain blank.
   Longer chores can be recorded as Domestic.
   Preserve subcontractors' decimal hours without inventing time slots.
+- Archive a project by marking it inactive in [Projects](../specs/project-management/spec.md).
+  This hides it from the palette while retaining recorded time and ticket links.
+  Individual activities have no archive status.
 - Scope tickets to clients and defer DSP work item completeness checks until export.
   ECP activity codes are projects and tickets are optional.
 - Record precise, unambiguous voice statements immediately. Count estimates only after confirmation. Never invent work to fill a gap.
@@ -58,80 +61,78 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
       For a longer range, tapping the last selected endpoint again cancels it while tapping inside still shortens it.
       Cancellation leaves saved activities and Undo and Redo history unchanged.
 12. [Tag activities with ticket numbers](../changes/archive/2026-12-20-tag-activities-with-tickets/proposal.md) (completed 2026-12-20) using optional, one-tap labels scoped to the project’s client
-13. [Archive and restore individual activities](archive-activities/proposal.md) with all existing activities initially unarchived
 
 ## D. Connect to Apache Causeway
 
-14. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md) and trial GraphQL as an alternative to REST
-15. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
-15a. [Scaffold the Compose weekly preview](../changes/archive/2026-12-20-scaffold-compose-web/proposal.md) (completed 2026-12-20)
-
-15b. [Establish the timesheet domain in Causeway](establish-timesheet-domain/proposal.md) with owners, working days, projects and client-scoped tickets
-
-15c. [Allocate booked hours to tickets](allocate-ticket-hours/proposal.md) in whole owner increments
-
-16. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
-
-16a. [Import Seb's DSP and Andi's ECP spreadsheets](import-subcontractor-timesheets/proposal.md)
-
-16b. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) with equal splits, numeric edits and a slider
-
-16c. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
-
-17. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md) and show the number of edits awaiting sync
+13. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md) and trial GraphQL as an alternative to REST
+14. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
+15. [Scaffold the Compose weekly preview](../changes/archive/2026-12-20-scaffold-compose-web/proposal.md) (completed 2026-12-20)
+16. [Establish the timesheet domain in Causeway](establish-timesheet-domain/proposal.md) with owners, working days, projects and client-scoped tickets
+17. [Allocate booked hours to tickets](allocate-ticket-hours/proposal.md) in whole owner increments
+18. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
+19. [Import Seb's DSP and Andi's ECP spreadsheets](import-subcontractor-timesheets/proposal.md)
+20. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) with equal splits, numeric edits and a slider
+21. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
+22. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md) and show the number of edits awaiting sync
 
 ### Client reporting in the backend web app only
 
-17a. [Download an Excel PivotChart for ECP](export-ecp-pivot-chart/proposal.md)
-
-17b. [Generate a timesheet approval email cover note for DSP](draft-dsp-approval-note/proposal.md)
+23. [Download an Excel PivotChart for ECP](export-ecp-pivot-chart/proposal.md)
+24. [Generate a timesheet approval email cover note for DSP](draft-dsp-approval-note/proposal.md)
 
 ## E. Test standalone voice
 
-18. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
+25. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
 
 ## F. Reconstruct a day by voice
 
-19. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
-20. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
-21. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
+26. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
+27. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
+28. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
 
 ## G. Refine hands-free conversations and recovery
 
-22. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
-23. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
+29. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
+30. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
 
 ## Previous activity numbers
 
 Use this table to match archived proposals, discussions and commits to the current roadmap.
 The first renumbering moved voice work to the end.
 The second gave the inserted activities consecutive numbers without changing their order.
+The latest revision removed the former Activity 13 (previously 9b) because Activity 7 already covers project deactivation.
+It also gave the lettered backend activities consecutive numbers.
 A dash means the activity had not yet been added.
 
-| Original | After voice deferral | Current | Activity |
-| ---: | ---: | ---: | --- |
-| 1 | 1 | 1 | Establish the emulator feedback loop |
-| 2 | 2 | 2 | Display a sample working day |
-| 3 | 3 | 3 | Edit allocations directly |
-| 3a | 4 | 4 | Zoom the daily timeline |
-| 4 | 5 | 5 | Speed up retrospective corrections |
-| 6 | 6 | 6 | Save and navigate days offline |
-| 7 | 7 | 7 | Manage the project palette |
-| 8 | 8 | 8 | Review monthly totals by client and project |
-| — | 8a | 9 | Maintain clients separately and require a client for every project |
-| 14 | 9 | 10 | Refine touch and accessibility |
-| — | 9.1 | 11 | Simplify the Android palette and activity editor |
-| — | 9a | 12 | Tag activities with ticket numbers |
-| — | 9b | 13 | Archive and restore individual activities |
-| 15 | 10 | 14 | Agree how mobile and web edits merge |
-| 16 | 11 | 15 | Prepare the monorepo for Apache Causeway |
-| 17 | 12 | 16 | Edit the timesheet on the web |
-| 18 | 13 | 17 | Synchronize mobile and web edits |
-| — | 13a | 17a | Download an Excel PivotChart for ECP |
-| — | 13b | 17b | Generate a timesheet approval email cover note for DSP |
-| 5 | 14 | 18 | Test live voice independently |
-| 9 | 15 | 19 | Review estimates on the timeline |
-| 10 | 16 | 20 | Share timesheet operations with voice |
-| 11 | 17 | 21 | Reconstruct yesterday in conversation |
-| 12 | 18 | 22 | Continue a conversation on a walk |
-| 13 | 19 | 23 | Recover interrupted reconstructions |
+| Original | After voice deferral | Before this revision | Current | Activity |
+| ---: | ---: | ---: | ---: | --- |
+| 1 | 1 | 1 | 1 | Establish the emulator feedback loop |
+| 2 | 2 | 2 | 2 | Display a sample working day |
+| 3 | 3 | 3 | 3 | Edit allocations directly |
+| 3a | 4 | 4 | 4 | Zoom the daily timeline |
+| 4 | 5 | 5 | 5 | Speed up retrospective corrections |
+| 6 | 6 | 6 | 6 | Save and navigate days offline |
+| 7 | 7 | 7 | 7 | Manage the project palette |
+| 8 | 8 | 8 | 8 | Review monthly totals by client and project |
+| — | 8a | 9 | 9 | Maintain clients separately and require a client for every project |
+| 14 | 9 | 10 | 10 | Refine touch and accessibility |
+| — | 9.1 | 11 | 11 | Simplify the Android palette and activity editor |
+| — | 9a | 12 | 12 | Tag activities with ticket numbers |
+| 15 | 10 | 14 | 13 | Agree how mobile and web edits merge |
+| 16 | 11 | 15 | 14 | Prepare the monorepo for Apache Causeway |
+| — | — | 15a | 15 | Scaffold the Compose weekly preview |
+| — | — | 15b | 16 | Establish the timesheet domain in Causeway |
+| — | — | 15c | 17 | Allocate booked hours to tickets |
+| 17 | 12 | 16 | 18 | Edit the timesheet on the web |
+| — | — | 16a | 19 | Import Seb's DSP and Andi's ECP spreadsheets |
+| — | — | 16b | 20 | Reconcile activity tickets before export |
+| — | — | 16c | 21 | Move tickets between activities in a working day |
+| 18 | 13 | 17 | 22 | Synchronize mobile and web edits |
+| — | 13a | 17a | 23 | Download an Excel PivotChart for ECP |
+| — | 13b | 17b | 24 | Generate a timesheet approval email cover note for DSP |
+| 5 | 14 | 18 | 25 | Test live voice independently |
+| 9 | 15 | 19 | 26 | Review estimates on the timeline |
+| 10 | 16 | 20 | 27 | Share timesheet operations with voice |
+| 11 | 17 | 21 | 28 | Reconstruct yesterday in conversation |
+| 12 | 18 | 22 | 29 | Continue a conversation on a walk |
+| 13 | 19 | 23 | 30 | Recover interrupted reconstructions |

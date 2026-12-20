@@ -19,7 +19,8 @@ Cover offline client creation followed by project creation, client renames and c
 Define how the [pending edit count](../synchronise-timesheets/proposal.md) maps to logical edits and server acknowledgements.
 Cover retries, coalesced changes, Undo, deletions, conflicts and atomic edits affecting two allocations.
 
-Synchronise the [activity archive flag](../archive-activities/proposal.md) independently of project retirement and activity deletion.
+Synchronise the [project’s active status](../../specs/project-management/spec.md) on deactivation and reactivation.
+Keep existing activities and ticket links intact and propagate activity deletion separately.
 Scope Android synchronisation to Dan's activities and keep subcontractor imports on the backend.
 Include [client-scoped tickets and activity links](../../changes/archive/2026-12-20-tag-activities-with-tickets/proposal.md).
 Define how an offline edit preserves backend ticket amounts or triggers renewed reconciliation.

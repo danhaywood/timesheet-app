@@ -33,6 +33,8 @@ Keep development credentials and sample data out of production.
 - A `Client` has a unique normalised name, a flag for inclusion in client totals and a ticket policy.
   Preserve the [existing client rules](../../specs/client-management/spec.md), including Home's default exclusion from client totals.
 - A `Project` belongs to one client and retains its name, colour, aliases, active status and palette order under the [project rules](../../specs/project-management/spec.md).
+  Deactivating a project hides it from the palette and preserves its recorded activities, ticket links and totals.
+  Reactivating it restores its palette position.
   ECP calls these projects activity codes.
   For example, BA-CM (maint) and BA-CM (admin) are distinct projects.
 - A `Ticket` belongs to one client and has a number stored as text, with optional title and description.
@@ -42,7 +44,7 @@ Keep development credentials and sample data out of production.
 - A persistent `WorkingDay` is the aggregate root, unique by owner and local date.
   It owns activities and carries an optimistic version.
 - Each `Activity` belongs to one day and one project.
-  Record booked hours, optional start time, optional notes and an independent archive flag initially set to false.
+  Record booked hours, optional start time and optional notes.
   Derive owner and date from the day, client from the project and end time only for timed activities.
 - An `ActivityTicket` links an activity to a distinct eligible ticket and holds optional allocated hours.
   Reject duplicate links and tickets from a different client.
