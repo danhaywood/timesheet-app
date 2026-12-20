@@ -111,4 +111,28 @@ class ProjectStorageTest {
             assertTrue(runCatching { store.saveProject(saved, saved.copy(name = " beta ")) }.isFailure)
         }
     }
+
+    @Test fun staleDropsInactiveEditsAndUndo() = runBlocking {
+        open { store, _ ->
+            val original = store.observe(date).first()
+            val entry = Allocation(Project.Alpha, 540, 600)
+            store.save(original, listOf(entry))
+            val stale = store.observe(date).first()
+            val retired = Project.Alpha.copy(active = false, name = "Atlas")
+            store.saveProject(Project.Alpha, retired)
+            val drop = Allocation(Project.Alpha, 600, 615)
+            assertTrue(runCatching { store.save(stale, stale.entries + drop) }.isFailure)
+            val now = store.observe(date).first()
+            assertEquals(listOf(entry.copy(project = retired)), now.entries)
+            assertTrue(runCatching { store.save(now, now.entries + drop.copy(project = retired)) }.isFailure)
+            val corrected = now.entries.single().copy(end = 615, description = "Review")
+            store.save(now, listOf(corrected))
+            val previous = store.observe(date).first()
+            store.save(previous, listOf(corrected.copy(project = Project.Beta)))
+            val current = store.observe(date).first()
+            assertTrue(runCatching { store.save(current, previous.entries) }.isFailure)
+            store.restore(current, previous.entries)
+            assertEquals(previous, store.observe(date).first())
+        }
+    }
 }

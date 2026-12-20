@@ -34,10 +34,23 @@ internal class TimelineDay(
     val projects: List<Project> = Project.entries,
     private val submit: ((TimelineDay, List<Allocation>, Boolean) -> Boolean)? = null
 ) {
+    val activeProjects = projects.filter { it.active }
     var entries by mutableStateOf(initial)
         private set
     private var previous by mutableStateOf<List<Allocation>?>(null)
     val canUndo get() = previous != null
+
+    // A catalogue refresh changes display values even when no allocation has changed.
+    fun refreshed(snapshot: DaySnapshot): TimelineDay? {
+        val byId = snapshot.projects.associateBy { it.id }
+        fun rebind(items: List<Allocation>) = items.map {
+            it.copy(project = byId.getValue(it.project.id))
+        }
+        if (rebind(entries) != snapshot.entries) return null
+        return TimelineDay(snapshot.entries, snapshot.projects, submit).also {
+            it.previous = previous?.let(::rebind)
+        }
+    }
 
     fun undo() {
         commit(previous ?: return, undo = true)
@@ -74,6 +87,10 @@ internal class TimelineDay(
     }
 
     fun save(candidate: Allocation): String? {
+        if (candidate.project !in projects || (!candidate.project.active &&
+                entries.none { it.id == candidate.id && it.project.id == candidate.project.id })) {
+            return "Project unavailable"
+        }
         problem(candidate)?.let { return it }
         return commit((entries.filterNot { it.id == candidate.id } + candidate).sortedBy { it.start })
     }

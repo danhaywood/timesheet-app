@@ -81,6 +81,12 @@ internal class WorkingTimeline(
     }
 
     private fun replace(result: DaySnapshot) {
+        val refreshed = day?.refreshed(result)
+        if (refreshed != null) {
+            day = refreshed
+            status = StorageStatus.Ready
+            return
+        }
         status = if (day == null) StorageStatus.Ready else StorageStatus.Refreshed
         day = TimelineDay(result.entries, result.projects, ::submit)
     }
@@ -97,7 +103,8 @@ internal class WorkingTimeline(
         status = StorageStatus.Saving
         scope.launch {
             try {
-                store.save(edit.before, edit.next)
+                if (edit.undo) store.restore(edit.before, edit.next)
+                else store.save(edit.before, edit.next)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

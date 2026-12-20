@@ -64,6 +64,7 @@ internal data class DaySnapshot(
 internal interface DayStore {
     fun observe(date: LocalDate): Flow<DaySnapshot>
     suspend fun save(before: DaySnapshot, next: List<Allocation>)
+    suspend fun restore(before: DaySnapshot, previous: List<Allocation>) = save(before, previous)
 }
 
 internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore {
@@ -89,7 +90,14 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
         return DaySnapshot(date, projects, entries)
     }
 
-    override suspend fun save(before: DaySnapshot, next: List<Allocation>) {
+    override suspend fun save(before: DaySnapshot, next: List<Allocation>) =
+        writeDay(before, next, restoring = false)
+
+    // Only TimelineDay.undo supplies a retained, previously committed snapshot.
+    override suspend fun restore(before: DaySnapshot, previous: List<Allocation>) =
+        writeDay(before, previous, restoring = true)
+
+    private suspend fun writeDay(before: DaySnapshot, next: List<Allocation>, restoring: Boolean) {
         db.withTransaction {
             val current = read(before.date)
             // A retry can follow a successful transaction whose acknowledgement was lost.
@@ -98,6 +106,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             require(validationProblem(next) == null && next.all { it.project in current.projects })
             val date = before.date.toString()
             val original = current.entries.associateBy { it.id }
+            require(restoring || next.all { it.project.active || original[it.id]?.project?.id == it.project.id })
             val retained = next.map { it.id }.toSet()
             for (id in original.keys - retained) dao.delete(date, id.toString())
             for (entry in next) {

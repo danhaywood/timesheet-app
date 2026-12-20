@@ -43,7 +43,14 @@ internal fun AllocationEditor(entry: Allocation, day: TimelineDay, screen: Worki
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Project", style = MaterialTheme.typography.labelLarge)
-                day.projects.chunked(2).forEach { pair ->
+                if (!entry.project.active) {
+                    FilterChip(
+                        selected = project == entry.project,
+                        onClick = { project = entry.project },
+                        label = { Text("${entry.project.name} (inactive)") }
+                    )
+                }
+                day.activeProjects.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         pair.forEach { option ->
                             FilterChip(

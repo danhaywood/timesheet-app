@@ -227,16 +227,16 @@ private fun Palette(gestures: TimelineGestures) {
     val surface = Modifier.background(colors.surfaceContainerLow)
     if (gestures.bottom) {
         Row(surface.fillMaxWidth().heightIn(min = 48.dp).horizontalScroll(gestures.bottomScroll).padding(horizontal = 6.dp)) {
-            gestures.day.projects.forEach { PaletteItem(it, gestures) }
+            gestures.day.activeProjects.forEach { PaletteItem(it, gestures) }
         }
     } else {
-        Column(surface.fillMaxHeight().widthIn(min = 90.dp)
+        Column(surface.fillMaxHeight().widthIn(min = 90.dp, max = 124.dp)
             .verticalScroll(gestures.paletteScroll).padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text("PROJECTS", Modifier.padding(horizontal = 10.dp), color = colors.onSurfaceVariant,
                 letterSpacing = 1.sp, style = MaterialTheme.typography.labelSmall)
-            gestures.day.projects.forEach { PaletteItem(it, gestures) }
+            gestures.day.activeProjects.forEach { PaletteItem(it, gestures) }
         }
     }
 }
@@ -252,7 +252,8 @@ private fun PaletteItem(project: Project, gestures: TimelineGestures) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Spacer(Modifier.size(10.dp).background(project.color, RoundedCornerShape(3.dp)))
-        Text(project.name, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium)
+        Text(project.name, Modifier.padding(start = 6.dp).widthIn(max = 144.dp),
+            maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
     }
 }
 
