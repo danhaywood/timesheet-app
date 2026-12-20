@@ -5,7 +5,7 @@
 Open `android/` in Android Studio and use a disposable Medium Phone API 37 emulator for saved edits.
 Use the Android 17 Pixel 6 Pro in portrait for the equivalent touch trial.
 Start with default text and display sizes unless specified.
-Use the [Android guide](../../../docs/android-agent-workflow.md) for the two isolated sample launches, emulator selection and normal offline launch.
+Use the [Android guide](../../../../docs/android-agent-workflow.md) for the two isolated sample launches, emulator selection and normal offline launch.
 The original sample contains Alpha and Admin and the client example has thirteen starter projects.
 Sample changes disappear on relaunch.
 Use a fresh, empty working date in the current month for normal-mode scenarios.
@@ -147,3 +147,5 @@ At twice the default font scale the emulator showed the zoom controls below the 
 The accessibility tree exposed the full date and endpoint actions, and the keyboard left Save, Cancel and Delete visible.
 Spoken TalkBack feedback and subjective ease of reaching the edges remain unverified.
 The Pixel 6 Pro passed three isolated editor tests covering all eight ECP names in both selection states, slider cancellation, large text and a combined edit with Undo.
+
+The user reported that Activity 9 worked well on the Pixel on 2026-12-20.

@@ -1,6 +1,6 @@
 # Activity 9 — Refine touch and accessibility
 
-[Roadmap](../../planned-changes/README.md)
+[Roadmap](../../../planned-changes/README.md)
 
 ## Why
 
