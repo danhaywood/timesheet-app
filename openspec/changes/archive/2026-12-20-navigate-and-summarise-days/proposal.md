@@ -7,7 +7,7 @@ The same report for the current month helps check progress before month end.
 
 ## What Changes
 
-- Add an optional **Client** field to the [project editor](../archive/2026-12-20-manage-projects/proposal.md).
+- Add an optional **Client** field to the [project editor](../2026-12-20-manage-projects/proposal.md).
   Suggest existing client names and allow entering a new name or clearing the field.
 - Open **Totals** from the working timeline in airplane mode.
   Default to the previous calendar month and provide a one-tap switch to the current month.
@@ -35,7 +35,7 @@ The same report for the current month helps check progress before month end.
 
 Android’s `:app` needs a project editor field, a Room migration, a monthly query and a read-only report.
 Existing projects start with no client and all saved allocations retain their project IDs.
-The [roadmap](../../planned-changes/README.md) keeps web editing, export and sync separate.
+The [roadmap](../../../planned-changes/README.md) keeps web editing, export and sync separate.
 This change excludes billing rates, invoices, a separate client directory and per-activity client overrides.
 
 ## Demonstration

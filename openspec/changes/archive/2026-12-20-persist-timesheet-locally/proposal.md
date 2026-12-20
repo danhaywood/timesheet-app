@@ -32,7 +32,7 @@ Users need to record real work on their phone in airplane mode and trust that a 
 The proposed implementation uses Room and Kotlin Flow inside Android’s `:app` module.
 It affects the project model, timeline state, editor callbacks, build configuration, backup rules, tests and [emulator guide](../../../../docs/android-agent-workflow.md).
 The existing prototype has no saved allocations to migrate.
-The [roadmap](../../../planned-changes/README.md) keeps project management, [daily and project totals](../../navigate-and-summarise-days/proposal.md), voice and network synchronisation separate.
+The [roadmap](../../../planned-changes/README.md) keeps project management, [daily and project totals](../2026-12-20-navigate-and-summarise-days/proposal.md), voice and network synchronisation separate.
 
 ## Demonstration
 

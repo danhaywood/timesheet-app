@@ -41,7 +41,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 6. [Save and navigate days offline](../changes/archive/2026-12-20-persist-timesheet-locally/proposal.md) (completed 2026-12-20)
 7. [Manage the project palette](../changes/archive/2026-12-20-manage-projects/proposal.md) (completed 2026-12-20)
-8. [Review monthly totals by client and project](../changes/navigate-and-summarise-days/proposal.md) (proposed)
+8. [Review monthly totals by client and project](../changes/archive/2026-12-20-navigate-and-summarise-days/proposal.md) (completed 2026-12-20)
 
 8a. [Maintain clients separately and require a client for every project](manage-clients/proposal.md)
 

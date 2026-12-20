@@ -71,7 +71,7 @@ Switch the repository subscription with the selected date and ignore obsolete em
 While loading, hide the previous day’s entries and prevent edits until a snapshot for the displayed date arrives.
 Treat an empty result as an editable blank grid and a read failure as an error.
 Browsing alone creates no records.
-The [totals proposal](../../navigate-and-summarise-days/proposal.md) will use this same date selection.
+The [totals proposal](../2026-12-20-navigate-and-summarise-days/proposal.md) will use this same date selection.
 
 ### Commit once and publish only committed data
 

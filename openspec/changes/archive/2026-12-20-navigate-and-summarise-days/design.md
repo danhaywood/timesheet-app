@@ -1,7 +1,7 @@
 ## Context
 
-[Activity 6](../archive/2026-12-20-persist-timesheet-locally/design.md) stores local dates and wall-clock minutes, with an index on date and start.
-[Activity 7](../archive/2026-12-20-manage-projects/design.md) gives each project a stable UUID and retains inactive projects in the catalogue.
+[Activity 6](../2026-12-20-persist-timesheet-locally/design.md) stores local dates and wall-clock minutes, with an index on date and start.
+[Activity 7](../2026-12-20-manage-projects/design.md) gives each project a stable UUID and retains inactive projects in the catalogue.
 The [monthly report](proposal.md) needs intervals across many days while the editor observes one day at a time.
 
 ## Goals / Non-Goals

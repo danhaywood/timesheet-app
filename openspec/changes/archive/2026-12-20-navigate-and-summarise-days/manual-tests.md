@@ -2,7 +2,7 @@
 
 ## Setup
 
-Open `android/` in Android Studio and follow the [Android guide](../../../docs/android-agent-workflow.md) to build and launch the normal debug app on an isolated Medium Phone API 37 emulator.
+Open `android/` in Android Studio and follow the [Android guide](../../../../docs/android-agent-workflow.md) to build and launch the normal debug app on an isolated Medium Phone API 37 emulator.
 Keep the emulator in airplane mode for the offline cases and restore its original settings afterwards.
 Use disposable data and start each example with empty reporting months.
 The dates assume 20 December 2026 on the device.
