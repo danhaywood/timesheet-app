@@ -29,6 +29,18 @@ class MainActivityTest {
         }
     }
 
+    @Test fun displaysClientSampleWithoutOpeningWorkingControls() {
+        val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .putExtra("sample", true)
+            .putExtra("clients", true)
+        ActivityScenario.launch<MainActivity>(intent).use {
+            compose.onNodeWithText("Sample day").assertIsDisplayed()
+            compose.onNodeWithText("Totals").assertDoesNotExist()
+            compose.onNodeWithContentDescription("TDA1, 09:00–10:00, Architecture meeting").assertIsDisplayed()
+            compose.onNodeWithText("Alpha").assertDoesNotExist()
+        }
+    }
+
     @Test fun totalsRetainMonthAndViewThroughRecreation() {
         val month = LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->

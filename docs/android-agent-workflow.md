@@ -138,6 +138,14 @@ Reject launcher, splash or obscured captures.
 ## Check normal offline work on an isolated emulator
 
 The debug sample above never opens the working database.
+For an independent example day with all thirteen starter projects, launch the debug app with both flags.
+Edits last only for that sample session and do not contribute to reports.
+
+```sh
+"$adb" -s "$serial" shell am start -S -W -n "$pkg/.MainActivity" --ez sample true --ez clients true
+```
+
+Finish the example with Back and launch normally to return to saved work.
 Omit the extra for normal use.
 The normal launch opens today with six projects and no allocations on a new installation.
 Work is local to this installation and excluded from cloud backup and device transfer.

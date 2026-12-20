@@ -5,7 +5,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.util.UUID
 
-private val starterProjects = linkedMapOf(
+internal val starterProjects = linkedMapOf(
     "DSP" to listOf("TDA1", "TDA2"),
     "ECP" to listOf("BA-CM (maint)", "BA-CM (admin)", "BA-CP-EINVFR", "BA-CP-GRANim",
         "BA-CS (incidents)", "BA-M-ESTUIX", "DP-CM-PFMAIN", "DP-CP-UPGDT"),

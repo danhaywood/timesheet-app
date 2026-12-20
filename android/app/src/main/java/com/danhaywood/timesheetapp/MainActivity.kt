@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
@@ -67,8 +68,12 @@ class MainActivity : ComponentActivity() {
             TimesheetAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     val modifier = Modifier.padding(innerPadding)
-                    if (sample) DailyTimeline(modifier)
-                    else WorkingDay(modifier, model.screen)
+                    if (sample) {
+                        val day = remember {
+                            if (intent.getBooleanExtra("clients", false)) SampleDay.clientDay() else TimelineDay()
+                        }
+                        DailyTimeline(modifier, day)
+                    } else WorkingDay(modifier, model.screen)
                 }
             }
         }
