@@ -6,11 +6,11 @@ Manage the project palette offline and find projects by familiar names while pre
 ## Requirements
 ### Requirement: Manage projects offline
 The working timeline SHALL provide access to a flat list of active and inactive projects in airplane mode.
-The user SHALL be able to create a project and edit its name, colour and aliases together.
+The user SHALL be able to create a project and edit its client, name, colour and aliases together.
 The form SHALL indicate the selected colour independently of colour perception and support cancellation without changes.
 
 #### Scenario: Create a project
-- **WHEN** the user saves Borealis with a labelled green swatch and the aliases North and Aurora
+- **WHEN** the user saves Borealis for HAL with a labelled green swatch and the aliases North and Aurora
 - **THEN** Borealis appears once at the end of the active list with the selected colour and both aliases
 - **AND** existing projects retain their relative positions
 
@@ -45,30 +45,35 @@ The manager SHALL remain reachable when there are no active projects.
 - **WHEN** the user deactivates Beta, creates Borealis and reactivates Beta
 - **THEN** Beta returns between Alpha and Gamma and Borealis stays last
 
-### Requirement: Assign an optional client to a project
+### Requirement: Select one client for every project save
 
-The Android project editor SHALL allow the user to set, change or clear one optional Client value offline.
-The editor SHALL suggest existing client names, allow new names and treat blank input as no client.
-Client names SHALL match regardless of case, surrounding whitespace or repeated internal whitespace.
-The current assignment SHALL apply to the project’s recorded time across all months and the editor SHALL explain this before saving.
-A successful save SHALL persist the client with the project, preserving its UUID, aliases and allocation links.
-Cancelling or rolling back a save SHALL leave the previous assignment intact.
+The offline editor and store SHALL require exactly one existing client on create and edit, including inactive projects.
+The editor SHALL display the current selection, search client names by normalised substring and support adding a client without losing the draft.
+The editor SHALL explain that a reassignment affects all months before saving.
+Saving SHALL preserve project identity and allocation links and commit the client with the other project fields.
+Cancelling or failing a project save SHALL preserve the previous assignment.
 
-#### Scenario: Reuse a client
-- **WHEN** Alpha is assigned to North Star and the user enters “ north  STAR ” on Beta
-- **THEN** both projects share the same client heading North Star after save and offline restart
+#### Scenario: Require explicit selection
+- **WHEN** the user enters TDA3 and types part of DSP without selecting a result
+- **THEN** saving is blocked with guidance to choose or add a client
+- **AND** selecting DSP allows TDA3 to be saved and reopened offline with DSP selected
 
-#### Scenario: Classify earlier work
-- **WHEN** the user assigns a previously unassigned project to Acme after recording time last month
-- **THEN** the previous month’s Acme subtotal includes that project’s time
-- **AND** clearing Client removes it from the client breakdown while preserving its project total
+#### Scenario: Add a client inline
+- **WHEN** the user enters a project name, colour and aliases, then adds and saves Acme in the picker
+- **THEN** the draft retains those fields and selects Acme
+- **AND** cancelling the project leaves Acme available with no project created
 
 #### Scenario: Change one assignment
-- **WHEN** Alpha and Beta belong to Acme and Alpha is reassigned to Northwind
-- **THEN** Alpha’s time moves to Northwind in both months and Beta’s time remains under Acme
-- **AND** the allocations and project durations remain unchanged
+- **WHEN** the user moves TDA1 from DSP to HAL while TDA2 remains with DSP
+- **THEN** only TDA1 moves in both months and all project durations remain unchanged
+- **AND** a later failed reassignment leaves TDA1 with HAL
 
-#### Scenario: Upgrade existing data
-- **WHEN** an installation with projects and saved allocations upgrades to support clients
-- **THEN** all existing projects have no client and their earlier time remains available by project
-- **AND** new projects can also be saved with Client blank
+### Requirement: Resolve missing legacy assignments
+
+Projects SHALL list all unresolved projects, allow assignment in stages and retain their active or inactive status.
+Retained active projects SHALL remain usable on the timeline during setup.
+
+#### Scenario: Resume after interruption
+- **WHEN** the user assigns Home to Chores and restarts while inactive Admin remains unresolved
+- **THEN** only Admin remains in Needs client and its earlier time is available By project
+- **AND** assigning Admin to HAL removes it from that list without reactivating it

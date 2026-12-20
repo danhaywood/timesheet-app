@@ -65,7 +65,7 @@ No application regressions found.
 `android/app/src/main/java/com/danhaywood/timesheetapp/SampleDay.kt:20–43` creates an in-memory timeline without a working store.
 
 **P3 — Link MT-7 to the two-flag launch.**
-At `openspec/changes/manage-clients/manual-tests.md:111`, point to the normal offline section at `docs/android-agent-workflow.md:138` so testers reach the client example command directly.
+At `openspec/changes/archive/2026-12-20-manage-clients/manual-tests.md:111`, point to the normal offline section at `docs/android-agent-workflow.md:138` so testers reach the client example command directly.
 
 ### Pre-existing defects
 
@@ -73,7 +73,7 @@ At `openspec/changes/manage-clients/manual-tests.md:111`, point to the normal of
 The six-project expectation and Alpha/Beta steps in `docs/android-agent-workflow.md:149–173` predate this example and need the thirteen-project catalogue with TDA1/TDA2.
 
 **P3 — Check Domestic before filtering.**
-At `openspec/changes/manage-clients/manual-tests.md:53`, the Needs client filter hides Domestic once linked to Home.
+At `openspec/changes/archive/2026-12-20-manage-clients/manual-tests.md:53`, the Needs client filter hides Domestic once linked to Home.
 
 ### Verification and open questions
 

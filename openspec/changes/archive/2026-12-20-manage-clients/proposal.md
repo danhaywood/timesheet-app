@@ -1,10 +1,10 @@
 # Maintain clients separately and require a client for every project
 
-[Activity 8a](../../planned-changes/README.md)
+[Activity 8a](../../../planned-changes/README.md)
 
 ## Why
 
-[Activity 8](../archive/2026-12-20-navigate-and-summarise-days/proposal.md) groups time by optional text entered separately on each project.
+[Activity 8](../2026-12-20-navigate-and-summarise-days/proposal.md) groups time by optional text entered separately on each project.
 A shared client record lets the user rename DSP once and keep TDA1 and TDA2 together across months.
 
 ## What Changes

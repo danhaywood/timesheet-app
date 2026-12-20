@@ -108,7 +108,7 @@ Covers the additional isolated debug launch.
 
 **Given** the debug build and an existing working timesheet.
 
-**When** you follow the [client example launch instructions](../../../docs/android-agent-workflow.md#check-normal-offline-work-on-an-isolated-emulator) with both sample and clients enabled.
+**When** you follow the [client example launch instructions](../../../../docs/android-agent-workflow.md#check-normal-offline-work-on-an-isolated-emulator) with both sample and clients enabled.
 Edit the 09:00 TDA1 meeting, exit with Back and launch normally.
 
 **Then** the sample shows eight example activities and a palette of thirteen projects.
