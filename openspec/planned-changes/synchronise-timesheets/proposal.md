@@ -10,6 +10,21 @@ Offline edits need to reach the server reliably while the phone remains usable.
 
 Implement incremental project and allocation synchronization, including deletions and safe retries. Evaluate WorkManager for background reconciliation. Surface conflicts for explicit resolution while keeping local editing available.
 
+### Show edits awaiting sync
+
+Show an accessible count of locally committed edits awaiting server acknowledgement across all dates.
+Use the durable pending changes defined by the [sync contract](../define-timesheet-sync-contract/proposal.md).
+Keep the count distinct from local saving and error indicators.
+Include deletions and count a shared boundary adjustment once, even though it changes two entries.
+Exclude drafts, failed local writes and duplicate delivery attempts.
+Keep unresolved conflicts visible and pending until resolved.
+Refresh the count after restart, reconciliation, Undo and acknowledgements.
+
 ## Demonstration
 
 Edit offline on the phone and independently on the web. Reconnect, interrupt and retry sync. Resolve an overlap, verify both views converge, then repeat sync and check that nothing changes.
+
+Starting from a fully synced day, move one shared boundary and delete an unrelated entry on another date while offline.
+Verify two pending edits after restarting and after a failed retry.
+Acknowledge the first edit twice and verify one remains.
+Resolve and acknowledge the remaining edit and verify zero pending.

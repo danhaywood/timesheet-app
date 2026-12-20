@@ -10,6 +10,9 @@ Independently valid edits can overlap after synchronization even when they have 
 
 Describe stable IDs, versions, incremental reads, retries, idempotency, deletions and reference data. Compare day-level revisions with entry-level conflict handling. Decide whether proposals stay local. Keep the contract independent of the Causeway UI.
 
+Define how the [pending edit count](../synchronise-timesheets/proposal.md) maps to logical edits and server acknowledgements.
+Cover retries, coalesced changes, Undo, deletions, conflicts and atomic edits affecting two allocations.
+
 ## Demonstration
 
 Walk through example exchanges for duplicate delivery, an offline deletion versus a web edit, and separately created Alpha 10:00–11:00 and Beta 10:30–11:30. Show how the conflict is surfaced without losing either edit.

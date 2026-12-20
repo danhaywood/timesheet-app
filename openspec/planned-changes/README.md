@@ -40,20 +40,20 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ## B. Use the app offline day to day
 
-6. [Save the day offline](persist-timesheet-locally/proposal.md)
+6. [Save and navigate days offline](../changes/persist-timesheet-locally/proposal.md) (proposed)
 7. [Manage the project palette](manage-projects/proposal.md)
-8. [Review previous days and totals](navigate-and-summarise-days/proposal.md)
+8. [Review daily and per-project totals](navigate-and-summarise-days/proposal.md)
 
 ## C. Refine touch and accessibility
 
-9. [Refine touch and accessibility](improve-timeline-ergonomics/proposal.md)
+9. [Refine touch and accessibility](improve-timeline-ergonomics/proposal.md), including immediate deletion with Undo and a start/end time slider
 
 ## D. Connect to Apache Causeway
 
 10. [Agree how mobile and web edits merge](define-timesheet-sync-contract/proposal.md)
 11. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
 12. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
-13. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md)
+13. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md) and show the number of edits awaiting sync
 
 ## E. Test standalone voice
 
