@@ -3,7 +3,6 @@ package com.danhaywood.timesheetapp
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,16 +18,14 @@ import androidx.compose.ui.unit.dp
 /** One gesture owner spans the independently scrolling palette and timeline. */
 internal class TimelineGestures(
     val day: TimelineDay,
-    placement: MutableState<Boolean>,
     private val screen: WorkingTimeline?
 ) {
     val editable get() = screen?.editable != false
     val canManage get() = screen?.canManage == true && editing == null
     fun openProjects() = screen?.openProjects() ?: Unit
     var touching by mutableStateOf(false)
-    var bottom by placement
+    var pressedProject by mutableStateOf<Project?>(null)
     val paletteScroll = ScrollState(0)
-    val bottomScroll = ScrollState(0)
     var screenOrigin = Offset.Zero
     var grid = Rect.Zero
     var range by mutableStateOf<TimeRange?>(null)
@@ -62,6 +59,7 @@ internal class TimelineGestures(
     fun tapSlot(slot: Int) {
         dismiss(keepRange = true)
         val candidate = TimeRange.slots(anchor ?: slot, slot)
+        if (candidate == range) return dismiss()
         message = day.problem(candidate)
         if (message == null) {
             if (anchor == null) anchor = slot
@@ -256,11 +254,12 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                     // Keep navigation disabled until the last pointer leaves the timeline.
                 }
             } finally {
+                gestures.pressedProject = null
                 gestures.touching = false
             }
         }
     }
-    .pointerInput(gestures, zoom.scroll, gestures.bottom) {
+    .pointerInput(gestures, zoom.scroll) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val axis = zoom.axis
@@ -284,7 +283,8 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
             gestures.message = null
             if (project != null) {
                 // Motion along the strip scrolls it, motion towards the grid starts a drop.
-                val palette = if (gestures.bottom) gestures.bottomScroll else gestures.paletteScroll
+                gestures.pressedProject = project
+                val palette = gestures.paletteScroll
                 var tap = true
                 do {
                     change = nextChange(down.id) ?: return@awaitEachGesture
@@ -294,10 +294,15 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                         if (tap) gestures.assign(project)
                         return@awaitEachGesture
                     }
-                    val towards = if (gestures.bottom) -delta.y else -delta.x
-                    val along = abs(if (gestures.bottom) delta.x else delta.y)
-                    if (towards > slop && (palette.maxValue == 0 || towards >= along)) break
-                    if (palette.maxValue > 0 && along > slop) return@awaitEachGesture
+                    val towards = -delta.x
+                    val along = abs(delta.y)
+                    // A fast diagonal drop can reach the grid before the first move event.
+                    if (towards > slop && (palette.maxValue == 0 || towards >= along ||
+                            gestures.origin + change.position in lane)) break
+                    if (palette.maxValue > 0 && along > slop) {
+                        gestures.pressedProject = null
+                        return@awaitEachGesture
+                    }
                 } while (true)
                 gestures.dismiss()
             } else if (handle == null && shared == null) {

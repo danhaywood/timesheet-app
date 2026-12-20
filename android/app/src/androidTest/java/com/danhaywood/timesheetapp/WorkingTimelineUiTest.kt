@@ -42,7 +42,6 @@ class WorkingTimelineUiTest {
         assertEquals(pager.center.y, slider.center.y, 1f)
         assertTrue(pager.right <= slider.left)
         repeat(2) { button("Zoom in").performClick() }
-        text("Palette ↓").performClick()
         val top = seven()
         compose.onRoot().performTouchInput { click(Offset(center.x, top + 20)) }
         text("Alpha").performClick()
@@ -53,12 +52,11 @@ class WorkingTimelineUiTest {
         button("Next day").assertIsNotEnabled()
         text("Retry").performClick()
         button("Alpha, 07:00–07:15").assertIsDisplayed()
-        text("Undo").assertIsEnabled()
+        compose.onNodeWithContentDescription("Undo").assertIsEnabled()
         button("Next day").performClick()
         button("Alpha, 07:00–07:15").assertDoesNotExist()
-        text("Undo").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Undo").assertIsNotEnabled()
         text("150%").assertIsDisplayed()
-        text("Palette →").assertIsDisplayed()
         assertEquals(top, seven(), 1f)
         text("Today").performClick()
         button("Alpha, 07:00–07:15").assertIsDisplayed()
@@ -111,7 +109,6 @@ class WorkingTimelineUiTest {
         compose.onAllNodesWithText("Retry").filterToOne(hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithContentDescription("Alpha, 07:00–07:30, Draft").assertIsDisplayed()
-        compose.onNodeWithText("Palette ↓").performClick()
         val end = compose.onNodeWithText("24:00")
         end.performScrollTo()
         val before = end.fetchSemanticsNode().boundsInRoot.center.y

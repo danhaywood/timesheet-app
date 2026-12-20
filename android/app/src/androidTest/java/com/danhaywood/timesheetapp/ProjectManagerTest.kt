@@ -1,6 +1,12 @@
 package com.danhaywood.timesheetapp
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -121,7 +127,6 @@ class ProjectManagerTest {
         projects = listOf(Project.Alpha.copy(client = acme))
         entries = listOf(Allocation(projects.single(), 420, 450))
         start()
-        text("Palette ↓").performClick()
         repeat(2) { compose.onNodeWithContentDescription("Zoom in").performClick() }
         text("Projects").performClick()
         dialog("Alpha").performClick()
@@ -129,7 +134,6 @@ class ProjectManagerTest {
         dialog("Save").performClick()
         dialog("Done").performClick()
         text("150%").assertIsDisplayed()
-        text("Palette →").assertIsDisplayed()
         compose.onNodeWithContentDescription("Alpha, 07:00–07:30").performClick()
         dialog("Alpha (inactive)").assertIsDisplayed()
         tag("description").performScrollTo().performTextReplacement("Review")
@@ -140,12 +144,31 @@ class ProjectManagerTest {
         dialog("Save").performClick()
         dialog("Done").performClick()
         text("Alpha").assertIsDisplayed()
-        text("Undo").performClick()
+        compose.onNodeWithContentDescription("Undo").performClick()
         assertTrue(entries.single().description.isEmpty())
         assertTrue(entries.single().project.active)
     }
 
-    @Test fun reachLastLongNameInBothPalettes() {
+    @Test fun paletteFillAndLabelContrastInBothThemes() {
+        val dark = mutableStateOf(false)
+        val day = TimelineDay(emptyList())
+        compose.setContent { TimesheetAppTheme(darkTheme = dark.value) { DailyTimeline(day = day) } }
+        for (theme in listOf(false, true)) {
+            compose.runOnIdle { dark.value = theme }
+            val cell = text("Alpha").assertHeightIsAtLeast(56.dp)
+            val image = cell.captureToImage().toPixelMap()
+            val fill = image[image.width - 8, image.height / 2]
+            assertEquals(Project.Alpha.color, fill)
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText("Alpha", useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val ink = layouts.single().layoutInput.style.color.luminance()
+            val bg = fill.luminance()
+            assertTrue((maxOf(ink, bg) + 0.05f) / (minOf(ink, bg) + 0.05f) >= 4.5f)
+        }
+    }
+
+    @Test fun reachLastLongNameByTapAndDrag() {
         projects = (1..20).map { Project.Alpha.copy(id = UUID.randomUUID(), name = "Long project number $it") }
         start(1.4f)
         val last = text(projects.last().name)
@@ -155,8 +178,7 @@ class ProjectManagerTest {
         compose.onRoot().performTouchInput { click(target) }
         last.performTouchInput { click() }
         assertEquals(projects.last(), entries.single().project)
-        text("Undo").performClick()
-        text("Palette ↓").performClick()
+        compose.onNodeWithContentDescription("Undo").performClick()
         last.performScrollTo().assertIsDisplayed()
         val start = centre(last)
         val end = Offset(centre(grid).x, centre(text("07:00")).y + 25)

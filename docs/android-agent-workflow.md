@@ -298,9 +298,9 @@ Drag it to 10:45, check both preview intervals and release.
 Undo must restore both original entries together.
 Use the outer handles for changing only Beta.
 
-Tap Palette ↓ to move the projects below the grid.
-Compare the same morning in both layouts and capture a screenshot of each.
-Check that the palette stays fixed when scrolling the day and that zoom is centred in the remaining grid.
-Drag a project upwards from the bottom palette to create a single slot.
-On a narrow device slide the bottom palette sideways to reach the remaining projects.
-Tap Palette → to return to the right.
+Scroll the right-hand palette independently and drag a project left onto a free slot.
+Check the project-colour fill and press outline in both themes.
+Select a free slot twice and verify that it clears without changing Undo or Redo.
+For a longer interval tap the last chosen endpoint again to cancel, or tap inside to shorten.
+At compressed zoom choose the same slot in the chooser each time.
+Undo and Redo the assignment with the header icons, then Undo and commit a different assignment to clear Redo.

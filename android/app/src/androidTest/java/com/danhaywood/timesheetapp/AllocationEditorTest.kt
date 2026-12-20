@@ -74,7 +74,7 @@ class AllocationEditorTest {
         compose.onNodeWithText("Save").performClick()
         assertEquals(entry.copy(start = 585, end = 690, project = projects.single { it.name == "Causeway" },
             description = "Design"), day.entries[1])
-        compose.onNodeWithText("Undo").performClick()
+        compose.onNodeWithContentDescription("Undo").performClick()
         assertEquals(entry, day.entries[1])
         assertFalse(day.canUndo)
     }

@@ -56,6 +56,12 @@ class MonthlyStoreTest {
                 assertEquals(expected?.let { it.end - it.start } ?: 0, report("2026-11").clientMinutes)
             }
             assertFalse(ready().canUndo)
+            for (expected in listOf(first, hour, noted, null)) {
+                edit { redo() }
+                assertEquals(listOfNotNull(expected), store.observe(date).first().entries)
+                assertEquals(expected?.let { it.end - it.start } ?: 0, report("2026-11").clientMinutes)
+            }
+            assertFalse(ready().canRedo)
             edit { save(hour) }
             val revised = hour.copy(start = 525, end = 630, project = projects.getValue("Causeway"),
                 description = "Design")
@@ -64,6 +70,11 @@ class MonthlyStoreTest {
             assertEquals(105, report("2026-11").clientMinutes)
             edit { undo() }
             assertEquals(listOf(hour), store.observe(date).first().entries)
+            edit { redo() }
+            assertEquals("Causeway", report("2026-11").clients.single().projects.single().name)
+            assertEquals("HAL", report("2026-11").clients.single().name)
+            assertEquals(105, report("2026-11").recordedMinutes)
+            edit { undo() }
             edit { undo() }
         } finally {
             withContext(Dispatchers.Main) { screen.stop(); scope.cancel() }

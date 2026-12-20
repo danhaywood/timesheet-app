@@ -50,10 +50,11 @@ class MonthlyReportUiTest {
             compose.runOnUiThread { screen.start() }
             compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
             await("Totals")
-            text("Palette ↓").performClick()
             repeat(2) { compose.onNodeWithContentDescription("Zoom in").performClick() }
             compose.runOnIdle { screen.day!!.save(screen.day!!.entries.single().copy(description = "Review")) }
             compose.waitUntil(5000) { screen.day?.canUndo == true }
+            compose.onNodeWithContentDescription("Undo").performClick()
+            compose.waitUntil(5000) { screen.day?.canRedo == true }
             val y = text("07:00").fetchSemanticsNode().boundsInRoot.center.y
             text("Totals").performClick()
             text("November 2026").assertIsDisplayed()
@@ -72,9 +73,10 @@ class MonthlyReportUiTest {
             await("7h 15m")
             text("Close").performClick()
             text("150%").assertIsDisplayed()
-            text("Palette →").assertIsDisplayed()
             assertEquals(y, text("07:00").fetchSemanticsNode().boundsInRoot.center.y, 1f)
-            text("Undo").assertIsEnabled()
+            compose.onNodeWithContentDescription("Redo").assertIsEnabled().performClick()
+            compose.waitUntil(5000) { screen.day?.canUndo == true }
+            compose.onNodeWithContentDescription("Undo").assertIsEnabled()
             assertEquals(LocalDate.now(clock), screen.date)
         } finally {
             scope.cancel()

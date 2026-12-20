@@ -44,8 +44,39 @@ class RetrospectiveUiTest {
         tap(centre.y)
         free.performClick()
         text("10:00–10:15 · 15 min").assertIsDisplayed()
+        tap(centre.y)
+        free.performClick()
+        text("Tap a project to assign").assertDoesNotExist()
         assertFalse(day.canUndo)
         assertEquals(SampleDay.entries, day.entries)
+    }
+
+    @Test fun repeatedSlotCancelsWithoutLosingRedoOrShorteningOtherTaps() {
+        val undo = node("Undo")
+        val redo = node("Redo")
+        text("Palette ↓").assertDoesNotExist()
+        undo.assertIsNotEnabled()
+        redo.assertIsNotEnabled()
+        val start = hour("07:00")
+        val slot = (hour("08:00") - start) / 4
+        fun pick(offset: Int) = tap(start + (offset + 0.5f) * slot)
+        pick(0)
+        text("Alpha").performTouchInput { click() }
+        val changed = day.entries
+        undo.performClick()
+        pick(0)
+        pick(0)
+        text("Tap a project to assign").assertDoesNotExist()
+        pick(0)
+        pick(3)
+        pick(2)
+        text("07:00–07:45 · 45 min").assertIsDisplayed()
+        pick(2)
+        text("Beta").performTouchInput { click() }
+        assertEquals(SampleDay.entries, day.entries)
+        redo.performClick()
+        assertEquals(changed, day.entries)
+        redo.assertIsNotEnabled()
     }
 
     @Test fun freeRangeSurvivesZoomAndScrollThenAssignsOnce() {
@@ -63,9 +94,9 @@ class RetrospectiveUiTest {
         assertEquals(Allocation(Project.Beta, 300, 435, id = created.id), created)
         text("Alpha").performTouchInput { click() }
         assertEquals(9, day.entries.size)
-        text("Undo").performClick()
+        compose.onNodeWithContentDescription("Undo").performClick()
         assertEquals(SampleDay.entries, day.entries)
-        text("Undo").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Undo").assertIsNotEnabled()
     }
 
     @Test fun returningToPaletteAfterExceedingTouchSlopIsNotATap() {
@@ -79,7 +110,7 @@ class RetrospectiveUiTest {
             up()
         }
         text("07:00–07:15 · 15 min").assertIsDisplayed()
-        text("Undo").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Undo").assertIsNotEnabled()
         assertEquals(SampleDay.entries, day.entries)
     }
 
@@ -99,12 +130,10 @@ class RetrospectiveUiTest {
         text("Fill gap").performClick()
         text("11:00–12:30 · 90 min").assertIsDisplayed()
         assertSame(before, day.entries)
-        text("Palette ↓").performClick()
         text("Gamma").performTouchInput { click() }
         assertTrue(day.entries.any { it.project == Project.Gamma && it.start == 660 && it.end == 750 })
-        text("Undo").performClick()
+        compose.onNodeWithContentDescription("Undo").performClick()
         assertEquals(before, day.entries)
-        text("Palette →").assertIsDisplayed()
     }
 
     @Test fun moveSharedBoundaryCancelThenSaveAndUndo() {
@@ -136,14 +165,13 @@ class RetrospectiveUiTest {
         assertEquals(before[3].copy(end = 675), day.entries[3])
         assertEquals(before[4].copy(start = 675), day.entries[4])
         zoom(1.25f)
-        text("Undo").performClick()
+        compose.onNodeWithContentDescription("Undo").performClick()
         text("125%").assertIsDisplayed()
         assertEquals(before, day.entries)
-        text("Undo").assertIsEnabled()
+        compose.onNodeWithContentDescription("Undo").assertIsEnabled()
     }
 
-    @Test fun bottomPaletteDragAndZoomUseGridBounds() {
-        text("Palette ↓").performClick()
+    @Test fun rightPaletteDragAndZoomUseGridBounds() {
         node("Alpha, 09:00–10:00, Architecture meeting").assertIsDisplayed()
         val from = centre(text("Gamma"))
         val focus = centre(grid)
@@ -164,11 +192,10 @@ class RetrospectiveUiTest {
         assertEquals(anchor.y, hour("08:00"), 1f)
         text("24:00").performScrollTo()
         assertEquals(from, centre(text("Gamma")))
-        val target = Offset(from.x, hour("24:00") - 60)
+        val target = Offset(focus.x, hour("24:00") - 60)
         compose.onRoot().performTouchInput { down(from); moveTo(target); up() }
         node("Gamma, 23:45–24:00").assertIsDisplayed()
-        text("Palette →").performClick()
-        text("Undo").performClick()
+        compose.onNodeWithContentDescription("Undo").performClick()
         assertEquals(SampleDay.entries, day.entries)
     }
 }
