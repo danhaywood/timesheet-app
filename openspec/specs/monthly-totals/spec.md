@@ -8,12 +8,12 @@ Review saved time offline for the previous or current calendar month by client a
 
 Opening Totals from the working timeline SHALL default to the previous local calendar month and the By client view.
 The report SHALL show the month and year and allow switching between the previous and current calendar months independently of the timeline date.
-Reviewing totals SHALL leave the selected day, visible time, zoom, palette placement, allocations and Undo history unchanged.
+Reviewing totals SHALL leave the selected day, visible time, zoom, palette placement, allocations and both Undo and Redo histories unchanged.
 
 #### Scenario: Cross the year boundary
 - **WHEN** the local date is 10 January 2027 and the user opens Totals while editing 15 October 2026
 - **THEN** the report opens on December 2026 and Current month selects January 2027
-- **AND** closing the report returns to 15 October 2026 without consuming Undo
+- **AND** closing the report returns to 15 October 2026 without consuming Undo or Redo
 
 #### Scenario: Keep the selected view
 - **WHEN** the user switches to By project, selects Current month and recreates the activity
@@ -54,7 +54,7 @@ Both views SHALL provide accessible names and durations independent of colour.
 
 ### Requirement: Keep monthly reports consistent with saved work
 
-Reports SHALL reflect committed allocation edits, Undo, project changes and client changes and ignore obsolete query results.
+Reports SHALL reflect committed allocation edits, Undo, Redo, project changes and client changes and ignore obsolete query results.
 The report SHALL distinguish loading, failed reads, a month with no time and a month containing only unassigned or excluded time.
 
 #### Scenario: Retry a report read
@@ -71,6 +71,7 @@ The report SHALL distinguish loading, failed reads, a month with no time and a m
 - **WHEN** a 30m entry moves from an Acme project to a Northwind project
 - **THEN** the next report transfers 30m between the clients without changing the overall recorded duration
 - **AND** successful Undo restores both original subtotals
+- **AND** closing Totals and successfully redoing the change transfers the same 30m exactly once in both project and client reports
 
 #### Scenario: Explain a month with excluded time
 - **WHEN** the only recorded time is Domestic under Home with inclusion disabled

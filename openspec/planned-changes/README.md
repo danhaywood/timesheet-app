@@ -47,7 +47,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 ## C. Refine touch and accessibility
 
 10. [Refine touch and accessibility](../changes/archive/2026-12-20-improve-timeline-ergonomics/proposal.md) (completed 2026-12-20), including multi-step Undo, immediate deletion, a start/end time slider, a wider activity editor that keeps ECP project names on one line and a single row for day navigation and 25%–150% zoom
-11. [Simplify the Android palette and activity editor](../changes/refine-android-editor/proposal.md) (proposed) with a right-hand palette, Undo and Redo icons and a project drop-down
+11. [Simplify the Android palette and activity editor](../changes/archive/2026-12-20-refine-android-editor/proposal.md) (completed 2026-12-20) with a right-hand palette, Undo and Redo icons and a project drop-down
     - Tap a pending quarter-hour again to cancel it before choosing a project.
       Keep Cancel and Back available.
       For a longer range, tapping the last selected endpoint again cancels it while tapping inside still shortens it.

@@ -5,7 +5,7 @@
 On the Android 17 Pixel 6 Pro, use a free morning on a test date at 100% zoom for MT-1 through MT-4.
 Use the normal app with the starter projects and wait for each save.
 Use Undo to remove any test entries before leaving the date.
-For isolated trials, open `android/` in Android Studio and use the [Android guide](../../../docs/android-agent-workflow.md) to launch the thirteen-project client sample on the API 37 emulator.
+For isolated trials, open `android/` in Android Studio and use the [Android guide](../../../../docs/android-agent-workflow.md) to launch the thirteen-project client sample on the API 37 emulator.
 In that sample use 07:00 for MT-2 through MT-4 because the 09:00 meeting is already booked.
 Use a fresh disposable emulator database for MT-5 and MT-6.
 Manual expectations are *unverified* unless recorded below.
@@ -130,4 +130,5 @@ All 56 device tests passed on the API 37 emulator at the Pixel’s 1440 × 3120 
 The enlarged project label check also passed at system font scale 2.0.
 The client sample screenshot confirmed that DP-CM-PFMAIN fits on one line in the palette.
 The normal APK was installed in place and launched on the Pixel 6 Pro.
-Physical interaction and spoken TalkBack checks remain for the manual trial.
+The user reported on 2026-12-20 that Activity 11 worked well on the Pixel.
+Spoken TalkBack feedback was not reported.

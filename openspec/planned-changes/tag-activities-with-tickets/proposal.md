@@ -34,7 +34,7 @@ When reassigning an activity, retain eligible tags and let the user remove incom
 ### Timeline and editor
 
 Keep quick entry unchanged so a tap or drag can save an activity immediately without opening a ticket picker.
-Place an optional Tickets field below the [project drop-down](../../changes/refine-android-editor/proposal.md) in the activity editor.
+Place an optional Tickets field below the [project drop-down](../../changes/archive/2026-12-20-refine-android-editor/proposal.md) in the activity editor.
 Show selected tickets as removable, accessible chips.
 Show recently used eligible tickets as suggestions that the user can add with one tap without opening the keyboard.
 Filter suggestions as the user types part of a number or title.
