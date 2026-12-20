@@ -1,6 +1,6 @@
 # Establish the timesheet domain in Apache Causeway
 
-[Roadmap](../../planned-changes/README.md)
+[Roadmap](../../../planned-changes/README.md)
 
 ## Why
 
@@ -54,8 +54,8 @@ Keep development credentials and sample data out of production.
 - A `TimesheetOwner` has a name, active status and booking increment.
   Keep ownership separate from the authenticated principal.
 - A `Client` has a unique normalised name, a flag for inclusion in client totals and a ticket policy.
-  Preserve the [existing client rules](../../specs/client-management/spec.md), including Home's default exclusion from client totals.
-- A `Project` belongs to one client and retains its name, colour, aliases, active status and palette order following the naming and palette provisions of the [project rules](../../specs/project-management/spec.md).
+  Preserve the [existing client rules](../../../specs/client-management/spec.md), including Home's default exclusion from client totals.
+- A `Project` belongs to one client and retains its name, colour, aliases, active status and palette order following the naming and palette provisions of the [project rules](../../../specs/project-management/spec.md).
   ECP calls these projects activity codes.
   For example, BA-CM (maint) and BA-CM (admin) are distinct projects.
 - A `Ticket` belongs to one client and has a number stored as text, with optional title and description.
@@ -104,7 +104,7 @@ Advance the day version for child mutations and test concurrent edits, including
 Keep the day version separate from the future decision about how to merge compatible offline edits.
 
 Use the Android starter catalogue of four clients and thirteen projects as development fixtures.
-Resolve independently generated starter UUIDs in the [sync contract](../../planned-changes/define-timesheet-sync-contract/proposal.md).
+Resolve independently generated starter UUIDs in the [sync contract](../../../planned-changes/define-timesheet-sync-contract/proposal.md).
 Leave spreadsheet parsing, interactive reconciliation, Compose editing, deployment and report generation to their respective changes.
 
 ## Demonstration

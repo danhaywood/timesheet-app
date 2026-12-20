@@ -66,7 +66,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 15. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
 15a. [Scaffold the Compose weekly preview](../changes/archive/2026-12-20-scaffold-compose-web/proposal.md) (completed 2026-12-20)
 
-15b. [Establish the timesheet domain in Causeway](../changes/establish-timesheet-domain/proposal.md) (proposed) with owners, working days, projects and client-scoped tickets
+15b. [Establish the timesheet domain in Causeway](../changes/archive/2026-12-20-establish-timesheet-domain/proposal.md) (completed 2026-12-20) with owners, working days, projects and client-scoped tickets
 
 15c. [Allocate booked hours to tickets](allocate-ticket-hours/proposal.md) in whole owner increments
 
