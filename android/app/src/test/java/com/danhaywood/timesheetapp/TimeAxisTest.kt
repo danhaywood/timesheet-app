@@ -44,4 +44,32 @@ class TimeAxisTest {
         assertEquals(overview.height - 1200, overview.rescale(detail.height - 1200, detail, 1200))
         assertEquals(0, overview.rescale(900, detail, 5000))
     }
+
+    @Test
+    fun fractionalFocusFollowsTheFingersWithoutAccumulatingRoundingErrors() {
+        val original = TimeAxis(105f, 32)
+        val anchor = original.anchor(original.y(660) - 300, 352.5f)
+        assertEquals(TimeAnchor(660, 0.5f), anchor)
+        for (factor in listOf(1.25f, 3f, 0.5f, 1.75f, 1f)) {
+            val target = TimeAxis(105f * factor, 32)
+            val offset = anchor.scrollOn(target, 451f, 1200)
+            assertEquals((target.y(660) + target.y(675)) / 2f, offset + 451f, 0.5f)
+        }
+        assertEquals(original.y(660) - 300, anchor.scrollOn(original, 352.5f, 1200))
+    }
+
+    @Test
+    fun clampAtDayAndZoomLimitsAndStepFromIntermediateValues() {
+        assertEquals(0, detail.anchor(0, 600f).scrollOn(overview, 600f, 1200))
+        assertEquals(overview.height - 1200,
+            detail.anchor(detail.height - 1200, 600f).scrollOn(overview, 600f, 1200))
+        assertEquals(0, overview.anchor(0, 50f).scrollOn(overview, 50f, 5000))
+        assertEquals(0.5f, Zoom.limit(0.2f))
+        assertEquals(3f, Zoom.limit(4f))
+        assertEquals(null, Zoom.smaller(0.5f))
+        assertEquals(null, Zoom.larger(3f))
+        assertEquals(1.5f, Zoom.larger(1.25f))
+        assertEquals(1f, Zoom.smaller(1.5f))
+        assertEquals(2f, Zoom.smaller(2.75f))
+    }
 }

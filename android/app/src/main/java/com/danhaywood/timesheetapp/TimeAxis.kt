@@ -39,3 +39,27 @@ internal class TimeAxis(val slotPx: Float, val insetPx: Int) {
         return minOf(target, y(end) - 1, limit)
     }
 }
+
+/** Keep the original fractional time throughout a pinch, even across a reversal. */
+internal data class TimeAnchor(val minute: Int, val fraction: Float) {
+    fun scrollOn(axis: TimeAxis, focusY: Float, viewport: Int): Int {
+        val top = axis.y(minute)
+        val span = axis.y(minute + SampleDay.interval) - top
+        return (top + fraction * span - focusY).roundToInt()
+            .coerceIn(0, (axis.height - viewport).coerceAtLeast(0))
+    }
+}
+
+internal fun TimeAxis.anchor(scroll: Int, focusY: Float): TimeAnchor {
+    val minute = slotAt(focusY, scroll) ?: if (scroll + focusY < insetPx) SampleDay.start
+        else SampleDay.end - SampleDay.interval
+    val top = y(minute)
+    return TimeAnchor(minute, (scroll + focusY - top) / (y(minute + SampleDay.interval) - top))
+}
+
+internal object Zoom {
+    private val stops = listOf(0.5f, 1f, 1.5f, 2f, 3f)
+    fun limit(value: Float) = value.coerceIn(stops.first(), stops.last())
+    fun larger(value: Float) = stops.firstOrNull { it > value }
+    fun smaller(value: Float) = stops.lastOrNull { it < value }
+}
