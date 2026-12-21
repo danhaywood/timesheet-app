@@ -46,3 +46,24 @@ I did not independently run Maven or exercise the browser.
 The title setting in `backend/webapp/src/main/resources/application.properties:12` applies across Wicket, so a browser check of an unrelated table would also be useful.
 I did not verify how Wicket handles a saved summary bookmark after an amendment excludes the day.
 In that case `backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/InvoicingPeriods.java:86` calls `getFirst()` on an empty result, although normal calendar navigation uses the working day bookmark directly.
+
+## Navigation review
+
+I compared `f35ca78` with `514f93d` for period and client navigation only.
+There were no local edits in scope.
+
+### Regressions introduced by this change
+
+No regressions found.
+The six new actions select existing records without changing the period or its activities.
+
+### Pre-existing defects
+
+No pre-existing defects found in the navigation paths.
+
+### Verification and open questions
+
+I checked the layout, MT-12 and the integration tests against the navigation requirements.
+I traced chronological direction, disabled endpoints, client ordering, skipped clients and the earlier-period tie break.
+`git diff --check f35ca78 514f93d` passed.
+I found no outstanding navigation requirement gaps and did not independently run Maven or Chrome.
