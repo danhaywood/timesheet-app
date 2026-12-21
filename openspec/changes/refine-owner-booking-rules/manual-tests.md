@@ -4,6 +4,7 @@
 
 Use JDK 21 and Maven in backend with a fresh in-memory H2 database.
 Restart between scenarios to reset the demo data.
+The preloaded 14 December examples use different dates and ticket numbers from these scenarios.
 
 ```sh
 mvn clean verify
@@ -12,7 +13,7 @@ TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar --spring
 
 Sign in as owner with password local-demo at [Wicket](http://127.0.0.1:8080/wicket/).
 Use Timesheets → Open Day for the specified owner and date.
-Use Catalogue → Create Ticket when a scenario needs a ticket.
+Use Tickets → Create Ticket when a scenario needs a ticket.
 All manual expectations below are *unverified* in the browser.
 
 ## MT-1 Dan's grid and deferred checks
@@ -76,6 +77,18 @@ Result:
 
 Result:
 
+## MT-6 Demo startup and menus
+
+**Given** the standalone IntelliJ run configuration with the demo profile.
+
+**When** signing in, inspect Clients, Owners and Tickets and open Timesheets → List Days.
+
+**Then** each catalogue menu offers its own list and creation actions.
+The three days for 14 December 2026 show Dan with 0.75 h, Seb with 1.50 h and Andi with 3.58 h.
+Each entry has a ticket covering its entire duration.
+
+Result:
+
 ## Coverage
 
 | Requirement | Scenarios |
@@ -89,4 +102,5 @@ MT-1 checks unchanged quarter-hour behaviour.
 MT-1 and MT-3 check existing client policies.
 MT-2 through MT-5 exercise both the exact storage change and the Wicket actions.
 MT-3 also covers the minute ticket validation change.
+MT-6 covers the menu and demo startup changes.
 The automated conflicting insert test covers concurrent day updates.
