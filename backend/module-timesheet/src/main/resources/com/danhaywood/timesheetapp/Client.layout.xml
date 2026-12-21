@@ -42,6 +42,7 @@
     </bs3:row>
     <bs3:row>
         <bs3:col span="12" unreferencedCollections="true">
+            <cpt:collection id="invoicingPeriods"/>
         </bs3:col>
     </bs3:row>
 </bs3:grid>

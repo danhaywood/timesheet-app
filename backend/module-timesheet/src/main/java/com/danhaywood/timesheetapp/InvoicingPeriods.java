@@ -1,0 +1,86 @@
+package com.danhaywood.timesheetapp;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Comparator;
+import java.util.List;
+
+import jakarta.inject.Named;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceContext;
+import org.apache.causeway.applib.annotation.*;
+import org.apache.causeway.applib.services.repository.RepositoryService;
+
+@Named("timesheet.InvoicingPeriods")
+@DomainService
+public class InvoicingPeriods {
+    @PersistenceContext EntityManager em;
+    private final WorkingDays days;
+    private final RepositoryService repository;
+
+    public InvoicingPeriods(WorkingDays days, RepositoryService repository) {
+        this.days = days;
+        this.repository = repository;
+    }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public List<InvoicingPeriod> invoicingPeriods() {
+        return repository.allInstances(InvoicingPeriod.class).stream()
+                .sorted(Comparator.comparing(InvoicingPeriod::getStartDate).reversed()
+                        .thenComparing(p -> p.getClient().getName())).toList();
+    }
+
+    @Action
+    public InvoicingPeriod createInvoicingPeriod(Client client, String label, LocalDate startDate, LocalDate endDate) {
+        checkWrite(client, label, startDate, endDate, null);
+        return repository.persist(new InvoicingPeriod(client, label, startDate, endDate));
+    }
+
+    public LocalDate default2CreateInvoicingPeriod() { return days.default1OpenDay().withDayOfMonth(1); }
+    public LocalDate default3CreateInvoicingPeriod() { return YearMonth.from(days.default1OpenDay()).atEndOfMonth(); }
+
+    public String validateCreateInvoicingPeriod(Client client, String label, LocalDate startDate, LocalDate endDate) {
+        return problem(client, label, startDate, endDate, null);
+    }
+
+    void checkWrite(Client client, String label, LocalDate start, LocalDate end, InvoicingPeriod self) {
+        if (client == null) throw new IllegalArgumentException("Choose a client");
+        // Lock the parent even for the first range, when there are no periods to lock.
+        em.lock(client, LockModeType.PESSIMISTIC_WRITE);
+        var error = problem(client, label, start, end, self);
+        if (error != null) throw new IllegalArgumentException(error);
+    }
+
+    String problem(Client client, String label, LocalDate start, LocalDate end, InvoicingPeriod self) {
+        if (client == null) return "Choose a client";
+        if (label == null || label.isBlank()) return "Enter a period label";
+        try {
+            RecordBase.name(label);
+        } catch (IllegalArgumentException invalid) {
+            return invalid.getMessage();
+        }
+        if (start == null || end == null) return "Enter both dates";
+        if (end.isBefore(start)) return "End date must be on or after start date";
+        var query = em.createQuery("""
+                select p from InvoicingPeriod p
+                where p.client = :client and p.startDate <= :until and p.endDate >= :since
+                """ + (self == null ? "" : " and p.uuid <> :id"), InvoicingPeriod.class)
+                .setParameter("client", client).setParameter("since", start).setParameter("until", end);
+        if (self != null) query.setParameter("id", self.getUuid());
+        return query.setMaxResults(1).getResultStream().findFirst()
+                .map(p -> "Overlaps " + p.title()).orElse(null);
+    }
+
+    List<InvoicingPeriod> forClient(Client client) {
+        return invoicingPeriods().stream().filter(p -> p.getClient().getUuid().equals(client.getUuid())).toList();
+    }
+
+    List<Activity> activities(InvoicingPeriod period) {
+        return em.createQuery("""
+                select a from Activity a where a.project.client=:client
+                and a.day.date between :since and :until order by a.day.date, a.day.owner.name, a.startTime
+                """, Activity.class).setParameter("client", period.getClient())
+                .setParameter("since", period.getStartDate()).setParameter("until", period.getEndDate()).getResultList();
+    }
+}

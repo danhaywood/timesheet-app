@@ -6,6 +6,10 @@
                 <serviceAction objectType="timesheet.WeeklyEditor" id="weeklyTimesheet"/>
                 <serviceAction objectType="timesheet.WorkingDays" id="openDay"/>
                 <serviceAction objectType="timesheet.WorkingDays" id="listDays"/>
+            </section>
+            <section>
+                <serviceAction objectType="timesheet.InvoicingPeriods" id="invoicingPeriods"/>
+                <serviceAction objectType="timesheet.InvoicingPeriods" id="createInvoicingPeriod"/>
                 <serviceAction objectType="timesheet.SebImports" id="importSebTimesheet"/>
             </section>
         </menu>

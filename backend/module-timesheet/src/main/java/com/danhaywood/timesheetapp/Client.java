@@ -1,5 +1,7 @@
 package com.danhaywood.timesheetapp;
 
+import java.util.List;
+import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
@@ -18,6 +20,10 @@ public class Client extends RecordBase {
     private boolean included;
     @Enumerated(EnumType.STRING) @Column(nullable = false)
     private TicketPolicy ticketPolicy;
+
+    @Inject @Transient InvoicingPeriods periods;
+
+    public List<InvoicingPeriod> getInvoicingPeriods() { return periods.forClient(this); }
 
     protected Client() {}
 
