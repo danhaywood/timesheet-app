@@ -120,3 +120,9 @@ Import Seb appears on Working Days in both Calendar and Table views.
 **Given** DSP December Part 2, select Table on Working Days, open Seb's summary using the first-column icon and bookmark it.
 **When** you amend the period to start on 15 December, the 14th disappears from both collections.
 **Then** reopening the saved summary shows zero matching activities and the original working day is unchanged.
+
+## MT-11 — Open the weekly editor from a period
+
+**Given** a demo built with `-Pdemo,editor`, open DSP December Part 1 on a date outside that period.
+**When** you choose **Working Days → Weekly Timesheet**, the editor opens the week starting Monday 30 November 2026 for the usual owner.
+**Then** the full week is available, including dates outside the period.
