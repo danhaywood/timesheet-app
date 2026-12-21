@@ -126,3 +126,20 @@ Reusing the ID with changed content fails.
 Explicit resolution invalidates old Undo snapshots and leaves both pending operations intact.
 
 Result:
+
+## MT-11 Built-in Causeway viewers
+
+**Given** Maven and JDK 21, use the backend trial profile from the repository root.
+It seeds Dan’s adjacent TDA1 and TDA2 bookings on 2026-12-20 with WI#001 on TDA1.
+
+**When** running `mvn -B -f backend/pom.xml -Pviewer-trial clean verify`, inspect TOTAL and REVISIONS and the files in backend/viewer-trial/target/.
+
+**Then** all three viewers return the expected projects, ticket details and notes.
+Expect 12 REST reads and three reads per GraphQL style.
+Inspect the simple and rich day responses for their respective roots and compare the generated boundary signatures in the two .graphqls files.
+The move and replay requests must match within each viewer.
+All three day revisions advance after the first move, intervening edit and replay.
+The replay currently returns the boundary to 11:15, demonstrating the need for receipts.
+The ordinary backend tests must still pass.
+
+Result:

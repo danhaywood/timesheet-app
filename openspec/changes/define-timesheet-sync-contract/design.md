@@ -106,6 +106,9 @@ Prefer GraphQL if selection flexibility materially simplifies changes at accepta
 
 Keep the custom adapter trial as a baseline.
 Load the built-in viewers in an opt-in Maven test module using the existing application, security realm and EclipseLink mappings with isolated in-memory databases.
-Select SIMPLE_ONLY and RICH_ONLY in separate contexts to exercise their own generated mutations.
+Use SIMPLE_AND_RICH for Simple queries and RICH_AND_SIMPLE for Rich queries in separate contexts.
+The SIMPLE_ONLY trial failed schema generation on Causeway 4.0.0-M2 because its action referenced a missing Rich input type.
+Both combined modes generate Rich input and result types for the boundary mutation.
+Keep the two read comparisons distinct and describe the shared mutation shape explicitly.
 Use real HTTP and follow the generated API for reads, notes, details and shared boundary changes.
 Record any missing concurrency or replay guarantees explicitly and compare payloads, client effort and bespoke server code before recommending a direction.

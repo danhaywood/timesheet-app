@@ -26,6 +26,6 @@
 
 ## 5. Built-in Causeway comparison
 
-- [ ] 5.1 Boot the existing backend with isolated fixtures and test-only Restful Objects, Simple and Rich viewers.
-- [ ] 5.2 Verify equivalent HTTP reads, boundary writes and replay behaviour and collect measurements.
-- [ ] 5.3 Publish the client and server trade-offs, updated recommendation and reproducible verification steps.
+- [x] 5.1 Boot the existing backend with isolated fixtures and test-only Restful Objects, Simple and Rich viewers.
+- [x] 5.2 Verify equivalent HTTP reads, boundary writes and replay behaviour and collect measurements.
+- [x] 5.3 Publish the client and server trade-offs, updated recommendation and reproducible verification steps.
