@@ -16,6 +16,30 @@ class MainActivityTest {
     @get:Rule
     val compose = createEmptyComposeRule()
 
+    @Test fun aboutIdentifiesInstalledBuildAndKeepsZoom() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val info = context.packageManager.getPackageInfo(context.packageName,
+            android.content.pm.PackageManager.PackageInfoFlags.of(0))
+        val intent = Intent(context, MainActivity::class.java).putExtra("sample", true)
+        ActivityScenario.launch<MainActivity>(intent).use {
+            compose.onNodeWithContentDescription("Zoom in").performClick()
+            compose.onNodeWithContentDescription("About").performClick()
+            compose.onNodeWithText("Version ${info.versionName} (${info.longVersionCode})").assertIsDisplayed()
+            compose.onNodeWithText("Build type · debug").assertIsDisplayed()
+            compose.onNodeWithText("Installed · ", substring = true).assertIsDisplayed()
+            val id = SemanticsMatcher("12-digit APK ID") { node ->
+                node.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }
+                    .any { Regex("APK ID · [0-9a-f]{12}").matches(it.text) }
+            }
+            compose.waitUntil(5000) { compose.onAllNodes(id).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithText("125%").assertIsDisplayed()
+            compose.onNodeWithContentDescription("About").performClick()
+            Espresso.pressBack()
+            compose.onNodeWithText("Close").assertDoesNotExist()
+        }
+    }
+
     @Test
     fun displaysSampleDay() {
         val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
