@@ -80,6 +80,12 @@ internal class WorkingTimeline(
         if (canManage) manager = ProjectManager()
     }
 
+    fun editPaletteProject(project: Project): Boolean {
+        if (!canManage || day?.editor != null || day?.activeProjects?.contains(project) != true) return false
+        manager = ProjectManager(fromPalette = true).also { it.edit(project) }
+        return true
+    }
+
     fun backFromProjects() {
         val editor = manager ?: return
         if (editor.saving) return
@@ -88,7 +94,7 @@ internal class WorkingTimeline(
             editor.tickets != null -> if (!checkNotNull(editor.tickets).back()) editor.tickets = null
             editor.clientDraft != null -> editor.clientDraft = null
             editor.showClients -> editor.showClients = false
-            editor.draft != null -> editor.change(null)
+            editor.draft != null && !editor.fromPalette -> editor.change(null)
             else -> manager = null
         }
     }
@@ -194,7 +200,7 @@ internal class WorkingTimeline(
         val next = checkNotNull(editor.draft).normalised()
         when (latest.projects.find { it.id == next.id }) {
             next -> {
-                editor.change(null)
+                if (editor.fromPalette) manager = null else editor.change(null)
                 editor.query = ""
                 if (latest.projects.none { it.client == null }) editor.needsClient = false
             }

@@ -57,6 +57,41 @@ class ProjectManagerTest {
     private fun dialog(name: String) = compose.onNode(hasText(name) and hasAnyAncestor(isDialog()))
     private fun centre(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot.center
 
+    @Test fun interruptedPaletteHoldDoesNotOpenEditor() {
+        start()
+        val start = centre(text("Alpha"))
+        compose.onRoot().performTouchInput {
+            down(start)
+            down(1, start - Offset(100f, 0f))
+            advanceEventTime(700)
+            up(1)
+            up()
+        }
+        tag("projectName").assertDoesNotExist()
+        assertTrue(entries.isEmpty())
+    }
+
+    @Test fun paletteHoldOpensExactProjectWithoutAssigningPendingTime() {
+        projects = listOf("TDA1", "TDA2").map { Project.Alpha.copy(id = UUID.randomUUID(), name = it, client = acme) }
+        start()
+        val target = Offset(centre(tag("timeGrid")).x, centre(text("07:00")).y + 25)
+        compose.onRoot().performTouchInput { click(target) }
+        text("TDA2").performTouchInput { longClick() }
+        tag("projectName").assertTextContains("TDA2")
+        tag("projectDescription").performScrollTo().performTextReplacement("Cancelled")
+        dialog("Cancel").performClick()
+        tag("projectSearch").assertDoesNotExist()
+        assertTrue(entries.isEmpty())
+        assertNull(projects.last().description)
+        text("TDA2").performSemanticsAction(SemanticsActions.OnLongClick)
+        tag("projectDescription").performScrollTo().performTextReplacement("Saved")
+        dialog("Save").performClick()
+        tag("projectSearch").assertDoesNotExist()
+        assertEquals("Saved", projects.last().description)
+        assertNull(projects.first().description)
+        assertTrue(entries.isEmpty())
+    }
+
     @Test fun descriptionSearchShowsBothDescriptionAndClient() {
         projects = listOf(Project.Alpha.copy(client = acme, description = "North"))
         start()

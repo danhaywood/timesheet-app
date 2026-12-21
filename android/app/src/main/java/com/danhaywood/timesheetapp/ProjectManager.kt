@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import java.util.UUID
 
 /** Retained alongside the working day so recreation keeps drafts and in-flight writes. */
-internal class ProjectManager {
+internal class ProjectManager(val fromPalette: Boolean = false) {
     var tickets by mutableStateOf<TicketDirectory?>(null)
     var showClients by mutableStateOf(false)
     var needsClient by mutableStateOf(false)

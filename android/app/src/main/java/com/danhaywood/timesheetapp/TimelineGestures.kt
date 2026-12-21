@@ -18,14 +18,15 @@ import androidx.compose.ui.unit.dp
 /** One gesture owner spans the independently scrolling palette and timeline. */
 internal class TimelineGestures(
     val day: TimelineDay,
-    private val screen: WorkingTimeline?
+    private val screen: WorkingTimeline?,
+    val paletteScroll: ScrollState
 ) {
     val editable get() = screen?.editable != false
     val canManage get() = screen?.canManage == true && editing == null
     fun openProjects() = screen?.openProjects() ?: Unit
     var touching by mutableStateOf(false)
     var pressedProject by mutableStateOf<Project?>(null)
-    val paletteScroll = ScrollState(0)
+    fun editProject(project: Project) = screen?.editPaletteProject(project) == true
     var screenOrigin = Offset.Zero
     var grid = Rect.Zero
     var range by mutableStateOf<TimeRange?>(null)
@@ -285,13 +286,26 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                 // Motion along the strip scrolls it, motion towards the grid starts a drop.
                 gestures.pressedProject = project
                 val palette = gestures.paletteScroll
+                // Stop timing as soon as motion commits to a scroll or drag.
+                val timeout = viewConfiguration.longPressTimeoutMillis
                 var tap = true
                 do {
-                    change = nextChange(down.id) ?: return@awaitEachGesture
+                    val next = if (tap && gestures.canManage) {
+                        val remaining = timeout - (change.uptimeMillis - down.uptimeMillis)
+                        try {
+                            withTimeout(remaining) { nextChange(down.id) }
+                        } catch (_: PointerEventTimeoutCancellationException) {
+                            gestures.editProject(project)
+                            return@awaitEachGesture
+                        }
+                    } else nextChange(down.id)
+                    change = next ?: return@awaitEachGesture
                     val delta = change.position - down.position
                     if (delta.getDistance() > slop) tap = false
                     if (!change.pressed) {
-                        if (tap) gestures.assign(project)
+                        if (tap && gestures.canManage && change.uptimeMillis - down.uptimeMillis >= timeout) {
+                            gestures.editProject(project)
+                        } else if (tap) gestures.assign(project)
                         return@awaitEachGesture
                     }
                     val towards = -delta.x

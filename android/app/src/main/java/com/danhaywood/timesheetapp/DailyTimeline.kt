@@ -61,7 +61,8 @@ internal fun DailyTimeline(
         }
     }
     val scroll = zoom.scroll
-    val gestures = remember(day) { TimelineGestures(day, screen) }
+    val paletteScroll = rememberScrollState()
+    val gestures = remember(day, screen) { TimelineGestures(day, screen, paletteScroll) }
     val editable = screen?.editable != false
     LaunchedEffect(screen?.status) {
         if (screen?.status == StorageStatus.SaveFailed || screen?.status == StorageStatus.ReadFailed) {
@@ -302,6 +303,9 @@ private fun PaletteItem(project: Project, gestures: TimelineGestures) {
             .then(if (gestures.pressedProject == project) Modifier.border(3.dp, ink, shape) else Modifier)
             .onGloballyPositioned { gestures.projects[project] = it.boundsInRoot() }
             .semantics(mergeDescendants = true) {
+                if (gestures.canManage) {
+                    onLongClick("Edit ${project.name}") { gestures.editProject(project) }
+                }
                 if (gestures.editable && gestures.range != null) {
                     onClick("Assign ${project.name}") { gestures.assign(project); true }
                 }
