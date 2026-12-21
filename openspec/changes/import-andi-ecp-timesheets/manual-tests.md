@@ -162,7 +162,20 @@ Result:
 **When** the operator selects **Create Invoicing Period** on the **Invoicing Periods** collection.
 
 **Then** the form shows a label and the current month's start and end dates without a client selector.
-Enter April 2026 and dates 1–30 April 2026 and choose OK.
+Change Start Date to 1 April 2026 and check that End Date becomes 30 April 2026 and Label becomes April 2026.
+Choose OK.
 The new ECP period opens with the April calendar.
+
+Result:
+
+## MT-12 — Override the suggested month
+
+**Given** the demo ECP client with only December 2026.
+
+**When** the operator chooses **Activities → Create Invoicing Period**, selects ECP and sets Start Date to 14 February 2028.
+
+**Then** End Date becomes 29 February 2028 and Label becomes February 2028.
+Change End Date to 20 February 2028 and Label to Custom February, then choose OK.
+The new ECP period opens with the custom label and dates 14–20 February 2028.
 
 Result:
