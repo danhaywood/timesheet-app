@@ -3,6 +3,7 @@
 ### Requirement: Manage projects offline
 The working timeline SHALL provide access to a flat list of active and inactive projects in airplane mode.
 The user SHALL be able to choose a client when creating a project and edit its name, colour and aliases after creation.
+The form SHALL display uppercase project names while typing or pasting and bring validation into view beside the name, client or affected alias.
 The form SHALL indicate the selected colour independently of colour perception and support cancellation without changes.
 
 #### Scenario: Create a project

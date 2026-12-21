@@ -48,6 +48,12 @@ Keep names, codes and numbers separate from free-text fields.
 The [ticket rules](../../../backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/Ticket.java) take precedence for server compatibility over the original lowercase-only trial examples.
 Reconcile the shared examples before exchanging identifiers in 22c.
 
+### Give immediate editing feedback
+
+Display uppercase codes during editing and retain the original ticket query for title matching.
+Use the same field-specific validation results for the form and the store.
+Scroll the relevant warning into view and keep save failures affecting the entire form separate.
+
 ### Upgrade Room from version 6 to 7
 
 Convert all project codes and ticket numbers and rebuild their lookup keys in a single migration transaction.

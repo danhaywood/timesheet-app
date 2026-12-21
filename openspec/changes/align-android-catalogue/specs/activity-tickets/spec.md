@@ -32,6 +32,7 @@ All projects of that client SHALL share the ticket catalogue.
 
 The editor SHALL offer up to three distinct unselected tickets from the draft client in descending order of latest linked date and start time, breaking ties by matching key.
 The user SHALL be able to add a suggestion in one tap without opening the keyboard.
+The editor SHALL display uppercase input while typing or pasting a ticket number and show length errors beside the input.
 Search SHALL match number or title substrings without regard to case across the entire eligible catalogue.
 The user SHALL be able to create a ticket from a valid number alone, select several without leaving the editor and remove each chip independently.
 

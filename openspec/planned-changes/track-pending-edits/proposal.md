@@ -5,6 +5,7 @@
 ## Scope
 
 Persist one logical pending operation in the same Room transaction as each successful local edit, including catalogue and ticket changes.
+Cover description and colour edits and standalone ticket creation and deletion from [project details](../refine-android-catalogue/proposal.md).
 Keep the operation UUID, dependency order and affected records across dates and restarts.
 Count a shared boundary once and an activity with its tags once.
 Exclude drafts, failed writes and retries.

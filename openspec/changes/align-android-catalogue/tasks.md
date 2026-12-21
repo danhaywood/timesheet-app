@@ -16,3 +16,9 @@
 - [x] 3.1 Exercise a fresh catalogue and populated Room v6 data, including unresolved projects, earlier client changes and tickets colliding only after uppercasing.
 - [x] 3.2 Update Compose tests for creation, cancellation, rotation, client renaming, deactivation and restart and verify activity project changes, Undo, Redo and monthly totals still work.
 - [x] 3.3 Run the Android debug build, unit tests and connected tests on the intended emulator and verify the offline flows with representative DSP and ECP data.
+
+## 4. Pixel feedback
+
+- [ ] 4.1 Display uppercase project names and ticket numbers during editing while retaining title search and cursor positioning.
+- [ ] 4.2 Place validation beside the affected controls and scroll errors into view.
+- [ ] 4.3 Verify typing, replacement, title search and field errors with Android tests.

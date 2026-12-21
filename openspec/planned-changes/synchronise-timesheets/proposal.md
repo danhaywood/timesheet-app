@@ -11,7 +11,8 @@ Offline edits need to reach the server reliably while the phone remains usable.
 22a and 22b work entirely offline and can proceed alongside backend activities 19–21.
 The connected stages build on the [web API](../../specs/timesheet-web-api/spec.md) and [sync contract](../../specs/timesheet-sync-contract/spec.md).
 
-- 22a — [Align Android catalogue rules with Causeway](../../changes/align-android-catalogue/proposal.md) (proposed)
+- 22a — [Align Android catalogue rules with Causeway](../../changes/align-android-catalogue/proposal.md) (implemented, Pixel trial)
+  - Before 22b — [Refine Android project and ticket editing](../refine-android-catalogue/proposal.md)
 - 22b — [Track pending edits and show the count](../track-pending-edits/proposal.md)
 - 22c — [Connect Android and download a read-only week](../connect-android-read-only/proposal.md)
 - 22d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)

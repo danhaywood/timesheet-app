@@ -6,6 +6,7 @@ The user SHALL be able to open Clients from Projects, create a client before cre
 The list SHALL display clients alphabetically with project counts including inactive projects.
 Names SHALL be nonblank and unique after trimming, collapsing whitespace and ignoring case.
 New or changed names SHALL be limited to 100 UTF-16 units after whitespace cleaning.
+The editor SHALL display name validation beside the client name and removal restrictions beside the removal action.
 A rename SHALL retain the client UUID and update linked projects and reports across all months.
 A failed save SHALL retain the draft for correction and cancellation SHALL discard unsaved edits.
 

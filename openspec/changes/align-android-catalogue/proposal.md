@@ -15,6 +15,7 @@ A second problem arises when distinct local codes become identical after Causewa
   Changing the project on an individual activity remains available.
 - Check new and changed client names, project codes, aliases and ticket numbers against the backend’s naming, length and uniqueness rules in airplane mode.
   Store project codes and ticket numbers in uppercase and rename BA-CM (maint) to BA-CM (MNT) and BA-CM (admin) to BA_CM (ADM).
+- Display uppercase project and ticket codes during typing and paste and show validation beside the affected control.
 - Preserve existing UUIDs, client assignments, ticket links, history behaviour and totals.
   Disambiguate collisions with numeric suffixes without merging records.
 
