@@ -37,6 +37,11 @@
     </bs3:row>
     <bs3:row>
         <bs3:col span="12" unreferencedCollections="true">
+            <cpt:collection id="workingDays"/>
+        </bs3:col>
+    </bs3:row>
+    <bs3:row>
+        <bs3:col span="12">
             <cpt:collection id="activities">
                 <cpt:action id="importSeb"/>
             </cpt:collection>

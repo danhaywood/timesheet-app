@@ -5,6 +5,7 @@ import java.time.*;
 import java.util.concurrent.*;
 
 import org.apache.causeway.applib.clock.VirtualClock;
+import org.apache.causeway.applib.services.bookmark.BookmarkService;
 import org.apache.causeway.applib.services.iactn.InteractionContext;
 import org.apache.causeway.applib.services.iactn.InteractionService;
 import org.apache.causeway.applib.services.user.UserMemento;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.*;
         "spring.datasource.url=jdbc:h2:mem:periods;DATABASE_TO_UPPER=false"})
 class InvoicingPeriodTest {
     @Autowired InteractionService interactions;
+    @Autowired BookmarkService bookmarks;
     @Autowired Projects projects;
     @Autowired InvoicingPeriods periods;
     @Autowired WorkingDays days;
@@ -99,6 +101,8 @@ class InvoicingPeriodTest {
             for (var number : new String[]{"ONE", "TWO"})
                 activity.addTicket(projects.createTicket(dsp, number), new BigDecimal("0.50"));
             day.record(other, BigDecimal.ONE, null, "other");
+            days.openDay(seb, first).record(tda, BigDecimal.ONE, null, "second");
+            days.openDay(seb, first).record(tda, BigDecimal.ONE, null, "third");
             days.openDay(seb, last).record(tda, BigDecimal.ONE, null, "last");
             days.openDay(seb, first.minusDays(1)).record(tda, BigDecimal.ONE, null, "before");
             days.openDay(dan, last.plusDays(1)).record(tda, BigDecimal.ONE, null, "after");
@@ -106,11 +110,19 @@ class InvoicingPeriodTest {
         var original = interactions.callAnonymous(() -> {
             var period = period("Coverage");
             var work = period.getActivities();
-            assertThat(work).extracting(Activity::getNotes).containsExactly("first", "last");
+            var rows = period.getWorkingDays();
+            assertThat(rows).extracting(PeriodWorkingDay::getActivityCount).containsExactly(1L, 2L, 1L);
+            assertThat(rows).extracting(r -> r.getDay().getDate()).containsExactly(first, first, last);
+            assertThat(rows).extracting(r -> r.toCalendarEvent().getTitle())
+                    .containsExactly("Dan · 1 activity", "Seb · 2 activities", "Seb · 1 activity");
+            var bookmark = bookmarks.bookmarkForElseFail(rows.get(1));
+            assertThat(bookmarks.lookup(bookmark, PeriodWorkingDay.class).orElseThrow().getActivityCount()).isEqualTo(2);
+            assertThat(work).extracting(Activity::getNotes).containsExactlyInAnyOrder("first", "second", "third", "last");
             period.amend("Coverage", last, last);
             return work.getFirst().getUuid();
         });
         interactions.runAnonymous(() -> {
+            assertThat(period("Coverage").getWorkingDays()).singleElement().satisfies(row -> assertThat(row.getDay().getDate()).isEqualTo(last));
             assertThat(period("Coverage").getActivities()).extracting(Activity::getNotes).containsExactly("last");
             assertThat(days.listDays().stream().flatMap(d -> d.getActivities().stream())
                     .filter(a -> a.getUuid().equals(original)).findFirst().orElseThrow().getTickets()).hasSize(2);

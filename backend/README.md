@@ -87,6 +87,9 @@ Different clients can cover the same dates.
 Use **Timesheets → Invoicing Periods** or open a client to see its periods.
 To split December, use **Amend** on the existing DSP period to end it on 11 December and create a second period starting on 12 December.
 Changing a period changes which activities appear in it and leaves the bookings themselves intact.
+**Working Days** lists each owner and date with an activity count for this client only.
+Choose **Calendar** in the Working Days view selector and select an event to open the complete working day.
+The **Activities** table below keeps each matching activity on a separate row.
 The demo already has these two DSP periods for December 2026 and a full December ECP period.
 On an empty installation create the client and its first period before importing.
 For an existing persistent database, ensure the schema includes the new InvoicingPeriod table and client reference before use.

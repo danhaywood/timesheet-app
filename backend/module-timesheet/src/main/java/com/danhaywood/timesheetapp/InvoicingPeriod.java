@@ -55,6 +55,8 @@ public class InvoicingPeriod extends RecordBase {
 
     Scope scope() { return new Scope(getUuid(), version(), client.getUuid(), label, startDate, endDate); }
 
+    public List<PeriodWorkingDay> getWorkingDays() { return periods.workingDays(this); }
+
     public List<Activity> getActivities() { return periods.activities(this); }
 
     @Action

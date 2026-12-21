@@ -11,6 +11,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>org.apache.causeway.extensions</groupId>
+            <artifactId>causeway-extensions-fullcalendar-wicket-ui</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.danhaywood</groupId>
             <artifactId>module-timesheet</artifactId>
             <version>${project.version}</version>

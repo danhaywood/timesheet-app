@@ -10,16 +10,19 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
 import org.apache.causeway.applib.annotation.*;
+import org.apache.causeway.applib.services.iactn.InteractionProvider;
 import org.apache.causeway.applib.services.repository.RepositoryService;
 
 @Named("timesheet.InvoicingPeriods")
 @DomainService
 public class InvoicingPeriods {
     @PersistenceContext EntityManager em;
+    private final InteractionProvider interactions;
     private final WorkingDays days;
     private final RepositoryService repository;
 
-    public InvoicingPeriods(WorkingDays days, RepositoryService repository) {
+    public InvoicingPeriods(WorkingDays days, RepositoryService repository, InteractionProvider interactions) {
+        this.interactions = interactions;
         this.days = days;
         this.repository = repository;
     }
@@ -74,6 +77,30 @@ public class InvoicingPeriods {
 
     List<InvoicingPeriod> forClient(Client client) {
         return invoicingPeriods().stream().filter(p -> p.getClient().getUuid().equals(client.getUuid())).toList();
+    }
+
+    PeriodWorkingDay restoreWorkingDay(String memento) {
+        var ids = memento.split(":");
+        var period = em.createQuery("select p from InvoicingPeriod p where p.uuid=:id", InvoicingPeriod.class)
+                .setParameter("id", ids[0]).getSingleResult();
+        return workingDays(period, ids[1]).getFirst();
+    }
+
+    List<PeriodWorkingDay> workingDays(InvoicingPeriod period) {
+        return workingDays(period, null);
+    }
+
+    private List<PeriodWorkingDay> workingDays(InvoicingPeriod period, String dayId) {
+        var zone = interactions.currentInteractionContextElseFail().getTimeZone();
+        return em.createQuery("""
+                select a.day, count(a) from Activity a where a.project.client=:client
+                and a.day.date between :since and :until
+                and (:dayId is null or a.day.uuid=:dayId)
+                group by a.day, a.day.date, a.day.owner.name order by a.day.date, a.day.owner.name
+                """, Object[].class).setParameter("client", period.getClient())
+                .setParameter("since", period.getStartDate()).setParameter("until", period.getEndDate())
+                .setParameter("dayId", dayId)
+                .getResultStream().map(row -> new PeriodWorkingDay(period, (WorkingDay) row[0], (Long) row[1], zone)).toList();
     }
 
     List<Activity> activities(InvoicingPeriod period) {
