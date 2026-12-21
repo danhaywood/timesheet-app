@@ -13,6 +13,13 @@ Exclude bulk deletion, automatic removal of unlinked tickets, project reassignme
 
 ## Decisions
 
+### Open the editor directly from the palette
+
+Let the existing timeline gesture handler distinguish a stationary hold from a tap, scroll or drag using Android’s long-press timeout and movement threshold.
+Provide the same shortcut as an accessibility action.
+Reuse the current project form and save path and return directly to the timeline on Save or Cancel.
+Opening project management dismisses pending range selection without creating an allocation.
+
 ### Replace visible aliases with one description
 
 Add a nullable description to the project model, Room row and draft.

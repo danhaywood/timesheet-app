@@ -22,3 +22,8 @@
 
 - [x] 4.1 Run the Android debug build, unit tests and emulator instrumentation, including upgrade and Compose regression coverage.
 - [x] 4.2 Exercise DSP and ECP on a phone-sized display with the keyboard open and enlarged text, checking restart, colour contrast, ticket visibility, Undo, Redo and unchanged totals.
+
+## 5. Palette shortcut
+
+- [ ] 5.1 Open the selected project editor on a stationary long press or accessible long-click and return directly to the timeline.
+- [ ] 5.2 Verify editing, cancellation, range selection and existing palette gestures.

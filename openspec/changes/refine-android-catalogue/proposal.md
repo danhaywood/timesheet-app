@@ -10,6 +10,7 @@ Preparing or cleaning up a client's tickets currently requires opening a booking
 
 ## What Changes
 
+- Long-press an active project in the working palette to edit it directly and return to the timeline.
 - Replace alias entry with an optional project description and search by code or description.
   Retain existing aliases privately during the upgrade.
 - Pick a colour on a wheel, adjust brightness and preview the actual palette label before saving.

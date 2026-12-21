@@ -8,6 +8,14 @@ The editor SHALL replace alias controls with a description that preserves case, 
 It SHALL display uppercase codes during typing and paste and bring errors into view beside the affected controls.
 Cancelling SHALL discard project changes without publishing them.
 
+A stationary long press on a working palette project or the corresponding accessibility action SHALL open its editor directly.
+A tap, scroll, drag or interrupted press SHALL retain its existing behaviour.
+
+#### Scenario: Edit from the palette
+- **WHEN** a time range is pending and the user long-presses TDA2
+- **THEN** the TDA2 form opens without assigning any time
+- **AND** saving or cancelling returns directly to the timeline with activity history intact
+
 #### Scenario: Create a project
 - **WHEN** the user saves borealis for HAL with colour #4772E8 and description “North, Aurora”
 - **THEN** BOREALIS appears once at the end of the active list and reopens with the exact description and colour
