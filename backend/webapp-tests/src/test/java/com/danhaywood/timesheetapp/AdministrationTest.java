@@ -185,7 +185,9 @@ class AdministrationTest {
                     .header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=fixture-test&timezone=" + zone.group(1)));
             var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(home.body()).contains("Open Day", "Create Ticket", "List Days", "Create Minute Owner");
+            assertThat(home.body()).doesNotContain("Catalogue")
+                    .containsSubsequence("Timesheets", "Open Day", "List Days", "Projects", "Clients",
+                            "Create Client", "Owners", "Create Owner", "Create Minute Owner", "Tickets", "Create Ticket");
         }
     }
 }

@@ -15,13 +15,23 @@
             </section>
         </menu>
         <menu>
-            <named>Catalogue</named>
+            <named>Clients</named>
             <section>
                 <serviceAction objectType="timesheet.Projects" id="clients"/>
                 <serviceAction objectType="timesheet.Projects" id="createClient"/>
+            </section>
+        </menu>
+        <menu>
+            <named>Owners</named>
+            <section>
                 <serviceAction objectType="timesheet.Projects" id="owners"/>
                 <serviceAction objectType="timesheet.Projects" id="createOwner"/>
                 <serviceAction objectType="timesheet.Projects" id="createMinuteOwner"/>
+            </section>
+        </menu>
+        <menu>
+            <named>Tickets</named>
+            <section>
                 <serviceAction objectType="timesheet.Projects" id="tickets"/>
                 <serviceAction objectType="timesheet.Projects" id="createTicket"/>
             </section>

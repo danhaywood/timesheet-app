@@ -15,7 +15,7 @@ To test a breakpoint, set one in `Projects.create` and create a project while de
 
 Open [Timesheet](http://127.0.0.1:8080/wicket/) and sign in as `owner` with `local-demo`.
 Select your timezone if prompted.
-Use **Catalogue → Create Client** before **Projects → Create**.
+Use **Clients → Create Client** before **Projects → Create**.
 A project keeps its original client permanently, even when inactive.
 Enter a hex colour such as `#4772E8` and optional comma-separated aliases.
 Use **Projects → List All** to check the saved project.
@@ -24,7 +24,7 @@ The default is an empty database and either `prod` or `production` disables seed
 
 ## Record and review a working day
 
-Use **Catalogue → Create Owner** for decimal hour increments or **Create Minute Owner** for whole minutes.
+Use **Owners → Create Owner** for decimal hour increments or **Create Minute Owner** for whole minutes.
 Select **Timesheets → Open Day** with an owner and date to open or create the day.
 
 - Dan uses **Record** with a 0.25 h increment.
@@ -44,7 +44,7 @@ For example, 88, 81, 52 and 28 minutes together give 4.15 h.
 Use **Adjust Boundary** on the earlier of two adjacent activities to change their shared endpoint.
 The day totals count each activity once, including activities without tickets.
 
-Create work items under **Catalogue → Create Ticket** and use **Add Ticket** on an activity of the same client.
+Create work items under **Tickets → Create Ticket** and use **Add Ticket** on an activity of the same client.
 Use **Allocate** on a link to set or clear an amount.
 For minute owners use **Add Ticket Minutes** and **Allocate Minutes** with whole minutes, such as 215 for Andi's example.
 The export status highlights missing or mismatched amounts for itemised clients such as DSP.
