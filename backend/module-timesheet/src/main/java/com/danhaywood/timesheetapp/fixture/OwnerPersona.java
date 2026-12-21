@@ -37,8 +37,8 @@ public enum OwnerPersona implements Persona<TimesheetOwner, OwnerPersona.Builder
         Builder(OwnerPersona persona) { this.persona = persona; }
 
         @Override protected TimesheetOwner buildResult(ExecutionContext ec) {
-            var owner = persona.increment == null ? projects.createMinuteOwner(persona.name)
-                    : projects.createOwner(persona.name, new BigDecimal(persona.increment));
+            var owner = projects.createOwner(persona.name,
+                    persona.increment == null ? null : new BigDecimal(persona.increment));
             if (persona == DAN) owner.assignLogin("owner");
             return owner;
         }

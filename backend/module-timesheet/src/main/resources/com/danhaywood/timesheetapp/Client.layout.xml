@@ -8,20 +8,34 @@
     </bs3:row>
     <bs3:row>
         <bs3:col span="6">
-            <cpt:fieldSet name="Identity" id="identity">
-                <cpt:property id="name">
-                    <cpt:action id="rename" position="RIGHT"/>
-                </cpt:property>
-            </cpt:fieldSet>
-            <cpt:fieldSet name="Metadata" id="metadata">
-                <cpt:property id="uuid"/>
-            </cpt:fieldSet>
+            <bs3:tabGroup>
+                <bs3:tab name="Identity">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:fieldSet name="Identity" id="identity">
+                                <cpt:property id="name">
+                                    <cpt:action id="rename" position="BELOW"/>
+                                </cpt:property>
+                            </cpt:fieldSet>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+                <bs3:tab name="Metadata">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:fieldSet name="Metadata" id="metadata">
+                                <cpt:property id="uuid"/>
+                            </cpt:fieldSet>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+            </bs3:tabGroup>
         </bs3:col>
         <bs3:col span="6">
             <cpt:fieldSet name="Reporting" id="reporting" unreferencedProperties="true">
                 <cpt:property id="included"/>
                 <cpt:property id="ticketPolicy">
-                    <cpt:action id="configure" position="RIGHT"/>
+                    <cpt:action id="configure" position="BELOW"/>
                 </cpt:property>
             </cpt:fieldSet>
         </bs3:col>

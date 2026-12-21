@@ -24,7 +24,7 @@ class TimesheetApplicationTest {
             projects.create(home, " Domestic ", "#123456", null);
         });
         interactions.runAnonymous(() -> {
-            assertThat(projects.listAll()).extracting(Project::getName).containsExactly("Domestic");
+            assertThat(projects.listAll()).extracting(Project::getName).containsExactly("DOMESTIC");
             assertThat(projects.validateCreate(projects.clients().getFirst(), " domestic ", "#123456", null)).isNotNull();
         });
     }

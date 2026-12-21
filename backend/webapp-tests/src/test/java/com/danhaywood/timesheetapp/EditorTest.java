@@ -147,6 +147,7 @@ class EditorTest {
             assertThat(saved.days().getFirst().revision()).isEqualTo(result.path("revision").longValue());
             var entry = saved.days().getFirst().entries().getFirst();
             assertThat(entry.links()).hasSize(1);
+            assertThat(saved.tickets()).extracting(WeekView.WorkItem::number).contains("TEST001");
             var notes = edit(saved, 0, "correct", entry.id(), "{\"notes\":\"Review\"}");
             assertThat(send(client, notes).path("status").asString()).isEqualTo("accepted");
             var current = week(client, dan.id(), monday);

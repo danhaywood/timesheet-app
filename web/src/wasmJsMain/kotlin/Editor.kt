@@ -425,7 +425,7 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(draft.number, { change(draft.copy(number = it)) }, Modifier.weight(1f),
+                        OutlinedTextField(draft.number, { change(draft.copy(number = it.uppercase())) }, Modifier.weight(1f),
                             label = { Text("New ticket number") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { change(draft.addNumber(week)) }))

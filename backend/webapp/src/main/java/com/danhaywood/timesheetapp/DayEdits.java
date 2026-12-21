@@ -166,13 +166,13 @@ public class DayEdits {
         em.lock(client, LockModeType.PESSIMISTIC_WRITE);
         var candidates = em.createQuery("select t from Ticket t where t.client=:client", Ticket.class)
                 .setParameter("client", client).setLockMode(LockModeType.PESSIMISTIC_READ).getResultList();
-        var byNumber = candidates.stream().collect(Collectors.groupingBy(t -> key(t.getNumber())));
+        var byNumber = candidates.stream().collect(Collectors.groupingBy(Ticket::getNumber));
         var seen = new HashSet<String>();
         var result = new ArrayList<Ticket>();
         for (var input : requested) {
-            String number = RecordBase.required(input.required("number").asString());
-            if (number.length() > 255 || !seen.add(key(number))) throw new IllegalArgumentException("Invalid or duplicate ticket");
-            var matches = byNumber.getOrDefault(key(number), List.of());
+            String number = Ticket.normalizedNumber(input.required("number").asString());
+            if (!seen.add(number)) throw new IllegalArgumentException("Invalid or duplicate ticket");
+            var matches = byNumber.getOrDefault(number, List.of());
             if (matches.size() > 1) throw new Conflict("Ambiguous ticket " + number);
             var ticket = matches.isEmpty() ? new Ticket(client, number) : matches.getFirst();
             if (input.has("id") && (!ticket.getUuid().equals(input.get("id").asString())
@@ -181,9 +181,5 @@ public class DayEdits {
             result.add(ticket);
         }
         return result;
-    }
-
-    private static String key(String number) {
-        return RecordBase.required(number).toLowerCase(Locale.ROOT);
     }
 }

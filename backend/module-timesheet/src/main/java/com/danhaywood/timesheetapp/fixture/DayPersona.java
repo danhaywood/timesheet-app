@@ -16,7 +16,7 @@ import com.danhaywood.timesheetapp.WorkingDays;
 public enum DayPersona implements Persona<WorkingDay, DayPersona.Builder> {
     QUARTER_HOURS(OwnerPersona.DAN, "TDA1", "DEMO-101", "Review changes", "0.75", LocalTime.of(9, 0), null),
     DURATION_ONLY(OwnerPersona.SEB, "TDA2", "DEMO-102", "Developer tooling", "1.50", null, null),
-    WHOLE_MINUTES(OwnerPersona.ANDI, "BA-CM (maint)", "DEMO-103", "Maintenance", null,
+    WHOLE_MINUTES(OwnerPersona.ANDI, "BA-CM (MAINT)", "DEMO-103", "Maintenance", null,
             LocalTime.of(5, 55), LocalTime.of(9, 30));
 
     public static final LocalDate DATE = LocalDate.of(2026, 12, 14);

@@ -72,7 +72,7 @@ data class Draft(
     }
 
     fun addNumber(week: ConnectedWeek): Draft {
-        val trimmed = number.trim()
+        val trimmed = number.trim().uppercase()
         if (trimmed.isEmpty() || newNumbers.any { it.equals(trimmed, ignoreCase = true) })
             return copy(number = "")
         val existing = week.eligible(project).singleOrNull {

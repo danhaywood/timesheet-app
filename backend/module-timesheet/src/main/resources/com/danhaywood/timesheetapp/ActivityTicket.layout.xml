@@ -8,23 +8,36 @@
     </bs3:row>
     <bs3:row>
         <bs3:col span="6">
-            <cpt:fieldSet name="Identity" id="identity">
-                <cpt:property id="activity">
-                    <cpt:action id="moveTo" position="RIGHT"/>
-                </cpt:property>
-                <cpt:property id="ticket">
-                    <cpt:action id="unlink" position="RIGHT"/>
-                </cpt:property>
-            </cpt:fieldSet>
-            <cpt:fieldSet name="Metadata" id="metadata">
-                <cpt:property id="uuid"/>
-            </cpt:fieldSet>
+            <bs3:tabGroup>
+                <bs3:tab name="Identity">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:fieldSet name="Identity" id="identity">
+                                <cpt:action id="unlink" position="PANEL"/>
+                                <cpt:property id="activity">
+                                    <cpt:action id="moveTo" position="BELOW"/>
+                                </cpt:property>
+                                <cpt:property id="ticket"/>
+                            </cpt:fieldSet>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+                <bs3:tab name="Metadata">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:fieldSet name="Metadata" id="metadata">
+                                <cpt:property id="uuid"/>
+                            </cpt:fieldSet>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+            </bs3:tabGroup>
         </bs3:col>
         <bs3:col span="6">
             <cpt:fieldSet name="Allocation" id="allocation" unreferencedProperties="true">
                 <cpt:property id="allocatedHours">
-                    <cpt:action id="allocate" position="RIGHT"/>
-                    <cpt:action id="allocateMinutes" position="RIGHT"/>
+                    <cpt:action id="allocate" position="BELOW"/>
+                    <cpt:action id="allocateMinutes" position="BELOW"/>
                 </cpt:property>
             </cpt:fieldSet>
         </bs3:col>

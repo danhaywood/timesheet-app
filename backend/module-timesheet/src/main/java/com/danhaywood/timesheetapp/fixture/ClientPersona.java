@@ -14,10 +14,10 @@ import static com.danhaywood.timesheetapp.Client.TicketPolicy.*;
 
 public enum ClientPersona implements Persona<Client, ClientPersona.Builder> {
     DSP("DSP", true, ITEMISED, "TDA1", "TDA2"),
-    ECP("ECP", true, OPTIONAL, "BA-CM (maint)", "BA-CM (admin)", "BA-CP-EINVFR", "BA-CP-GRANim",
-            "BA-CS (incidents)", "BA-M-ESTUIX", "DP-CM-PFMAIN", "DP-CP-UPGDT"),
-    HAL("HAL", true, OPTIONAL, "HAL admin", "Causeway"),
-    HOME("Home", false, OPTIONAL, "Domestic");
+    ECP("ECP", true, OPTIONAL, "BA-CM (MAINT)", "BA-CM (ADMIN)", "BA-CP-EINVFR", "BA-CP-GRANIM",
+            "BA-CS (INCIDENTS)", "BA-M-ESTUIX", "DP-CM-PFMAIN", "DP-CP-UPGDT"),
+    HAL("HAL", true, OPTIONAL, "HAL ADMIN", "CAUSEWAY"),
+    HOME("Home", false, OPTIONAL, "DOMESTIC");
 
     private final String name;
     private final boolean included;

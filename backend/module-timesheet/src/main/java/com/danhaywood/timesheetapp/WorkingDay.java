@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
+import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
@@ -29,6 +30,8 @@ public class WorkingDay extends RecordBase {
     // Dirty the versioned parent even when only a child or a ticket link changes.
     private long changes;
 
+    @Inject @Transient WorkingDays days;
+
     protected WorkingDay() {}
 
     WorkingDay(TimesheetOwner owner, LocalDate date) {
@@ -36,6 +39,15 @@ public class WorkingDay extends RecordBase {
         this.date = Objects.requireNonNull(date);
         if (!owner.isActive()) throw new IllegalArgumentException("Owner is inactive");
     }
+
+    @Action public WorkingDay previousDay() { return changeDay(date.minusDays(1)); }
+    @Action public WorkingDay nextDay() { return changeDay(date.plusDays(1)); }
+
+    @Action public WorkingDay changeDay(LocalDate date) { return days.openDay(owner, date); }
+    public LocalDate default0ChangeDay() { return date; }
+
+    @Action public WorkingDay changeOwner(TimesheetOwner owner) { return days.openDay(owner, date); }
+    public TimesheetOwner default0ChangeOwner() { return owner; }
 
     public String title() { return owner.getName() + " / " + date; }
     public TimesheetOwner getOwner() { return owner; }

@@ -30,14 +30,15 @@ The [demo scenario](webapp/src/main/java/com/danhaywood/timesheetapp/TimesheetDe
 | --- | --- | --- | --- |
 | Dan | TDA1 | DEMO-101 | 09:00–09:45 |
 | Seb | TDA2 | DEMO-102 | 1.50 h without start or end |
-| Andi | BA-CM (maint) | DEMO-103 | 05:55–09:30 |
+| Andi | BA-CM (MAINT) | DEMO-103 | 05:55–09:30 |
 
 The scenario skips databases that already contain clients or owners.
 Either `prod` or `production` disables seeding even if `demo` is also active.
 
 ## Record and review a working day
 
-Use **Owners → Create Owner** for decimal hour increments or **Create Minute Owner** for whole minutes.
+Use **Owners → Create Owner** and enter an hour increment such as 0.25 or 0.50.
+Leave the increment blank for whole minutes.
 Owner names must be unique across both kinds after trimming, collapsing whitespace and ignoring case.
 Use **Assign Login** beside Login to set the default owner for a login or clear the field to release the mapping.
 The demo maps `owner` to Dan.
@@ -45,7 +46,11 @@ Both the weekly editor and Open Day prefer the linked active owner and allow swi
 Without an active mapping the first active owner in name order is selected when available.
 This preference does not change access rights.
 
-Select **Timesheets → Open Day** with an owner and date to open or create the day.
+Select **Timesheets → Open Day** to open or create a day.
+The date defaults to today in the signed-in user's time zone.
+**Previous Day**, **Change Day** and **Next Day** open the selected owner's day.
+**Change Owner** opens the same date for another owner.
+Navigation creates a missing day and leaves all existing activities in place.
 
 - Dan uses **Record** with a 0.25 h increment.
   Enter 0.75 h starting at 09:00 for an activity ending at 09:45.
@@ -75,7 +80,11 @@ Moving a ticket within the same day transfers its amount and leaves both activit
 
 On the working day, use **Record** or **Record Minutes** on the Activities collection.
 The activity's Tickets collection offers **Add Ticket** or **Add Ticket Minutes**.
-Actions such as **Toggle Active** sit beside the property they change.
+Property actions such as **Toggle Active** appear below the value.
+The **Identity** tab groups the business key and removal actions, and **Metadata** contains technical identifiers.
+Project codes and ticket numbers use uppercase, with summaries, descriptions and aliases retaining their original case.
+The project colour includes a swatch alongside its hex code.
+The signed-in user menu contains **Me**, **Configuration** and **Logout**.
 
 Deleting a project or owner with children requires explicitly checking **Remove related data also?**.
 The option is hidden when there are no children.
@@ -108,6 +117,7 @@ Choose [GraphiQL](http://127.0.0.1:8080/graphiql) and run the preloaded Week que
 The demo opens on 14 December 2026 and other profiles use the current Monday.
 Edit the JSON string in Variables to change `monday` or add the `owner` UUID returned by a previous query.
 Clear **Expand JSON on run** before execution to see the original string payload.
+Week and Submit are GraphQL operations for reading a week and saving an activity edit.
 The Save template writes to the active database when supplied with a valid editor command.
 Inspect a save in the weekly editor's network panel for the command structure.
 
@@ -156,6 +166,9 @@ The current single operator can administer every configured owner.
    This is for a new database and does not migrate an older schema.
    Before upgrading an existing database, back it up and migrate the owner table to include a nullable unique login and a non-null unique nameKey populated with the normalised name.
    Resolve duplicate names before applying the unique constraint.
+   Check project codes globally and ticket numbers per client for collisions and length limits after uppercasing with Locale.ROOT.
+   Resolve collisions before converting stored codes and numbers and rebuilding project name keys from the uppercased names.
+   Retain the existing UUIDs and ticket links.
 3. Keep the listener on loopback and put a TLS reverse proxy on a dedicated hostname in front of it.
    Redirect HTTP to HTTPS and overwrite incoming forwarding headers at the trusted proxy.
    Forward the original host, HTTPS scheme and public port so same-origin POST checks see the public URL.

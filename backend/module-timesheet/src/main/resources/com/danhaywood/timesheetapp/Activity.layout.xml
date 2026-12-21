@@ -8,29 +8,44 @@
     </bs3:row>
     <bs3:row>
         <bs3:col span="6">
-            <cpt:fieldSet name="Identity" id="identity">
-                <cpt:property id="day"/>
-                <cpt:property id="project"/>
-                <cpt:property id="startTime"/>
-            </cpt:fieldSet>
-            <cpt:fieldSet name="Metadata" id="metadata">
-                <cpt:property id="uuid"/>
-            </cpt:fieldSet>
+            <bs3:tabGroup>
+                <bs3:tab name="Identity">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:fieldSet name="Identity" id="identity">
+                                <cpt:action id="remove" position="PANEL"/>
+                                <cpt:property id="day"/>
+                                <cpt:property id="project"/>
+                                <cpt:property id="startTime"/>
+                            </cpt:fieldSet>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+                <bs3:tab name="Metadata">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:fieldSet name="Metadata" id="metadata">
+                                <cpt:property id="uuid"/>
+                            </cpt:fieldSet>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+            </bs3:tabGroup>
         </bs3:col>
         <bs3:col span="6">
             <cpt:fieldSet name="Activity" id="activity" unreferencedProperties="true">
                 <cpt:property id="endTime">
-                    <cpt:action id="adjustBoundary" position="RIGHT"/>
+                    <cpt:action id="adjustBoundary" position="BELOW"/>
                 </cpt:property>
                 <cpt:property id="hours">
-                    <cpt:action id="correct" position="RIGHT"/>
-                    <cpt:action id="correctMinutes" position="RIGHT"/>
+                    <cpt:action id="correct" position="BELOW"/>
+                    <cpt:action id="correctMinutes" position="BELOW"/>
                 </cpt:property>
                 <cpt:property id="notes"/>
                 <cpt:property id="allocatedHours"/>
                 <cpt:property id="exportStatus"/>
                 <cpt:property id="archived">
-                    <cpt:action id="toggleArchived" position="RIGHT"/>
+                    <cpt:action id="toggleArchived" position="BELOW"/>
                 </cpt:property>
             </cpt:fieldSet>
         </bs3:col>

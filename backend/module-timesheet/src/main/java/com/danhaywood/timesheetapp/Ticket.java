@@ -23,12 +23,18 @@ public class Ticket extends RecordBase {
 
     Ticket(Client client, String number) {
         this.client = java.util.Objects.requireNonNull(client);
-        this.number = required(number);
+        this.number = normalizedNumber(number);
     }
 
-    public String title() { return client.getName() + " / " + number; }
+    static String normalizedNumber(String value) {
+        var code = required(value).toUpperCase(java.util.Locale.ROOT);
+        if (code.length() > 255) throw new IllegalArgumentException("Use at most 255 characters");
+        return code;
+    }
+
+    public String title() { return client.getName() + " / " + getNumber(); }
     public Client getClient() { return client; }
-    public String getNumber() { return number; }
+    public String getNumber() { return number.toUpperCase(java.util.Locale.ROOT); }
     public String getSummary() { return summary; }
     @PropertyLayout(multiLine = 4)
     public String getDescription() { return description; }

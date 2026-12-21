@@ -47,6 +47,10 @@ public class WeeklyEditor {
         return !ApplicationPages.editorAvailable();
     }
 
+    // Keep the JSON operations available to GraphQL and out of Wicket menus.
+    public boolean hideWeek() { return org.apache.wicket.request.cycle.RequestCycle.get() != null; }
+    public boolean hideSubmit() { return hideWeek(); }
+
     @Action(semantics = SemanticsOf.SAFE)
     public String week(@Parameter(maxLength = 250000) String request) {
         var query = JSON.readTree(request);

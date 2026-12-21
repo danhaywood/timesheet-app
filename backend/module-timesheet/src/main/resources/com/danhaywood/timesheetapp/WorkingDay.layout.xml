@@ -8,19 +8,39 @@
     </bs3:row>
     <bs3:row>
         <bs3:col span="6">
-            <cpt:fieldSet name="Identity" id="identity">
-                <cpt:property id="owner"/>
-                <cpt:property id="date"/>
-            </cpt:fieldSet>
-            <cpt:fieldSet name="Metadata" id="metadata">
-                <cpt:property id="uuid"/>
-            </cpt:fieldSet>
+            <bs3:tabGroup>
+                <bs3:tab name="Identity">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:fieldSet name="Identity" id="identity">
+                                <cpt:property id="owner">
+                                    <cpt:action id="changeOwner" position="BELOW"/>
+                                </cpt:property>
+                                <cpt:property id="date">
+                                    <cpt:action id="previousDay" position="BELOW"/>
+                                    <cpt:action id="changeDay" position="BELOW"/>
+                                    <cpt:action id="nextDay" position="BELOW"/>
+                                </cpt:property>
+                            </cpt:fieldSet>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+                <bs3:tab name="Metadata">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:fieldSet name="Metadata" id="metadata">
+                                <cpt:property id="uuid"/>
+                            </cpt:fieldSet>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+            </bs3:tabGroup>
         </bs3:col>
         <bs3:col span="6">
             <cpt:fieldSet name="Time" id="time" unreferencedProperties="true">
                 <cpt:property id="totalHours">
-                    <cpt:action id="projectHours" position="RIGHT"/>
-                    <cpt:action id="clientHours" position="RIGHT"/>
+                    <cpt:action id="projectHours" position="BELOW"/>
+                    <cpt:action id="clientHours" position="BELOW"/>
                 </cpt:property>
             </cpt:fieldSet>
         </bs3:col>

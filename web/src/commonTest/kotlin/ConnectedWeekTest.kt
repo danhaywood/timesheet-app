@@ -81,13 +81,13 @@ class ConnectedWeekTest {
         val start = Draft.open(week, week.days.single(), week.entries.single())
         val staged = start.copy(number = " demo-1 ").addNumber(week)
             .copy(number = "T2").addNumber(week).copy(number = "t2").addNumber(week)
-            .copy(number = "T3").addNumber(week)
+            .copy(number = "t3").addNumber(week)
         assertEquals(setOf("t"), staged.tickets)
         assertEquals(listOf("T2", "T3"), staged.newNumbers)
         assertEquals(staged.newNumbers, staged.selectProject(week, "q").newNumbers)
         assertTrue(staged.selectProject(week, "r").newNumbers.isEmpty())
         assertTrue(staged.selectProject(week, "r").tickets.isEmpty())
-        val patch = staged.copy(number = "T4").command(week, "save").getValue("patch").jsonObject
+        val patch = staged.copy(number = "t4").command(week, "save").getValue("patch").jsonObject
         assertEquals(listOf("DEMO-1", "T2", "T3", "T4"), patch.list("tickets").map { it.text("number") })
         val current = JsonObject(start.day + ("entries" to JsonArray(listOf(JsonObject(start.row!! +
             ("links" to Json.parseToJsonElement("""[{"ticket":"t","seconds":900}]""")))))))

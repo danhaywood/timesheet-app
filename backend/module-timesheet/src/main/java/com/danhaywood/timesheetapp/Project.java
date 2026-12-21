@@ -11,6 +11,7 @@ import org.apache.causeway.applib.services.repository.RepositoryService;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.annotation.Parameter;
+import org.apache.causeway.applib.value.Markup;
 
 @Entity
 @DomainObjectLayout(cssClassFa = "fa-folder-open")
@@ -40,9 +41,16 @@ public class Project extends RecordBase {
         edit(name, colour, aliases);
     }
 
-    @Title public String getName() { return name; }
+    @Title public String getName() { return name.toUpperCase(java.util.Locale.ROOT); }
     public Client getClient() { return client; }
-    public String getColour() { return colour; }
+    @Programmatic public String getColour() { return colour; }
+
+    @PropertyLayout(named = "Colour")
+    public Markup getColourSwatch() {
+        if (colour == null || !colour.matches("#[0-9a-fA-F]{6}")) return Markup.valueOf("Unknown");
+        return Markup.valueOf("<span style='display:inline-block;width:1.6em;height:1em;vertical-align:middle;"
+                + "border:1px solid #888;border-radius:3px;background-color:" + colour + "'></span> " + colour);
+    }
     public String getAliases() { return aliases; }
     public int getPalettePosition() { return palettePosition; }
     public boolean isActive() { return active; }
@@ -50,9 +58,9 @@ public class Project extends RecordBase {
     @Action
     public Project edit(String name, String colour,
             @Parameter(optionality = Optionality.OPTIONAL, maxLength = 1000) String aliases) {
-        var normalized = name(name);
+        var normalized = name(required(name).toUpperCase(java.util.Locale.ROOT));
         var seen = new HashSet<String>();
-        seen.add(key(name));
+        seen.add(key(normalized));
         var values = aliases == null || aliases.isBlank() ? new String[0] :
                 Arrays.stream(aliases.split(",", -1)).map(RecordBase::name).toArray(String[]::new);
         for (var alias : values) {
@@ -66,10 +74,10 @@ public class Project extends RecordBase {
         this.colour = colour;
         this.aliases = formatted;
         this.name = normalized;
-        nameKey = key(name);
+        nameKey = key(normalized);
         return this;
     }
-    public String default0Edit() { return name; }
+    public String default0Edit() { return getName(); }
     public String default1Edit() { return colour; }
     public String default2Edit() { return aliases; }
 
