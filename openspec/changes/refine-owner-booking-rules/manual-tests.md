@@ -46,9 +46,11 @@ Result:
 **Given** Andi on 29 April 2026 and ECP ticket E1.
 
 **When** using Record Minutes on BA-CM (maint) from 05:55 to 09:30, leave unscheduled minutes empty.
-Check readiness, add E1 with 215 minutes, reopen and use Correct Minutes to change only the notes.
+Check readiness and try adding E1 with zero minutes.
+Then add E1 with 215 minutes, try adding it again, reopen and use Correct Minutes to change only the notes.
 
 **Then** ECP is ready even before linking.
+The form explains both the invalid amount and duplicate link before saving.
 Both times persist, Allocate Minutes defaults to 215 and the total displays 3.58 h.
 
 Result:
@@ -86,4 +88,5 @@ Result:
 MT-1 checks unchanged quarter-hour behaviour.
 MT-1 and MT-3 check existing client policies.
 MT-2 through MT-5 exercise both the exact storage change and the Wicket actions.
+MT-3 also covers the minute ticket validation change.
 The automated conflicting insert test covers concurrent day updates.
