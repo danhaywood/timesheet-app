@@ -142,3 +142,15 @@ After importing the full example, returning via the period link shows the 23 Apr
 **Then** the enabled dates change from 1–11 December to 12–31 December and back to 1–11 December.
 
 Result:
+
+## MT-10 — Create adjacent months
+
+**Given** the demo ECP client with only December 2026.
+
+**When** the operator selects Previous Period, Next Period and Next Period again.
+
+**Then** the page and calendar show November 2026, December 2026 and January 2027 respectively.
+November covers 1–30 November and January covers 1–31 January.
+Going back to December and forward again opens the same January bookmark.
+
+Result:

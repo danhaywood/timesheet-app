@@ -36,8 +36,9 @@ Automatically trim the earlier intervals on 2 and 8 April and show the adjusted 
 
 ### Modified Capabilities
 
-None.
-This change uses the existing [invoicing period](../../specs/invoicing-periods/spec.md) and [owner booking](../../specs/timesheet-domain/spec.md) rules.
+- [Invoicing periods](../../specs/invoicing-periods/spec.md) can create adjacent calendar months at a client’s outer month boundaries.
+
+This change uses the existing [owner booking](../../specs/timesheet-domain/spec.md) rules.
 
 ## Impact
 
