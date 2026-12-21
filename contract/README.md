@@ -1,4 +1,8 @@
-# Timesheet sync v1
+# Timesheet sync
+
+The [v2 weekly exchange](week-v2.md) defines the common representation for Android and Compose Web.
+
+## Version 1 day and transport trials
 
 Run `mvn -B clean verify` here with Maven and JDK 21.
 The test suite uses synthetic data and temporary loopback HTTP servers.
