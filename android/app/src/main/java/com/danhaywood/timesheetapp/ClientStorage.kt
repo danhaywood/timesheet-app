@@ -43,13 +43,14 @@ internal val directoryMigration = object : Migration(3, 4) {
     }
 }
 
-internal suspend fun ProjectDao.writeClient(before: Client?, draft: Client) {
+internal suspend fun ProjectDao.writeClient(before: Client?, draft: Client): PendingEdit? {
     val next = draft.copy(name = draft.name.displayName())
     val all = clients().map { it.client() }
     val current = all.find { it.id == next.id }
-    if (current == next) return
+    if (current == next) return null
     require(current == before && (before == null || before.id == next.id))
     require(next.problem(all) == null)
     val row = ClientRow(next.id.toString(), next.name, next.name.nameKey(), next.included)
     if (before == null) insert(row) else update(row)
+    return PendingEdit(before?.snapshot().orEmpty(), next.snapshot())
 }

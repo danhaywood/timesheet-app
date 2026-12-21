@@ -64,6 +64,18 @@ class ProjectStorageTest {
         }
     }
 
+    @Test fun upgradeVersionEightLeavesExistingWorkOutsideQueue() = runBlocking {
+        val entry = Allocation(Project.Alpha, 540, 600, "Existing")
+        seed(listOf(entry), 8)
+        open { store, db ->
+            val day = store.observe(date).first()
+            assertEquals(entry.id, day.entries.single().id)
+            assertEquals(0, db.pending().count().first())
+            store.save(day, emptyList())
+            assertEquals(1, db.pending().count().first())
+        }
+    }
+
     @Test fun upgradeVersionSevenAndPreserveHiddenAliases() = runBlocking {
         seed(listOf(Allocation(Project.Alpha, 540, 600, "Notes")), 7)
         open { store, _ ->

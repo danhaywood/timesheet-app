@@ -43,8 +43,9 @@ internal interface TimesheetDao {
 }
 
 @Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
-    TicketRow::class, LinkRow::class], version = 8, exportSchema = true)
+    TicketRow::class, LinkRow::class, PendingRow::class], version = 9, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
+    abstract fun pending(): PendingDao
     abstract fun tickets(): TicketDao
     abstract fun projects(): ProjectDao
     abstract fun timesheet(): TimesheetDao
@@ -52,7 +53,7 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration, ticketMigration, catalogueMigration, descriptionMigration)
+                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration, ticketMigration, catalogueMigration, descriptionMigration, pendingMigration)
                 .addCallback(starterCallback)
                 .build()
     }
@@ -102,11 +103,13 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
                 if (current == null) tickets.writeTickets(TicketBook(), listOf(canonical))
                 else check(current == canonical)
             }
+            db.pending().record(PendingEdit(current?.snapshot().orEmpty(),
+                if (remove) emptyMap() else ticket.canonical().snapshot()))
         }
     }
 
     override suspend fun saveClient(before: Client?, next: Client) {
-        db.withTransaction { db.projects().writeClient(before, next) }
+        db.withTransaction { db.projects().writeClient(before, next)?.let { db.pending().record(it) } }
     }
 
     override suspend fun removeClient(client: Client) {
@@ -114,13 +117,14 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             val dao = db.projects()
             val current = dao.clients().find { it.id == client.id.toString() } ?: return@withTransaction
             check(current.client() == client && dao.deleteUnused(current.id) == 1)
+            db.pending().record(PendingEdit(client.snapshot(), emptyMap()))
         }
     }
 
     private val dao = db.timesheet()
 
     override suspend fun saveProject(before: Project?, next: Project) {
-        db.withTransaction { db.projects().write(before, next) }
+        db.withTransaction { db.projects().write(before, next)?.let { db.pending().record(it) } }
     }
 
     override fun totals(month: YearMonth) =
@@ -181,6 +185,10 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
                 if (old == null) dao.insert(row) else dao.update(row)
                 db.tickets().writeLinks(old, entry)
             }
+            db.pending().record(PendingEdit(
+                dayRecords(date, current.entries, changes.mapNotNull { current.book.tickets[it.id] }),
+                dayRecords(date, next, changes.map { book.tickets.getValue(it.id) })
+            ))
         }
     }
 }

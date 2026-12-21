@@ -89,7 +89,7 @@ internal suspend fun ProjectDao.catalogue(rows: List<ProjectRow>, clients: List<
 
 internal class ProjectConflict : Exception()
 
-internal suspend fun ProjectDao.write(before: Project?, draft: Project) {
+internal suspend fun ProjectDao.write(before: Project?, draft: Project): PendingEdit? {
     val rows = projects()
     val clients = clients().map { it.client() }
     val projects = catalogue(rows, clients)
@@ -97,7 +97,7 @@ internal suspend fun ProjectDao.write(before: Project?, draft: Project) {
     val client = requireNotNull(next.client)
     require(client in clients)
     val current = projects.find { it.id == next.id }
-    if (current == next) return
+    if (current == next) return null
     if (current != before || (before != null && before.id != next.id)) throw ProjectConflict()
     require(next.problem(projects) == null)
     require(next.aliases == before?.aliases.orEmpty())
@@ -105,5 +105,6 @@ internal suspend fun ProjectDao.write(before: Project?, draft: Project) {
     val position = rows.find { it.id == id }?.position ?: ((rows.lastOrNull()?.position ?: -1) + 1)
     val row = ProjectRow(id, next.name, next.argb, position, next.active, next.name.nameKey(), client.id.toString(), next.description)
     if (before == null) insert(row) else update(row)
+    return PendingEdit(before?.snapshot(position).orEmpty(), next.snapshot(position))
 
 }
