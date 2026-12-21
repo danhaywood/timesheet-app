@@ -63,7 +63,7 @@ class MonthlyStoreTest {
             }
             assertFalse(ready().canRedo)
             edit { save(hour) }
-            val revised = hour.copy(start = 525, end = 630, project = projects.getValue("Causeway"),
+            val revised = hour.copy(start = 525, end = 630, project = projects.getValue("CAUSEWAY"),
                 description = "Design")
             edit { save(revised) }
             assertEquals("HAL", report("2026-11").clients.single().name)
@@ -71,7 +71,7 @@ class MonthlyStoreTest {
             edit { undo() }
             assertEquals(listOf(hour), store.observe(date).first().entries)
             edit { redo() }
-            assertEquals("Causeway", report("2026-11").clients.single().projects.single().name)
+            assertEquals("CAUSEWAY", report("2026-11").clients.single().projects.single().name)
             assertEquals("HAL", report("2026-11").clients.single().name)
             assertEquals(105, report("2026-11").recordedMinutes)
             edit { undo() }
@@ -91,20 +91,20 @@ class MonthlyStoreTest {
         assertTrue(initial.entries.isEmpty())
         assertEquals(listOf("DSP", "ECP", "HAL", "Home"), initial.clients.map { it.name })
         val fixture = initial.projects.associateBy { it.name }
-        assertEquals(listOf("TDA1", "TDA2", "BA-CM (maint)", "BA-CM (admin)", "BA-CP-EINVFR",
-            "BA-CP-GRANim", "BA-CS (incidents)", "BA-M-ESTUIX", "DP-CM-PFMAIN", "DP-CP-UPGDT",
-            "HAL admin", "Causeway", "Domestic"), initial.projects.map { it.name })
+        assertEquals(listOf("TDA1", "TDA2", "BA-CM (MNT)", "BA_CM (ADM)", "BA-CP-EINVFR",
+            "BA-CP-GRANIM", "BA-CS (INCIDENTS)", "BA-M-ESTUIX", "DP-CM-PFMAIN", "DP-CP-UPGDT",
+            "HAL ADMIN", "CAUSEWAY", "DOMESTIC"), initial.projects.map { it.name })
         assertEquals(mapOf("DSP" to 2, "ECP" to 8, "HAL" to 2, "Home" to 1),
             initial.projects.groupingBy { it.client!!.name }.eachCount())
         assertEquals(13, fixture.size)
-        assertEquals(2, fixture.keys.count { it.startsWith("BA-CM ") })
+        assertEquals(2, fixture.keys.count { it in setOf("BA-CM (MNT)", "BA_CM (ADM)") })
         val dsp = fixture.getValue("TDA1").client!!
-        val home = fixture.getValue("Domestic").client!!
+        val home = fixture.getValue("DOMESTIC").client!!
         val months = listOf("2026-11", "2026-12")
         for (month in months) {
             record("$month-01", Allocation(fixture.getValue("TDA1"), 540, 600),
                 Allocation(fixture.getValue("TDA2"), 600, 645),
-                Allocation(fixture.getValue("Domestic"), 645, 675))
+                Allocation(fixture.getValue("DOMESTIC"), 645, 675))
         }
         val live = store.totals(YearMonth.parse(months.first())).produceIn(this)
         try {
@@ -131,7 +131,7 @@ class MonthlyStoreTest {
         }
     }
 
-    @Test fun monthBoundariesReassignmentAndRestart() = runBlocking {
+    @Test fun monthBoundariesPermanentAssignmentAndRestart() = runBlocking {
         db.seedLegacy()
         record("2028-01-31", Allocation(Project.Alpha, 1425, 1440))
         record("2028-02-01", Allocation(Project.Alpha, 540, 600), Allocation(Project.Alpha, 615, 660))
@@ -140,7 +140,7 @@ class MonthlyStoreTest {
         record("2028-03-01", Allocation(Project.Alpha, 300, 330))
         assertTrue(report("2028-02").clients.isEmpty())
         val other = store.addClient("Other")
-        val atlas = Project.Alpha.copy(name = "Atlas", active = false, client = store.addClient("Acme"))
+        val atlas = Project.Alpha.copy(name = "ATLAS", active = false, client = store.addClient("Acme"))
         store.saveProject(Project.Alpha, atlas)
         store.saveProject(Project.Domestic, Project.Domestic.copy(client = other))
         db.close()
@@ -149,16 +149,15 @@ class MonthlyStoreTest {
         val feb = report("2028-02")
         assertEquals(150, feb.recordedMinutes)
         assertEquals(listOf(135, 15), feb.clients.map { it.minutes })
-        assertEquals("Atlas", feb.projects.first().name)
+        assertEquals("ATLAS", feb.projects.first().name)
         assertFalse(feb.projects.first().active)
         assertEquals(30, report("2028-03").clientMinutes)
         assertEquals(15, report("2028-01").recordedMinutes)
-        val moved = atlas.copy(client = other)
-        store.saveProject(atlas, moved)
-        assertEquals(150, report("2028-02").clients.single().minutes)
-        assertEquals("Other", report("2028-03").clients.single().name)
-        assertTrue(runCatching { store.saveProject(moved, moved.copy(client = null)) }.isFailure)
-        store.saveProject(moved, moved.copy(client = store.addClient("Hidden", false)))
+        assertTrue(runCatching { store.saveProject(atlas, atlas.copy(client = other)) }.isFailure)
+        assertEquals("Acme", report("2028-03").clients.single().name)
+        assertTrue(runCatching { store.saveProject(atlas, atlas.copy(client = null)) }.isFailure)
+        val acme = requireNotNull(atlas.client)
+        store.saveClient(acme, acme.copy(included = false))
         assertEquals(15, report("2028-02").clientMinutes)
         assertEquals(150, report("2028-02").recordedMinutes)
         assertEquals(0, report("2028-03").clientMinutes)
@@ -166,8 +165,8 @@ class MonthlyStoreTest {
 
     @Test fun transferUndoAndRollBack() = runBlocking {
         db.seedLegacy()
-        val a = Project.Alpha.copy(client = store.addClient("Acme"))
-        val b = Project.Beta.copy(client = store.addClient("Northwind"))
+        val a = Project.Alpha.normalised().copy(client = store.addClient("Acme"))
+        val b = Project.Beta.normalised().copy(client = store.addClient("Northwind"))
         store.saveProject(Project.Alpha, a)
         store.saveProject(Project.Beta, b)
         val entry = Allocation(a, 540, 570)

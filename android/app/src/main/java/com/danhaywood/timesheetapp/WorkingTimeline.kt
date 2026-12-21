@@ -113,9 +113,6 @@ internal class WorkingTimeline(
         if (editor.saving || !editable) return
         editor.error = next.problem(checkNotNull(day).projects)
             ?: if (next.client == null || next.client !in clients) "Choose or add a client" else null
-        if (editor.error == null && editor.original?.client?.id != next.client?.id) {
-            editor.error = day?.reassignmentProblem(next.id)
-        }
         if (editor.error != null) return
         saveCatalogue(editor) { (store as ProjectStore).saveProject(editor.original, next) }
     }
@@ -169,11 +166,7 @@ internal class WorkingTimeline(
                 editor.query = ""
                 if (latest.projects.none { it.client == null }) editor.needsClient = false
             }
-            editor.original -> {
-                val moving = editor.original?.client?.id != next.client?.id
-                editor.error = day?.reassignmentProblem(next.id)?.takeIf { moving }
-                    ?: "Couldn’t save project. Try saving again."
-            }
+            editor.original -> editor.error = "Couldn’t save project. Try saving again."
             else -> editor.error = "Project changed elsewhere. Cancel and reopen it to review."
         }
         observe()

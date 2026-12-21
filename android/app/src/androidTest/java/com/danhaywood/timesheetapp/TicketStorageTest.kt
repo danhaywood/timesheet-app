@@ -29,7 +29,7 @@ class TicketStorageTest {
         val dsp = before.projects.first()
         val tickets = (1..3).map { Ticket(dsp.client!!.id, "WI#000$it") }
         val entry = Allocation(dsp, 540, 570, links = tickets.map { TicketLink(it.id) }.toSet())
-        val ecp = Allocation(before.projects.first { it.name == "BA-CM (admin)" }, 570, 600)
+        val ecp = Allocation(before.projects.first { it.name == "BA_CM (ADM)" }, 570, 600)
         val home = Allocation(before.projects.last(), 600, 615)
         val next = listOf(entry, ecp, home)
         store.saveWithTickets(before, next, tickets)
@@ -54,7 +54,7 @@ class TicketStorageTest {
         assertEquals(3, read().book.tickets.size)
         assertTrue(db.tickets().links(date.toString()).isEmpty())
         for (project in before.projects.filter { it.client == dsp.client }) {
-            store.saveProject(project, project.copy(client = home.project.client))
+            assertTrue(runCatching { store.saveProject(project, project.copy(client = home.project.client)) }.isFailure)
         }
         assertTrue(runCatching { store.removeClient(dsp.client!!) }.isFailure)
         assertTrue(dsp.client in read().clients)

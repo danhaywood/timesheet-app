@@ -90,7 +90,7 @@ internal fun ClientDirectory(screen: WorkingTimeline, manager: ProjectManager) {
             val used = (counts[draft.id] ?: 0) > 0
             val hasTickets = screen.day?.book?.tickets?.values?.any { it.clientId == draft.id } == true
             if (hasTickets) Text("This client owns saved tickets and cannot be removed.")
-            if (used) Text("To remove this client, reassign all linked projects, including inactive ones.")
+            if (used) Text("This client has linked projects, including any inactive ones, and cannot be removed.")
             OutlinedButton(enabled = enabled && !used && !hasTickets, onClick = { screen.saveClient(remove = true) }) {
                 Text("Remove client")
             }

@@ -3,6 +3,8 @@ package com.danhaywood.timesheetapp
 import java.time.LocalDate
 import java.util.UUID
 
+internal fun String.ticketNumber() = trim().uppercase(java.util.Locale.ROOT)
+
 internal data class Ticket(
     val clientId: UUID,
     val number: String,
@@ -11,7 +13,7 @@ internal data class Ticket(
     val id: UUID = UUID.randomUUID()
 ) {
     init { require(number.isNotBlank() && number == number.trim()) }
-    val key get() = number.lowercase()
+    val key get() = number.ticketNumber().lowercase()
 }
 
 internal data class TicketLink(val ticketId: UUID, val id: UUID = UUID.randomUUID())
@@ -20,12 +22,11 @@ internal data class TicketLink(val ticketId: UUID, val id: UUID = UUID.randomUUI
 internal data class TicketBook(
     val tickets: Map<UUID, Ticket> = emptyMap(),
     val otherUses: Map<UUID, String> = emptyMap(),
-    val otherTaggedProjects: Set<UUID> = emptySet()
 ) {
     fun search(clientId: UUID?, query: String): List<Ticket> {
-        val term = query.trim().lowercase()
+        val term = query.ticketNumber().lowercase()
         return tickets.values.filter {
-            it.clientId == clientId && (term in it.key || term in it.title.lowercase())
+            it.clientId == clientId && (term in it.key || query.trim().lowercase() in it.title.lowercase())
         }.sortedBy { it.key }
     }
 
@@ -44,7 +45,9 @@ internal data class TicketBook(
     fun updated(changes: Collection<Ticket>): TicketBook {
         if (changes.isEmpty()) return this
         val next = tickets.toMutableMap()
-        for (ticket in changes) {
+        for (draft in changes) {
+            val ticket = draft.copy(number = draft.number.ticketNumber())
+            require(ticket.number.length <= 255)
             val old = next.put(ticket.id, ticket)
             require(old == null || (old.clientId == ticket.clientId && old.number == ticket.number))
         }

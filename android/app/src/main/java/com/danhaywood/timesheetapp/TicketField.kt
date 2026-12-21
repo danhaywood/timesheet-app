@@ -94,12 +94,12 @@ private fun TicketSearch(draft: AllocationDraft, client: Client, book: TicketBoo
         draft.searching = false
         draft.query = ""
     }
-    val number = draft.query.trim()
+    val number = draft.query.ticketNumber()
     val selected = draft.selected(book).filter { it.clientId == client.id }
-    val matches = (book.search(client.id, number) + selected.filter {
-        it.id !in book.tickets && (number.lowercase() in it.key || it.title.contains(number, ignoreCase = true))
+    val matches = (book.search(client.id, draft.query) + selected.filter {
+        it.id !in book.tickets && (number.lowercase() in it.key || it.title.contains(draft.query.trim(), ignoreCase = true))
     }).sortedBy { it.key }
-    val canCreate = number.isNotEmpty() && (matches + selected).none { it.key == number.lowercase() }
+    val canCreate = number.length in 1..255 && (matches + selected).none { it.key == number.lowercase() }
     AlertDialog(
         onDismissRequest = ::close,
         title = { Text("Tickets · ${client.name}") },
@@ -108,6 +108,9 @@ private fun TicketSearch(draft: AllocationDraft, client: Client, book: TicketBoo
                 OutlinedTextField(draft.query, { draft.query = it },
                     label = { Text("Number or title") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("ticketQuery"))
+                if (number.length > 255) {
+                    Text("Use at most 255 characters for a ticket number.", color = MaterialTheme.colorScheme.error)
+                }
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                     if (canCreate) item {
                         TextButton(onClick = { draft.create(book) },

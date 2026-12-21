@@ -58,10 +58,6 @@ internal interface TicketDao {
         WHERE a.date != :date GROUP BY l.ticketId""")
     suspend fun otherUses(date: String): List<TicketUse>
 
-    @Query("""SELECT DISTINCT a.projectId FROM allocations a JOIN activity_tickets l ON l.allocationId = a.id
-        WHERE a.date != :date""")
-    suspend fun otherProjects(date: String): List<String>
-
     @Insert suspend fun insert(ticket: TicketRow)
     @Update suspend fun update(ticket: TicketRow)
     @Insert suspend fun link(row: LinkRow)
@@ -72,7 +68,6 @@ internal interface TicketDao {
 internal suspend fun TicketDao.book(date: String) = TicketBook(
     all().map { it.ticket() }.associateBy { it.id },
     otherUses(date).associate { UUID.fromString(it.ticketId) to it.stamp },
-    otherProjects(date).map { UUID.fromString(it) }.toSet()
 )
 
 internal suspend fun TicketDao.writeTickets(before: TicketBook, changes: Collection<Ticket>) {

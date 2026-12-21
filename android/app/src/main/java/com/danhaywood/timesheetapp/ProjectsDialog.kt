@@ -127,11 +127,18 @@ private fun ProjectForm(project: Project, manager: ProjectManager) {
             Text("Changing the name or colour updates earlier days too.",
                 style = MaterialTheme.typography.bodySmall)
         }
-        OutlinedButton(onClick = manager::openClients, enabled = enabled,
-            modifier = Modifier.fillMaxWidth().testTag("projectClient")) {
-            Text(project.client?.let { "Client · ${it.name}" } ?: "Choose client (required)")
+        val owner = manager.original?.client
+        if (owner == null) {
+            OutlinedButton(onClick = manager::openClients, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().testTag("projectClient")) {
+                Text(project.client?.let { "Client · ${it.name}" } ?: "Choose client (required)")
+            }
+            Text("Once saved, the client is permanent.", style = MaterialTheme.typography.bodySmall)
+        } else {
+            Text("Client · ${owner.name}", Modifier.testTag("projectClient"))
+            Text("For another client, create a new project. You can deactivate this one.",
+                style = MaterialTheme.typography.bodySmall)
         }
-        Text("Client applies to all months, including earlier work.", style = MaterialTheme.typography.bodySmall)
         Text("Colour", style = MaterialTheme.typography.titleMedium)
         Column(Modifier.selectableGroup()) {
             swatches.chunked(2).forEach { pair ->

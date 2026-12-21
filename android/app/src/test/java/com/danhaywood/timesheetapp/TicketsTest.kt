@@ -37,4 +37,22 @@ class TicketsTest {
         assertEquals(listOf(items[4], items[3], items[2]), book.recent(used, day, listOf(used)))
         assertEquals(items, book.search(dsp.id, "pf-"))
     }
+
+    @Test fun expandAndMatchWithinTheClient() {
+        val draft = AllocationDraft(entry, listOf(entry))
+        draft.query = " straße-001 "
+        draft.create(TicketBook())
+        val saved = draft.changes(TicketBook()).single()
+        assertEquals("STRASSE-001", saved.number)
+        val book = TicketBook().updated(listOf(saved))
+        assertEquals(listOf(saved), book.search(dsp.id, "straße"))
+        assertTrue(book.search(ecp.id, "straße").isEmpty())
+        draft.query = "x".repeat(254) + "ß"
+        draft.create(book)
+        assertEquals(1, draft.value.links.size)
+        assertThrows(IllegalArgumentException::class.java) { book.updated(listOf(Ticket(dsp.id, draft.query))) }
+        draft.query = "x".repeat(253) + "ß"
+        draft.create(book)
+        assertEquals(255, draft.changes(book).single().number.length)
+    }
 }

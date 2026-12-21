@@ -1,6 +1,5 @@
 package com.danhaywood.timesheetapp
 
-import java.util.UUID
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,17 +49,6 @@ internal class TimelineDay(
     private val future = mutableStateListOf<List<Allocation>>()
     val canRedo get() = future.isNotEmpty()
     val canUndo get() = history.isNotEmpty()
-
-    fun reassignmentProblem(projectId: UUID): String? {
-        fun tagged(items: List<Allocation>) = items.any { it.project.id == projectId && it.links.isNotEmpty() }
-        return when {
-            tagged(entries) || projectId in book.otherTaggedProjects ->
-                "Remove ticket links from this project’s activities before changing client."
-            history.any(::tagged) || future.any(::tagged) ->
-                "Undo or Redo could restore tickets for this project. Change day to clear history first."
-            else -> null
-        }
-    }
 
     // A catalogue refresh changes display values even when no allocation has changed.
     fun refreshed(snapshot: DaySnapshot): TimelineDay? {

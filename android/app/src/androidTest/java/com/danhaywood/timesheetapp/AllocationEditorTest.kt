@@ -66,7 +66,7 @@ class AllocationEditorTest {
 
     @Test fun enlargedMenuAndFieldKeepFullNames() {
         open(2f)
-        val name = "BA-CS (incidents)"
+        val name = "BA-CS (INCIDENTS)"
         val field = compose.onNodeWithTag("projectField").performScrollTo().performClick()
         val option = compose.onNodeWithTag("choose-$name").performScrollTo()
         for (node in listOf(option, field)) {
@@ -110,10 +110,10 @@ class AllocationEditorTest {
         repeat(2) { adjust("End 15 minutes later") }
         compose.onNodeWithText("09:45–11:30 · 1h 45m").assertIsDisplayed()
         compose.onNodeWithTag("projectField").performScrollTo().performClick()
-        compose.onNodeWithTag("choose-Causeway").performScrollTo().performClick()
+        compose.onNodeWithTag("choose-CAUSEWAY").performScrollTo().performClick()
         compose.onNodeWithTag("description").performScrollTo().performTextInput("Design")
         compose.onNodeWithText("Save").performClick()
-        assertEquals(entry.copy(start = 585, end = 690, project = projects.single { it.name == "Causeway" },
+        assertEquals(entry.copy(start = 585, end = 690, project = projects.single { it.name == "CAUSEWAY" },
             description = "Design"), day.entries[1])
         compose.onNodeWithContentDescription("Undo").performClick()
         assertEquals(entry, day.entries[1])

@@ -43,7 +43,7 @@ internal interface TimesheetDao {
 }
 
 @Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
-    TicketRow::class, LinkRow::class], version = 6, exportSchema = true)
+    TicketRow::class, LinkRow::class], version = 7, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun tickets(): TicketDao
     abstract fun projects(): ProjectDao
@@ -52,7 +52,7 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration, ticketMigration)
+                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration, ticketMigration, catalogueMigration)
                 .addCallback(starterCallback)
                 .build()
     }
@@ -70,7 +70,7 @@ internal data class DaySnapshot(
         book.tickets == other.book.tickets && copy(book = other.book) == other
 
     fun confirms(before: DaySnapshot, next: List<Allocation>, changes: List<Ticket>) =
-        date == before.date && entries == next && changes.all { book.tickets[it.id] == it }
+        date == before.date && entries == next && changes.all { book.tickets[it.id] == it.copy(number = it.number.ticketNumber()) }
 }
 
 internal interface DayStore {
@@ -149,7 +149,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             val date = before.date.toString()
             val original = current.entries.associateBy { it.id }
             require(restoring || next.all { it.project.active || original[it.id]?.project?.id == it.project.id })
-            db.tickets().writeTickets(before.book, changes)
+            db.tickets().writeTickets(before.book, changes.map { book.tickets.getValue(it.id) })
             val retained = next.map { it.id }.toSet()
             for (id in original.keys - retained) dao.delete(date, id.toString())
             for (entry in next) {

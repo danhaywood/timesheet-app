@@ -30,13 +30,13 @@ internal object SampleDay {
         }
         val byName = projects.associateBy { it.name }
         val examples = listOf(
-            Allocation(byName.getValue("BA-CS (incidents)"), 495, 540, "Incident triage"),
+            Allocation(byName.getValue("BA-CS (INCIDENTS)"), 495, 540, "Incident triage"),
             Allocation(byName.getValue("TDA1"), 540, 600, "Architecture meeting"),
-            Allocation(byName.getValue("HAL admin"), 615, 630, "Email"),
+            Allocation(byName.getValue("HAL ADMIN"), 615, 630, "Email"),
             Allocation(byName.getValue("BA-CP-EINVFR"), 630, 735, "Invoice validation"),
-            Allocation(byName.getValue("Domestic"), 750, 780, "Errand"),
-            Allocation(byName.getValue("Causeway"), 780, 840, "Review"),
-            Allocation(byName.getValue("BA-CM (admin)"), 840, 900, "Client meeting"),
+            Allocation(byName.getValue("DOMESTIC"), 750, 780, "Errand"),
+            Allocation(byName.getValue("CAUSEWAY"), 780, 840, "Review"),
+            Allocation(byName.getValue("BA_CM (ADM)"), 840, 900, "Client meeting"),
             Allocation(byName.getValue("TDA2"), 900, 1065, "Development")
         )
         return TimelineDay(examples, projects)

@@ -56,10 +56,13 @@ class ClientDirectoryTest {
         compose.onNodeWithTag("projectName").assertTextContains("TDA1")
         tap("Cancel")
         tap("Add project")
-        input("projectName", "TDA1")
+        input("projectName", "tda1")
         tap("Choose client (required)")
         tap("DSP")
         save("Save")
+        tap("TDA1")
+        compose.onNodeWithTag("projectClient").assertTextContains("Client · DSP").assertHasNoClickAction()
+        tap("Cancel")
         tap("Clients")
         tap("DSP")
         dialog("Remove client").assertIsNotEnabled()
@@ -101,5 +104,7 @@ class ClientDirectoryTest {
         tap("Needs client (5)")
         input("projectSearch", "dom")
         dialog("Client · Home").assertIsDisplayed()
+        tap("DOMESTIC")
+        compose.onNodeWithTag("projectClient").assertHasNoClickAction()
     }
 }

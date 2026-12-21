@@ -48,7 +48,7 @@ class ProjectSaveTest {
         assertEquals(1, writes)
         if (commit) {
             assertNull(editor.draft)
-            assertEquals(Project.entries + draft, screen.day!!.projects)
+            assertEquals(Project.entries + draft.normalised(), screen.day!!.projects)
         } else {
             assertEquals(draft, editor.draft)
             assertNotNull(editor.error)

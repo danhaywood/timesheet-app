@@ -16,7 +16,6 @@ class TicketHistoryTest {
     @Test fun sharedDetailsAreIndependentOfHistoryAndLastLink() {
         day.save(tagged, listOf(ticket))
         day.delete(tagged)
-        assertNotNull(day.reassignmentProblem(project.id))
         day.undo()
         val latest = ticket.copy(title = "Review")
         day.save(tagged, listOf(latest))
@@ -24,7 +23,6 @@ class TicketHistoryTest {
         day.undo()
         assertEquals(listOf(entry), day.entries)
         assertFalse(day.canUndo)
-        assertNotNull(day.reassignmentProblem(project.id))
         day.redo()
         assertEquals(tagged.links, day.entries.single().links)
         assertEquals(latest, day.book.tickets[ticket.id])
@@ -79,7 +77,7 @@ class TicketHistoryTest {
             override suspend fun saveWithTickets(before: DaySnapshot, next: List<Allocation>, changes: List<Ticket>) {
                 check(!fail)
                 val latest = before.book.updated(changes).copy(
-                    otherUses = mapOf(ticket.id to "2026-12-191100"), otherTaggedProjects = setOf(project.id))
+                    otherUses = mapOf(ticket.id to "2026-12-191100"))
                 saved = before.copy(entries = next, book = latest)
                 error("Lost acknowledgement")
             }

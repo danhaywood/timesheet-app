@@ -11,6 +11,8 @@ internal data class Client(
         val key = name.nameKey()
         return when {
             key.isEmpty() -> "Enter a client name"
+            name.displayName().length > 100 && clients.none { it.id == id && it.name == name } ->
+                "Use at most 100 characters for the client name"
             clients.any { it.id != id && it.name.nameKey() == key } -> "That client name is already in use"
             else -> null
         }

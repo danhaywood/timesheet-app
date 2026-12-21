@@ -33,7 +33,7 @@ class TicketEditorTest {
 
     @Test fun createShareAndRestoreThreeTickets() {
         open()
-        add("WI#001", "WI#002", "WI#003")
+        add("wi#001", "Wi#002", "WI#003")
         action("Ticket details for WI#001").performScrollTo().performClick()
         tag("ticketTitle").performScrollTo().performTextInput("Design")
         tag("ticketDescription").performScrollTo().performTextInput("Draft spec")
@@ -65,7 +65,7 @@ class TicketEditorTest {
         open()
         add("PF-123")
         tag("projectField").performScrollTo().performClick()
-        tag("choose-BA-CM (admin)").performScrollTo().performClick()
+        tag("choose-BA_CM (ADM)").performScrollTo().performClick()
         text("Save").assertIsNotEnabled()
         action("Remove ticket PF-123, other client").performScrollTo().performClick()
         text("Save").assertIsEnabled()
@@ -95,14 +95,14 @@ class TicketEditorTest {
     }
 
     @Test fun searchByTitleAndMatchOriginalSpelling() {
-        val item = Ticket(first.project.client!!.id, "PF-123", "Estimate")
+        val item = Ticket(first.project.client!!.id, "PF-123", "Estimate Straße")
         day.save(first.copy(links = setOf(TicketLink(item.id))), listOf(item))
         day.undo()
         open()
         text("+ Add ticket").performScrollTo().performClick()
         tag("ticketQuery").performTextInput(" pf-123 ")
         tag("createTicket").assertDoesNotExist()
-        tag("ticketQuery").performTextReplacement("timat")
+        tag("ticketQuery").performTextReplacement("straße")
         tag("pick-PF-123").performClick()
         text("Done (1)").performClick()
         action("Ticket details for PF-123").assertExists()
