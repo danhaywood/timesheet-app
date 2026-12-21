@@ -270,6 +270,24 @@ class EditorTest {
     }
     @Autowired BookmarkService bookmarks;
 
+    @Test void workingDaysCalendarGetsItsRangeFromThePeriodEvenWithoutActivities() throws Exception {
+        var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"));
+        try (var client = login()) {
+            for (var part : new String[]{"December 2026 Part 1", "December 2026 Part 2"}) {
+                var bookmark = interactions.call(operator, () -> {
+                    var selected = periods.invoicingPeriods().stream().filter(p -> p.getLabel().equals(part))
+                            .findFirst().orElseThrow();
+                    return bookmarks.bookmarkForElseFail(selected).stringify();
+                });
+                var html = get(client, "/wicket/object/" + bookmark).body();
+                var start = part.endsWith("1") ? "2026-12-01" : "2026-12-12";
+                var until = part.endsWith("1") ? "2026-12-12" : "2027-01-01";
+                assertThat(html.contains("data-period-start=\"" + start + "\"")).as(part).isTrue();
+                assertThat(html.contains("data-period-end=\"" + until + "\"")).as(part).isTrue();
+            }
+        }
+    }
+
     @Test void weeklyLinkOpensTodayOrTheFirstDayOfTheSelectedPeriod() {
         var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"))
                 .withClock(VirtualClock.frozenAt(Instant.parse("2026-12-21T12:00:00Z")))

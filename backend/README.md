@@ -95,6 +95,8 @@ These actions only navigate between existing records.
 To split December, use **Amend** on the existing DSP period to end it on 11 December and create a second period starting on 12 December.
 Changing a period changes which activities appear in it and leaves the bookings themselves intact.
 The **Working Days** tab on the right opens in FullCalendar with a daily activity count per owner for this client.
+The calendar opens on the period’s start date, even when there are no activities yet.
+Dates outside the inclusive period are disabled and the arrows move between months or weeks within the period.
 Select an event to open the complete working day or choose **Table** in the view selector for a list.
 The **Activities** tab shows each matching activity on a separate row.
 The demo already has these two DSP periods for December 2026 and a full December ECP period.
@@ -129,7 +131,7 @@ The import records timed activities on the active ECP project **BA-CM (MAINT)** 
 4. Choose **Confirm** within 15 minutes to save the reviewed changes together.
    Inline **Cancel** restores the previous review and the separate **Cancel** discards it.
    If the period or bookings change, start a new review.
-   Follow **Invoicing Period** back to **Working Days** and navigate the calendar to the imported month.
+   Follow **Invoicing Period** back to **Working Days** and check the imported days.
    To see the same entries in the weekly editor, open **Dan's Timesheet** and select Andi.
 
 For April 2026, use Sheet1 A1:P58 of `ahuber-apr2026.xlsx`, leaving out subtotal row 59.
