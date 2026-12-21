@@ -84,6 +84,54 @@ class PendingStorageTest {
         count(0)
     }
 
+    @Test fun undoCreationBehindRetainedTicketThenRedo() = runBlocking {
+        val project = read().projects.first()
+        val entry = Allocation(project, 540, 600)
+        val ticket = Ticket(project.client!!.id, "WI#123")
+        val edited = entry.copy(description = "Review")
+        val tagged = edited.copy(links = setOf(TicketLink(ticket.id)))
+        store.save(read(), listOf(entry))
+        store.save(read(), listOf(edited))
+        store.saveWithTickets(read(), listOf(tagged), listOf(ticket))
+        count(2)
+        store.restore(read(), listOf(edited))
+        store.restore(read(), listOf(entry))
+        count(2)
+        store.restore(read(), emptyList())
+        count(1)
+        val retained = queue.head()!!
+        assertEquals(ticket.snapshot(), retained.edit().after)
+        assertEquals(ticket, read().book.tickets[ticket.id])
+        store.restore(read(), listOf(entry))
+        store.restore(read(), listOf(edited))
+        store.restore(read(), listOf(tagged))
+        count(2)
+        assertEquals(retained, queue.head())
+        store.restore(read(), listOf(edited))
+        store.restore(read(), listOf(entry))
+        store.restore(read(), emptyList())
+        count(1)
+        store.changeTicket(project, ticket, true, emptySet())
+        count(0)
+    }
+
+    @Test fun undoCannotCancelDispatchedCreationBehindRetainedTicket() = runBlocking {
+        val project = read().projects.first()
+        val entry = Allocation(project, 540, 600)
+        val ticket = Ticket(project.client!!.id, "WI#456")
+        store.save(read(), listOf(entry))
+        val sent = queue.dispatch()!!
+        store.saveWithTickets(read(), listOf(entry.copy(links = setOf(TicketLink(ticket.id)))), listOf(ticket))
+        store.restore(read(), listOf(entry))
+        store.restore(read(), emptyList())
+        count(3)
+        assertEquals(sent, queue.dispatch())
+        accept()
+        assertEquals(ticket.snapshot(), queue.head()!!.edit().after)
+        accept()
+        assertEquals(sent.edit().after, queue.head()!!.edit().before)
+    }
+
     @Test fun catalogueAndTaggedDay() = runBlocking {
         val client = Client(name = "Local")
         store.saveClient(null, client)

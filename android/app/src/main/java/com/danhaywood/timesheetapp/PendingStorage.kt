@@ -47,15 +47,39 @@ internal abstract class PendingDao {
     @Query("SELECT * FROM pending_edits ORDER BY sequence DESC LIMIT 1")
     protected abstract suspend fun tail(): PendingRow?
 
+    @Query("SELECT * FROM pending_edits WHERE sequence < :sequence ORDER BY sequence DESC LIMIT 1")
+    protected abstract suspend fun previous(sequence: Long): PendingRow?
+
     @Insert protected abstract suspend fun insert(row: PendingRow)
     @Update protected abstract suspend fun update(row: PendingRow)
     @Delete protected abstract suspend fun delete(row: PendingRow)
 
+    // Undo can leave ticket-only rows between an entry and its inverse.
+    // Never move an activity ahead of a ticket it needs, or cross a frozen row.
+    private suspend fun historyTarget(next: PendingEdit): PendingRow? {
+        var row = tail() ?: return null
+        if (row.reapply == null || next.targets.any { !it.startsWith("entry/") }) return row
+        val signature = next.signature()
+        val dependencies = buildSet {
+            for (value in next.after.values) {
+                val links = JSONObject(value).getJSONArray("links")
+                for (index in 0 until links.length()) {
+                    add("ticket/" + links.getJSONObject(index).getString("ticketId"))
+                }
+            }
+        }
+        while (row.delivery == Delivery.Waiting && row.reapply != null && row.reapply != signature) {
+            if (row.edit().targets.any { !it.startsWith("ticket/") || it in dependencies }) return null
+            row = previous(row.sequence) ?: return null
+        }
+        return row
+    }
+
     // Always called inside the transaction that changes the corresponding records.
-    suspend fun record(change: PendingEdit) {
+    suspend fun record(change: PendingEdit, restoring: Boolean = false) {
         if (change.targets.isEmpty()) return
         val next = change.changedOnly()
-        val last = tail()
+        val last = if (restoring) historyTarget(next) else tail()
         // Undo retains newly saved ticket details. Remember the exact inverse so Redo
         // can restore the same group without absorbing unrelated activity edits.
         val merged = when {

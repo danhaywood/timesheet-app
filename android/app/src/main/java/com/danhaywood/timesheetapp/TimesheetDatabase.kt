@@ -191,7 +191,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             db.pending().record(PendingEdit(
                 dayRecords(date, current.entries, changes.mapNotNull { current.book.tickets[it.id] }),
                 dayRecords(date, next, changes.map { book.tickets.getValue(it.id) })
-            ))
+            ), restoring = restoring)
         }
     }
 }

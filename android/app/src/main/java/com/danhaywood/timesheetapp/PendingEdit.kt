@@ -9,7 +9,7 @@ internal data class PendingEdit(
 
     fun changedOnly() = PendingEdit(before.filterKeys { it in targets }, after.filterKeys { it in targets })
 
-    // Called only on the last operation. A day Undo can leave a new ticket in the catalogue.
+    // A day Undo can leave a new ticket in the catalogue.
     fun combine(next: PendingEdit, dispatched: Boolean): PendingEdit? {
         if (dispatched || !targets.containsAll(next.targets)) return null
         if ((targets - next.targets).any { !it.startsWith("ticket/") }) return null
