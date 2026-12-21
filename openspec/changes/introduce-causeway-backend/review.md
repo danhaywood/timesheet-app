@@ -3,13 +3,15 @@
 I compared proposal baseline `6fedad0` (parent `66f7a15`) with `c9c6483` on backend, including the manual pack and the subsequent local ticket scope test in EditorTest.java.
 I also rechecked the local fixes in ConnectedWeek.kt, Editor.kt and ConnectedWeekTest.kt.
 The follow-up covers `fc4f4c1` through `7f72579` and local changes to login preference, owner uniqueness, deletion, layouts, editor, tests and documentation.
+A second follow-up compares `1276b47` with the local owner form, navigation, uppercase identifiers, layouts, menus, tests and manual scenarios.
 I excluded the unrelated roadmap planning changes in `97100bc`.
 
 ## Regressions introduced by this change
 
 The baseline provided Wicket editing and a read-only Compose sample.
-All six findings are resolved in the reviewed working tree.
-Original locations refer to c9c6483 for the first three findings and the initial follow-up edits for the last three.
+All eight findings are resolved in the reviewed working tree.
+Original locations refer to c9c6483 for the first three findings and the initial follow-up edits for the next three.
+The last two refer to the initial uppercase identifier changes after 1276b47.
 
 ### P1 Preserve concurrent ticket links when refreshing a draft
 
@@ -57,6 +59,22 @@ After deleting the selected owner while others remain, Refresh clears the week a
 The server correctly rejects the unknown UUID and Retry at line 174 always resends it.
 Resolved in `web/src/wasmJsMain/kotlin/Editor.kt:176-178` by offering a reload of the displayed week without the stale UUID.
 
+### P2 Prevent duplicate legacy ticket numbers after upgrade
+
+`backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/Ticket.java:26` now uppercases writes.
+At 1276b47, entering the exact stored number `wi#001` again for the same client hit the database uniqueness constraint.
+After upgrading, `backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/Projects.java:49-50` persists that same input as `WI#001` beside the original lowercase record.
+Both now display identically and the editor rejects either as ambiguous.
+Resolved in `backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/Projects.java:49-64` by checking the client UUID and uppercase number before creation.
+`backend/webapp/src/main/java/com/danhaywood/timesheetapp/DayEdits.java:169-176` uses the same uppercase keys for editor lookups.
+
+### P2 Keep legacy ticket reads independent of write limits
+
+`backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/Ticket.java:37` applies the new write length limit on every read.
+A previously valid 255-character number ending in ß expands to 256 characters in uppercase and throws while building the catalogue for every owner’s week.
+Resolved in `backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/Ticket.java:37` by uppercasing on read without enforcing the write limit.
+`backend/README.md:169-171` documents collision and length checks before migrating stored identifiers.
+
 ## Pre-existing defects
 
 No pre-existing defects identified in the reviewed paths.
@@ -69,4 +87,6 @@ I reviewed the HTTP and Kotlin tests and ran `git diff --check 6fedad0..c9c6483`
 For the follow-up I traced owner resolution, cascade guards, the GraphiQL request filter and activity form state.
 I parsed all seven layout XML files and ran `git diff --check fc4f4c1^` successfully.
 I rechecked the three follow-up fixes by tracing the updated code and reading the ticket regression test.
+For the second follow-up I parsed all seven domain layouts and the menu XML and checked the menu actions, default date, navigation paths and identifier handling against 1276b47.
+I traced both legacy ticket fixes and checked the new client-specific duplicate assertions without running an upgrade against an existing database.
 I did not run builds, browser scenarios or a live HTTPS deployment independently.
