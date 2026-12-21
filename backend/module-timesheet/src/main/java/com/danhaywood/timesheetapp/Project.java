@@ -2,14 +2,18 @@ package com.danhaywood.timesheetapp;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 
+import jakarta.inject.Inject;
 import jakarta.inject.Named;
+import org.apache.causeway.applib.services.repository.RepositoryService;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.annotation.Parameter;
 
 @Entity
+@DomainObjectLayout(cssClassFa = "fa-folder-open")
 @Named("timesheet.Project")
 @DomainObject(bounding = Bounding.BOUNDED)
 public class Project extends RecordBase {
@@ -25,6 +29,8 @@ public class Project extends RecordBase {
     private String aliases;
     private boolean active = true;
     private int palettePosition;
+
+    @Inject @Transient RepositoryService repository;
 
     protected Project() {}
 
@@ -70,5 +76,27 @@ public class Project extends RecordBase {
     @Action public Project toggleActive() {
         active = !active;
         return this;
+    }
+
+    private List<Activity> dependents() {
+        return repository.allInstances(Activity.class).stream()
+                .filter(item -> item.getProject().getUuid().equals(getUuid())).toList();
+    }
+
+    public boolean hide0Delete() { return dependents().isEmpty(); }
+
+    public String validateDelete(boolean removeRelatedDataAlso) {
+        return removeRelatedDataAlso || hide0Delete() ? null
+                : "This project has related data. Confirm removal of its activities and their ticket links.";
+    }
+
+    @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)
+    public void delete(@ParameterLayout(named = "Remove related data also?",
+            describedAs = "Also delete this project's activities and their ticket links.") boolean removeRelatedDataAlso) {
+        var children = dependents();
+        if (!removeRelatedDataAlso && !children.isEmpty())
+            throw new IllegalArgumentException("Remove related data first.");
+        for (var item : children) item.remove();
+        repository.removeAndFlush(this);
     }
 }

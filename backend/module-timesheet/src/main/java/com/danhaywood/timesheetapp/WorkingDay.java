@@ -14,6 +14,7 @@ import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.annotation.Parameter;
 
 @Entity
+@DomainObjectLayout(cssClassFa = "fa-calendar")
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"owner_id", "work_date"}))
 @Named("timesheet.WorkingDay")
 @DomainObject
@@ -63,7 +64,7 @@ public class WorkingDay extends RecordBase {
     @Action
     public WorkingDay record(Project project, BigDecimal hours,
             @Parameter(optionality = Optionality.OPTIONAL) LocalTime startTime,
-            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) String notes) {
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) @ParameterLayout(multiLine = 4) String notes) {
         return add(project, owner.decimalSeconds(hours), startTime, notes);
     }
 
@@ -73,7 +74,7 @@ public class WorkingDay extends RecordBase {
             @Parameter(optionality = Optionality.OPTIONAL) LocalTime startTime,
             @Parameter(optionality = Optionality.OPTIONAL) LocalTime endTime,
             @Parameter(optionality = Optionality.OPTIONAL) Integer unscheduledMinutes,
-            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) String notes) {
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) @ParameterLayout(multiLine = 4) String notes) {
         return add(project, owner.minuteBooking(startTime, endTime, unscheduledMinutes), startTime, notes);
     }
     public boolean hideRecordMinutes() { return !owner.isWholeMinutes(); }

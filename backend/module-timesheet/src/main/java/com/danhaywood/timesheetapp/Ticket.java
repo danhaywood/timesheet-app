@@ -6,6 +6,7 @@ import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.annotation.Parameter;
 
 @Entity
+@DomainObjectLayout(cssClassFa = "fa-ticket")
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"client_id", "ticket_number"}))
 @Named("timesheet.Ticket")
 @DomainObject(bounding = Bounding.BOUNDED)
@@ -29,10 +30,11 @@ public class Ticket extends RecordBase {
     public Client getClient() { return client; }
     public String getNumber() { return number; }
     public String getSummary() { return summary; }
+    @PropertyLayout(multiLine = 4)
     public String getDescription() { return description; }
 
     @Action public Ticket describe(@Parameter(optionality = Optionality.OPTIONAL) String summary,
-            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) String description) {
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) @ParameterLayout(multiLine = 4) String description) {
         this.summary = summary;
         this.description = description;
         return this;

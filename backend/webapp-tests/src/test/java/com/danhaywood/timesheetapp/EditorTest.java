@@ -100,7 +100,13 @@ class EditorTest {
             var count = interactions.callAnonymous(() -> days.listDays().size());
             var view = graph(client, EditorAccess.WEEK, input);
             assertThat(view.required("days").size()).isEqualTo(7);
-            assertThat(view.at("/days/0/entries/0/seconds").asInt()).isEqualTo(215 * 60);
+            var week = WeeklyEditor.JSON.treeToValue(view, WeekView.class);
+            var dan = week.owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
+            var andi = week.owners().stream().filter(o -> o.name().equals("Andi")).findFirst().orElseThrow();
+            assertThat(week.owner()).isEqualTo(dan.id());
+            assertThat(view.at("/days/0/entries/0/seconds").asInt()).isEqualTo(45 * 60);
+            assertThat(week(client, andi.id(), "2026-12-14").days().getFirst().entries().getFirst().seconds())
+                    .isEqualTo(215 * 60);
             assertThat(view.at("/days/1/id").isNull()).isTrue();
             assertThat(view.toString()).doesNotContain("archived");
             assertThat(interactions.callAnonymous(() -> days.listDays().size())).isEqualTo(count);

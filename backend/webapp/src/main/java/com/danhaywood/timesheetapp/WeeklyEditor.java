@@ -52,7 +52,8 @@ public class WeeklyEditor {
         var query = JSON.readTree(request);
         var owners = scope();
         if (owners.isEmpty()) return "{\"owners\":[]}";
-        var owner = resolve(owners, query.path("owner").asString(owners.getFirst().getUuid()));
+        var owner = query.hasNonNull("owner") ? resolve(owners, query.get("owner").asString())
+                : TimesheetOwner.preferred(owners, users.currentUserName().orElseThrow());
         var monday = LocalDate.parse(query.required("monday").asString());
         if (monday.getDayOfWeek() != DayOfWeek.MONDAY) throw new IllegalArgumentException("Choose Monday");
         var days = em.createQuery("select d from WorkingDay d where d.owner = :owner and d.date between :a and :b",

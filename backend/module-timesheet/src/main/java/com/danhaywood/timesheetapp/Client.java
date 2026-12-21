@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
 
 @Entity
+@DomainObjectLayout(cssClassFa = "fa-building")
 @Named("timesheet.Client")
 @DomainObject(bounding = Bounding.BOUNDED)
 public class Client extends RecordBase {

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bs3:grid xmlns:bs3="https://causeway.apache.org/applib/layout/grid/bootstrap3"
+          xmlns:cpt="https://causeway.apache.org/applib/layout/component">
+    <bs3:row>
+        <bs3:col span="12" unreferencedActions="true">
+            <cpt:domainObject/>
+        </bs3:col>
+    </bs3:row>
+    <bs3:row>
+        <bs3:col span="6">
+            <cpt:fieldSet name="Identity" id="identity">
+                <cpt:property id="client"/>
+                <cpt:property id="number"/>
+            </cpt:fieldSet>
+            <cpt:fieldSet name="Metadata" id="metadata">
+                <cpt:property id="uuid"/>
+            </cpt:fieldSet>
+        </bs3:col>
+        <bs3:col span="6">
+            <cpt:fieldSet name="Details" id="details" unreferencedProperties="true">
+                <cpt:property id="summary"/>
+                <cpt:property id="description">
+                    <cpt:action id="describe" position="RIGHT"/>
+                </cpt:property>
+            </cpt:fieldSet>
+        </bs3:col>
+    </bs3:row>
+    <bs3:row>
+        <bs3:col span="12" unreferencedCollections="true">
+        </bs3:col>
+    </bs3:row>
+</bs3:grid>

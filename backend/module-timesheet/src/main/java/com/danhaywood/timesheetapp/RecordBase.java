@@ -4,6 +4,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 import jakarta.persistence.*;
+import org.apache.causeway.applib.annotation.PropertyLayout;
+import org.apache.causeway.applib.annotation.Where;
 
 @MappedSuperclass
 public abstract class RecordBase {
@@ -14,6 +16,7 @@ public abstract class RecordBase {
     @Column(nullable = false, unique = true, updatable = false, length = 36)
     private String uuid = UUID.randomUUID().toString();
 
+    @PropertyLayout(hidden = Where.ALL_TABLES)
     public String getUuid() { return uuid; }
     long version() { return version; }
 

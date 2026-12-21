@@ -189,6 +189,57 @@ class AdministrationTest {
         interactions.runAnonymous(() -> assertThat(days.openDay(owner("Dan"), date).getActivities()).hasSize(1));
     }
 
+    @Test void uniqueOwnersAndExplicitCascade() {
+        var date = LocalDate.of(2027, 4, 1);
+        interactions.runAnonymous(() -> {
+            var joe = projects.createOwner(" Joe ", new BigDecimal("0.25"));
+            assertThat(projects.validateCreateMinuteOwner(" jOE ")).contains("already exists");
+            assertThatThrownBy(() -> projects.createMinuteOwner("JOE")).isInstanceOf(IllegalArgumentException.class);
+            assertThat(TimesheetOwner.preferred(projects.owners(), "owner").getName()).isEqualTo("Dan");
+            var shared = projects.tickets().stream().filter(t -> t.getNumber().equals("DEMO-101")).findFirst().orElseThrow();
+            var temporary = projects.create(shared.getClient(), "Temporary", "#112233", null);
+            var keep = projects.listAll().stream().filter(p -> p.getName().equals("TDA1")).findFirst().orElseThrow();
+            var day = days.openDay(joe, date);
+            day.record(temporary, BigDecimal.ONE, LocalTime.NOON, "Line one\nLine two");
+            day.record(keep, BigDecimal.ONE, LocalTime.of(13, 0), null);
+            day.getActivities().forEach(a -> a.addTicket(shared, BigDecimal.ONE));
+        });
+        interactions.runAnonymous(() -> {
+            var joe = owner("Joe");
+            assertThat(joe.validateAssignLogin("owner")).contains("already assigned");
+            var project = projects.listAll().stream().filter(p -> p.getName().equals("Temporary")).findFirst().orElseThrow();
+            assertThat(joe.hide0Delete()).isFalse();
+            assertThat(project.hide0Delete()).isFalse();
+            assertThatThrownBy(() -> joe.delete(false)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> project.delete(false)).isInstanceOf(IllegalArgumentException.class);
+            project.delete(true);
+        });
+        interactions.runAnonymous(() -> {
+            var joe = owner("Joe");
+            assertThat(projects.listAll()).extracting(Project::getName).doesNotContain("Temporary");
+            var entries = days.openDay(joe, date).getActivities();
+            assertThat(entries).hasSize(1);
+            assertThat(entries.getFirst().getProject().getName()).isEqualTo("TDA1");
+            assertThat(entries.getFirst().getTickets()).hasSize(1);
+            joe.delete(true);
+        });
+        interactions.runAnonymous(() -> {
+            assertThat(days.listDays()).extracting(WorkingDay::getDate).doesNotContain(date);
+            assertThat(projects.owners()).extracting(TimesheetOwner::getName).doesNotContain("Joe");
+            assertThat(projects.tickets()).extracting(Ticket::getNumber).contains("DEMO-101");
+            projects.createMinuteOwner("Joe");
+            projects.create(projects.clients().getFirst(), "Unused", "#112233", null);
+        });
+        interactions.runAnonymous(() -> {
+            var joe = owner("Joe");
+            var unused = projects.listAll().stream().filter(p -> p.getName().equals("Unused")).findFirst().orElseThrow();
+            assertThat(joe.hide0Delete()).isTrue();
+            assertThat(unused.hide0Delete()).isTrue();
+            joe.delete(false);
+            unused.delete(false);
+        });
+    }
+
     @Test void onlyAuthenticatedOperatorCanReachMenus() throws Exception {
         try (var browser = HttpClient.newBuilder().cookieHandler(new CookieManager())
                 .followRedirects(HttpClient.Redirect.NORMAL).build()) {

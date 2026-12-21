@@ -112,7 +112,7 @@ public class DayEdits {
                 var right = unchanged(day, cmd, cmd.right());
                 if (activity.getStartTime() == null || right.getStartTime() == null
                         || activity.endSecond() != right.getStartTime().toSecondOfDay())
-                    throw new Conflict("Bookings are no longer adjacent");
+                    throw new Conflict("Activities are no longer adjacent");
                 activity.adjustBoundary(time(cmd.boundary()));
             }
             case "create", "correct" -> save(em, day, activity, project, cmd);
@@ -128,7 +128,7 @@ public class DayEdits {
     private static void save(EntityManager em, WorkingDay day, Activity activity, Project project, Command cmd) {
         var patch = cmd.patch();
         var start = activity == null ? null : activity.getStartTime();
-        if (patch == null || !patch.isObject()) throw new IllegalArgumentException("Supply a booking");
+        if (patch == null || !patch.isObject()) throw new IllegalArgumentException("Supply an activity");
         if (patch.has("seconds") && (!patch.get("seconds").isIntegralNumber() || !patch.get("seconds").canConvertToLong())
                 || patch.has("start") && !patch.get("start").isNull()
                     && (!patch.get("start").isIntegralNumber() || !patch.get("start").canConvertToInt()))

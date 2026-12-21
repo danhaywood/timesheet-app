@@ -51,11 +51,32 @@ public class Projects {
     }
 
     @Action public TimesheetOwner createMinuteOwner(String name) {
+        checkOwnerName(name);
         return repository.persist(TimesheetOwner.wholeMinutes(name));
     }
 
     @Action public TimesheetOwner createOwner(String name, BigDecimal increment) {
+        checkOwnerName(name);
         return repository.persist(new TimesheetOwner(name, increment));
+    }
+
+    private void checkOwnerName(String name) {
+        var key = RecordBase.key(name);
+        if (owners().stream().anyMatch(o -> RecordBase.key(o.getName()).equals(key)))
+            throw new IllegalArgumentException("An owner with this name already exists.");
+    }
+
+    public String validateCreateOwner(String name, BigDecimal increment) {
+        return validateCreateMinuteOwner(name);
+    }
+
+    public String validateCreateMinuteOwner(String name) {
+        try {
+            checkOwnerName(name);
+            return null;
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage();
+        }
     }
 
     @Action(semantics = SemanticsOf.SAFE)
