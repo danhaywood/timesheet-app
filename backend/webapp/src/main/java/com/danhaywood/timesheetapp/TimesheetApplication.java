@@ -67,7 +67,10 @@ public class TimesheetApplication {
     }
 
     @Bean
-    SimpleRealm realm(PasswordEncoder encoder, @Value("${timesheet.password}") String password) {
+    SimpleRealm realm(PasswordEncoder encoder, org.springframework.core.env.Environment environment, @Value("${timesheet.password}") String password) {
+        if (environment.matchesProfiles("prod", "production") && password.equals("local-demo")) {
+            throw new IllegalArgumentException("Development credentials are disabled");
+        }
         if (password.isBlank()) {
             throw new IllegalArgumentException("Set TIMESHEET_PASSWORD to a non-blank password");
         }

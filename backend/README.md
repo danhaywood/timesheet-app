@@ -79,3 +79,50 @@ The server binds to loopback for development.
 Use the demo password only for local testing.
 Deployment and synchronization are future [roadmap work](../openspec/planned-changes/README.md).
 The [shared contract](../contract/) will define synchronization independently of the web domain.
+
+## Connected weekly editor
+
+From backend/ with JAVA_HOME pointing to JDK 21, build and start the application.
+
+```sh
+mvn -Pdemo,editor clean verify
+TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
+```
+
+The editor profile invokes the web Gradle wrapper before Maven packages the executable.
+A normal build also copies an existing web distribution when available.
+Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and choose **Timesheets → Weekly Timesheet** or open [the editor](http://127.0.0.1:8080/timesheet/).
+Choose the week of 14 December 2026 for the demo.
+Use **+ Add** or select a booking on the timeline or in the list.
+A blank start means unscheduled work.
+Use Wicket for catalogue changes and allocating amounts, then refresh the week.
+Keep the tab open after a lost reply and choose Retry to use the same operation ID.
+If an edit conflicts, compare the current day with the draft and refresh the draft before submitting a new operation.
+Cancel discards the local draft and cannot undo a committed command.
+
+## Single-server rehearsal
+
+The initial storage choice for activity 18 is file-backed H2.
+The [roadmap](../openspec/planned-changes/README.md) tracks PostgreSQL, the longer-term access model and CI/CD separately.
+No mobile authentication or public self-registration is included.
+The current single operator can administer every configured owner.
+
+1. Build a versioned executable with `mvn -Peditor clean verify` and retain the previous executable.
+2. Run one instance under a dedicated OS account with a private, writable directory outside the web root.
+   Set `SPRING_PROFILES_ACTIVE=production`, `TIMESHEET_DATABASE=/var/lib/timesheet/bookings` and a unique `TIMESHEET_PASSWORD` through the service secret store.
+   Supply the database path without a file extension.
+   EclipseLink creates missing tables on first start, including editor receipts.
+   This is for a new database and does not migrate an older schema.
+3. Keep the listener on loopback and put a TLS reverse proxy on a dedicated hostname in front of it.
+   Redirect HTTP to HTTPS and overwrite incoming forwarding headers at the trusted proxy.
+   Forward the original host, HTTPS scheme and public port so same-origin POST checks see the public URL.
+   Allow the Wicket application and its resources under /wicket/, the editor under /timesheet/ and POST /graphql.
+   Disable proxy caching for these routes and reject other application paths.
+   Keep cross-origin access disabled.
+4. Check that anonymous requests cannot read days, then sign in, save a booking, restart and confirm its duration and links.
+   Test logout and rejection of requests from another origin.
+   Rehearse these checks before exposing a live instance.
+5. Stop the service before copying the complete data directory to a protected backup alongside the corresponding artifact version.
+   Rehearse restoring the copy into an isolated directory and verify bookings and receipts before rollout.
+   For rollback, disable editor and GraphQL routes, stop writes, retain the current data and restore the matching database and application together.
+   Account for edits made since the backup before reopening access.

@@ -49,7 +49,45 @@
             <artifactId>causeway-viewer-graphql-viewer</artifactId>
         </dependency>
     </dependencies>
+    <profiles>
+        <profile>
+            <id>editor</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>3.5.0</version>
+                        <executions>
+                            <execution>
+                                <id>compile-weekly-editor</id>
+                                <phase>generate-resources</phase>
+                                <goals><goal>exec</goal></goals>
+                                <configuration>
+                                    <workingDirectory>${project.basedir}/../../web</workingDirectory>
+                                    <executable>${project.basedir}/../../web/gradlew</executable>
+                                    <arguments><argument>wasmJsBrowserDistribution</argument></arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+            <resource>
+                <directory>../../web/build/dist/wasmJs/productionExecutable</directory>
+                <targetPath>static/timesheet</targetPath>
+                <excludes><exclude>**/*.map</exclude></excludes>
+                <filtering>false</filtering>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

@@ -38,6 +38,16 @@ public class WeeklyEditor {
     }
 
     @Action(semantics = SemanticsOf.SAFE)
+    public java.net.URL weeklyTimesheet() throws java.net.MalformedURLException {
+        return org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/timesheet/index.html").build().toUri().toURL();
+    }
+
+    public boolean hideWeeklyTimesheet() {
+        return !new org.springframework.core.io.ClassPathResource("static/timesheet/index.html").exists();
+    }
+
+    @Action(semantics = SemanticsOf.SAFE)
     public String week(@Parameter(maxLength = 250000) String request) {
         var query = JSON.readTree(request);
         var owners = scope();

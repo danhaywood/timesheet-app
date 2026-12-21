@@ -9,7 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @ActiveProfiles({"demo", "prod"})
-@SpringBootTest(properties = "timesheet.password=test-only")
+@SpringBootTest(properties = {"timesheet.password=test-only", "spring.datasource.url=jdbc:h2:mem:empty;DATABASE_TO_UPPER=false"})
 class TimesheetApplicationTest {
     @Autowired InteractionService interactions;
     @Autowired Projects projects;

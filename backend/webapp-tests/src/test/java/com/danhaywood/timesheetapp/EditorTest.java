@@ -172,4 +172,18 @@ class EditorTest {
                     .extracting(WeekView.Entry::notes).containsExactly("Morning", "Independent");
         }
     }
+
+    @Test void logoutEndsEditorAccess() throws Exception {
+        try (var client = login()) {
+            var logout = HttpRequest.newBuilder(URI.create(root() + "/timesheet/logout"))
+                    .header("X-Timesheet", "1").header("Origin", root())
+                    .POST(HttpRequest.BodyPublishers.noBody()).build();
+            assertThat(client.send(logout, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
+            assertThat(call(client, EditorAccess.SAVE, "{}", root()).statusCode()).isEqualTo(401);
+            assertThat(((CookieManager)client.cookieHandler().orElseThrow()).getCookieStore().getCookies())
+                    .extracting(java.net.HttpCookie::getName).doesNotContain("causewayWicketRememberMe");
+            var landing = HttpRequest.newBuilder(URI.create(root() + "/wicket/")).build();
+            assertThat(client.send(landing, HttpResponse.BodyHandlers.ofString()).body()).contains("signInForm");
+        }
+    }
 }

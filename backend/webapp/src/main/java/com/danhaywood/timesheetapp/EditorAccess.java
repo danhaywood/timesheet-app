@@ -37,6 +37,21 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
     @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
         String path = req.getServletPath();
+        // The Wicket sign-in form can save a remember-me cookie even with its checkbox hidden.
+        if (path.startsWith("/wicket")) {
+            chain.doFilter(new HttpServletRequestWrapper(req) {
+                @Override public Cookie[] getCookies() {
+                    var cookies = super.getCookies();
+                    return cookies == null ? null : java.util.Arrays.stream(cookies)
+                            .filter(c -> !c.getName().equals("causewayWicketRememberMe")).toArray(Cookie[]::new);
+                }
+            }, new HttpServletResponseWrapper(res) {
+                @Override public void addCookie(Cookie cookie) {
+                    if (!cookie.getName().equals("causewayWicketRememberMe")) super.addCookie(cookie);
+                }
+            });
+            return;
+        }
         if (path.startsWith("/timesheet") || path.startsWith("/graphql")) {
             res.setHeader("Cache-Control", "no-store");
             res.setHeader("X-Frame-Options", "DENY");
@@ -45,8 +60,18 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
                 else res.sendError(401);
                 return;
             }
+            if (path.equals("/timesheet/")) {
+                res.sendRedirect("/timesheet/index.html");
+                return;
+            }
             if (path.equals("/timesheet/logout")) {
                 if (!allowed(req)) { res.sendError(403); return; }
+                var remembered = new Cookie("causewayWicketRememberMe", "");
+                remembered.setMaxAge(0);
+                remembered.setPath("/wicket/");
+                remembered.setHttpOnly(true);
+                remembered.setSecure(req.isSecure());
+                res.addCookie(remembered);
                 req.getSession(false).invalidate();
                 res.setStatus(204);
                 return;
