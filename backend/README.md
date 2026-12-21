@@ -76,6 +76,42 @@ The export status highlights missing or mismatched amounts for itemised clients 
 Correcting an activity preserves the existing breakdown.
 Moving a ticket within the same day transfers its amount and leaves both activity durations unchanged.
 
+## Import Seb's DSP timesheet
+
+Sign in and open **Timesheets → Import Seb's DSP Timesheet**.
+The destination is always Seb, DSP and TDA2, even when your default owner is Dan.
+Copy complete DSP days from Excel without any total rows.
+Paste columns A–F to retain activity notes, or A–D to use WI Description as notes.
+The matching header is optional.
+
+The following example uses tabs between cells.
+
+```text
+Date	Work Item ID	WI Description	Hours	Days	Description
+07/12/2026	00123	Development	2	0.25	Planning
+07/12/2026	00123	Development	6	0.75	Implementation
+```
+
+Use day/month/year, a decimal point and positive multiples of 0.50 hours.
+Days is ignored.
+Format work item IDs as text in Excel to preserve leading zeros.
+Keep each cell on one line without embedded tabs.
+Split pastes over 500 data rows or 100,000 characters between dates.
+
+Choose **Preview** and check the days, totals and proposed tickets.
+Each row creates a separate unscheduled activity with all its hours allocated to that ticket.
+The import creates missing DSP tickets from WI Description on confirmation and leaves existing tickets unchanged.
+Matching days are skipped, including when rows are reordered.
+Any difference on a supplied DSP day blocks the whole paste.
+Check the existing activities alongside the proposed ones, correct the source or the working day and preview again.
+For example, the demo already contains Seb's DEMO-102 activity on 14 December 2026.
+To try the December sheet without changing demo records, omit that entire date.
+
+Choose **Confirm import** within 15 minutes in the same session.
+Editing the paste requires another preview.
+**Cancel** discards the preview without saving.
+Open the day for Seb or refresh his week in the weekly editor to check the result.
+
 ## Manage related activities
 
 On the working day, use **Record** or **Record Minutes** on the Activities collection.

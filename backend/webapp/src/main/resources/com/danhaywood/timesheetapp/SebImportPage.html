@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" xmlns:wicket="http://wicket.apache.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Import Seb's DSP Timesheet</title>
+<style>
+body {margin:0; background:#f5f7fa; color:#25364a; font:1rem/1.5 system-ui,sans-serif}
+nav {background:#2e3d50; padding:1rem 5%}
+nav a {color:white}
+main {width:min(90%,72rem); margin:2rem auto}
+h1 {font-size:1.65rem; margin-bottom:.3rem}
+h2 {font-size:1.1rem}
+textarea, section {box-sizing:border-box; background:white; border:1px solid #bcc9d7; border-radius:.4rem; padding:1rem}
+textarea {width:100%; white-space:pre; min-height:12rem; margin:.6rem 0; tab-size:6}
+button {font:inherit; border:none; border-radius:.3rem; padding:.55rem 1rem; cursor:pointer; color:white; background:#235b91}
+.cancel {background:#e0e7ef; color:#25364a}
+.confirm {background:#116448}
+pre {font:inherit; white-space:pre-wrap; overflow-wrap:anywhere}
+.report {font-weight:600; color:#174670}
+.columns {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap:1rem; margin:1rem 0}
+section {min-width:0}
+</style>
+</head>
+<body>
+<nav><a href="/wicket/">← Timesheets</a></nav>
+<main>
+<h1>Import Seb's DSP Timesheet</h1>
+<strong>Seb · DSP · TDA2</strong>
+<p>Copy complete DSP days, without totals, with or without the header.
+Use DD/MM/YYYY and half-hour increments.
+Include A–F to keep activity notes, or A–D to use WI Description as notes.</p>
+<form wicket:id="sheet" method="post">
+<input type="hidden" wicket:id="token">
+<label for="paste">Date · Work Item ID · WI Description · Hours · Days (ignored) · Description</label>
+<textarea id="paste" wicket:id="cells" autocomplete="off" spellcheck="false"></textarea>
+<button type="submit" value="1" wicket:id="preview">Preview</button>
+<button type="submit" value="1" wicket:id="cancel" class="cancel">Cancel</button>
+<pre class="report" role="status" wicket:id="message"></pre>
+<div class="columns">
+<section><h2>Proposed activities</h2><pre wicket:id="proposed"></pre></section>
+<section><h2>Existing DSP work</h2><pre wicket:id="existing"></pre></section>
+</div>
+<section><h2>DSP tickets</h2><pre wicket:id="tickets"></pre></section>
+<p>Matching days are skipped. Resolve any differences before confirming.
+Preview again after editing the cells.</p>
+<button type="submit" value="1" wicket:id="confirm" class="confirm">Confirm import</button>
+</form>
+</main>
+</body>
+</html>

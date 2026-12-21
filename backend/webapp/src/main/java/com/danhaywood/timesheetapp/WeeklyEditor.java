@@ -43,6 +43,13 @@ public class WeeklyEditor {
                 .path("/timesheet/index.html").build().toUri().toURL();
     }
 
+    @Action(semantics = SemanticsOf.SAFE)
+    @ActionLayout(named = "Import Seb's DSP Timesheet")
+    public java.net.URL importSebTimesheet() throws java.net.MalformedURLException {
+        return org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/wicket/import-seb").build().toUri().toURL();
+    }
+
     public boolean hideWeeklyTimesheet() {
         return !ApplicationPages.editorAvailable();
     }

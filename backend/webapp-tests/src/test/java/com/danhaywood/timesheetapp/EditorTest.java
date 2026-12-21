@@ -42,7 +42,7 @@ class EditorTest {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=fixture-test&timezone=" + zone.group(1)));
         var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(home.body()).contains("Open Day");
+        assertThat(home.body()).contains("Open Day", "DSP Timesheet");
         return browser;
     }
 
@@ -250,6 +250,51 @@ class EditorTest {
                     .extracting(java.net.HttpCookie::getName).doesNotContain("causewayWicketRememberMe");
             var landing = HttpRequest.newBuilder(URI.create(root() + "/wicket/")).build();
             assertThat(client.send(landing, HttpResponse.BodyHandlers.ofString()).body()).contains("signInForm");
+        }
+    }
+
+    private HttpResponse<String> postSheet(HttpClient client, HttpResponse<String> page, String action, String cells)
+            throws Exception {
+        var form = Pattern.compile("<form[^>]*action=\"([^\"]+)").matcher(page.body());
+        var token = Pattern.compile("<input[^>]*value=\"([^\"]+)\"[^>]*name=\"token").matcher(page.body());
+        assertThat(form.find() && token.find()).as(page.body().substring(0, Math.min(2500, page.body().length()))).isTrue();
+        String data = "token=" + token.group(1) + "&" + action + "=1&cells="
+                + java.net.URLEncoder.encode(cells, java.nio.charset.StandardCharsets.UTF_8);
+        return client.send(HttpRequest.newBuilder(page.uri().resolve(form.group(1).replace("&amp;", "&")))
+                .header("Referer", page.uri().toString()).header("Origin", root())
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(data)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test void wicketImportIsPrivateAndVisibleInTheWeeklyEditor() throws Exception {
+        String path = "/wicket/import-seb";
+        String cells = "07/12/2026\tNEW-1\tTitle\t2\t0.25\t<Planning>\r\n07/12/2026\tNEW-1\tTitle\t6\t0.75\t";
+        try (var anonymous = HttpClient.newHttpClient(); var client = login(); var other = login()) {
+            var denied = get(anonymous, path);
+            assertThat(denied.statusCode()).isIn(302, 401, 403);
+            var page = get(client, path);
+            assertThat(page.body()).contains("Proposed activities");
+            var conflict = postSheet(client, page, "preview", cells.replace("07/", "14/"));
+            assertThat(conflict.body()).contains("differs", "DEMO-102").doesNotContain("Confirm import");
+            var preview = postSheet(client, conflict, "preview", cells);
+            assertThat(preview.body()).contains("8.00 h", "Create NEW-1", "&lt;Planning&gt;", "Confirm import");
+            assertThat(postSheet(other, preview, "confirm", cells).body()).doesNotContain("Saved 2", "Planning");
+            var cancel = postSheet(client, preview, "cancel", cells);
+            assertThat(cancel.body()).contains("Cancelled").doesNotContain("Planning", "Confirm import");
+            String monday = "2026-12-07";
+            var seb = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Seb")).findFirst().orElseThrow();
+            assertThat(week(client, seb.id(), monday).days().getFirst().id()).isNull();
+            preview = postSheet(client, cancel, "preview", cells);
+            var changed = postSheet(client, preview, "confirm", cells.replace("Planning", "Edited"));
+            assertThat(changed.body()).contains("Preview the cells again").doesNotContain("Saved 2");
+            preview = postSheet(client, changed, "preview", cells);
+            var saved = postSheet(client, preview, "confirm", cells);
+            assertThat(saved.body()).contains("Saved 2 activities", "Created 1 tickets");
+            var view = week(client, seb.id(), monday);
+            assertThat(view.days().getFirst().entries()).extracting(WeekView.Entry::seconds)
+                    .containsExactlyInAnyOrder(7200L, 21600L);
+            assertThat(view.days().getFirst().entries()).allMatch(e -> "Ready".equals(e.status()));
+            assertThat(postSheet(client, saved, "preview", cells).body()).contains("MATCHED", "0 to add");
         }
     }
 }
