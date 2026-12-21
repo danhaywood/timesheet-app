@@ -31,6 +31,7 @@ public class WorkingDay extends RecordBase {
     private long changes;
 
     @Inject @Transient WorkingDays days;
+    @Inject @Transient InvoicingPeriods periods;
 
     protected WorkingDay() {}
 
@@ -52,6 +53,22 @@ public class WorkingDay extends RecordBase {
     public String title() { return owner.getName() + " / " + date; }
     public TimesheetOwner getOwner() { return owner; }
     public LocalDate getDate() { return date; }
+
+    @PropertyLayout(hidden = Where.ALL_TABLES)
+    public InvoicingPeriod getInvoicingPeriod() {
+        var matches = getInvoicingPeriods();
+        return matches.size() == 1 ? matches.getFirst() : null;
+    }
+
+    public boolean hideInvoicingPeriod() { return getInvoicingPeriod() == null; }
+
+    public List<InvoicingPeriod> getInvoicingPeriods() {
+        var clients = activities.stream().map(a -> a.getProject().getClient().getUuid()).distinct().toList();
+        return clients.isEmpty() ? List.of() : periods.covering(date, clients);
+    }
+
+    public boolean hideInvoicingPeriods() { return getInvoicingPeriods().size() < 2; }
+
     public List<Activity> getActivities() {
         return activities.stream().sorted(Comparator.comparing(Activity::getStartTime,
                 Comparator.nullsLast(Comparator.naturalOrder()))).toList();

@@ -51,6 +51,9 @@ The date defaults to today in the signed-in user's time zone.
 **Previous Day**, **Change Day** and **Next Day** open the selected owner's day.
 **Change Owner** opens the same date for another owner.
 Navigation creates a missing day and leaves all existing activities in place.
+When one invoicing period covers the day's work, **Invoicing Period** under Identity links to it.
+For several matching clients, **Invoicing Periods** under Time lists each matching period once.
+These links follow the activity clients and date, so an empty day or a day without a matching period has no link.
 
 - Dan uses **Record** with a 0.25 h increment.
   Enter 0.75 h starting at 09:00 for an activity ending at 09:45.

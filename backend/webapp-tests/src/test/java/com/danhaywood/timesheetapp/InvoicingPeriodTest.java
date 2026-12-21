@@ -80,6 +80,39 @@ class InvoicingPeriodTest {
         });
     }
 
+    @Test void workingDayLinksFollowClientsActivitiesAndPeriodAmendments() {
+        var date = LocalDate.of(2030, 4, 15);
+        interactions.runAnonymous(() -> {
+            periods.createInvoicingPeriod(client("DSP"), "DSP April", date.minusDays(1), date);
+            periods.createInvoicingPeriod(client("ECP"), "ECP April", date, date.plusDays(1));
+        });
+        interactions.runAnonymous(() -> {
+            var dan = projects.owners().stream().filter(o -> o.getName().equals("Dan")).findFirst().orElseThrow();
+            var day = days.openDay(dan, date);
+            assertThat(day.getInvoicingPeriods()).isEmpty();
+            assertThat(day.hideInvoicingPeriod()).isTrue();
+            assertThat(day.hideInvoicingPeriods()).isTrue();
+
+            var dsp = projects.listAll().stream().filter(p -> p.getName().equals("TDA2")).findFirst().orElseThrow();
+            var ecp = projects.listAll().stream().filter(p -> p.getClient().getName().equals("ECP")).findFirst().orElseThrow();
+            day.record(dsp, BigDecimal.ONE, null, "First");
+            day.record(dsp, BigDecimal.ONE, null, "Second");
+            assertThat(day.getInvoicingPeriod()).isSameAs(period("DSP April"));
+            assertThat(day.hideInvoicingPeriod()).isFalse();
+            assertThat(day.hideInvoicingPeriods()).isTrue();
+
+            day.record(ecp, BigDecimal.ONE, null, "Other client");
+            assertThat(day.getInvoicingPeriods()).extracting(InvoicingPeriod::getLabel)
+                    .containsExactly("DSP April", "ECP April");
+            assertThat(day.hideInvoicingPeriod()).isTrue();
+            assertThat(day.hideInvoicingPeriods()).isFalse();
+            period("DSP April").amend("DSP April", date.minusDays(1), date.minusDays(1));
+            assertThat(day.getInvoicingPeriod()).isSameAs(period("ECP April"));
+            day.getActivities().stream().filter(a -> a.getProject().equals(ecp)).findFirst().orElseThrow().remove();
+            assertThat(day.getInvoicingPeriods()).isEmpty();
+        });
+    }
+
     @Test void defaultsAndValidation() {
         var clock = VirtualClock.frozenAt(Instant.parse("2028-01-31T23:30:00Z"));
         interactions.run(InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"))

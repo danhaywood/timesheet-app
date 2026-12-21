@@ -79,6 +79,14 @@ public class InvoicingPeriods {
         return invoicingPeriods().stream().filter(p -> p.getClient().getUuid().equals(client.getUuid())).toList();
     }
 
+    List<InvoicingPeriod> covering(LocalDate date, List<String> clientIds) {
+        return em.createQuery("""
+                select p from InvoicingPeriod p where p.client.uuid in :clients
+                and :date between p.startDate and p.endDate order by p.client.nameKey
+                """, InvoicingPeriod.class)
+                .setParameter("clients", clientIds).setParameter("date", date).getResultList();
+    }
+
     List<Client> clientsWithPeriods() {
         return em.createQuery("""
                 select c from Client c where exists
