@@ -34,3 +34,17 @@ Reviewed the implementation, specifications, archived domain context and manual 
 Strict change validation and `git diff --check f9a186c` passed.
 Rechecked both fixes against MT-10 and its regression test in `contract/src/test/kotlin/RecoveryTest.kt:140–157`.
 I did not independently run Maven, Android or live services.
+
+### Causeway viewer extension
+
+Reviewed the clean worktree at `5fa3e04` against `22a358e`, including the viewer profile, implementation `3160bed`, revised artifacts and MT-11.
+No new regressions or additional pre-existing defects were found in the comparison.
+I checked the successful Maven reactor log and independently counted the generated read traces.
+Restful Objects took 12 requests and returned 61,789 body bytes.
+Simple and Rich each took three requests and returned 990 and 1,318 bytes respectively.
+Both schemas use Rich boundary mutation types and both responses returned a null metadata version.
+Each viewer sent byte-identical move and replay requests and the log recorded day revisions 2, 3, 4 and 5.
+The observed overwrite demonstrates the existing unguarded action’s replay limitation, which the report discloses and the trial intentionally exercises.
+Strict change validation and `git diff --check 22a358e 5fa3e04` passed.
+I did not independently rerun the reactor or reproduce the SIMPLE_ONLY startup failure.
+The single-day demo and fallback identity cannot verify production owner isolation.
