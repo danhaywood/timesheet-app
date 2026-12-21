@@ -1,6 +1,7 @@
 # GraphQL and REST trial
 
-**Recommendation for the first sync endpoints** — use REST with explicit projections and atomic commands.
+See the [built-in Causeway comparison](causeway-trial.md) for the current recommendation.
+The isolated custom adapter trial favoured REST with explicit projections and atomic commands.
 Both approaches passed the same correctness checks and needed the same number of requests.
 GraphQL made changing a selection easier, but the small set of reads in this trial gives limited benefit for adding schema wiring and GraphQL error handling.
 Reconsider GraphQL if different editors need many independent combinations of fields.

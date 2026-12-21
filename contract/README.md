@@ -6,6 +6,8 @@ It needs neither a phone nor a running backend.
 Inspect [a sample day](src/test/resources/example.json), its [JSON Schema](src/test/resources/day.schema.json), the [GraphQL schema](src/test/resources/trial.graphqls) and the [trial results](trial.md).
 The tests regenerate the day and both HTTP traces in target/.
 
+The [built-in viewer comparison](causeway-trial.md) uses the actual backend in a separate opt-in Maven run and updates the transport recommendation.
+
 ## Scope and wire values
 
 Authenticate first and bind the session to Dan’s owner UUID for mobile.

@@ -36,4 +36,10 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+    <profiles>
+        <profile>
+            <id>viewer-trial</id>
+            <modules><module>viewer-trial</module></modules>
+        </profile>
+    </profiles>
 </project>
