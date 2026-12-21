@@ -10,7 +10,7 @@ Seb and Andi supply spreadsheets and will not sign in to the timesheet applicati
 
 Provide backend web imports for Seb's DSP and Andi's ECP spreadsheets.
 Map project codes, dates, reported hours and any ticket numbers to the [same domain](../../changes/archive/2026-12-20-establish-timesheet-domain/proposal.md) used for Dan.
-Apply the [owner booking rules](../../changes/refine-owner-booking-rules/proposal.md) to each row.
+Apply the [owner booking rules](../../changes/archive/2026-12-21-refine-owner-booking-rules/proposal.md) to each row.
 For Seb, preserve the date, DSP ticket, description and half-hour duration without assigning a start time.
 Allocate the full row duration to the supplied ticket and flag invalid or missing data for review.
 Keep repeated entries for the same date and ticket distinct.

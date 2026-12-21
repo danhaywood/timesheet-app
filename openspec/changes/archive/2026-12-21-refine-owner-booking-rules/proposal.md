@@ -30,6 +30,6 @@ None.
 
 ## Impact
 
-[Activity 17](../../planned-changes/README.md) covers the Causeway domain, persistence, starter data, Wicket actions, tests and backend documentation.
-[Activity 19](../../planned-changes/import-subcontractor-timesheets/proposal.md) handles parsing and project and ticket mapping.
+[Activity 17](../../../planned-changes/README.md) covers the Causeway domain, persistence, starter data, Wicket actions, tests and backend documentation.
+[Activity 19](../../../planned-changes/import-subcontractor-timesheets/proposal.md) handles parsing and project and ticket mapping.
 Compose, Android, sync, export files and automated ticket splitting are outside this change.

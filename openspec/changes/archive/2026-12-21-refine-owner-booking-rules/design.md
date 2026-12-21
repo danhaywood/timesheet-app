@@ -1,6 +1,6 @@
 ## Context
 
-The [existing model](../archive/2026-12-20-establish-timesheet-domain/design.md) derives time alignment and activity endpoints from decimal hours.
+The [existing model](../2026-12-20-establish-timesheet-domain/design.md) derives time alignment and activity endpoints from decimal hours.
 One minute cannot be represented exactly as a two-decimal hour value.
 WorkingDay also sums Activity.getHours() and divides boundary adjustments by 3600, so changing only the starter data would still lose precision or fail for a one-minute adjustment.
 
