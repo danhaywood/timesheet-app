@@ -83,7 +83,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **24a** [Align Android catalogue rules with Causeway](../changes/archive/2026-12-21-align-android-catalogue/proposal.md) (completed 2026-12-21)
   - **Before 24b** [Refine Android project and ticket editing](../changes/archive/2026-12-21-refine-android-catalogue/proposal.md) (completed 2026-12-21) with descriptions, a colour wheel, client tickets, long-press editing and About
 - **24b** [Track pending edits and show the count](../changes/archive/2026-12-21-track-pending-edits/proposal.md) (completed 2026-12-21)
-  - **Before 24c** [Set a default ticket prefix per client](default-client-ticket-prefix/proposal.md) on Android and the web, with a hint beneath the ticket field
+  - **Before 24c** [Set a default ticket prefix per client](../changes/archive/2026-12-21-default-client-ticket-prefix/proposal.md) (completed 2026-12-21) on Android and the web, with a hint beneath the ticket field
   - **Before 24c** [Double-tap a palette project to edit it](../changes/archive/2026-12-21-double-tap-project-edit/proposal.md) (completed 2026-12-21) on Android, replacing the long press
 - **24c** [Connect Android and download a read-only week](connect-android-read-only/proposal.md)
 - **24d** [Upload edits and synchronise incremental changes](sync-android-edits/proposal.md)
