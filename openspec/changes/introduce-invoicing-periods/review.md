@@ -67,3 +67,24 @@ I checked the layout, MT-12 and the integration tests against the navigation req
 I traced chronological direction, disabled endpoints, client ordering, skipped clients and the earlier-period tie break.
 `git diff --check f35ca78 514f93d` passed.
 I found no outstanding navigation requirement gaps and did not independently run Maven or Chrome.
+
+## Working Day links to invoicing periods
+
+I compared `764bba0` with `d6d0948` for the Working Day links only.
+There were no local edits in scope.
+
+### Regressions introduced by this change
+
+No regressions found.
+Working days now link to matching periods without changing day ownership or storing new associations.
+
+### Pre-existing defects
+
+No pre-existing defects identified in the paths reviewed.
+
+### Verification and open questions
+
+I checked the revised specification, layout, integration test and MT-14 against the client and date query.
+The test covers both inclusive boundaries, repeated activities, multiple clients, amendments and removal of the last matching activity.
+`git diff --check 764bba0 d6d0948` passed.
+I found no unresolved requirement gaps and did not independently run Maven or Chrome.
