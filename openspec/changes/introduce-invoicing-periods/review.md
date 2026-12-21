@@ -88,3 +88,31 @@ I checked the revised specification, layout, integration test and MT-14 against 
 The test covers both inclusive boundaries, repeated activities, multiple clients, amendments and removal of the last matching activity.
 `git diff --check 764bba0 d6d0948` passed.
 I found no unresolved requirement gaps and did not independently run Maven or Chrome.
+
+## Final review before archive
+
+I checked the implementation from `6b460d2` through `6089fbb`, focusing on the remaining menu, layout, import link and editor changes.
+There were no local edits in scope.
+
+### Regressions introduced by this change
+
+No regressions found.
+The import link checks session ownership before resolving the period.
+The revised summary bookmark lookup now returns zero activities when an amendment excludes the day, resolving the earlier concern.
+
+### Pre-existing defects
+
+#### P3 — Clarify the editor's root deployment requirement
+
+At both revisions, `web/src/wasmJsMain/kotlin/Editor.kt:30` recognises only paths beginning with `/timesheet/`.
+Opening `/app/timesheet/index.html?date=2026-12-01` therefore selects the preview in `web/src/wasmJsMain/kotlin/Main.kt:39` and ignores the period date.
+The new test at `backend/webapp-tests/src/test/java/com/danhaywood/timesheetapp/EditorTest.java:279` checks URL construction under `/app` only.
+Document the root deployment requirement explicitly or test a prefixed deployment with context-aware editor detection, GraphQL and Wicket URLs.
+The documented root deployment is unaffected.
+
+### Verification and open questions
+
+I checked the grouped menus, period tabs and header, session-bound return link, date selection and editor tests against the revised manual scenarios.
+Dan's Timesheet retains the usual owner selection, which defaults to Dan in the demo.
+`git diff --check 6b460d2 6089fbb` passed.
+I did not independently run builds or browser checks.
