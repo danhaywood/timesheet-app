@@ -81,8 +81,9 @@ Moving a ticket within the same day transfers its amount and leaves both activit
 
 ## Invoicing periods
 
-Sign in and choose **Activities → Create Invoicing Period**.
-Select a client, enter a label and check the dates, which default to the current calendar month.
+Open a client and choose **Create Invoicing Period** on its **Invoicing Periods** collection.
+Alternatively, choose **Activities → Create Invoicing Period** and select the client.
+Enter a label and check the dates, which default to the current calendar month.
 Both dates count as working dates in the period, regardless of when the invoice is issued.
 Periods for one client cannot share a date.
 Different clients can cover the same dates.

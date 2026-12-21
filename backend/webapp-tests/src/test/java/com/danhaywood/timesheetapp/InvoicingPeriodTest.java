@@ -154,10 +154,34 @@ class InvoicingPeriodTest {
             assertThat(periods.default2CreateInvoicingPeriod()).isEqualTo(first);
             assertThat(periods.default3CreateInvoicingPeriod()).isEqualTo(last);
             var dsp = client("DSP");
+            assertThat(dsp.default1CreateInvoicingPeriod()).isEqualTo(first);
+            assertThat(dsp.default2CreateInvoicingPeriod()).isEqualTo(last);
             assertThat(periods.validateCreateInvoicingPeriod(null, "Test", first, last)).contains("client");
             assertThat(periods.validateCreateInvoicingPeriod(dsp, " ", first, last)).contains("label");
             assertThat(periods.validateCreateInvoicingPeriod(dsp, "Test", null, last)).contains("dates");
             assertThat(periods.validateCreateInvoicingPeriod(dsp, "Test", last, first)).contains("End date");
+        });
+    }
+
+    @Test void createsFromTheClientCollectionAndChecksOverlapAgainstMenuPeriods() {
+        var first = LocalDate.of(2032, 4, 1);
+        var last = first.plusDays(29);
+        interactions.runAnonymous(() -> {
+            periods.createInvoicingPeriod(client("DSP"), "April DSP", first, last);
+            periods.createInvoicingPeriod(client("ECP"), "March ECP", first.minusMonths(1), first.minusDays(1));
+        });
+        var id = interactions.callAnonymous(() -> {
+            var ecp = client("ECP");
+            assertThat(ecp.validateCreateInvoicingPeriod("April", first.minusDays(1), last)).contains("March ECP");
+            assertThat(ecp.validateCreateInvoicingPeriod("April", first, last)).isNull();
+            return ecp.createInvoicingPeriod("April", first, last).getUuid();
+        });
+        interactions.runAnonymous(() -> {
+            var created = client("ECP").getInvoicingPeriods().stream()
+                    .filter(p -> p.getUuid().equals(id)).findFirst().orElseThrow();
+            assertThat(created.getLabel()).isEqualTo("April");
+            assertThat(created.getStartDate()).isEqualTo(first);
+            assertThat(created.getEndDate()).isEqualTo(last);
         });
     }
 
