@@ -1,22 +1,10 @@
 <menuBars xmlns="https://causeway.apache.org/applib/layout/menubars/bootstrap3">
     <primary>
         <menu>
-            <named>Timesheets</named>
+            <named>Owners</named>
             <section>
-                <serviceAction objectType="timesheet.WeeklyEditor" id="weeklyTimesheet"/>
-                <serviceAction objectType="timesheet.WorkingDays" id="openDay"/>
-                <serviceAction objectType="timesheet.WorkingDays" id="listDays"/>
-            </section>
-            <section>
-                <serviceAction objectType="timesheet.InvoicingPeriods" id="invoicingPeriods"/>
-                <serviceAction objectType="timesheet.InvoicingPeriods" id="createInvoicingPeriod"/>
-            </section>
-        </menu>
-        <menu>
-            <named>Projects</named>
-            <section>
-                <serviceAction objectType="timesheet.Projects" id="create"/>
-                <serviceAction objectType="timesheet.Projects" id="listAll"/>
+                <serviceAction objectType="timesheet.Projects" id="owners"/>
+                <serviceAction objectType="timesheet.Projects" id="createOwner"/>
             </section>
         </menu>
         <menu>
@@ -27,10 +15,10 @@
             </section>
         </menu>
         <menu>
-            <named>Owners</named>
+            <named>Projects</named>
             <section>
-                <serviceAction objectType="timesheet.Projects" id="owners"/>
-                <serviceAction objectType="timesheet.Projects" id="createOwner"/>
+                <serviceAction objectType="timesheet.Projects" id="create"/>
+                <serviceAction objectType="timesheet.Projects" id="listAll"/>
             </section>
         </menu>
         <menu>
@@ -38,6 +26,18 @@
             <section>
                 <serviceAction objectType="timesheet.Projects" id="tickets"/>
                 <serviceAction objectType="timesheet.Projects" id="createTicket"/>
+            </section>
+        </menu>
+        <menu>
+            <named>Timesheets</named>
+            <section>
+                <serviceAction objectType="timesheet.WeeklyEditor" id="weeklyTimesheet"/>
+                <serviceAction objectType="timesheet.WorkingDays" id="openDay"/>
+                <serviceAction objectType="timesheet.WorkingDays" id="listDays"/>
+            </section>
+            <section>
+                <serviceAction objectType="timesheet.InvoicingPeriods" id="invoicingPeriods"/>
+                <serviceAction objectType="timesheet.InvoicingPeriods" id="createInvoicingPeriod"/>
             </section>
         </menu>
         <menu unreferencedActions="true">
