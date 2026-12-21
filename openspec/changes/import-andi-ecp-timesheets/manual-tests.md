@@ -28,6 +28,8 @@ Result:
 **Given** an empty ECP April period.
 
 **When** the operator pastes the full example and chooses **OK**.
+Repeat the preview with the range extended through column R, adding sample text in Q and R (*unverified* in the browser).
+Both previews should have identical notes, warnings and totals.
 
 **Then** the summary shows 57 intervals on 23 dates and 5,827 supplied and elapsed minutes.
 Lines 54 and 47 end at 09:57 and 09:59 after trimming one minute each.

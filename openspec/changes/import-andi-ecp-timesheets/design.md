@@ -71,7 +71,8 @@ Sum exact durations before using the existing decimal reporting conversion.
 Use the displayed cells in Sheet1 A1:P58 of [the committed workbook](ahuber-apr2026.xlsx).
 Column A contains a hidden time component in Excel and column D is formatted as elapsed hours and minutes.
 The clipboard supplies the displayed date and duration.
-Leave the subtotal row and columns Q onwards out of the paste.
+Leave the subtotal row out of the paste.
+Ignore all columns after P before checking the header and row width.
 All 57 data rows have Activity text, with seven distinct labels.
 
 | Date | Sheet rows | Earlier interval | Later interval | Shared minute |

@@ -18,7 +18,7 @@ The backend SHALL require an active Andi owner configured for whole minutes.
 ### Requirement: Review pasted dates within the selected period
 The operator SHALL be able to paste columns A–P or A–D inline as tab-separated cells with or without a header.
 The import SHALL read Date, From, To and Duration from A–D and Activity from P when supplied.
-It SHALL preserve empty column positions and ignore the contents of E–O.
+It SHALL preserve empty column positions and ignore the contents of E–O and any columns after P, including their headers.
 The import SHALL accept ISO dates, ignore blank lines, preserve physical line numbers and accept rows in any date order.
 It SHALL report unreadable dates as blocking errors and list dates outside the inclusive period separately by line, date and count.
 Excluded rows SHALL have no effect on interval validation, conflicts, included totals or writes.

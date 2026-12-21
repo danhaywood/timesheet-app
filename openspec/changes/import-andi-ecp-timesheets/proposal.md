@@ -8,7 +8,7 @@ Keeping the original times visible lets the operator reconcile adjustments witho
 - Offer **Import Andi** on ECP invoicing periods and link the import view back to its period.
 - Book all imported activities to Andi on ECP's `BA-CM (MAINT)` project without a ticket or destination picker.
 - Paste columns A–P into the Causeway view model to review Date, From, To, Duration and Activity.
-  Use column P as the notes on each new activity.
+  Use column P as the notes on each new activity and ignore any later columns.
   A–D remains available for pasting times alone.
 - Flag and ignore dated rows outside the period and identify invalid rows by line.
   Warn when Duration differs from From and To and use the elapsed time without requiring a correction.
