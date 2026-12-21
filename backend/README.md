@@ -96,7 +96,7 @@ For an existing persistent database, ensure the schema includes the new Invoicin
 
 ## Import Seb's DSP timesheet
 
-Open a DSP period under **Invoicing Periods → Invoicing Periods** and choose **Activities → Import Seb**.
+Open a DSP period under **Invoicing Periods → Invoicing Periods** and choose **Working Days → Import Seb**.
 In the demo use December 2026 Part 1 for the sample below.
 Opening another import replaces the current review and its decisions.
 If the period changes, reopen it and preview again.
