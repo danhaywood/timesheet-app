@@ -29,6 +29,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @EntityScan
 @PropertySource(CausewayPresets.NoTranslations)
 @Import({
+        org.apache.causeway.viewer.graphql.viewer.CausewayModuleViewerGraphqlViewer.class,
         CausewayModuleApplibMixins.class,
         CausewayModuleCoreRuntimeServices.class,
         CausewayModulePersistenceJpaEclipselink.class,
@@ -52,6 +53,12 @@ public class TimesheetApplication {
     @Profile(DEMO)
     ApplicationRunner seedDemo(FixtureScripts scripts) {
         return args -> scripts.run(new TimesheetDemo());
+    }
+
+    @Bean
+    @org.springframework.context.annotation.Primary
+    org.apache.causeway.viewer.graphql.applib.auth.UserMementoProvider editorIdentity() {
+        return (context, params) -> context.getGraphQLContext().get(EditorAccess.OPERATOR);
     }
 
     @Bean
