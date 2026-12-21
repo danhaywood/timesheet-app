@@ -50,7 +50,7 @@ class EditorTest {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=fixture-test&timezone=" + zone.group(1)));
         var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(home.body()).contains("Open Day", "Invoicing Periods").doesNotContain("Import Seb");
+        assertThat(home.body()).contains("Open Day", "Invoicing Periods").doesNotContain("Import Seb", "Weekly Timesheet");
         return browser;
     }
 

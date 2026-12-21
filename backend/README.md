@@ -265,7 +265,7 @@ The editor profile invokes the web Gradle wrapper before Maven packages the exec
 Deploy the connected editor at the site root with the editor under `/timesheet/`, Wicket under `/wicket/` and GraphQL at `/graphql`.
 A prefix such as `/app/timesheet/` opens the standalone preview and ignores the selected period date.
 A normal build also copies an existing web distribution when available.
-Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and choose **Activities → Weekly Timesheet** or open [the editor](http://127.0.0.1:8080/timesheet/).
+Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and open [the editor](http://127.0.0.1:8080/timesheet/).
 On any invoicing period, **Dan's Timesheet** opens the current week if today is in the period, otherwise the week containing the start date.
 The editor still shows the full week across clients and uses the usual owner selection.
 Choose the week of 14 December 2026 for the demo.

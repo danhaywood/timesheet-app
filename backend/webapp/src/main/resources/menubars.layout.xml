@@ -34,7 +34,6 @@
                 <serviceAction objectType="timesheet.InvoicingPeriods" id="createInvoicingPeriod"/>
             </section>
             <section>
-                <serviceAction objectType="timesheet.WeeklyEditor" id="weeklyTimesheet"/>
                 <serviceAction objectType="timesheet.WorkingDays" id="openDay"/>
                 <serviceAction objectType="timesheet.WorkingDays" id="listDays"/>
             </section>
