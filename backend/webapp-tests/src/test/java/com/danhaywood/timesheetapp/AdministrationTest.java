@@ -16,6 +16,7 @@ import org.apache.causeway.applib.services.iactn.InteractionService;
 import org.apache.causeway.applib.services.iactn.InteractionContext;
 import org.apache.causeway.applib.services.user.UserMemento;
 import org.apache.causeway.core.metamodel.specloader.SpecificationLoader;
+import org.apache.causeway.testing.fixtures.applib.fixturescripts.FixtureScripts;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.*;
 class AdministrationTest {
     @Autowired InteractionService interactions;
     @Autowired WorkingDays days;
+    @Autowired FixtureScripts scripts;
     @Autowired Projects projects;
     @Autowired EntityManagerFactory factory;
     @Autowired SpecificationLoader metamodel;
@@ -49,6 +51,23 @@ class AdministrationTest {
                     .containsExactlyInAnyOrder("DSP", "HAL", "ECP");
             assertThat(projects.clients().stream().filter(c -> c.getTicketPolicy() == Client.TicketPolicy.ITEMISED)
                     .map(Client::getName)).containsExactly("DSP");
+        });
+    }
+
+    @Test void rerunningDemoLeavesExistingDaysIntact() {
+        scripts.run(new TimesheetDemo());
+        interactions.runAnonymous(() -> {
+            var sample = days.listDays().stream().filter(day -> day.getDate().equals(LocalDate.of(2026, 12, 14))).toList();
+            assertThat(sample).hasSize(3);
+            assertThat(sample).extracting(day -> day.getOwner().getName()).containsExactly("Andi", "Dan", "Seb");
+            assertThat(sample).extracting(WorkingDay::getTotalHours)
+                    .containsExactly(new BigDecimal("3.58"), new BigDecimal("0.75"), new BigDecimal("1.50"));
+            assertThat(sample).allSatisfy(day -> {
+                var entry = day.getActivities().getFirst();
+                assertThat(entry.getTickets()).hasSize(1);
+                assertThat(entry.getTickets().getFirst().allocatedSeconds()).isEqualTo(entry.durationSeconds());
+                assertThat(entry.getExportStatus()).isEqualTo("Ready");
+            });
         });
     }
 

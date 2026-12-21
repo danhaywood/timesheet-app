@@ -23,7 +23,17 @@
 
     <properties>
         <java.version>21</java.version>
+        <timesheet.default-profile>default</timesheet.default-profile>
     </properties>
+
+    <profiles>
+        <profile>
+            <id>demo</id>
+            <properties>
+                <timesheet.default-profile>demo</timesheet.default-profile>
+            </properties>
+        </profile>
+    </profiles>
 
     <dependencyManagement>
         <dependencies>

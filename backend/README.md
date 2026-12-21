@@ -10,7 +10,7 @@ Use **Find Action** (⇧⌘A on macOS) to open **Load/Unload Modules**.
 Keep both `backend` (worktree files) and the four Maven modules (including `webapp`) loaded.
 If IntelliJ highlights `TimesheetApplication` in red, check that `webapp` is loaded and reload the Maven project if needed.
 Select the **Timesheet Backend (standalone)** Spring Boot configuration and click **Run** or **Debug**.
-It launches `TimesheetApplication` directly with the `temurin-21` SDK and a local demo password.
+It launches `TimesheetApplication` directly with the `temurin-21` SDK, the `demo` Spring profile and a local demo password.
 To test a breakpoint, set one in `Projects.create` and create a project while debugging.
 
 Open [Timesheet](http://127.0.0.1:8080/wicket/) and sign in as `owner` with `local-demo`.
@@ -19,8 +19,20 @@ Use **Clients → Create Client** before **Projects → Create**.
 A project keeps its original client permanently, even when inactive.
 Enter a hex colour such as `#4772E8` and optional comma-separated aliases.
 Use **Projects → List All** to check the saved project.
-For the starter catalogue enable the `demo` Spring profile locally.
-The default is an empty database and either `prod` or `production` disables seeding.
+
+## Demo data
+
+Open **Timesheets → List Days** to see three examples for 14 December 2026.
+The [demo scenario](webapp/src/main/java/com/danhaywood/timesheetapp/TimesheetDemo.java) composes [Causeway persona builders](module-timesheet/src/main/java/com/danhaywood/timesheetapp/fixture) for three owners, four clients, thirteen projects and the following activities.
+
+| Owner | Project | Ticket | Booking |
+| --- | --- | --- | --- |
+| Dan | TDA1 | DEMO-101 | 09:00–09:45 |
+| Seb | TDA2 | DEMO-102 | 1.50 h without start or end |
+| Andi | BA-CM (maint) | DEMO-103 | 05:55–09:30 |
+
+The scenario skips databases that already contain clients or owners.
+Either `prod` or `production` disables seeding even if `demo` is also active.
 
 ## Record and review a working day
 
@@ -56,10 +68,13 @@ Moving a ticket within the same day transfers its amount and leaves both activit
 From this directory with Maven and JDK 21, run the following commands.
 
 ```sh
-mvn clean verify
+mvn -Pdemo clean verify
 TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
 ```
 
+The Maven profile packages the application with `demo` as its default Spring profile.
+For an empty database build with `mvn clean verify` or pass `--spring.profiles.active=default` at startup.
+You can also pass `--spring.profiles.active=demo` to a normal build.
 The server binds to loopback for development.
 Use the demo password only for local testing.
 Deployment and synchronization are future [roadmap work](../openspec/planned-changes/README.md).
