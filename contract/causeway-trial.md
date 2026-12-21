@@ -1,6 +1,6 @@
 # Causeway viewer comparison
 
-**Use GraphQL Simple for the next Android read prototype.**
+**GraphQL Simple is the selected API for Android sync.**
 Its generated fields let the client request the day in one call and open ticket details separately.
 Use Rich when the UI needs server-provided metadata such as whether an action is disabled.
 Keep the v1 operation and receipt rules for writes regardless of the viewer.

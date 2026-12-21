@@ -140,3 +140,13 @@ The comparison SHALL exercise Restful Objects and both generated GraphQL schema 
 - **WHEN** a client reads equivalent bookings, opens a ticket, requests notes and adjusts a shared boundary through each viewer
 - **THEN** the run verifies returned data and persisted effects and records request counts and UTF-8 body sizes
 - **AND** the report identifies differences in client work, backend changes and safe retry support
+
+### Requirement: Android sync transport
+
+The sync contract SHALL specify Causeway GraphQL Simple for Android reads and generated GraphQL mutations for atomic writes.
+The server SHALL enforce owner scope, revision checks and operation receipts independently of the schema configuration.
+
+#### Scenario: Retry after an intervening web edit
+
+- **WHEN** Android retries a committed GraphQL boundary mutation with its original operation UUID after the web changes the boundary again
+- **THEN** the server returns the original receipt and preserves the later web edit

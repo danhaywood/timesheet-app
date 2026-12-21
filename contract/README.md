@@ -6,7 +6,11 @@ It needs neither a phone nor a running backend.
 Inspect [a sample day](src/test/resources/example.json), its [JSON Schema](src/test/resources/day.schema.json), the [GraphQL schema](src/test/resources/trial.graphqls) and the [trial results](trial.md).
 The tests regenerate the day and both HTTP traces in target/.
 
-The [built-in viewer comparison](causeway-trial.md) uses the actual backend in a separate opt-in Maven run and updates the transport recommendation.
+## Transport decision
+
+Use Causeway GraphQL Simple for Android sync, following the [built-in viewer comparison](causeway-trial.md).
+On Causeway 4.0.0-M2 use the simple query root in SIMPLE_AND_RICH and the generated mutation types.
+Expose a transactional sync action with revision checks and operation receipts before enabling mobile writes.
 
 ## Scope and wire values
 
