@@ -6,8 +6,8 @@ From `backend/` use Java 21 and run `mvn -Pdemo clean verify`.
 Start the disposable application with `TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar`.
 Open [Wicket](http://127.0.0.1:8080/wicket/) and sign in as `owner` with `local-demo`.
 Restart for a fresh in-memory database before each scenario.
-Open periods via **Timesheets → Invoicing Periods**.
-Use **Import Seb → Preview**, paste the cells and choose **OK**.
+Open periods via **Invoicing Periods → Invoicing Periods**.
+Use **Activities → Import Seb → Preview**, paste the cells and choose **OK**.
 Where the example is requested, copy Sheet1 A1:F35 including the header from [Seb's workbook](../archive/2026-12-21-import-seb-dsp-timesheets/seb-dec-2026-part-1.xlsx).
 Expectations marked *unverified* have automated coverage or inspection only.
 
@@ -24,7 +24,7 @@ Result:
 
 ## MT-2 — Monthly defaults and non-overlap (*unverified*)
 
-**Given** the demo with two DSP periods, choose **Timesheets → Create Invoicing Period**.
+**Given** the demo with two DSP periods, choose **Invoicing Periods → Create Invoicing Period**.
 **When** you inspect the dates and attempt DSP 11–16 December 2026, then create a single day for DSP on 1 January 2027, inspect the results.
 **Then** defaults cover the current month, the overlapping range identifies a conflicting DSP period and the adjacent single day saves.
 Amending Part 1 to end on 12 December is rejected and changing its label alone succeeds.
@@ -108,14 +108,14 @@ Result:
 ## MT-9 — Working day summaries and calendar
 
 **Given** the fresh demo, open DSP December 2026 Part 2.
-**Then** Working Days shows Dan and Seb with one activity each on 14 December.
-The first column of both tables shows only the object icon.
-**When** you switch Working Days to Calendar and navigate to December 2026, both owners appear on the 14th.
-The flat Activities list and Import Seb remain available below the calendar.
+**Then** the right-hand tab group opens on Working Days in Calendar view.
+Navigate to December 2026 if necessary and check that Dan and Seb each have one activity on 14 December.
+**When** you select Activities, the flat list and Import Seb appear.
+**Then** returning to Working Days displays both calendar events again.
 **When** you click Seb's event, his Working Day opens for 14 December.
 
 ## MT-10 — Reopen a summary after amending a period (*unverified*)
 
-**Given** DSP December Part 2, open Seb's summary using the first-column icon in Working Days and bookmark it.
+**Given** DSP December Part 2, select Table on Working Days, open Seb's summary using the first-column icon and bookmark it.
 **When** you amend the period to start on 15 December, the 14th disappears from both collections.
 **Then** reopening the saved summary shows zero matching activities and the original working day is unchanged.
