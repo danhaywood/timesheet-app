@@ -48,6 +48,34 @@
             <groupId>org.apache.causeway.viewer</groupId>
             <artifactId>causeway-viewer-graphql-viewer</artifactId>
         </dependency>
+        <!-- Serve the standalone GraphiQL and React browser bundles locally. -->
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>graphiql</artifactId>
+            <version>3.9.0</version>
+            <scope>runtime</scope>
+            <exclusions>
+                <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>react</artifactId>
+            <version>18.3.1</version>
+            <scope>runtime</scope>
+            <exclusions>
+                <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>react-dom</artifactId>
+            <version>18.3.1</version>
+            <scope>runtime</scope>
+            <exclusions>
+                <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
     </dependencies>
     <profiles>
         <profile>

@@ -63,6 +63,31 @@ class EditorTest {
                 ? data.at("/simple/timesheet_WeeklyEditor/week") : data.required("timesheet_WeeklyEditor__submit")).asString());
     }
 
+    private HttpResponse<String> get(HttpClient browser, String path) throws Exception {
+        return browser.send(HttpRequest.newBuilder(URI.create(root() + path)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test void landingPageAndScopedGraphiql() throws Exception {
+        try (var anonymous = HttpClient.newHttpClient(); var client = login()) {
+            var home = get(anonymous, "/");
+            assertThat(home.statusCode()).isEqualTo(200);
+            assertThat(home.body()).isEqualTo(get(anonymous, "/index.html").body())
+                    .contains("/wicket/", "/graphiql", "POST /graphql",
+                            ApplicationPages.editorAvailable() ? "/timesheet/index.html" : "-Peditor");
+            assertThat(get(anonymous, "/graphiql").statusCode()).isEqualTo(302);
+            assertThat(get(anonymous, "/graphiql/schema").statusCode()).isEqualTo(401);
+            var page = get(client, "/graphiql");
+            assertThat(page.body()).contains("query Week", "mutation Save", "2026-12-14");
+            assertThat(get(client, "/graphiql/schema").body()).contains("__schema", "timesheet_WeeklyEditor__submit")
+                    .doesNotContain("timesheet_WorkingDays", "timesheet_Activity");
+            var formatted = "# GraphiQL\n" + graphql.language.AstPrinter.printAst(graphql.parser.Parser.parse(EditorAccess.WEEK));
+            var result = call(client, formatted, "{\"monday\":\"2026-12-14\"}", root());
+            assertThat(result.statusCode()).isEqualTo(200);
+            assertThat(result.body()).contains("DEMO-103");
+            assertThat(call(client, "{ __schema { types { name } } }", "{}", root()).statusCode()).isEqualTo(403);
+        }
+    }
+
     @Test void authenticatedWeek() throws Exception {
         String input = "{\"monday\":\"2026-12-14\"}";
         try (var anonymous = HttpClient.newHttpClient(); var client = login()) {

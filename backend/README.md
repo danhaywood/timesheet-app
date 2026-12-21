@@ -13,7 +13,8 @@ Select the **Timesheet Backend (standalone)** Spring Boot configuration and clic
 It launches `TimesheetApplication` directly with the `temurin-21` SDK, the `demo` Spring profile and a local demo password.
 To test a breakpoint, set one in `Projects.create` and create a project while debugging.
 
-Open [Timesheet](http://127.0.0.1:8080/wicket/) and sign in as `owner` with `local-demo`.
+Open the [Timesheet home page](http://127.0.0.1:8080/index.html) and choose **Wicket administration**.
+Sign in as `owner` with `local-demo`.
 Select your timezone if prompted.
 Use **Clients → Create Client** before **Projects → Create**.
 A project keeps its original client permanently, even when inactive.
@@ -80,6 +81,22 @@ Use the demo password only for local testing.
 Deployment and synchronization are future [roadmap work](../openspec/planned-changes/README.md).
 The [shared contract](../contract/) will define synchronization independently of the web domain.
 
+## Explore the editor API
+
+Open the [home page](http://127.0.0.1:8080/) and sign in through Wicket using the same hostname.
+Choose [GraphiQL](http://127.0.0.1:8080/graphiql) and run the preloaded Week query with Ctrl+Enter or Cmd+Enter.
+The demo opens on 14 December 2026 and other profiles use the current Monday.
+Edit the JSON string in Variables to change `monday` or add the `owner` UUID returned by a previous query.
+Clear **Expand JSON on run** before execution to see the original string payload.
+The Save template writes to the active database when supplied with a valid editor command.
+Inspect a save in the weekly editor's network panel for the command structure.
+
+GraphiQL uses the Wicket session and supplies the required header for same-origin POST requests to `/graphql`.
+Its documentation at `/graphiql/schema` describes the permitted Week and Save operations.
+The API checks their names, variables and selections even when reformatted.
+The full generated Causeway schema remains private.
+The backend serves GraphiQL and React from packaged WebJars.
+
 ## Connected weekly editor
 
 From backend/ with JAVA_HOME pointing to JDK 21, build and start the application.
@@ -117,6 +134,8 @@ The current single operator can administer every configured owner.
    Redirect HTTP to HTTPS and overwrite incoming forwarding headers at the trusted proxy.
    Forward the original host, HTTPS scheme and public port so same-origin POST checks see the public URL.
    Allow the Wicket application and its resources under /wicket/, the editor under /timesheet/ and POST /graphql.
+   Serve the landing page at / and /index.html.
+   To expose the authenticated explorer, also allow /graphiql, /graphiql/, /graphiql/schema and the /webjars/ paths for graphiql, react and react-dom.
    Disable proxy caching for these routes and reject other application paths.
    Keep cross-origin access disabled.
 4. Check that anonymous requests cannot read days, then sign in, save a booking, restart and confirm its duration and links.

@@ -44,7 +44,7 @@ public class WeeklyEditor {
     }
 
     public boolean hideWeeklyTimesheet() {
-        return !new org.springframework.core.io.ClassPathResource("static/timesheet/index.html").exists();
+        return !ApplicationPages.editorAvailable();
     }
 
     @Action(semantics = SemanticsOf.SAFE)

@@ -52,11 +52,12 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
             });
             return;
         }
-        if (path.startsWith("/timesheet") || path.startsWith("/graphql")) {
+        if (path.startsWith("/timesheet") || path.startsWith("/graphql") || path.startsWith("/graphiql")) {
             res.setHeader("Cache-Control", "no-store");
             res.setHeader("X-Frame-Options", "DENY");
             if (!signedIn(req)) {
-                if (path.equals("/timesheet/") || path.equals("/timesheet/index.html")) res.sendRedirect("/wicket/");
+                if (path.equals("/timesheet/") || path.equals("/timesheet/index.html")
+                        || path.equals("/graphiql") || path.equals("/graphiql/")) res.sendRedirect("/wicket/");
                 else res.sendError(401);
                 return;
             }
@@ -88,9 +89,21 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
                 && origin != null && url.equals(origin + req.getRequestURI());
     }
 
+    // Allow comments and formatting from GraphiQL without accepting other selections or actions.
+    private static boolean supported(String document) {
+        if (WEEK.equals(document) || SAVE.equals(document)) return true;
+        if (document.length() > 4096) return false;
+        try {
+            var compact = graphql.language.AstPrinter.printAstCompact(graphql.parser.Parser.parse(document));
+            return WEEK.equals(compact) || SAVE.equals(compact);
+        } catch (graphql.parser.InvalidSyntaxException invalid) {
+            return false;
+        }
+    }
+
     @Override public Mono<WebGraphQlResponse> intercept(WebGraphQlRequest graph, Chain chain) {
         if (!signedIn(request) || !allowed(request)
-                || !(WEEK.equals(graph.getDocument()) || SAVE.equals(graph.getDocument()))
+                || !supported(graph.getDocument())
                 || !(graph.getVariables().get("input") instanceof String input) || input.length() > 250000)
             return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
         graph.configureExecutionInput((original, builder) -> builder.graphQLContext(ctx ->
