@@ -39,17 +39,8 @@ public class WeeklyEditor {
                 .orElseThrow(() -> new SecurityException("Owner unavailable"));
     }
 
-    @Action(semantics = SemanticsOf.SAFE)
-    public java.net.URL weeklyTimesheet() throws java.net.MalformedURLException {
-        return editorLink().build().toUri().toURL();
-    }
-
     static UriComponentsBuilder editorLink() {
         return ServletUriComponentsBuilder.fromCurrentContextPath().path("/timesheet/index.html");
-    }
-
-    public boolean hideWeeklyTimesheet() {
-        return !ApplicationPages.editorAvailable();
     }
 
     // Keep the JSON operations available to GraphQL and out of Wicket menus.

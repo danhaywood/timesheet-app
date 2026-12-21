@@ -2,8 +2,10 @@ package com.danhaywood.timesheetapp;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import jakarta.inject.Named;
 import jakarta.persistence.EntityManager;
@@ -35,15 +37,31 @@ public class InvoicingPeriods {
     }
 
     @Action
-    public InvoicingPeriod createInvoicingPeriod(Client client, String label, LocalDate startDate, LocalDate endDate) {
+    public InvoicingPeriod createInvoicingPeriod(Client client, LocalDate startDate, LocalDate endDate, String label) {
         checkWrite(client, label, startDate, endDate, null);
         return repository.persist(new InvoicingPeriod(client, label, startDate, endDate));
     }
 
-    public LocalDate default2CreateInvoicingPeriod() { return days.default1OpenDay().withDayOfMonth(1); }
-    public LocalDate default3CreateInvoicingPeriod() { return YearMonth.from(days.default1OpenDay()).atEndOfMonth(); }
+    InvoicingPeriod createMonth(Client client, YearMonth month) {
+        var start = month.atDay(1);
+        return createInvoicingPeriod(client, start, month.atEndOfMonth(), monthLabel(start));
+    }
 
-    public String validateCreateInvoicingPeriod(Client client, String label, LocalDate startDate, LocalDate endDate) {
+    private static String monthLabel(LocalDate startDate) {
+        return startDate.format(DateTimeFormatter.ofPattern("MMMM uuuu", Locale.ENGLISH));
+    }
+
+    public LocalDate default1CreateInvoicingPeriod() { return days.default1OpenDay().withDayOfMonth(1); }
+
+    public LocalDate default2CreateInvoicingPeriod(Client client, LocalDate startDate) {
+        return startDate == null ? null : YearMonth.from(startDate).atEndOfMonth();
+    }
+
+    public String default3CreateInvoicingPeriod(Client client, LocalDate startDate, LocalDate endDate) {
+        return startDate == null ? null : monthLabel(startDate);
+    }
+
+    public String validateCreateInvoicingPeriod(Client client, LocalDate startDate, LocalDate endDate, String label) {
         return problem(client, label, startDate, endDate, null);
     }
 

@@ -1,5 +1,6 @@
 package com.danhaywood.timesheetapp;
 
+import java.time.LocalDate;
 import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -24,6 +25,25 @@ public class Client extends RecordBase {
     @Inject @Transient InvoicingPeriods periods;
 
     public List<InvoicingPeriod> getInvoicingPeriods() { return periods.forClient(this); }
+
+    @Action
+    public InvoicingPeriod createInvoicingPeriod(LocalDate startDate, LocalDate endDate, String label) {
+        return periods.createInvoicingPeriod(this, startDate, endDate, label);
+    }
+
+    public LocalDate default0CreateInvoicingPeriod() { return periods.default1CreateInvoicingPeriod(); }
+
+    public LocalDate default1CreateInvoicingPeriod(LocalDate startDate) {
+        return periods.default2CreateInvoicingPeriod(this, startDate);
+    }
+
+    public String default2CreateInvoicingPeriod(LocalDate startDate, LocalDate endDate) {
+        return periods.default3CreateInvoicingPeriod(this, startDate, endDate);
+    }
+
+    public String validateCreateInvoicingPeriod(LocalDate startDate, LocalDate endDate, String label) {
+        return periods.validateCreateInvoicingPeriod(this, startDate, endDate, label);
+    }
 
     protected Client() {}
 

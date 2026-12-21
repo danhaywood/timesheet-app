@@ -9,6 +9,10 @@ import java.util.function.Function;
 import jakarta.persistence.*;
 import org.springframework.stereotype.Service;
 
+import com.danhaywood.timesheetapp.ImportSession.Access;
+import com.danhaywood.timesheetapp.ImportSession.Resolution;
+import com.danhaywood.timesheetapp.ImportSession.Revision;
+
 import static jakarta.persistence.LockModeType.PESSIMISTIC_WRITE;
 import static java.util.stream.Collectors.*;
 
@@ -18,19 +22,6 @@ public class SebImport {
     private final EntityManagerFactory factory;
 
     public SebImport(EntityManagerFactory factory) { this.factory = factory; }
-
-    record Access(String operator, String session) {
-        Access {
-            if (!"owner".equals(operator) || session == null || session.isBlank())
-                throw new SecurityException("Sign in as the timesheet operator");
-        }
-    }
-
-    record Revision(String id, long version) {
-        Revision(RecordBase record) { this(record.getUuid(), record.version()); }
-    }
-
-    public enum Resolution { REPLACE, APPEND, SKIP }
 
     enum Status { NEW, MATCHED, DIFFERENT }
 
@@ -59,14 +50,14 @@ public class SebImport {
         }
     }
 
-    record Review(Access access, Instant expires, String source, Preview preview, Map<LocalDate, Resolution> decisions) {
+    record Review(Access access, Instant expires, String source, Preview preview, Map<LocalDate, Resolution> decisions) implements ImportSession.Review<Review> {
         Review {
             decisions = Map.copyOf(decisions);
             if (!preview.conflicts().containsAll(decisions.keySet()))
                 throw new IllegalArgumentException("Choose a conflicting DSP date");
         }
 
-        Review resolve(LocalDate date, Resolution resolution) {
+        public Review resolve(LocalDate date, Resolution resolution) {
             var updated = new HashMap<>(decisions);
             updated.put(date, Objects.requireNonNull(resolution));
             return new Review(access, expires, source, preview, updated);
@@ -97,7 +88,7 @@ public class SebImport {
             return plannedTickets().values().stream().filter(t -> t.revision == null).count();
         }
 
-        String blockedReason() {
+        public String blockedReason() {
             if (!preview.errors.isEmpty()) return "Correct the input errors and preview again.";
             if (preview.rows.isEmpty()) return "No work falls within this invoicing period.";
             var pending = unresolved();

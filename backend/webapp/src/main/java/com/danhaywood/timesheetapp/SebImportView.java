@@ -46,7 +46,7 @@ public class SebImportView implements ViewModel {
     @Action
     @ActionLayout(promptStyle = PromptStyle.INLINE_AS_IF_EDIT)
     public SebImportView preview(
-            @Parameter(maxLength = SebSheet.MAX_CHARS)
+            @Parameter(maxLength = SpreadsheetCells.MAX_CHARS)
             @ParameterLayout(multiLine = 8, named = "Spreadsheet cells",
                     describedAs = "Paste complete DSP days from Excel, columns A–D or A–F, with or without the header.")
             String cells) {
@@ -62,7 +62,7 @@ public class SebImportView implements ViewModel {
     @ActionLayout(promptStyle = PromptStyle.DIALOG_MODAL)
     public SebImportView resolveConflict(String date,
             @ParameterLayout(describedAs = "Replace removes Seb's DSP work that day. Append keeps it and adds every pasted row. Skip leaves it unchanged.")
-            SebImport.Resolution resolution) {
+            ImportSession.Resolution resolution) {
         return imports.resolve(id, LocalDate.parse(date), resolution);
     }
 
@@ -111,7 +111,7 @@ public class SebImportView implements ViewModel {
         long matched = plan.rows().stream()
                 .filter(row -> plan.days().get(row.date()).status() == SebImport.Status.MATCHED).count();
         long skipped = plan.rows().stream()
-                .filter(row -> review.decisions().get(row.date()) == SebImport.Resolution.SKIP).count();
+                .filter(row -> review.decisions().get(row.date()) == ImportSession.Resolution.SKIP).count();
         var reason = review.blockedReason();
         var tickets = review.plannedTickets();
         long created = tickets.values().stream().filter(item -> item.revision() == null).count();

@@ -26,7 +26,7 @@ class InvoicingPeriodTest {
     @Autowired InvoicingPeriods periods;
     @Autowired WorkingDays days;
     @Autowired SebImport importer;
-    private final SebImport.Access operator = new SebImport.Access("owner", "period-test");
+    private final ImportSession.Access operator = new ImportSession.Access("owner", "period-test");
 
     private Client client(String name) {
         return projects.clients().stream().filter(c -> c.getName().equals(name)).findFirst().orElseThrow();
@@ -42,9 +42,9 @@ class InvoicingPeriodTest {
             projects.createClient("AAB", true, Client.TicketPolicy.OPTIONAL);
             var c = projects.createClient("AAC", true, Client.TicketPolicy.OPTIONAL);
             var date = LocalDate.of(2029, 1, 10);
-            periods.createInvoicingPeriod(a, "First week", date.minusDays(6), date.minusDays(2));
-            periods.createInvoicingPeriod(a, "Second week", date.plusDays(2), date.plusDays(8));
-            periods.createInvoicingPeriod(c, "Gap", date, date);
+            periods.createInvoicingPeriod(a, date.minusDays(6), date.minusDays(2), "First week");
+            periods.createInvoicingPeriod(a, date.plusDays(2), date.plusDays(8), "Second week");
+            periods.createInvoicingPeriod(c, date, date, "Gap");
         });
         interactions.runAnonymous(() -> {
             var first = period("First week");
@@ -57,6 +57,8 @@ class InvoicingPeriodTest {
             assertThat(first.nextPeriod()).isSameAs(second);
             assertThat(second.previousPeriod()).isSameAs(first);
             assertThat(second.disableNextPeriod()).isNotBlank();
+            assertThatIllegalStateException().isThrownBy(first::previousPeriod);
+            assertThatIllegalStateException().isThrownBy(second::nextPeriod);
             assertThat(first.changePeriod(second)).isSameAs(second);
             assertThatIllegalArgumentException().isThrownBy(() -> first.changePeriod(gap));
             assertThat(first.choices0ChangeClient()).extracting(Client::getName).doesNotContain("AAB");
@@ -65,6 +67,36 @@ class InvoicingPeriodTest {
             assertThat(gap.previousClient()).isSameAs(first);
             assertThatIllegalArgumentException().isThrownBy(() -> first.changeClient(client("AAB")));
             assertThat(periods.invoicingPeriods().stream().map(InvoicingPeriod::scope)).containsExactlyElementsOf(before);
+        });
+    }
+
+    @Test void extendsOnlyTheOuterMonthBoundariesAndReusesExistingPeriodsAcrossGaps() {
+        interactions.runAnonymous(() -> {
+            var client = projects.createClient("Monthly", true, Client.TicketPolicy.OPTIONAL);
+            periods.createInvoicingPeriod(client, LocalDate.of(2028, 3, 1), LocalDate.of(2028, 3, 11), "March start");
+            periods.createInvoicingPeriod(client, LocalDate.of(2028, 12, 12), LocalDate.of(2028, 12, 31), "December end");
+        });
+        interactions.runAnonymous(() -> {
+            var start = period("March start");
+            var end = period("December end");
+            assertThat(start.disablePreviousPeriod()).isNull();
+            assertThat(end.disableNextPeriod()).isNull();
+            assertThat(start.nextPeriod()).isSameAs(end);
+            assertThat(end.previousPeriod()).isSameAs(start);
+            assertThat(start.choices0ChangePeriod()).hasSize(2);
+            var february = start.previousPeriod();
+            assertThat(february.getLabel()).isEqualTo("February 2028");
+            assertThat(february.getStartDate()).isEqualTo("2028-02-01");
+            assertThat(february.getEndDate()).isEqualTo("2028-02-29");
+            var january = end.nextPeriod();
+            assertThat(january.getLabel()).isEqualTo("January 2029");
+            assertThat(january.getStartDate()).isEqualTo("2029-01-01");
+            assertThat(january.getEndDate()).isEqualTo("2029-01-31");
+        });
+        interactions.runAnonymous(() -> {
+            assertThat(period("March start").previousPeriod()).isSameAs(period("February 2028"));
+            assertThat(period("December end").nextPeriod()).isSameAs(period("January 2029"));
+            assertThat(periods.forClient(client("Monthly"))).hasSize(4);
         });
     }
 
@@ -83,8 +115,8 @@ class InvoicingPeriodTest {
     @Test void workingDayLinksFollowClientsActivitiesAndPeriodAmendments() {
         var date = LocalDate.of(2030, 4, 15);
         interactions.runAnonymous(() -> {
-            periods.createInvoicingPeriod(client("DSP"), "DSP April", date.minusDays(1), date);
-            periods.createInvoicingPeriod(client("ECP"), "ECP April", date, date.plusDays(1));
+            periods.createInvoicingPeriod(client("DSP"), date.minusDays(1), date, "DSP April");
+            periods.createInvoicingPeriod(client("ECP"), date, date.plusDays(1), "ECP April");
         });
         interactions.runAnonymous(() -> {
             var dan = projects.owners().stream().filter(o -> o.getName().equals("Dan")).findFirst().orElseThrow();
@@ -119,13 +151,42 @@ class InvoicingPeriodTest {
                 .withClock(clock).withTimeZone(ZoneId.of("Europe/Paris")), () -> {
             var first = LocalDate.of(2028, 2, 1);
             var last = first.withDayOfMonth(29);
-            assertThat(periods.default2CreateInvoicingPeriod()).isEqualTo(first);
-            assertThat(periods.default3CreateInvoicingPeriod()).isEqualTo(last);
             var dsp = client("DSP");
-            assertThat(periods.validateCreateInvoicingPeriod(null, "Test", first, last)).contains("client");
-            assertThat(periods.validateCreateInvoicingPeriod(dsp, " ", first, last)).contains("label");
-            assertThat(periods.validateCreateInvoicingPeriod(dsp, "Test", null, last)).contains("dates");
-            assertThat(periods.validateCreateInvoicingPeriod(dsp, "Test", last, first)).contains("End date");
+            assertThat(periods.default1CreateInvoicingPeriod()).isEqualTo(first);
+            assertThat(periods.default2CreateInvoicingPeriod(dsp, first)).isEqualTo(last);
+            assertThat(periods.default3CreateInvoicingPeriod(dsp, first, last)).isEqualTo("February 2028");
+            assertThat(dsp.default0CreateInvoicingPeriod()).isEqualTo(first);
+            var custom = LocalDate.of(2026, 4, 12);
+            assertThat(dsp.default1CreateInvoicingPeriod(custom)).isEqualTo("2026-04-30");
+            assertThat(dsp.default2CreateInvoicingPeriod(custom, custom.plusMonths(1))).isEqualTo("April 2026");
+            assertThat(dsp.default1CreateInvoicingPeriod(null)).isNull();
+            assertThat(dsp.default2CreateInvoicingPeriod(null, null)).isNull();
+            assertThat(periods.validateCreateInvoicingPeriod(null, first, last, "Test")).contains("client");
+            assertThat(periods.validateCreateInvoicingPeriod(dsp, first, last, " ")).contains("label");
+            assertThat(periods.validateCreateInvoicingPeriod(dsp, null, last, "Test")).contains("dates");
+            assertThat(periods.validateCreateInvoicingPeriod(dsp, last, first, "Test")).contains("End date");
+        });
+    }
+
+    @Test void createsFromTheClientCollectionAndChecksOverlapAgainstMenuPeriods() {
+        var first = LocalDate.of(2032, 4, 1);
+        var last = first.plusDays(29);
+        interactions.runAnonymous(() -> {
+            periods.createInvoicingPeriod(client("DSP"), first, last, "April DSP");
+            periods.createInvoicingPeriod(client("ECP"), first.minusMonths(1), first.minusDays(1), "March ECP");
+        });
+        var id = interactions.callAnonymous(() -> {
+            var ecp = client("ECP");
+            assertThat(ecp.validateCreateInvoicingPeriod(first.minusDays(1), last, "April")).contains("March ECP");
+            assertThat(ecp.validateCreateInvoicingPeriod(first, last, "April")).isNull();
+            return ecp.createInvoicingPeriod(first, last, "April").getUuid();
+        });
+        interactions.runAnonymous(() -> {
+            var created = client("ECP").getInvoicingPeriods().stream()
+                    .filter(p -> p.getUuid().equals(id)).findFirst().orElseThrow();
+            assertThat(created.getLabel()).isEqualTo("April");
+            assertThat(created.getStartDate()).isEqualTo(first);
+            assertThat(created.getEndDate()).isEqualTo(last);
         });
     }
 
@@ -134,18 +195,18 @@ class InvoicingPeriodTest {
         var last = first.plusDays(10);
         String id = interactions.callAnonymous(() -> {
             var dsp = client("DSP");
-            var p = periods.createInvoicingPeriod(dsp, "First", first, last);
-            periods.createInvoicingPeriod(client("ECP"), "Other", first, last);
+            var p = periods.createInvoicingPeriod(dsp, first, last, "First");
+            periods.createInvoicingPeriod(client("ECP"), first, last, "Other");
             return p.getUuid();
         });
         interactions.runAnonymous(() -> {
             var dsp = client("DSP");
             for (var range : new int[][]{{0,10}, {10,12}, {-1,0}, {2,4}, {-1,11}}) {
-                assertThat(periods.validateCreateInvoicingPeriod(dsp, "Conflict", first.plusDays(range[0]),
-                        first.plusDays(range[1]))).contains("First", first.toString(), last.toString());
+                assertThat(periods.validateCreateInvoicingPeriod(dsp, first.plusDays(range[0]),
+                        first.plusDays(range[1]), "Conflict")).contains("First", first.toString(), last.toString());
             }
-            periods.createInvoicingPeriod(dsp, "Adjacent", last.plusDays(1), last.plusDays(1));
-            periods.createInvoicingPeriod(dsp, "Gap", last.plusDays(4), last.plusDays(6));
+            periods.createInvoicingPeriod(dsp, last.plusDays(1), last.plusDays(1), "Adjacent");
+            periods.createInvoicingPeriod(dsp, last.plusDays(4), last.plusDays(6), "Gap");
         });
         interactions.runAnonymous(() -> {
             var p = period("First");
@@ -167,7 +228,7 @@ class InvoicingPeriodTest {
         var last = first.plusDays(2);
         interactions.runAnonymous(() -> {
             var dsp = client("DSP");
-            periods.createInvoicingPeriod(dsp, "Coverage", first, last);
+            periods.createInvoicingPeriod(dsp, first, last, "Coverage");
             var tda = projects.listAll().stream().filter(p -> p.getName().equals("TDA2")).findFirst().orElseThrow();
             var other = projects.listAll().stream().filter(p -> p.getClient().getName().equals("ECP")).findFirst().orElseThrow();
             var dan = projects.owners().stream().filter(o -> o.getName().equals("Dan")).findFirst().orElseThrow();
@@ -210,12 +271,12 @@ class InvoicingPeriodTest {
 
     @Test void serializesConcurrentFirstPeriodsAndAmendments() throws Exception {
         var first = LocalDate.of(2028, 7, 1);
-        compete(() -> periods.createInvoicingPeriod(client("HAL"), "A", first, first.plusDays(3)),
-                () -> periods.createInvoicingPeriod(client("HAL"), "B", first.plusDays(2), first.plusDays(4)));
+        compete(() -> periods.createInvoicingPeriod(client("HAL"), first, first.plusDays(3), "A"),
+                () -> periods.createInvoicingPeriod(client("HAL"), first.plusDays(2), first.plusDays(4), "B"));
         interactions.runAnonymous(() -> {
             var client = client("Home");
-            periods.createInvoicingPeriod(client, "Left", first, first);
-            periods.createInvoicingPeriod(client, "Right", first.plusDays(2), first.plusDays(2));
+            periods.createInvoicingPeriod(client, first, first, "Left");
+            periods.createInvoicingPeriod(client, first.plusDays(2), first.plusDays(2), "Right");
         });
         compete(() -> period("Left").amend("Left", first, first.plusDays(1)),
                 () -> period("Right").amend("Right", first.plusDays(1), first.plusDays(2)));
@@ -284,7 +345,7 @@ class InvoicingPeriodTest {
 
     @Test void ignoresExcludedTicketDetailsAndRejectsStaleBoundaries() {
         var date = LocalDate.of(2028, 8, 1);
-        interactions.runAnonymous(() -> periods.createInvoicingPeriod(client("DSP"), "August", date, date.plusDays(5)));
+        interactions.runAnonymous(() -> periods.createInvoicingPeriod(client("DSP"), date, date.plusDays(5), "August"));
         var scope = interactions.callAnonymous(() -> period("August").scope());
         var source = "01/08/2028\tFIRST\tNew\t2\n07/08/2028\tFIRST\tChanged\t3\n07/08/2028\tOUTSIDE\tOther\t1";
         var review = importer.preview(operator, scope, source);

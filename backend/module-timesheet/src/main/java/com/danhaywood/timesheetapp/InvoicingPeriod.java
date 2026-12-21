@@ -1,6 +1,7 @@
 package com.danhaywood.timesheetapp;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -76,17 +77,29 @@ public class InvoicingPeriod extends RecordBase {
         return adjacent(choices0ChangePeriod(), this, -direction);
     }
 
-    @Action(semantics = SemanticsOf.SAFE)
+    @Action
     public InvoicingPeriod previousPeriod() {
-        return adjacentPeriod(-1).orElseThrow(() -> new IllegalStateException("No earlier period"));
+        return adjacentPeriod(-1).orElseGet(() -> {
+            if (startDate.getDayOfMonth() != 1) throw new IllegalStateException("No earlier period");
+            return periods.createMonth(client, YearMonth.from(startDate).minusMonths(1));
+        });
     }
-    public String disablePreviousPeriod() { return adjacentPeriod(-1).isEmpty() ? "No earlier period" : null; }
 
-    @Action(semantics = SemanticsOf.SAFE)
-    public InvoicingPeriod nextPeriod() {
-        return adjacentPeriod(1).orElseThrow(() -> new IllegalStateException("No later period"));
+    public String disablePreviousPeriod() {
+        return startDate.getDayOfMonth() == 1 || adjacentPeriod(-1).isPresent() ? null : "No earlier period";
     }
-    public String disableNextPeriod() { return adjacentPeriod(1).isEmpty() ? "No later period" : null; }
+
+    @Action
+    public InvoicingPeriod nextPeriod() {
+        return adjacentPeriod(1).orElseGet(() -> {
+            if (endDate.getDayOfMonth() != endDate.lengthOfMonth()) throw new IllegalStateException("No later period");
+            return periods.createMonth(client, YearMonth.from(endDate).plusMonths(1));
+        });
+    }
+
+    public String disableNextPeriod() {
+        return endDate.getDayOfMonth() == endDate.lengthOfMonth() || adjacentPeriod(1).isPresent() ? null : "No later period";
+    }
 
     @Action(semantics = SemanticsOf.SAFE)
     public InvoicingPeriod changeClient(Client client) {

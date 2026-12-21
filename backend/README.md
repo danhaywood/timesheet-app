@@ -81,25 +81,72 @@ Moving a ticket within the same day transfers its amount and leaves both activit
 
 ## Invoicing periods
 
-Sign in and choose **Activities → Create Invoicing Period**.
-Select a client, enter a label and check the dates, which default to the current calendar month.
+Open a client and choose **Create Invoicing Period** on its **Invoicing Periods** collection.
+Alternatively, choose **Activities → Create Invoicing Period** and select the client.
+Start Date defaults to the first day of the current month.
+Choose a start date to fill in End Date and Label automatically.
+For example, 14 February 2028 gives 29 February 2028 and **February 2028**.
+You can edit both values before saving a split or custom period.
 Both dates count as working dates in the period, regardless of when the invoice is issued.
 Periods for one client cannot share a date.
 Different clients can cover the same dates.
 
 Use **Activities → Invoicing Periods** or open a client to see its periods.
 Under **Label**, use **Previous Period**, **Change Period** or **Next Period** to open another period for the same client.
+Existing periods take priority, even across gaps.
+If the earliest period starts on the first of a month, **Previous Period** creates and opens the preceding calendar month.
+If the latest period ends on the last day of a month, **Next Period** creates and opens the following calendar month.
+For example, **Next Period** on a final December period ending 31 December 2026 creates January 2027 for the same client.
 Under **Client**, use **Previous Client**, **Change Client** or **Next Client** to visit clients with periods in alphabetical order.
 Switching clients opens the period covering the original start date or the closest range, preferring the earlier period on a tie.
-These actions only navigate between existing records.
+Switching clients and selecting **Change Period** only open existing records.
 To split December, use **Amend** on the existing DSP period to end it on 11 December and create a second period starting on 12 December.
 Changing a period changes which activities appear in it and leaves the bookings themselves intact.
 The **Working Days** tab on the right opens in FullCalendar with a daily activity count per owner for this client.
+The calendar opens on the period’s start date, even when there are no activities yet.
+Dates outside the inclusive period are disabled and the arrows move between months or weeks within the period.
 Select an event to open the complete working day or choose **Table** in the view selector for a list.
 The **Activities** tab shows each matching activity on a separate row.
 The demo already has these two DSP periods for December 2026 and a full December ECP period.
 On an empty installation create the client and its first period before importing.
 For an existing persistent database, ensure the schema includes the new InvoicingPeriod table and client reference before use.
+
+## Import Andi's ECP timesheet
+
+Open **Activities → Invoicing Periods**, choose the ECP period and select **Import Andi**.
+The active owner Andi must use whole minutes and ECP must allow entries without tickets.
+The import records timed activities on the active ECP project **BA-CM (MAINT)** without creating or assigning tickets.
+
+1. Copy the displayed Excel cells from **A through P** with or without the header.
+   Columns A–D contain Date (YYYY-MM-DD), From, To and Duration (HH:mm).
+   Column P becomes the activity notes, including any ticket references as plain text.
+   You can extend the selection past P.
+   The import ignores columns E–O and all columns after P.
+   Copy only A–D to omit notes.
+   Exclude subtotals and keep each paste within 500 data rows and 100,000 characters.
+2. Click **Spreadsheet cells**, paste and choose **OK** to review.
+   Dates outside the period are listed separately and ignored.
+   Correct errors in the cells and choose **OK** again to start a fresh review.
+   A Duration mismatch produces a warning and uses elapsed time.
+   A one-minute overlap between successive pasted intervals with increasing starts and ends shortens the earlier interval.
+   Duplicates, contained intervals and larger overlaps need correction.
+3. Use **Resolve Conflict** for each differing day.
+   **Replace** removes unmatched timed, unticketed BA-CM (MAINT) work on that date and adds missing intervals.
+   Check the proposed removals carefully when pasting a partial day.
+   **Append** adds missing intervals only.
+   **Skip** leaves the whole day unchanged.
+   The choices exclude any option that overlaps retained work.
+   Matching times keep their original notes even if column P changes.
+4. Choose **Confirm** within 15 minutes to save the reviewed changes together.
+   Inline **Cancel** restores the previous review and the separate **Cancel** discards it.
+   If the period or bookings change, start a new review.
+   Follow **Invoicing Period** back to **Working Days** and check the imported days.
+   To see the same entries in the weekly editor, open **Dan's Timesheet** and select Andi.
+
+For April 2026, use Sheet1 A1:P58 of `ahuber-apr2026.xlsx`, leaving out subtotal row 59.
+Expect 57 intervals across 23 dates and 5,827 supplied minutes (97.12 h).
+The earlier intervals on 2 and 8 April end at 09:57 and 09:59 after trimming, giving 5,825 minutes (97.08 h).
+On 29 April, 05:55–09:30 and 09:50–11:59 give 344 minutes (5.73 h) with a 20-minute gap.
 
 ## Import Seb's DSP timesheet
 
@@ -222,7 +269,7 @@ The editor profile invokes the web Gradle wrapper before Maven packages the exec
 Deploy the connected editor at the site root with the editor under `/timesheet/`, Wicket under `/wicket/` and GraphQL at `/graphql`.
 A prefix such as `/app/timesheet/` opens the standalone preview and ignores the selected period date.
 A normal build also copies an existing web distribution when available.
-Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and choose **Activities → Weekly Timesheet** or open [the editor](http://127.0.0.1:8080/timesheet/).
+Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and open [the editor](http://127.0.0.1:8080/timesheet/).
 On any invoicing period, **Dan's Timesheet** opens the current week if today is in the period, otherwise the week containing the start date.
 The editor still shows the full week across clients and uses the usual owner selection.
 Choose the week of 14 December 2026 for the demo.
