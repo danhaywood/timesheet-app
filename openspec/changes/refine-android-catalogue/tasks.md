@@ -25,5 +25,5 @@
 
 ## 5. Palette shortcut
 
-- [ ] 5.1 Open the selected project editor on a stationary long press or accessible long-click and return directly to the timeline.
-- [ ] 5.2 Verify editing, cancellation, range selection and existing palette gestures.
+- [x] 5.1 Open the selected project editor on a stationary long press or accessible long-click and return directly to the timeline.
+- [x] 5.2 Verify editing, cancellation, range selection and existing palette gestures.

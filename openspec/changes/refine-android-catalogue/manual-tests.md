@@ -99,3 +99,15 @@ Result:
 ECP retains its ticket and no bookings were created or deleted.
 
 Result:
+
+## MT-9 · Edit directly from the palette
+
+**Given** a free slot on the working timeline, tap it to select a pending range.
+
+**When** you hold TDA2 still in the palette, change the description and cancel.
+
+**Then** the TDA2 editor opens directly and Cancel returns to the timeline without creating an activity or changing the description.
+Repeat the hold and save a description, then reopen TDA2 to verify it.
+Check that a short tap assigns a fresh selection and that a vertical swipe scrolls a long palette while dragging left onto the grid still creates an activity.
+
+Result:
