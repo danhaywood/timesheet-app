@@ -44,28 +44,32 @@ public class WorkingDay extends RecordBase {
                 Comparator.nullsLast(Comparator.naturalOrder()))).toList();
     }
     public BigDecimal getTotalHours() {
-        return activities.stream().map(Activity::getHours).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return BookingTime.hours(activities.stream().mapToLong(Activity::durationSeconds).reduce(0L, Math::addExact));
     }
 
     @Action(semantics = SemanticsOf.SAFE)
     public BigDecimal projectHours(Project project) {
-        return activities.stream().filter(a -> a.getProject().getUuid().equals(project.getUuid()))
-                .map(Activity::getHours).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return BookingTime.hours(activities.stream().filter(a -> a.getProject().getUuid().equals(project.getUuid()))
+                .mapToLong(Activity::durationSeconds).reduce(0L, Math::addExact));
     }
 
     @Action(semantics = SemanticsOf.SAFE)
     public BigDecimal clientHours(Client client) {
         if (!client.isIncluded()) return BigDecimal.ZERO;
-        return activities.stream().filter(a -> a.getProject().getClient().getUuid().equals(client.getUuid()))
-                .map(Activity::getHours).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return BookingTime.hours(activities.stream().filter(a -> a.getProject().getClient().getUuid().equals(client.getUuid()))
+                .mapToLong(Activity::durationSeconds).reduce(0L, Math::addExact));
     }
 
     @Action
     public WorkingDay record(Project project, BigDecimal hours,
             @Parameter(optionality = Optionality.OPTIONAL) LocalTime startTime,
             @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) String notes) {
+        return add(project, owner.decimalSeconds(hours), startTime, notes);
+    }
+
+    WorkingDay add(Project project, long duration, LocalTime startTime, String notes) {
         if (!owner.isActive() || !project.isActive()) throw new IllegalArgumentException("Owner or project is inactive");
-        var duration = checkPlacement(hours, startTime, null);
+        checkPlacement(duration, startTime, null);
         activities.add(new Activity(this, project, duration, startTime, notes));
         changes++;
         return this;
@@ -78,45 +82,40 @@ public class WorkingDay extends RecordBase {
 
     String problem(BigDecimal hours, LocalTime start, Activity except) {
         try {
-            checkPlacement(hours, start, except);
+            checkPlacement(owner.decimalSeconds(hours), start, except);
             return null;
         } catch (IllegalArgumentException ex) {
             return ex.getMessage();
         }
     }
 
-    private BigDecimal checkPlacement(BigDecimal hours, LocalTime start, Activity except) {
-        var duration = owner.check(hours);
-        if (start == null) return duration;
+    private void checkPlacement(long duration, LocalTime start, Activity except) {
+        owner.checkSeconds(duration);
+        if (start == null) return;
         int from = checkStart(start);
-        if (duration.compareTo(BigDecimal.valueOf(24)) > 0)
-            throw new IllegalArgumentException("Activity crosses midnight");
-        int until = from + seconds(duration);
-        if (until > 86400) throw new IllegalArgumentException("Activity crosses midnight");
+        if (duration > BookingTime.END_OF_DAY - from) throw new IllegalArgumentException("Activity crosses midnight");
+        long until = from + duration;
         for (var other : activities) {
             if (other == except || other.getStartTime() == null) continue;
             if (from < other.endSecond() && other.getStartTime().toSecondOfDay() < until)
                 throw new IllegalArgumentException("Overlaps " + other.getProject().getName());
         }
-        return duration;
     }
 
     private int checkStart(LocalTime start) {
         int second = start.toSecondOfDay();
-        if (start.getNano() != 0 || second % seconds(owner.getBookingIncrement()) != 0)
+        if (start.getNano() != 0 || second % owner.incrementSeconds() != 0)
             throw new IllegalArgumentException("Start must align with the owner's booking increment");
         return second;
     }
-
-    static int seconds(BigDecimal hours) { return hours.multiply(BigDecimal.valueOf(3600)).intValueExact(); }
 
     void changed(Activity activity) {
         if (!activities.contains(activity)) throw new IllegalArgumentException("Activity is outside this day");
         changes++;
     }
 
-    void correct(Activity activity, BigDecimal hours, LocalTime start, String notes) {
-        var duration = checkPlacement(hours, start, activity);
+    void correct(Activity activity, long duration, LocalTime start, String notes) {
+        checkPlacement(duration, start, activity);
         changed(activity);
         activity.replace(duration, start, notes);
     }
@@ -134,9 +133,8 @@ public class WorkingDay extends RecordBase {
         int at = checkStart(boundary);
         if (at <= left.getStartTime().toSecondOfDay() || at >= right.endSecond())
             throw new IllegalArgumentException("Leave at least one increment on each side");
-        var delta = BigDecimal.valueOf(at - left.endSecond()).divide(BigDecimal.valueOf(3600));
-        var before = owner.check(left.getHours().add(delta));
-        var after = owner.check(right.getHours().subtract(delta));
+        long before = owner.checkSeconds(at - left.getStartTime().toSecondOfDay());
+        long after = owner.checkSeconds(right.endSecond() - at);
         changed(left);
         left.replace(before, left.getStartTime(), left.getNotes());
         right.replace(after, boundary, right.getNotes());
@@ -148,7 +146,7 @@ public class WorkingDay extends RecordBase {
             throw new IllegalArgumentException("Choose another activity on this day");
         target.checkTicket(link.getTicket());
         changed(source);
-        target.attach(link.getTicket(), link.getAllocatedHours());
+        target.attach(link.getTicket(), link.allocatedSeconds());
         source.detach(link);
     }
 }

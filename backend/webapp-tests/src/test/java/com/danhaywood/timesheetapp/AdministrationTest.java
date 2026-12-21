@@ -37,6 +37,9 @@ class AdministrationTest {
         assertThat(metamodel.getOrAssessValidationResult().getMessages()).isEmpty();
         interactions.runAnonymous(() -> {
             assertThat(projects.owners()).hasSize(3);
+            assertThat(owner("Dan").getBookingIncrement()).isEqualByComparingTo("0.25");
+            assertThat(owner("Seb").getBookingIncrement()).isEqualByComparingTo("0.50");
+            assertThat(owner("Andi").isWholeMinutes()).isTrue();
             assertThat(projects.clients()).hasSize(4);
             assertThat(projects.listAll()).hasSize(13).extracting(Project::getName)
                     .contains("BA-CM (maint)", "BA-CM (admin)");
@@ -55,7 +58,7 @@ class AdministrationTest {
         var date = LocalDate.of(2026, 12, 21);
         interactions.runAnonymous(() -> {
             var p = projects.listAll().getFirst();
-            days.openDay(owner("Seb"), date).record(p, new BigDecimal("2.20"), null, null);
+            days.openDay(owner("Seb"), date).record(p, new BigDecimal("2.50"), null, null);
             var day = days.openDay(owner("Dan"), date);
             day.record(p, BigDecimal.ONE, LocalTime.NOON, "Analysis");
             day.record(p, BigDecimal.ONE, LocalTime.of(13, 0), null);
@@ -65,7 +68,7 @@ class AdministrationTest {
         long revision = interactions.callAnonymous(() -> {
             var day = days.openDay(owner("Dan"), date);
             assertThat(day.getTotalHours()).isEqualByComparingTo("2");
-            assertThat(days.openDay(owner("Seb"), date).getTotalHours()).isEqualByComparingTo("2.20");
+            assertThat(days.openDay(owner("Seb"), date).getTotalHours()).isEqualByComparingTo("2.50");
             var link = day.getActivities().getFirst().getTickets().getFirst();
             long version = day.version();
             link.moveTo(day.getActivities().getLast());

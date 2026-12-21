@@ -1,7 +1,6 @@
 package com.danhaywood.timesheetapp;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import jakarta.inject.Named;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
@@ -12,14 +11,23 @@ import org.apache.causeway.applib.annotation.*;
 public class TimesheetOwner extends RecordBase {
     private String name;
     private boolean active = true;
-    @Column(nullable = false, precision = 6, scale = 2)
+    // Null selects whole minutes, which cannot be expressed in hundredths of an hour.
+    @Column(precision = 6, scale = 2)
     private BigDecimal bookingIncrement;
 
     protected TimesheetOwner() {}
 
     TimesheetOwner(String name, BigDecimal increment) {
         this.name = name(name);
-        bookingIncrement = positive(increment);
+        if (increment == null || increment.compareTo(BigDecimal.valueOf(10000)) >= 0)
+            throw new IllegalArgumentException("Enter an increment below 10000 hours");
+        bookingIncrement = BookingTime.hours(BookingTime.seconds(increment));
+    }
+
+    static TimesheetOwner wholeMinutes(String name) {
+        var owner = new TimesheetOwner();
+        owner.name = name(name);
+        return owner;
     }
 
     @Title public String getName() { return name; }
@@ -30,16 +38,26 @@ public class TimesheetOwner extends RecordBase {
         return this;
     }
 
-    private static BigDecimal positive(BigDecimal hours) {
-        if (hours == null || hours.signum() <= 0 || hours.stripTrailingZeros().scale() > 2)
-            throw new IllegalArgumentException("Use positive hours with up to two decimal places");
-        return hours.setScale(2, RoundingMode.UNNECESSARY);
+    public boolean isWholeMinutes() { return bookingIncrement == null; }
+
+    long incrementSeconds() {
+        return isWholeMinutes() ? 60 : BookingTime.seconds(bookingIncrement);
     }
 
-    BigDecimal check(BigDecimal hours) {
-        var amount = positive(hours);
-        if (amount.remainder(bookingIncrement).signum() != 0)
-            throw new IllegalArgumentException("Use increments of " + bookingIncrement + " hours");
-        return amount;
+    long decimalSeconds(BigDecimal hours) {
+        if (isWholeMinutes()) throw new IllegalArgumentException("Use whole minutes");
+        return checkSeconds(BookingTime.seconds(hours));
+    }
+
+    long minuteSeconds(int minutes) {
+        if (!isWholeMinutes()) throw new IllegalArgumentException("Use decimal hours");
+        return checkSeconds(minutes * 60L);
+    }
+
+    long checkSeconds(long seconds) {
+        if (seconds <= 0 || seconds % incrementSeconds() != 0)
+            throw new IllegalArgumentException(isWholeMinutes() ? "Use positive whole minutes"
+                    : "Use positive increments of " + bookingIncrement + " hours");
+        return seconds;
     }
 }

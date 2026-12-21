@@ -12,8 +12,8 @@ public final class StarterCatalogue {
     public static void install(Projects projects) {
         if (!projects.clients().isEmpty() || !projects.owners().isEmpty()) return;
         projects.createOwner("Dan", new BigDecimal("0.25"));
-        projects.createOwner("Seb", new BigDecimal("0.01"));
-        projects.createOwner("Andi", new BigDecimal("0.01"));
+        projects.createOwner("Seb", new BigDecimal("0.50"));
+        projects.createMinuteOwner("Andi");
         add(projects, "DSP", "TDA1", "TDA2");
         add(projects, "ECP", "BA-CM (maint)", "BA-CM (admin)", "BA-CP-EINVFR", "BA-CP-GRANim",
                 "BA-CS (incidents)", "BA-M-ESTUIX", "DP-CM-PFMAIN", "DP-CP-UPGDT");

@@ -17,30 +17,32 @@ public class ActivityTicket extends RecordBase {
     private Activity activity;
     @ManyToOne(optional = false) @JoinColumn(name = "ticket_id")
     private Ticket ticket;
-    @Column(precision = 12, scale = 2)
-    private BigDecimal allocatedHours;
+    private Long allocatedSeconds;
 
     protected ActivityTicket() {}
 
-    ActivityTicket(Activity activity, Ticket ticket, BigDecimal hours) {
+    ActivityTicket(Activity activity, Ticket ticket, Long seconds) {
         this.activity = activity;
         this.ticket = ticket;
-        allocatedHours = hours;
+        allocatedSeconds = seconds;
     }
 
     public String title() { return ticket.title(); }
     public Activity getActivity() { return activity; }
     public Ticket getTicket() { return ticket; }
-    public BigDecimal getAllocatedHours() { return allocatedHours; }
+    Long allocatedSeconds() { return allocatedSeconds; }
+    public BigDecimal getAllocatedHours() {
+        return allocatedSeconds == null ? null : BookingTime.hours(allocatedSeconds);
+    }
 
     @Action public Activity allocate(@Parameter(optionality = Optionality.OPTIONAL) BigDecimal hours) {
         var day = activity.getDay();
-        var amount = hours == null ? null : day.getOwner().check(hours);
+        var amount = hours == null ? null : day.getOwner().decimalSeconds(hours);
         day.changed(activity);
-        allocatedHours = amount;
+        allocatedSeconds = amount;
         return activity;
     }
-    public BigDecimal default0Allocate() { return allocatedHours; }
+    public BigDecimal default0Allocate() { return getAllocatedHours(); }
 
     @Action public Activity unlink() {
         activity.getDay().changed(activity);
