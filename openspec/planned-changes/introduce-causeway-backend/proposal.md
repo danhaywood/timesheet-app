@@ -12,7 +12,7 @@ Connect the [weekly Compose preview](../../changes/archive/2026-12-20-scaffold-c
 Use the same domain operations from Wicket and Compose and protect access on the VPS.
 Show timed activities on the timeline and duration-only bookings without assigning start times.
 Offer tickets across projects of the selected client and allow incomplete breakdowns during capture.
-Expose endpoints once the [sync contract](../../changes/define-timesheet-sync-contract/proposal.md) is agreed.
+Expose owner-scoped GraphQL Simple reads and transactional mutations following the [sync contract](../../specs/timesheet-sync-contract/spec.md).
 
 ## Demonstration
 

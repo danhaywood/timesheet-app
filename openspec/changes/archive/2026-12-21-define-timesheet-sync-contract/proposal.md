@@ -1,6 +1,6 @@
 # Agree how mobile and web edits merge
 
-[Activity 13 on the roadmap](../../planned-changes/README.md)
+[Activity 13 on the roadmap](../../../planned-changes/README.md)
 
 ## Why
 
@@ -9,7 +9,7 @@ Both edits have valid IDs, so Android and Causeway need a shared rule for detect
 
 ## What Changes
 
-- Publish a versioned contract with executable examples under [contract/](../../../contract/) for Dan’s saved time, clients, projects, tickets and links.
+- Publish a versioned contract with executable examples under [contract/](../../../../contract/) for Dan’s saved time, clients, projects, tickets and links.
 - Specify how to match existing records, fetch changes incrementally and retry an edit safely after losing a reply.
 - Validate edits against the whole working day and make shared boundary adjustments and ticket moves indivisible.
 - Define when one pending edit appears or disappears across retries, conflicts, Undo and Redo.
@@ -30,7 +30,7 @@ None.
 
 ## Impact
 
-The [Causeway domain](../../specs/timesheet-domain/spec.md) and [mobile synchronisation](../../planned-changes/synchronise-timesheets/proposal.md) will use these examples as acceptance tests.
+The [Causeway domain](../../../specs/timesheet-domain/spec.md) and [mobile synchronisation](../../../planned-changes/synchronise-timesheets/proposal.md) will use these examples as acceptance tests.
 Before live sync, Android must stop offering project reassignment and Causeway must retire its independent activity archive action.
 The contract uses project status for palette visibility and carries no activity archive flag.
 This change uses isolated fixtures and leaves production endpoints, mobile networking, background work, conflict screens and the pending counter UI for later activities.

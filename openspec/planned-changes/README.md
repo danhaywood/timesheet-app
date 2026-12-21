@@ -28,7 +28,7 @@ The voice experiment can inform later conversational changes when it resumes.
 - Touch and voice share application operations. The model has no direct database access. Screen-on voice is enough initially.
 - Use real work data only under terms excluding model training. Keep unrestricted provider credentials off the device.
 - Develop the Causeway web application independently of Android.
-  Agree the [sync contract](../changes/define-timesheet-sync-contract/proposal.md) before implementing [web endpoints](introduce-causeway-backend/proposal.md) and [mobile synchronisation](synchronise-timesheets/proposal.md).
+  Use GraphQL Simple and the [sync contract](../specs/timesheet-sync-contract/spec.md) for [web endpoints](introduce-causeway-backend/proposal.md) and [mobile synchronisation](synchronise-timesheets/proposal.md).
 
 ## Questions for exploration
 
@@ -65,7 +65,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ## D. Connect to Apache Causeway
 
-13. [Agree how mobile and web edits merge](../changes/define-timesheet-sync-contract/proposal.md) and trial GraphQL as an alternative to REST (proposed)
+13. [Agree how mobile and web edits merge](../changes/archive/2026-12-21-define-timesheet-sync-contract/proposal.md) (completed 2026-12-21) with Causeway GraphQL Simple
 14. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
 15. [Scaffold the Compose weekly preview](../changes/archive/2026-12-20-scaffold-compose-web/proposal.md) (completed 2026-12-20)
 16. [Establish the timesheet domain in Causeway](../changes/archive/2026-12-20-establish-timesheet-domain/proposal.md) (completed 2026-12-20) with owners, working days, projects and client-scoped tickets

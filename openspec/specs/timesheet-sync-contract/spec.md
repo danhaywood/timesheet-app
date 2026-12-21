@@ -1,0 +1,158 @@
+# Timesheet sync contract
+
+## Purpose
+
+Define how Android and Causeway exchange saved edits, preserve concurrent work and recover from interrupted synchronisation using GraphQL Simple.
+
+## Requirements
+
+### Requirement: Versioned mobile scope
+
+The contract SHALL provide executable, versioned examples of authorised exchanges for Dan’s saved activities and reference data.
+It SHALL preserve local dates, quarter-hour timed boundaries, exact booked hours and nullable start times.
+It SHALL exclude other owners’ bookings and uncommitted proposals.
+
+#### Scenario: A day contains multiple types of bookings
+
+- **WHEN** Dan changes notes on a 23:45 booking of 0.25 hours while his day also contains unscheduled work and Seb has time on the same date
+- **THEN** the booking ends at 24:00 on the original date and the unscheduled work remains unchanged
+- **AND** mobile can neither read nor modify Seb’s booking
+
+### Requirement: Stable catalogue identity
+
+The contract SHALL version clients, projects and tickets independently, require a permanent client on each project and preserve UUID references through renames and project deactivation.
+It SHALL reconcile independently created starter identities before dependent writes and require resolution for uncertain matches.
+
+#### Scenario: Bootstrap and edit offline
+
+- **WHEN** separate installations have different UUIDs for the same confirmed DSP and TDA1 starter records
+- **THEN** subsequent exchanges reuse the agreed mapping without duplicating records or losing preferences
+- **AND** an offline new client is established before its new project and renaming that client preserves the reference
+
+#### Scenario: Retire and restore a project
+
+- **WHEN** TDA1 is deactivated and later reactivated
+- **THEN** its palette visibility follows its active status and its position, activities, tickets and totals survive both changes
+
+#### Scenario: Reject a legacy reassignment
+
+- **WHEN** an older phone submits a different client for an established project, even without bookings
+- **THEN** the original client remains unchanged and the attempted edit and its dependencies await explicit resolution
+
+#### Scenario: Preserve historical bookings
+
+- **WHEN** Causeway supplies an activity with its legacy archive flag set
+- **THEN** the contract includes the booking without an archive field and emits no deletion
+
+### Requirement: Atomic day edits
+
+The contract SHALL guard the owner’s whole working day by revision, validate every resulting interval and apply compatible stale edits only when affected inputs remain unchanged.
+It SHALL preserve conflicting local and server values for explicit resolution.
+
+#### Scenario: Different IDs overlap
+
+- **WHEN** mobile creates TDA1 at 10:00–11:00 and web independently creates TDA2 at 10:30–11:30
+- **THEN** only one commits and the conflict identifies both intervals
+- **AND** resubmitting the second interval at 11:00–11:30 against the accepted TDA1 interval succeeds
+
+#### Scenario: Independent changes on one day
+
+- **WHEN** the web edits morning notes and the phone moves an unrelated afternoon boundary with unchanged inputs
+- **THEN** both changes survive and both sides of the boundary commit together
+
+#### Scenario: Delete versus edit
+
+- **WHEN** an offline deletion encounters a newer web edit to the same activity
+- **THEN** the deletion remains unresolved until explicitly discarded or confirmed against current data
+- **AND** an accepted deletion propagates as a deletion without changing project status
+
+### Requirement: Client tickets and reconciliation
+
+The contract SHALL resolve ticket identity by client and normalised number, version shared details separately from activity notes and preserve amounts on surviving unchanged links.
+It SHALL distinguish absent membership from explicit replacement, protect concurrent allocation changes and recheck affected breakdowns without requiring export readiness to save.
+
+#### Scenario: Concurrent ticket creation
+
+- **WHEN** two devices submit “WI#001” and “ wi#001 ” for DSP and a third submission uses “WI#001” for ECP
+- **THEN** DSP links resolve to one ticket, ECP keeps a distinct ticket and conflicting details require resolution
+
+#### Scenario: Existing case variants
+
+- **WHEN** two existing backend ticket IDs match one normalised number for the same client
+- **THEN** neither ID is silently chosen and dependent edits await resolution
+
+#### Scenario: Omit or remove tags
+
+- **WHEN** a notes edit omits tickets on a reconciled DSP activity
+- **THEN** all links and amounts survive
+- **AND** a subsequent explicit empty list removes every link while retaining the activity and marking its DSP breakdown incomplete
+
+#### Scenario: Move a ticket or change duration
+
+- **WHEN** a ticket moves between eligible TDA1 and TDA2 activities
+- **THEN** one edit changes both memberships or neither, retains the link UUID and allocated hours and rechecks both breakdowns
+- **AND** a later duration change that invalidates a breakdown leaves it pending reconciliation
+
+### Requirement: Durable pending operations and receipts
+
+The contract SHALL count outstanding committed logical edits across dates once each until explicit acknowledgement or resolution.
+It SHALL exclude drafts and failed writes and define safe coalescing, Undo, Redo and idempotent replay.
+
+#### Scenario: A reply is lost
+
+- **WHEN** a boundary adjustment and another day’s deletion are pending and the first reply is lost
+- **THEN** restart and retry retain two pending operations until a matching receipt arrives
+- **AND** replay returns the same result without advancing the day again and duplicate acknowledgements leave one pending
+- **AND** reusing the operation ID with different content fails
+
+#### Scenario: Revise pending work
+
+- **WHEN** repeated unsent changes to one field coalesce and are undone to the original value
+- **THEN** the count falls from one to zero and Redo restores one
+- **AND** Undo after dispatch creates a dependent compensation and a conflict stays counted until resolved
+
+### Requirement: Incremental recovery
+
+The contract SHALL deliver changes and deletion markers in resumable pages and protect pending edits during replay and snapshot recovery.
+
+#### Scenario: Interrupted download
+
+- **WHEN** a page fails halfway through application
+- **THEN** its cursor stays unchanged and retry applies the complete page without duplicating data or resurrecting deletions
+- **AND** expiry of the cursor allows a fresh snapshot with pending operations and their identities intact
+
+### Requirement: Comparable transport trial
+
+The change SHALL include reproducible GraphQL and REST exchanges on identical fixtures and a recommendation accounting for correctness, request counts, body sizes and Android and Causeway implementation effort.
+
+#### Scenario: Load only needed fields
+
+- **WHEN** the caller loads a day and then opens a ticket
+- **THEN** the first response includes project names and ticket numbers and the second supplies requested details
+- **AND** the comparison records the work to change the selected fields
+
+#### Scenario: Ambiguous mutation result
+
+- **WHEN** a shared boundary mutation returns a conflict, partial error or lost reply
+- **THEN** neither adapter treats it as an acknowledgement
+- **AND** retry of an already committed operation confirms exactly one adjustment
+
+### Requirement: Built-in Causeway viewers
+
+The comparison SHALL exercise Restful Objects and both generated GraphQL schema styles using the actual Timesheet backend and report observed differences separately from custom adapters.
+
+#### Scenario: Compare native operations
+
+- **WHEN** a client reads equivalent bookings, opens a ticket, requests notes and adjusts a shared boundary through each viewer
+- **THEN** the run verifies returned data and persisted effects and records request counts and UTF-8 body sizes
+- **AND** the report identifies differences in client work, backend changes and safe retry support
+
+### Requirement: Android sync transport
+
+The sync contract SHALL specify Causeway GraphQL Simple for Android reads and generated GraphQL mutations for atomic writes.
+The server SHALL enforce owner scope, revision checks and operation receipts independently of the schema configuration.
+
+#### Scenario: Retry after an intervening web edit
+
+- **WHEN** Android retries a committed GraphQL boundary mutation with its original operation UUID after the web changes the boundary again
+- **THEN** the server returns the original receipt and preserves the later web edit
