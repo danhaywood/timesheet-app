@@ -111,3 +111,15 @@ Repeat the hold and save a description, then reopen TDA2 to verify it.
 Check that a short tap assigns a fresh selection and that a vertical swipe scrolls a long palette while dragging left onto the grid still creates an activity.
 
 Result:
+
+## MT-10 · Identify the installed build offline
+
+**Given** the working timeline at 125% zoom with a pending time range, tap the information icon beside Redo.
+
+**When** About opens, compare the version and variant to the installed build and check the local installation time.
+For an APK installed directly from this workspace, compare the APK ID to the first 12 digits of `shasum -a 256 android/app/build/outputs/apk/debug/app-debug.apk` from the repository root.
+
+**Then** About shows the matching details without network access.
+Close and Android Back both return to the same day, zoom and pending range without changing Undo or Redo.
+
+Result:

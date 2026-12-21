@@ -30,5 +30,5 @@
 
 ## 6. Installed version
 
-- [ ] 6.1 Add an accessible About dialog with version, variant, installation time and an offline build identifier.
-- [ ] 6.2 Verify installed package details, dismissal and timeline state on Android.
+- [x] 6.1 Add an accessible About dialog with version, variant, installation time and an offline build identifier.
+- [x] 6.2 Verify installed package details, dismissal and timeline state on Android.
