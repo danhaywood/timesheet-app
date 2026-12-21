@@ -1,7 +1,7 @@
 ## Context
 
-The [timesheet domain](../../specs/timesheet-domain/spec.md) stores activities on an owner's working day, with a project identifying the client.
-[Seb's original import](../archive/2026-12-21-import-seb-dsp-timesheets/design.md) now uses a Causeway view model and session-bound review with Replace, Append and Skip decisions.
+The [timesheet domain](../../../specs/timesheet-domain/spec.md) stores activities on an owner's working day, with a project identifying the client.
+[Seb's original import](../2026-12-21-import-seb-dsp-timesheets/design.md) now uses a Causeway view model and session-bound review with Replace, Append and Skip decisions.
 The [proposal](proposal.md) introduces a client calendar that both the import and later reporting features can use.
 
 ## Goals / Non-Goals
@@ -87,7 +87,7 @@ Rollback can leave the additive table unused while retaining recorded activities
 
 ## Acceptance example
 
-Paste [Seb's workbook](../archive/2026-12-21-import-seb-dsp-timesheets/seb-dec-2026-part-1.xlsx) including its header into each period.
+Paste [Seb's workbook](../2026-12-21-import-seb-dsp-timesheets/seb-dec-2026-part-1.xlsx) including its header into each period.
 
 | DSP dates in December 2026 | Included | Ignored |
 | --- | --- | --- |

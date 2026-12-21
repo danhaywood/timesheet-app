@@ -8,7 +8,7 @@ Open [Wicket](http://127.0.0.1:8080/wicket/) and sign in as `owner` with `local-
 Restart for a fresh in-memory database before each scenario.
 Open periods via **Activities → Invoicing Periods**.
 Use **Import Seb → Preview**, paste the cells and choose **OK**.
-Where the example is requested, copy Sheet1 A1:F35 including the header from [Seb's workbook](../archive/2026-12-21-import-seb-dsp-timesheets/seb-dec-2026-part-1.xlsx).
+Where the example is requested, copy Sheet1 A1:F35 including the header from [Seb's workbook](../2026-12-21-import-seb-dsp-timesheets/seb-dec-2026-part-1.xlsx).
 Expectations marked *unverified* have automated coverage or inspection only.
 
 ## MT-1 — Period administration and demo seeding

@@ -1,6 +1,6 @@
 ## Why
 
-[Activity 20](../../planned-changes/README.md) gives DSP and ECP a common way to select the work covered by an invoice, including the December work DSP invoices in January.
+[Activity 20](../../../planned-changes/README.md) gives DSP and ECP a common way to select the work covered by an invoice, including the December work DSP invoices in January.
 An operator should be able to paste a full timesheet into either part of December without importing the other part or resolving unrelated conflicts.
 
 ## What Changes
@@ -29,6 +29,6 @@ An operator should be able to paste a full timesheet into either part of Decembe
 
 The backend gains a JPA entity, Causeway actions and layout, period-aware import processing, demo fixtures, tests and operator guidance.
 Existing bookings retain their identities and dates.
-[Andi's ECP import](../../planned-changes/import-andi-ecp-timesheets/proposal.md) follows in Activity 21.
-The [ECP chart](../../planned-changes/export-ecp-pivot-chart/proposal.md) and [DSP approval note](../../planned-changes/draft-dsp-approval-note/proposal.md) will use the same periods in Activities 25 and 26.
+[Andi's ECP import](../../../planned-changes/import-andi-ecp-timesheets/proposal.md) follows in Activity 21.
+The [ECP chart](../../../planned-changes/export-ecp-pivot-chart/proposal.md) and [DSP approval note](../../../planned-changes/draft-dsp-approval-note/proposal.md) will use the same periods in Activities 25 and 26.
 Android, the shared sync contract, invoice issuance and persistent import staging are outside this change.

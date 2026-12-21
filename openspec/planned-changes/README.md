@@ -73,7 +73,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 17. [Refine owner booking rules](../changes/archive/2026-12-21-refine-owner-booking-rules/proposal.md) (completed 2026-12-21) for Dan, Seb and Andi
 18. [Edit the timesheet on the web](../changes/archive/2026-12-21-introduce-causeway-backend/proposal.md) (completed 2026-12-21)
 19. [Import Seb's DSP spreadsheets](../changes/archive/2026-12-21-import-seb-dsp-timesheets/proposal.md) (completed 2026-12-21)
-20. [Introduce client invoicing periods](../changes/introduce-invoicing-periods/proposal.md) (proposed) for DSP and ECP imports and reporting
+20. [Introduce client invoicing periods](../changes/archive/2026-12-21-introduce-invoicing-periods/proposal.md) (completed 2026-12-21) for DSP and ECP imports and reporting
 21. [Import Andi's ECP timesheets](import-andi-ecp-timesheets/proposal.md)
 22. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) for Dan's DSP work with numeric edits and a slider
 23. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
