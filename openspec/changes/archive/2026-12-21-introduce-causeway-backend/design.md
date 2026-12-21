@@ -1,8 +1,8 @@
 ## Context
 
-The [preview](../archive/2026-12-20-scaffold-compose-web/design.md) uses a fixed project enum, integer minute offsets and a sample calendar.
-The [backend](../archive/2026-12-21-refine-owner-booking-rules/design.md) stores exact seconds, supports unscheduled work and already validates changes in Wicket.
-The [viewer trial](../../../contract/causeway-trial.md) found that a generated boundary action could overwrite a later edit on replay and that its metadata version was null.
+The [preview](../2026-12-20-scaffold-compose-web/design.md) uses a fixed project enum, integer minute offsets and a sample calendar.
+The [backend](../2026-12-21-refine-owner-booking-rules/design.md) stores exact seconds, supports unscheduled work and already validates changes in Wicket.
+The [viewer trial](../../../../contract/causeway-trial.md) found that a generated boundary action could overwrite a later edit on replay and that its metadata version was null.
 The [proposal](proposal.md) brings these pieces together for one online operator.
 
 ## Goals / Non-Goals
@@ -31,7 +31,7 @@ Read existing days without calling the creating openDay action.
 Use revision zero for an absent day and distinguish absence from a persisted revision-zero day.
 Load the authorised owner choices, palette and historical project labels by UUID and request eligible tickets by client when editing.
 Return only fields needed for display and concurrency checks.
-Use day-local offsets and exact integer seconds for the web projection, preserving the [mobile contract](../../../contract/README.md) separately.
+Use day-local offsets and exact integer seconds for the web projection, preserving the [mobile contract](../../../../contract/README.md) separately.
 Render times from 00:00 through 24:00 on a scrollable shared axis with a separate unscheduled area.
 Sum exact durations before formatting each total.
 Discard late responses after a change of owner or week.

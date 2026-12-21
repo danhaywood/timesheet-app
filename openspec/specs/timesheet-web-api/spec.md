@@ -1,0 +1,75 @@
+# Timesheet web API
+
+## Purpose
+
+Provide authenticated weekly reads and transactional edits through Causeway GraphQL, with durable receipts for safe retries.
+
+## Requirements
+
+### Requirement: Scoped weekly reads
+The backend SHALL provide authenticated Causeway GraphQL Simple reads for an authorised owner and local week with stable UUIDs, explicit revisions, exact durations, nullable starts, catalogue references and ticket links.
+Reads SHALL have no creation side effects.
+
+#### Scenario: Read a sparse week
+- **WHEN** the operator requests a week containing one booked day and six absent days
+- **THEN** seven local dates are represented and no new WorkingDay is persisted
+- **AND** the booked day includes its revision, projects, tickets, allocations and readiness without a legacy activity archive field
+
+#### Scenario: Enforce scope through the viewer
+- **WHEN** an anonymous caller or an operator outside the requested owner scope attempts a read, mutation or receipt lookup
+- **THEN** no protected data is returned and nothing changes
+- **AND** direct entity lookups, nested fields and alternative generated actions cannot bypass the restriction
+
+### Requirement: Atomic day commands
+Generated GraphQL mutations SHALL use the same domain rules as Wicket and commit all changes for a logical operation in one transaction.
+The server SHALL validate affected dependencies, check the whole resulting day and advance its revision once per accepted change.
+
+#### Scenario: Adjust both sides
+- **WHEN** the common boundary of Andi's 09:01–09:29 and 09:29–09:53 activities moves to 09:30
+- **THEN** both intervals change together to 29 and 23 minutes
+- **AND** an invalid boundary leaves both intervals and the revision unchanged
+
+#### Scenario: Concurrent first bookings
+- **WHEN** two sessions submit overlapping bookings against the same absent owner and date
+- **THEN** only one day and one booking persist and the other operation reports a conflict
+
+#### Scenario: Recheck stale inputs
+- **WHEN** Wicket changes morning notes before a stale afternoon edit with unchanged inputs arrives
+- **THEN** both changes survive if the resulting day is valid
+- **AND** a competing edit or deletion targeting the changed notes returns the base, attempted and current values without overwriting them
+
+#### Scenario: Save ticket membership atomically
+- **WHEN** a save includes a new ticket and a retained link
+- **THEN** a compatible normalised number within that client resolves to one ticket, a new link starts unallocated and the retained UUID and amount survive
+- **AND** ambiguous matches, cross-client links or changed affected allocations prevent the complete edit including new ticket creation
+
+#### Scenario: Distinguish omission and removal
+- **WHEN** a notes-only patch omits ticket membership
+- **THEN** all links and amounts remain unchanged
+- **AND** an explicit empty list detaches links and recomputes readiness without deleting time
+
+### Requirement: Durable operation receipts
+The server SHALL bind each operation UUID to its owner and request content and store the receipt atomically with the result.
+The editor SHALL acknowledge only a matching complete success and retry uncertain saves using the original command.
+
+#### Scenario: Lose the response
+- **WHEN** an accepted boundary move to 11:15 loses its reply, Wicket moves it to 11:30 and the original command is retried after server restart
+- **THEN** the original receipt returns without moving the boundary back or advancing the revision
+- **AND** changed content under that UUID is rejected
+
+#### Scenario: Handle a partial response or conflict
+- **WHEN** a response contains GraphQL errors or lacks the matching receipt
+- **THEN** the editor keeps the command available for retry without claiming success
+- **AND** replaying a conflict returns the same conflict while a corrected request uses a fresh UUID
+
+### Requirement: Protected hosting
+The deployed configuration SHALL protect Wicket, the connected editor and GraphQL with authenticated access over HTTPS, prevent cross-site mutations, exclude demo data and credentials and preserve stored data across restarts.
+
+#### Scenario: Session expiry
+- **WHEN** a session expires or the operator signs out
+- **THEN** private views are cleared on logout or authentication failure and subsequent protected requests require sign-in
+- **AND** a cross-site mutation without valid request protection cannot change a booking
+
+#### Scenario: Restart the deployed configuration
+- **WHEN** a production-like instance restarts with the same persistent database
+- **THEN** saved entries and receipts remain available and no demo fixtures are installed
