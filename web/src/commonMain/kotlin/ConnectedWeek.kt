@@ -43,7 +43,7 @@ class ConnectedWeek(val data: JsonObject) {
     }
 }
 
-data class Selection(val monday: LocalDate, val owner: String?, val generation: Int = 0) {
+data class Selection(val monday: LocalDate, val owner: String?) {
     fun request() = buildJsonObject {
         put("monday", monday.toString())
         owner?.let { put("owner", it) }
@@ -96,6 +96,7 @@ data class Draft(
                 require(Regex("\\d{1,10}(\\.\\d{1,2})?").matches(amount)) { "Enter decimal hours" }
                 amount.substringBefore('.').toLong() * 3600 + amount.substringAfter('.', "").padEnd(2, '0').toInt() * 36L
             }
+            require(start != 86400) { "Only the end can be 24:00" }
             require(seconds > 0 && seconds % week.step == 0L && (start ?: 0) % week.step == 0L) {
                 if (week.minuteRule) "Use positive whole minutes" else "Use increments of ${hours(week.step)} h"
             }
