@@ -46,16 +46,33 @@ public class Projects {
     public boolean default1CreateClient() { return true; }
     public Client.TicketPolicy default2CreateClient() { return Client.TicketPolicy.OPTIONAL; }
 
-    @Action public Ticket createTicket(Client client, String number) {
-        var problem = validateCreateTicket(client, number);
-        if (problem != null) throw new IllegalArgumentException(problem);
-        return repository.persist(new Ticket(client, number));
+    @Action public Ticket createTicket(Client client, String number,
+            @Parameter(optionality = Optionality.OPTIONAL) String defaultPrefix) {
+        return createTicket(client, number);
     }
 
-    public String validateCreateTicket(Client client, String number) {
+    public String default2CreateTicket(Client client, String number) {
+        return client == null ? null : client.getTicketPrefix();
+    }
+    public boolean hide2CreateTicket(Client client, String number) {
+        return default2CreateTicket(client, number) == null;
+    }
+    public String disable2CreateTicket() { return "Applied to numeric input"; }
+
+    public String validateCreateTicket(Client client, String number, String defaultPrefix) {
+        return validateCreateTicket(client, number);
+    }
+
+    @Programmatic public Ticket createTicket(Client client, String number) {
+        var problem = validateCreateTicket(client, number);
+        if (problem != null) throw new IllegalArgumentException(problem);
+        return repository.persist(new Ticket(client, client.enteredNumber(number)));
+    }
+
+    @Programmatic public String validateCreateTicket(Client client, String number) {
         if (client == null) return "Choose a client.";
         try {
-            var code = Ticket.normalizedNumber(number);
+            var code = client.enteredNumber(number);
             return tickets().stream().anyMatch(t -> t.getClient().getUuid().equals(client.getUuid())
                     && t.getNumber().equals(code)) ? "This client already has ticket " + code + "." : null;
         } catch (IllegalArgumentException ex) {

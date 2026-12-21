@@ -145,8 +145,9 @@ class EditorTest {
             var dan = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
             var view = week(client, dan.id(), monday);
             var create = edit(view, 0, "create", null, """
-                    {"seconds":3600,"start":36000,"notes":"Build","tickets":[{"number":"Test001"}]}
+                    {"seconds":3600,"start":36000,"notes":"Build","tickets":[{"number":"00426"}]}
                     """);
+            assertThat(create.project().ticketPrefix()).isEqualTo("WI#");
             var result = send(client, create);
             assertThat(result.path("status").asString()).as(result.toString()).isEqualTo("accepted");
             var conflict = edit(view, 0, "create", null, "{\"start\":37800,\"seconds\":3600}");
@@ -155,7 +156,7 @@ class EditorTest {
             assertThat(saved.days().getFirst().revision()).isEqualTo(result.path("revision").longValue());
             var entry = saved.days().getFirst().entries().getFirst();
             assertThat(entry.links()).hasSize(1);
-            assertThat(saved.tickets()).extracting(WeekView.WorkItem::number).contains("TEST001");
+            assertThat(saved.tickets()).extracting(WeekView.WorkItem::number).contains("WI#00426");
             var notes = edit(saved, 0, "correct", entry.id(), "{\"notes\":\"Review\"}");
             assertThat(send(client, notes).path("status").asString()).isEqualTo("accepted");
             var current = week(client, dan.id(), monday);

@@ -54,6 +54,21 @@ class AdministrationTest {
         });
     }
 
+    @Test void ticketPrefixIsClientScopedAndDoesNotRewriteImportedNumbers() {
+        interactions.runAnonymous(() -> {
+            var dsp = projects.clients().stream().filter(c -> c.getName().equals("DSP")).findFirst().orElseThrow();
+            var ecp = projects.clients().stream().filter(c -> c.getName().equals("ECP")).findFirst().orElseThrow();
+            assertThat(projects.default2CreateTicket(dsp, null)).isEqualTo("WI#");
+            assertThat(projects.hide2CreateTicket(ecp, null)).isTrue();
+            assertThat(new Ticket(dsp, "001").getNumber()).isEqualTo("001");
+            assertThat(projects.createTicket(dsp, "00732", null).getNumber()).isEqualTo("WI#00732");
+            assertThat(projects.validateCreateTicket(dsp, "wi#00732", null)).contains("already has ticket");
+            assertThat(projects.validateCreateTicket(dsp, "00732", null)).contains("already has ticket");
+            assertThat(ecp.enteredNumber("001")).isEqualTo("001");
+            assertThat(projects.validateCreateTicket(dsp, "1".repeat(253))).contains("255");
+        });
+    }
+
     @Test void rejectDuplicateTicketNumbersWithinOneClient() {
         interactions.runAnonymous(() -> {
             var tickets = projects.tickets();

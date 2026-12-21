@@ -34,6 +34,9 @@
         <bs3:col span="6">
             <cpt:fieldSet name="Reporting" id="reporting" unreferencedProperties="true">
                 <cpt:property id="included"/>
+                <cpt:property id="ticketPrefix">
+                    <cpt:action id="changeTicketPrefix" position="BELOW"/>
+                </cpt:property>
                 <cpt:property id="ticketPolicy">
                     <cpt:action id="configure" position="BELOW"/>
                 </cpt:property>

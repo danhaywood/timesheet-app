@@ -170,7 +170,8 @@ public class DayEdits {
         var seen = new HashSet<String>();
         var result = new ArrayList<Ticket>();
         for (var input : requested) {
-            String number = Ticket.normalizedNumber(input.required("number").asString());
+            String raw = input.required("number").asString();
+            String number = input.has("id") ? Ticket.normalizedNumber(raw) : client.enteredNumber(raw);
             if (!seen.add(number)) throw new IllegalArgumentException("Invalid or duplicate ticket");
             var matches = byNumber.getOrDefault(number, List.of());
             if (matches.size() > 1) throw new Conflict("Ambiguous ticket " + number);

@@ -72,6 +72,10 @@ For example, 88, 81, 52 and 28 minutes together give 4.15 h.
 Use **Adjust Boundary** on the earlier of two adjacent activities to change their shared endpoint.
 The day totals count each activity once, including activities without tickets.
 
+Use **Change Ticket Prefix** on a client to set or clear its optional default.
+DSP starts with `WI#`.
+In **Create Ticket** and the weekly editor, entering `001` for DSP uses `WI#001`.
+Existing numbers and spreadsheet imports stay as recorded.
 Create work items under **Clients, Projects & Tickets → Create Ticket** and use **Add Ticket** on an activity of the same client.
 Use **Allocate** on a link to set or clear an amount.
 For minute owners use **Add Ticket Minutes** and **Allocate Minutes** with whole minutes, such as 215 for Andi's example.
@@ -299,6 +303,9 @@ The current single operator can administer every configured owner.
    This is for a new database and does not migrate an older schema.
    Before upgrading an existing database, back it up and migrate the owner table to include a nullable unique login and a non-null unique nameKey populated with the normalised name.
    Resolve duplicate names before applying the unique constraint.
+   For a database predating client prefixes, add nullable `ticket_prefix VARCHAR(254)` to the client table once.
+   Initialise only the DSP client to `WI#` during this migration and increment its version.
+   Do not reapply the initial value on startup because an operator may have cleared it.
    Check project codes globally and ticket numbers per client for collisions and length limits after uppercasing with Locale.ROOT.
    Resolve collisions before converting stored codes and numbers and rebuilding project name keys from the uppercased names.
    Retain the existing UUIDs and ticket links.

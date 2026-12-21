@@ -12,10 +12,12 @@ record WeekView(List<Owner> owners, String owner, List<Palette> projects, List<W
         }
     }
     record Palette(String id, long version, String name, String client, String clientName,
-                   long clientVersion, String colour, boolean active) {
+                   long clientVersion, String colour, boolean active,
+                   @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                   String ticketPrefix) {
         Palette(Project p) {
             this(p.getUuid(), p.version(), p.getName(), p.getClient().getUuid(), p.getClient().getName(),
-                    p.getClient().version(), p.getColour(), p.isActive());
+                    p.getClient().version(), p.getColour(), p.isActive(), p.getClient().getTicketPrefix());
         }
     }
     record WorkItem(String id, long version, String client, String number, String summary) {

@@ -6,6 +6,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
+import org.apache.causeway.applib.annotation.Parameter;
 
 @Entity
 @DomainObjectLayout(cssClassFa = "fa-building")
@@ -21,6 +22,8 @@ public class Client extends RecordBase {
     private boolean included;
     @Enumerated(EnumType.STRING) @Column(nullable = false)
     private TicketPolicy ticketPolicy;
+    @Column(name = "ticket_prefix", length = 254)
+    private String ticketPrefix;
 
     @Inject @Transient InvoicingPeriods periods;
 
@@ -49,12 +52,31 @@ public class Client extends RecordBase {
 
     Client(String name, boolean included, TicketPolicy policy) {
         rename(name);
+        if ("dsp".equals(nameKey)) ticketPrefix = "WI#";
         configure(included, policy);
     }
 
     @Title public String getName() { return name; }
     public boolean isIncluded() { return included; }
     public TicketPolicy getTicketPolicy() { return ticketPolicy; }
+
+    public String getTicketPrefix() { return ticketPrefix; }
+
+    @Action
+    public Client changeTicketPrefix(@Parameter(optionality = Optionality.OPTIONAL, maxLength = 254) String prefix) {
+        var value = prefix == null || prefix.isBlank() ? null : Ticket.normalizedNumber(prefix);
+        if (value != null && value.length() > 254) throw new IllegalArgumentException("Use at most 254 characters");
+        ticketPrefix = value;
+        return this;
+    }
+    public String default0ChangeTicketPrefix() { return ticketPrefix; }
+
+    String enteredNumber(String input) {
+        var code = Ticket.normalizedNumber(input);
+        if (ticketPrefix != null && code.matches("[0-9]+") && !code.startsWith(ticketPrefix))
+            return Ticket.normalizedNumber(ticketPrefix + code);
+        return code;
+    }
 
     @Action
     public Client rename(String name) {

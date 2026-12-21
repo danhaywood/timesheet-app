@@ -8,6 +8,16 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 
 class WorkingDayTest {
+    @Test void changeAndClearTheDefaultWithoutRenumbering() {
+        dsp.changeTicketPrefix(" ab- ");
+        var existing = new Ticket(dsp, dsp.enteredNumber("002"));
+        dsp.rename("Renamed");
+        assertThat(dsp.enteredNumber("ab-002")).isEqualTo("AB-002");
+        dsp.changeTicketPrefix(" ");
+        assertThat(dsp.enteredNumber("003")).isEqualTo("003");
+        assertThat(existing.getNumber()).isEqualTo("AB-002");
+    }
+
     private final Client dsp = new Client("DSP", true, Client.TicketPolicy.ITEMISED);
     private final Client ecp = new Client("ECP", true, Client.TicketPolicy.OPTIONAL);
     private final Project one = new Project(dsp, "TDA1", "#123456", null, 0);
