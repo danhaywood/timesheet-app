@@ -46,12 +46,30 @@ class ConnectedWeekTest {
         val reply = buildJsonObject { putJsonObject("data") { put("timesheet_WeeklyEditor__submit", conflict.toString()) } }
         val base = response(reply.toString(), "first").getValue("current").jsonObject
         val latest = base.list("entries").single()
-        val corrected = draft.copy(day = base, row = latest).command(week, "second")
+        val corrected = draft.refreshed(week, base)!!.command(week, "second")
         assertEquals("second", corrected.text("operation"))
         assertEquals(current, corrected["base"])
         assertEquals("mine", corrected.getValue("patch").jsonObject.text("notes"))
         assertEquals("theirs", Draft.open(week, base, latest).notes)
         assertEquals(original, Draft.open(week, day, row))
+    }
+
+    @Test fun preserveConcurrentLinksAndProtectDirtyDrafts() {
+        val week = sample(60, true, 12900)
+        fun day(links: String) = Json.parseToJsonElement("""{"entries":[
+            {"id":"a","project":"p","start":0,"seconds":60,"links":[$links]},
+            {"id":"b","project":"p","start":60,"seconds":60,"links":[]}
+        ]}""").jsonObject
+        val before = day("""{"ticket":"A"},{"ticket":"D"}""")
+        val now = day("""{"ticket":"A"},{"ticket":"C","seconds":60}""")
+        val original = Draft.open(week, before, before.list("entries").first())
+        assertTrue(original.canMoveBoundary(week))
+        assertFalse(original.copy(notes = "unsaved").canMoveBoundary(week))
+        val draft = original.copy(tickets = setOf("B","D"))
+        assertFalse(draft.canMoveBoundary(week))
+        val refreshed = draft.refreshed(week, now)!!
+        assertEquals(setOf("B","C"), refreshed.tickets)
+        assertEquals("60", refreshed.row!!.list("links").last().text("seconds"))
     }
 
     @Test fun lateAndPartialResponses() {
@@ -65,6 +83,7 @@ class ConnectedWeekTest {
         assertFails { response("""{"errors":[{}],"data":{}}""", "same") }
         val reply = """{"data":{"timesheet_WeeklyEditor__submit":"{\"operation\":\"same\",\"status\":\"accepted\",\"revision\":2}"}}"""
         assertFails { response(reply, "different") }
+        assertFails { response(reply.replace("accepted", "conflict"), "same") }
         assertEquals("accepted", response(reply, "same").text("status"))
     }
 }

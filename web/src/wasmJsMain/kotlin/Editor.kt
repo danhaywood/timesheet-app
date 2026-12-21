@@ -34,9 +34,13 @@ private external fun post(url: String, body: String, done: (Int, String) -> Unit
 private suspend fun send(url: String, body: String): Pair<Int,String> =
     suspendCoroutine { continuation -> post(url, body) { status, data -> continuation.resume(status to data) } }
 
-private fun JsonObject.describe() = list("entries").joinToString(" · ") {
+private fun JsonObject.describe(week: ConnectedWeek) = list("entries").joinToString(" · ") {
     (it.start?.let { start -> wallTime(start) + "–" + wallTime(it.end!!) } ?: "${hours(it.seconds)} h") +
-            " " + it.text("notes").orEmpty()
+            " " + it.text("notes").orEmpty() + " " + it.list("links").joinToString { link ->
+                val id = link.text("ticket")!!
+                (week.tickets[id]?.text("number") ?: id) +
+                    (link.text("seconds")?.let { value -> " (" + hours(value.toLong()) + " h)" } ?: "")
+            }
 }.ifEmpty { "Empty day" }
 
 @Composable
@@ -83,19 +87,12 @@ fun Editor() {
                 val fresh = ConnectedWeek(data)
                 if (rebase != null) {
                     val day = fresh.days.first { it.text("date") == rebase.day.text("date") }
-                    val entry = day.list("entries").find { it.id == rebase.row?.id }
-                    if (rebase.row != null && entry == null) {
+                    val refreshed = rebase.refreshed(fresh, day)
+                    if (refreshed == null) {
                         notice = "This booking was removed. Cancel to return to the current week."
                         return@launch
                     }
-                    val original = Draft.open(fresh, rebase.day, rebase.row)
-                    val latest = Draft.open(fresh, day, entry)
-                    draft = rebase.copy(day = day, row = entry,
-                        notes = if (rebase.notes == original.notes) latest.notes else rebase.notes,
-                        tickets = if (rebase.tickets == original.tickets) latest.tickets else rebase.tickets,
-                        from = if (rebase.from == original.from) latest.from else rebase.from,
-                        until = if (rebase.until == original.until) latest.until else rebase.until,
-                        amount = if (rebase.amount == original.amount) latest.amount else rebase.amount)
+                    draft = refreshed
                     conflict = null
                     notice = "Review your draft against the refreshed day before saving."
                 }
@@ -339,8 +336,12 @@ private fun BookingForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry:
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error)
                 if (conflict != null) {
-                    Text("Current day · " + conflict.describe())
-                    Text("Your draft · ${draft.from}–${draft.until} ${draft.notes}")
+                    Text("Current day · " + conflict.describe(week))
+                    val duration = if (draft.from.isNotBlank()) "${draft.from}–${draft.until}"
+                        else draft.amount + if (week.minuteRule) " min" else " h"
+                    val numbers = draft.tickets.map { week.tickets[it]?.text("number") ?: it } +
+                        listOfNotNull(draft.number.takeIf { it.isNotBlank() })
+                    Text("Your draft · $duration ${draft.notes} " + numbers.joinToString())
                 } else if (busy) LinearProgressIndicator()
                 else if (retry) Text("Retry uses the original operation ID. Check the refreshed day if you cancel.")
                 else if (draft.deleting) Text("Remove this booking and its ticket links from " + project?.text("name") + "?")
@@ -386,9 +387,10 @@ private fun BookingForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry:
                         label = { Text("New ticket number") }, singleLine = true)
                     if (row != null) Row {
                         TextButton({ change(draft.copy(deleting = true)) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-                        if (week.adjacent(draft.day, row) != null) TextButton({
-                            change(draft.copy(boundary = true))
-                        }) { Text("Move boundary") }
+                        if (week.adjacent(draft.day, row) != null) TextButton(
+                            onClick = { change(draft.copy(boundary = true)) },
+                            enabled = draft.canMoveBoundary(week)
+                        ) { Text("Move boundary") }
                     }
                 }
             }

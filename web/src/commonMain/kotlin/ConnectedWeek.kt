@@ -70,6 +70,22 @@ data class Draft(
             row?.text("notes").orEmpty(), row?.list("links")?.map { it.text("ticket")!! }?.toSet().orEmpty())
     }
 
+    fun canMoveBoundary(week: ConnectedWeek) =
+        week.adjacent(day, row) != null && this == open(week, day, row)
+
+    fun refreshed(week: ConnectedWeek, current: JsonObject): Draft? {
+        val entry = current.list("entries").find { it.id == row?.id }
+        if (row != null && entry == null) return null
+        val original = open(week, day, row)
+        val latest = open(week, current, entry)
+        return copy(day = current, row = entry,
+            notes = if (notes == original.notes) latest.notes else notes,
+            tickets = (latest.tickets - (original.tickets - tickets)) + (tickets - original.tickets),
+            from = if (from == original.from) latest.from else from,
+            until = if (until == original.until) latest.until else until,
+            amount = if (amount == original.amount) latest.amount else amount)
+    }
+
     fun command(week: ConnectedWeek, operation: String): JsonObject = buildJsonObject {
         val kind = when {
             deleting -> "delete"
@@ -129,6 +145,7 @@ fun response(body: String, operation: String? = null): JsonObject {
     val result = Json.parseToJsonElement(payload.jsonPrimitive.content).jsonObject
     if (operation != null) {
         require(result.text("operation") == operation && result.text("status") in listOf("accepted", "conflict", "invalid"))
+        if (result.text("status") == "conflict") result.getValue("current").jsonObject.list("entries")
         require(result.getValue("revision").jsonPrimitive.long >= 0 || result.text("status") == "invalid")
     }
     return result
