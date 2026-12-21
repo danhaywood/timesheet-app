@@ -16,11 +16,13 @@ import tools.jackson.databind.json.JsonMapper;
 @DomainService
 public class WeeklyEditor {
     static final JsonMapper JSON = JsonMapper.builder().build();
+    private final DayEdits edits;
     private final Projects projects;
     private final UserService users;
     @PersistenceContext EntityManager em;
 
-    public WeeklyEditor(Projects projects, UserService users) {
+    public WeeklyEditor(Projects projects, UserService users, DayEdits edits) {
+        this.edits = edits;
         this.projects = projects;
         this.users = users;
     }
@@ -47,5 +49,12 @@ public class WeeklyEditor {
                 WorkingDay.class).setParameter("owner", owner).setParameter("a", monday)
                 .setParameter("b", monday.plusDays(6)).getResultList();
         return JSON.writeValueAsString(WeekView.read(owners, owner, monday, projects, days));
+    }
+
+    @Action
+    public String submit(@Parameter(maxLength = 250000) String command) {
+        var cmd = JSON.readValue(command, DayEdits.Command.class);
+        resolve(scope(), cmd.owner());
+        return edits.execute(cmd);
     }
 }

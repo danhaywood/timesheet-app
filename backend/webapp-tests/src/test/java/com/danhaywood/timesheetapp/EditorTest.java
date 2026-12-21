@@ -83,4 +83,93 @@ class EditorTest {
             assertThat(denied.body()).doesNotContain("Dan", "Andi", "Seb");
         }
     }
+
+    private WeekView week(HttpClient browser, String owner, String monday) throws Exception {
+        var input = WeeklyEditor.JSON.createObjectNode().put("monday", monday);
+        if (owner != null) input.put("owner", owner);
+        return WeeklyEditor.JSON.treeToValue(graph(browser, EditorAccess.WEEK, input.toString()), WeekView.class);
+    }
+
+    static DayEdits.Command edit(WeekView view, int index, String kind, String id, String patch) {
+        return new DayEdits.Command(java.util.UUID.randomUUID().toString(), view.owner(), kind, view.days().get(index),
+                view.projects().stream().filter(p -> p.name().equals("TDA1")).findFirst().orElseThrow(), id,
+                null, null, WeeklyEditor.JSON.readTree(patch));
+    }
+
+    private JsonNode send(HttpClient client, DayEdits.Command cmd) throws Exception {
+        return graph(client, EditorAccess.SAVE, WeeklyEditor.JSON.writeValueAsString(cmd));
+    }
+
+    @Test void writesThroughGeneratedViewerAndReplaysAfterCorrection() throws Exception {
+        try (var client = login()) {
+            var monday = "2027-01-04";
+            var dan = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
+            var view = week(client, dan.id(), monday);
+            var create = edit(view, 0, "create", null, """
+                    {"seconds":3600,"start":36000,"notes":"Build","tickets":[{"number":"Test001"}]}
+                    """);
+            var result = send(client, create);
+            assertThat(result.path("status").asString()).as(result.toString()).isEqualTo("accepted");
+            var conflict = edit(view, 0, "create", null, "{\"start\":37800,\"seconds\":3600}");
+            assertThat(send(client, conflict).path("status").asString()).isEqualTo("conflict");
+            var saved = week(client, dan.id(), monday);
+            assertThat(saved.days().getFirst().revision()).isEqualTo(result.path("revision").longValue());
+            var entry = saved.days().getFirst().entries().getFirst();
+            assertThat(entry.links()).hasSize(1);
+            var notes = edit(saved, 0, "correct", entry.id(), "{\"notes\":\"Review\"}");
+            assertThat(send(client, notes).path("status").asString()).isEqualTo("accepted");
+            var current = week(client, dan.id(), monday);
+            assertThat(current.days().getFirst().entries().getFirst().links()).isEqualTo(entry.links());
+            assertThat(send(client, create)).isEqualTo(result);
+            assertThat(send(client, edit(saved, 0, "delete", entry.id(), "{}")).path("status").asString())
+                    .isEqualTo("conflict");
+            assertThat(send(client, edit(current, 0, "correct", entry.id(), "{\"tickets\":[]}"))
+                    .path("status").asString()).isEqualTo("accepted");
+            var cleared = week(client, dan.id(), monday);
+            assertThat(cleared.days().getFirst().entries().getFirst().links()).isEmpty();
+            assertThat(send(client, edit(cleared, 0, "delete", entry.id(), "{}")).path("status").asString())
+                    .isEqualTo("accepted");
+            assertThat(week(client, dan.id(), monday).days().getFirst().entries()).isEmpty();
+        }
+    }
+
+    @Test void concurrentFirstWritesAndBoundaryReplay() throws Exception {
+        try (var client = login(); var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var monday = "2027-02-01";
+            var dan = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
+            var view = week(client, dan.id(), monday);
+            var first = edit(view, 0, "create", null, "{\"start\":36000,\"seconds\":3600}");
+            var second = edit(view, 0, "create", null, "{\"start\":36000,\"seconds\":3600}");
+            var a = pool.submit(() -> send(client, first));
+            var b = pool.submit(() -> send(client, second));
+            assertThat(java.util.List.of(a.get().get("status").asString(), b.get().get("status").asString()))
+                    .containsExactlyInAnyOrder("accepted", "conflict");
+            var next = edit(view, 0, "create", null, "{\"start\":39600,\"seconds\":3600}");
+            assertThat(send(client, next).get("status").asString()).isEqualTo("accepted");
+            var both = week(client, dan.id(), monday);
+            var base = both.days().getFirst();
+            var left = base.entries().getFirst();
+            var right = base.entries().getLast();
+            var operation = java.util.UUID.randomUUID().toString();
+            var move = new DayEdits.Command(operation, dan.id(), "boundary", base, next.project(),
+                    left.id(), right.id(), 40500, null);
+            var receipt = send(client, move);
+            assertThat(receipt.required("revision").longValue()).isEqualTo(base.revision() + 1);
+            interactions.runAnonymous(() -> days.listDays().stream()
+                    .filter(d -> d.getDate().toString().equals(monday)).findFirst().orElseThrow()
+                    .getActivities().getFirst().adjustBoundary(java.time.LocalTime.of(11, 30)));
+            assertThat(send(client, move)).isEqualTo(receipt);
+            var changed = new DayEdits.Command(operation, dan.id(), "boundary", base, next.project(),
+                    left.id(), right.id(), 39600, null);
+            assertThat(send(client, changed).get("status").asString()).isEqualTo("invalid");
+            var later = week(client, dan.id(), monday);
+            assertThat(later.days().getFirst().entries().getLast().start()).isEqualTo(41400);
+            var morning = edit(later, 0, "correct", left.id(), "{\"notes\":\"Morning\"}");
+            var afternoon = edit(later, 0, "correct", right.id(), "{\"notes\":\"Independent\"}");
+            assertThat(send(client, morning).get("status").asString()).isEqualTo("accepted");
+            assertThat(send(client, afternoon).get("status").asString()).isEqualTo("accepted");
+            assertThat(week(client, dan.id(), monday).days().getFirst().entries())
+                    .extracting(WeekView.Entry::notes).containsExactly("Morning", "Independent");
+        }
+    }
 }

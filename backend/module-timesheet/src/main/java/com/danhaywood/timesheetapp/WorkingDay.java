@@ -93,11 +93,17 @@ public class WorkingDay extends RecordBase {
     }
 
     WorkingDay add(Project project, long duration, LocalTime startTime, String notes) {
+        addEntry(project, duration, startTime, notes);
+        return this;
+    }
+
+    Activity addEntry(Project project, long duration, LocalTime startTime, String notes) {
         if (!owner.isActive() || !project.isActive()) throw new IllegalArgumentException("Owner or project is inactive");
         checkPlacement(duration, startTime, null);
-        activities.add(new Activity(this, project, duration, startTime, notes));
+        var entry = new Activity(this, project, duration, startTime, notes);
+        activities.add(entry);
         changes++;
-        return this;
+        return entry;
     }
 
     public String validateRecord(Project project, BigDecimal hours, LocalTime startTime, String notes) {
