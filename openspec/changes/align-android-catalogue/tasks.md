@@ -19,6 +19,6 @@
 
 ## 4. Pixel feedback
 
-- [ ] 4.1 Display uppercase project names and ticket numbers during editing while retaining title search and cursor positioning.
-- [ ] 4.2 Place validation beside the affected controls and scroll errors into view.
-- [ ] 4.3 Verify typing, replacement, title search and field errors with Android tests.
+- [x] 4.1 Display uppercase project names and ticket numbers during editing while retaining title search and cursor positioning.
+- [x] 4.2 Place validation beside the affected controls and scroll errors into view.
+- [x] 4.3 Verify typing, replacement, title search and field errors with Android tests.

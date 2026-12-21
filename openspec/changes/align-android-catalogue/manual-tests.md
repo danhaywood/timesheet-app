@@ -103,3 +103,38 @@ A failed link insertion leaves no new ticket or partial activity change.
 Retrying a committed save does not duplicate records.
 
 Result:
+
+## MT-9 · Uppercase project input and inline feedback
+
+**Given** the fresh ECP catalogue, open Projects → Add project.
+
+**When** you paste `ba-cm (mnt)`, tap Save, replace the name with `demo-01` and tap Save again without selecting a client.
+
+**Then** the field shows BA-CM (MNT) before the first save and DEMO-01 before the second.
+The duplicate warning appears under the name and the missing client warning appears beside the picker.
+Open Add client and save a blank name to check its warning beside the client name.
+
+Result:
+
+## MT-10 · Locate an invalid alias
+
+**Given** a new project named DEMO-02 with DSP selected, add three aliases North, South and North.
+
+**When** you scroll to the name and tap Save.
+
+**Then** the form scrolls to the duplicate warning at the third alias.
+Changing that alias to East clears the warning and the other entries keep their case.
+
+Result:
+
+## MT-11 · Enter uppercase tickets and preserve title search
+
+**Given** a TDA1 activity, open Add ticket.
+
+**When** you type `wi#0012`, move the cursor before the digits, insert `a`, then replace the text with 254 letters followed by ß.
+
+**Then** the input shows WI#0012 and then WI#A0012.
+The final input exceeds the limit after conversion, the warning appears beside the input and Create is unavailable.
+Repeat MT-5 to check that title search still finds Straße.
+
+Result:
