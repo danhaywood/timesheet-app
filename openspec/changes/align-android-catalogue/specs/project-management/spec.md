@@ -7,7 +7,7 @@ The form SHALL indicate the selected colour independently of colour perception a
 
 #### Scenario: Create a project
 - **WHEN** the user saves Borealis for HAL with a labelled green swatch and the aliases North and Aurora
-- **THEN** Borealis appears once at the end of the active list with the selected colour and both aliases
+- **THEN** BOREALIS appears once at the end of the active list with the selected colour and both aliases
 - **AND** existing projects retain their relative positions
 
 #### Scenario: Cancel a correction
