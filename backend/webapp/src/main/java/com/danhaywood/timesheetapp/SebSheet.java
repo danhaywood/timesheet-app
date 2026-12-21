@@ -30,14 +30,18 @@ record SebSheet(List<Row> rows, List<String> errors) {
             if (lines[i].isBlank()) continue;
             String prefix = "Line " + (i + 1) + " — ";
             String[] cells = lines[i].split("\\t", -1);
-            Arrays.setAll(cells, j -> cells[j].strip());
+            if (++count > MAX_ROWS) return invalid("Paste at most 500 rows, splitting between dates");
+            if (!decodeCells(cells)) {
+                errors.add(prefix + "Remove embedded tabs, line breaks or unmatched quotes");
+                continue;
+            }
             if (width == 0 && (cells.length == 4 || cells.length == 6)) {
                 width = cells.length;
-                if (i == 0 || count == 0) {
-                    if (Arrays.equals(cells, Arrays.copyOf(HEADER, width))) continue;
+                if (count == 1 && Arrays.equals(cells, Arrays.copyOf(HEADER, width))) {
+                    count--;
+                    continue;
                 }
             }
-            if (++count > MAX_ROWS) return invalid("Paste at most 500 rows, splitting between dates");
             if (cells.length != width || lines[i].contains("\r")) {
                 errors.add(prefix + "Use the same four or six columns on every line");
                 continue;
@@ -69,6 +73,21 @@ record SebSheet(List<Row> rows, List<String> errors) {
         }
         if (count == 0) return invalid("Paste at least one data row");
         return new SebSheet(List.copyOf(rows), List.copyOf(errors));
+    }
+
+    // Excel quotes a cell containing a tab or newline. Never infer width from a split quoted cell.
+    private static boolean decodeCells(String[] cells) {
+        for (int i = 0; i < cells.length; i++) {
+            String value = cells[i].strip();
+            if (value.startsWith("\"")) {
+                if (value.length() < 2 || !value.endsWith("\"")) return false;
+                value = value.substring(1, value.length() - 1);
+                if (value.replace("\"\"", "").contains("\"")) return false;
+                value = value.replace("\"\"", "\"").strip();
+            }
+            cells[i] = value;
+        }
+        return true;
     }
 
     private static SebSheet invalid(String error) {

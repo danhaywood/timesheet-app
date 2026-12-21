@@ -38,4 +38,14 @@ class SebSheetTest {
                 ROW + "1", ROW.replace("1.5", "0"), ROW.replace("1.5", "1e1"), ROW.replace("1.5", "-1")})
             assertThat(parse(input).errors()).isNotEmpty();
     }
+
+    @Test void rejectsExcelCellsThatWouldMoveTheHoursColumn() {
+        for (var title : new String[]{"\"Title\t1\tend\"", "\"Title\nend\"", "\"Title\t1\tend\"\""}) {
+            var sheet = parse("07/12/2026\t001\t" + title + "\t6");
+            assertThat(sheet.errors()).isNotEmpty();
+            assertThat(sheet.rows()).isEmpty();
+        }
+        assertThat(parse(ROW.replace("Title", "\"A \"\"quote\"\"\"")).rows().getFirst().notes())
+                .isEqualTo("A \"quote\"");
+    }
 }
