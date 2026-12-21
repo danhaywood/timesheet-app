@@ -28,3 +28,24 @@ This was a static review without builds or device tests.
 I reviewed the completed manual pack, including MT-5 through MT-8 for shared tickets and history protection.
 The implementing agent reported three passing emulator tests with font scale 1.35 and the on-screen keyboard enabled.
 I did not independently repeat those checks.
+
+## Palette shortcut follow-up
+
+I compared the local Android changes and manual check MT-9 with planning commit `997295c` (parent `d507aec`).
+
+### Regressions introduced by this change
+
+No findings.
+
+### Pre-existing defects
+
+No additional findings in the affected paths.
+
+### Verification and open questions
+
+I traced touch slop, hold timing, multiple pointers, assignment, scrolling and dragging in `android/app/src/main/java/com/danhaywood/timesheetapp/TimelineGestures.kt:247-321`.
+I checked the accessibility action and range dismissal in `android/app/src/main/java/com/danhaywood/timesheetapp/DailyTimeline.kt:64-79,303-311`.
+I checked the active-project guard, nested navigation, cancellation and successful save paths in `android/app/src/main/java/com/danhaywood/timesheetapp/WorkingTimeline.kt:83-98,200-209`.
+I inspected the interrupted press, pending range and direct return tests in `android/app/src/androidTest/java/com/danhaywood/timesheetapp/ProjectManagerTest.kt:60-93`.
+`git diff --check 997295c` passed.
+I did not run builds or device tests, so physical touch timing and accessibility service behaviour remain unverified by this review.
