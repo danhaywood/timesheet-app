@@ -94,6 +94,19 @@ class TicketEditorTest {
         action("TDA1, 07:00–07:30, Review, WI#1234567, PROPER-786").assertExists()
     }
 
+    @Test fun uppercaseExpansionKeepsCursorAndShowsLengthError() {
+        open()
+        text("+ Add ticket").performScrollTo().performClick()
+        val query = tag("ticketQuery")
+        query.performTextReplacement("ß#001")
+        query.assertTextContains("SS#001")
+        query.performTextInput("a")
+        query.assertTextContains("SS#001A")
+        query.performTextReplacement("a".repeat(254) + "ß")
+        text("Use at most 255 characters for a ticket number.").assertIsDisplayed()
+        tag("createTicket").assertDoesNotExist()
+    }
+
     @Test fun searchByTitleAndMatchOriginalSpelling() {
         val item = Ticket(first.project.client!!.id, "PF-123", "Estimate Straße")
         day.save(first.copy(links = setOf(TicketLink(item.id))), listOf(item))
@@ -101,8 +114,10 @@ class TicketEditorTest {
         open()
         text("+ Add ticket").performScrollTo().performClick()
         tag("ticketQuery").performTextInput(" pf-123 ")
+        tag("ticketQuery").assertTextContains(" PF-123 ")
         tag("createTicket").assertDoesNotExist()
         tag("ticketQuery").performTextReplacement("straße")
+        tag("ticketQuery").assertTextContains("STRASSE")
         tag("pick-PF-123").performClick()
         text("Done (1)").performClick()
         action("Ticket details for PF-123").assertExists()

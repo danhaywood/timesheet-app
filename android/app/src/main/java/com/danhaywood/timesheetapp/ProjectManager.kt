@@ -37,7 +37,7 @@ internal class ProjectManager {
     var draft by mutableStateOf<Project?>(null)
         private set
     var saving by mutableStateOf(false)
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<CatalogueError?>(null)
 
     fun edit(project: Project?) {
         if (saving) return

@@ -67,6 +67,10 @@ internal fun TicketField(draft: AllocationDraft, day: TimelineDay, date: LocalDa
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = colors.error, style = MaterialTheme.typography.bodySmall)
     }
+    if (draft.review.isEmpty()) draft.ticketWarning?.let {
+        Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = colors.error, style = MaterialTheme.typography.bodySmall)
+    }
     for (pending in draft.review.values) {
         Text("Open ${pending.number} to review conflicting details before saving.",
             color = colors.error, style = MaterialTheme.typography.bodySmall)
@@ -106,6 +110,8 @@ private fun TicketSearch(draft: AllocationDraft, client: Client, book: TicketBoo
         text = {
             Column {
                 OutlinedTextField(draft.query, { draft.query = it },
+                    visualTransformation = uppercaseCode, keyboardOptions = codeKeyboard,
+                    isError = number.length > 255,
                     label = { Text("Number or title") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("ticketQuery"))
                 if (number.length > 255) {

@@ -97,7 +97,7 @@ internal class WorkingTimeline(
         val draft = editor.clientDraft ?: return
         if (editor.saving || !editable) return
         val next = draft.copy(name = draft.name.displayName())
-        editor.error = if (remove) null else next.problem(clients)
+        editor.error = if (remove) null else next.problem(clients)?.let { CatalogueError(it, CatalogueField.ClientName) }
         if (editor.error != null) return
         editor.deleting = remove
         saveCatalogue(editor) {
@@ -112,7 +112,8 @@ internal class WorkingTimeline(
         val next = editor.draft?.normalised() ?: return
         if (editor.saving || !editable) return
         editor.error = next.problem(checkNotNull(day).projects)
-            ?: if (next.client == null || next.client !in clients) "Choose or add a client" else null
+            ?: if (next.client == null || next.client !in clients)
+                CatalogueError("Choose or add a client", CatalogueField.Client) else null
         if (editor.error != null) return
         saveCatalogue(editor) { (store as ProjectStore).saveProject(editor.original, next) }
     }
@@ -153,8 +154,8 @@ internal class WorkingTimeline(
                 editor.clientQuery = ""
                 if (editor.draft != null && actual != null) editor.selectClient(actual)
             } else {
-                editor.error = if (editor.deleting) "Cannot remove client. Check linked projects and tickets."
-                    else "Couldn’t save client. Retry or reopen to review changes."
+                editor.error = if (editor.deleting) CatalogueError("Cannot remove client. Check linked projects and tickets.", CatalogueField.RemoveClient)
+                    else CatalogueError("Couldn’t save client. Retry or reopen to review changes.", CatalogueField.Form)
             }
             observe()
             return
@@ -166,8 +167,8 @@ internal class WorkingTimeline(
                 editor.query = ""
                 if (latest.projects.none { it.client == null }) editor.needsClient = false
             }
-            editor.original -> editor.error = "Couldn’t save project. Try saving again."
-            else -> editor.error = "Project changed elsewhere. Cancel and reopen it to review."
+            editor.original -> editor.error = CatalogueError("Couldn’t save project. Try saving again.", CatalogueField.Form)
+            else -> editor.error = CatalogueError("Project changed elsewhere. Cancel and reopen it to review.", CatalogueField.Form)
         }
         observe()
     }

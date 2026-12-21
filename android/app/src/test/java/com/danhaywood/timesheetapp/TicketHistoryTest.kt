@@ -58,7 +58,7 @@ class TicketHistoryTest {
         assertEquals("Keep", refreshed.value.description)
         assertEquals(ticket, refreshed.selected(book).single())
         assertTrue(refreshed.changes(book).isEmpty())
-        assertNotNull(refreshed.problem)
+        assertNotNull(refreshed.ticketWarning)
         val local = ticket.copy(title = "Local", description = "Pending")
         assertEquals(local, refreshed.review[ticket.id])
         refreshed.stage(local)

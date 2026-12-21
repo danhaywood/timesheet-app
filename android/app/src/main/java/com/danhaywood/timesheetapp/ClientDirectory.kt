@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -33,9 +33,7 @@ internal fun ClientDirectory(screen: WorkingTimeline, manager: ProjectManager) {
         }
     }
     if (!screen.editable) StorageBar(screen)
-    manager.error?.let {
-        Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
-    }
+    CatalogueWarning(manager.error, CatalogueField.Form)
     if (draft == null) {
         Text(if (picking) "Choose client" else "Clients", style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(manager.clientQuery, { manager.clientQuery = it },
@@ -77,7 +75,9 @@ internal fun ClientDirectory(screen: WorkingTimeline, manager: ProjectManager) {
             manager.error = null
             manager.clientDraft = draft.copy(name = it)
         }, label = { Text("Client name") }, singleLine = true, enabled = enabled,
+            isError = manager.error?.field == CatalogueField.ClientName,
             modifier = Modifier.fillMaxWidth().testTag("clientName"))
+        CatalogueWarning(manager.error, CatalogueField.ClientName)
         ListItem(
             headlineContent = { Text("Include in client totals") },
             supportingContent = { Text("Applies to all months. By project always shows all recorded time.") },
@@ -94,6 +94,7 @@ internal fun ClientDirectory(screen: WorkingTimeline, manager: ProjectManager) {
             OutlinedButton(enabled = enabled && !used && !hasTickets, onClick = { screen.saveClient(remove = true) }) {
                 Text("Remove client")
             }
+            CatalogueWarning(manager.error, CatalogueField.RemoveClient)
         }
     }
 }

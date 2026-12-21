@@ -18,9 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -53,10 +50,7 @@ internal fun ProjectsDialog(screen: WorkingTimeline, manager: ProjectManager) {
                     }
                 }
                 if (!screen.editable) StorageBar(screen)
-                manager.error?.let {
-                    Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        color = MaterialTheme.colorScheme.error)
-                }
+                CatalogueWarning(manager.error, CatalogueField.Form)
                 if (draft == null) ProjectList(screen.day?.projects.orEmpty(), manager)
                 else ProjectForm(draft, manager)
             }
@@ -120,9 +114,12 @@ private fun ProjectForm(project: Project, manager: ProjectManager) {
             style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(
             value = project.name, onValueChange = { manager.change(project.copy(name = it)) },
+            keyboardOptions = codeKeyboard, visualTransformation = uppercaseCode,
+            isError = manager.error?.field == CatalogueField.ProjectName,
             label = { Text("Project name") }, enabled = enabled, singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("projectName")
         )
+        CatalogueWarning(manager.error, CatalogueField.ProjectName)
         if (manager.original != null) {
             Text("Changing the name or colour updates earlier days too.",
                 style = MaterialTheme.typography.bodySmall)
@@ -133,9 +130,11 @@ private fun ProjectForm(project: Project, manager: ProjectManager) {
                 modifier = Modifier.fillMaxWidth().testTag("projectClient")) {
                 Text(project.client?.let { "Client · ${it.name}" } ?: "Choose client (required)")
             }
+            CatalogueWarning(manager.error, CatalogueField.Client)
             Text("Once saved, the client is permanent.", style = MaterialTheme.typography.bodySmall)
         } else {
             Text("Client · ${owner.name}", Modifier.testTag("projectClient"))
+            CatalogueWarning(manager.error, CatalogueField.Client)
             Text("For another client, create a new project. You can deactivate this one.",
                 style = MaterialTheme.typography.bodySmall)
         }
@@ -167,6 +166,7 @@ private fun ProjectForm(project: Project, manager: ProjectManager) {
                         aliases[index] = it
                         manager.change(project.copy(aliases = aliases))
                     },
+                    isError = manager.error?.let { it.field == CatalogueField.Alias && it.index == index } == true,
                     modifier = Modifier.weight(1f).testTag("alias-$index"),
                     singleLine = true, enabled = enabled
                 )
@@ -174,6 +174,7 @@ private fun ProjectForm(project: Project, manager: ProjectManager) {
                     manager.change(project.copy(aliases = project.aliases.filterIndexed { i, _ -> i != index }))
                 }) { Text("Remove") }
             }
+            CatalogueWarning(manager.error, CatalogueField.Alias, index)
         }
         OutlinedButton(enabled = enabled, onClick = {
             manager.change(project.copy(aliases = project.aliases + ""))

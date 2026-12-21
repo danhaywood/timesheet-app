@@ -16,6 +16,8 @@ internal class AllocationDraft(val original: Allocation, entries: List<Allocatio
     var value by mutableStateOf(original)
         private set
     var problem by mutableStateOf<String?>(null)
+    var ticketWarning by mutableStateOf<String?>(null)
+        private set
 
     private var staged by mutableStateOf(emptyMap<UUID, Ticket>())
     var review by mutableStateOf(emptyMap<UUID, Ticket>())
@@ -54,6 +56,7 @@ internal class AllocationDraft(val original: Allocation, entries: List<Allocatio
     fun finishReview(id: UUID) {
         review = review - id
         problem = null
+        ticketWarning = null
         details = null
     }
 
@@ -67,6 +70,7 @@ internal class AllocationDraft(val original: Allocation, entries: List<Allocatio
         if (next.project.client?.id != value.project.client?.id) query = ""
         value = next
         problem = null
+        ticketWarning = null
     }
 
     fun adjust(start: Boolean, minute: Float) {
@@ -100,7 +104,7 @@ internal class AllocationDraft(val original: Allocation, entries: List<Allocatio
                         ticket.description.isNotEmpty())) {
                     draft.review = draft.review + (existing.id to local)
                 }
-                draft.problem = "Ticket ${ticket.number} changed. Review the saved details before saving."
+                draft.ticketWarning = "Ticket ${ticket.number} changed. Review the saved details before saving."
             }
         }
     }

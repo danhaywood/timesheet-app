@@ -96,6 +96,7 @@ class ProjectManagerTest {
         text("Projects").performClick()
         dialog("Add project").performClick()
         tag("projectName").performTextReplacement(" beta ")
+        tag("projectName").assertTextContains(" BETA ")
         dialog("Save").performClick()
         dialog("That project name is already in use").assertIsDisplayed()
         tag("projectName").performTextReplacement("Borealis")
@@ -105,6 +106,10 @@ class ProjectManagerTest {
         dialog("Acme").performClick()
         dialog("Rose").performScrollTo().performClick().assertIsSelected()
         dialog("Add alias").performScrollTo().performClick()
+        tag("alias-0").performScrollTo().performTextReplacement("borealis")
+        tag("projectName").performScrollTo()
+        dialog("Save").performClick()
+        dialog("Use different names and aliases within this project").assertIsDisplayed()
         tag("alias-0").performScrollTo().performTextReplacement("North")
         fail = true
         dialog("Save").performClick()
