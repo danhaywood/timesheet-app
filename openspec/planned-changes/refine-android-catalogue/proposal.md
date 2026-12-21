@@ -1,6 +1,6 @@
 # Refine Android project and ticket editing
 
-[Roadmap](../README.md) · Pixel feedback after [Activity 22a](../../changes/align-android-catalogue/proposal.md)
+[Roadmap](../README.md) · Pixel feedback after [Activity 22a](../../changes/archive/2026-12-21-align-android-catalogue/proposal.md)
 
 ## Project details
 

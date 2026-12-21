@@ -31,7 +31,7 @@ Client renames and inclusion preferences still apply across months.
 
 Store and display uppercase project codes and ticket numbers, preserving client names, aliases and free text.
 Use the same validation functions in the picker, editor, sample store and Room.
-Match [Causeway catalogue rules](../../../backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/Project.java) using locale-independent case conversion and UTF-16 lengths.
+Match [Causeway catalogue rules](../../../../backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/Project.java) using locale-independent case conversion and UTF-16 lengths.
 Use Unicode whitespace trimming, collapsing internal whitespace for names and aliases only.
 
 | Value | Validation |
@@ -45,7 +45,7 @@ Keep existing Android uniqueness checks as well as backend collision checks.
 For example, Straße and STRASSE can produce the same backend code.
 Do not make ticket suggestions from another client or silently pick between ambiguous legacy matches.
 Keep names, codes and numbers separate from free-text fields.
-The [ticket rules](../../../backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/Ticket.java) take precedence for server compatibility over the original lowercase-only trial examples.
+The [ticket rules](../../../../backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/Ticket.java) take precedence for server compatibility over the original lowercase-only trial examples.
 Reconcile the shared examples before exchanging identifiers in 22c.
 
 ### Give immediate editing feedback

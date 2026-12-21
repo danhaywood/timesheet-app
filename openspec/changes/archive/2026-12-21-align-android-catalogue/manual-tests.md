@@ -1,5 +1,8 @@
 # Activity 22a · Android catalogue checks
 
+The user reported a successful Pixel 6 Pro trial on 2026-12-21, including the uppercase input and inline validation follow-up.
+Individual manual case results were not reported.
+
 ## Setup
 
 Open `android/` in Android Studio with JDK 25 and run the debug app on an Android 17 (API 37) emulator.

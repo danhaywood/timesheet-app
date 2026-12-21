@@ -6,12 +6,13 @@ Manage the project palette offline and find projects by familiar names while pre
 ## Requirements
 ### Requirement: Manage projects offline
 The working timeline SHALL provide access to a flat list of active and inactive projects in airplane mode.
-The user SHALL be able to create a project and edit its client, name, colour and aliases together.
+The user SHALL be able to choose a client when creating a project and edit its name, colour and aliases after creation.
+The form SHALL display uppercase project names while typing or pasting and bring validation into view beside the name, client or affected alias.
 The form SHALL indicate the selected colour independently of colour perception and support cancellation without changes.
 
 #### Scenario: Create a project
 - **WHEN** the user saves Borealis for HAL with a labelled green swatch and the aliases North and Aurora
-- **THEN** Borealis appears once at the end of the active list with the selected colour and both aliases
+- **THEN** BOREALIS appears once at the end of the active list with the selected colour and both aliases
 - **AND** existing projects retain their relative positions
 
 #### Scenario: Cancel a correction
@@ -24,6 +25,10 @@ The form SHALL reject blank or duplicate project names across both lists and bla
 Search SHALL match portions of names and aliases, list each match once with its display name and status and require the user to select the intended project.
 The manager SHALL allow different projects to share aliases.
 
+Project codes SHALL be stored and displayed in locale-independent uppercase and SHALL be globally unique after locale-independent uppercasing, whitespace cleaning and lowercasing.
+The editor SHALL limit the cleaned uppercase code and each cleaned alias to 100 UTF-16 units, reject commas within an alias and limit the comma-space joined aliases to 1000 units.
+Aliases SHALL be compared against the canonical code and each other ignoring case.
+
 #### Scenario: Reject a duplicate
 - **WHEN** an inactive project is named North Star and the user submits “ north  STAR ” as a new project
 - **THEN** the form explains the conflict and preserves the draft for correction
@@ -31,6 +36,18 @@ The manager SHALL allow different projects to share aliases.
 #### Scenario: Resolve a shared nickname
 - **WHEN** active Borealis has aliases North and Northern and inactive Atlas has alias North and the user searches for NORTH
 - **THEN** both names appear once with their statuses and neither is automatically chosen
+
+#### Scenario: Detect a server-side collision
+- **WHEN** an inactive project named Straße exists and the user tries to save STRASSE under a different client
+- **THEN** saving fails with a duplicate code explanation and the draft is retained
+
+#### Scenario: Preserve alias spelling
+- **WHEN** the user saves BA-CM (maint) with a valid mixed-case alias and later searches for MAINT
+- **THEN** the project appears once as BA-CM (MAINT) with its mixed-case alias
+
+#### Scenario: Validate aliases before save
+- **WHEN** the user enters one alias containing a comma or a list whose formatted length exceeds 1000
+- **THEN** the editor identifies the problem and leaves the stored aliases unchanged
 
 ### Requirement: Retire and restore a project
 The user SHALL be able to deactivate and reactivate any project while retaining its identity, aliases and palette position.
@@ -48,12 +65,12 @@ The manager SHALL remain reachable when there are no active projects.
 ### Requirement: Select one client for every project save
 
 The offline editor and store SHALL require exactly one existing client on create and edit, including inactive projects.
-The editor SHALL display the current selection, search client names by normalised substring and support adding a client without losing the draft.
-The editor SHALL explain that a reassignment affects all months before saving.
-A client change SHALL be blocked with an explanation if any saved activity for the project on any date has ticket links or if current Undo or Redo could restore incompatible links.
-The store SHALL recheck saved links atomically before changing the client.
-Saving SHALL preserve project identity and allocation links and commit the client with the other project fields.
-Cancelling or failing a project save SHALL preserve the previous assignment.
+For creation and an unresolved legacy project the editor SHALL allow explicit selection, normalised substring search and inline client creation without losing the draft.
+The editor SHALL explain before saving that client selection is permanent.
+Once assigned, the editor SHALL show the current client name read-only and explain how to use another project for future work.
+The store SHALL reject clearing or replacing that UUID regardless of activity, ticket or session history.
+Saving SHALL preserve existing project identity and allocation links.
+Cancelling or failing a save SHALL preserve the previous assignment.
 
 #### Scenario: Require explicit selection
 - **WHEN** the user enters TDA3 and types part of DSP without selecting a result
@@ -65,20 +82,17 @@ Cancelling or failing a project save SHALL preserve the previous assignment.
 - **THEN** the draft retains those fields and selects Acme
 - **AND** cancelling the project leaves Acme available with no project created
 
-#### Scenario: Change one assignment
-- **WHEN** the user moves TDA1 from DSP to HAL while TDA2 remains with DSP and TDA1 has no ticket dependencies
-- **THEN** only TDA1 moves in both months and all project durations remain unchanged
-- **AND** a later failed reassignment leaves TDA1 with HAL
+#### Scenario: Keep an unused project with its original client
+- **WHEN** the user reopens a newly saved DSP project without bookings, deactivates it and restarts
+- **THEN** DSP remains visible without a reassignment control in both states and ordinary edits remain available
 
-#### Scenario: Protect earlier tagged work
-- **WHEN** yesterday’s TDA1 activity carries a DSP ticket and the user attempts to move TDA1 to ECP today
-- **THEN** the app explains the dependency and leaves the entire project and its links unchanged
-- **AND** ordinary name and colour changes within DSP remain possible
+#### Scenario: Complete a legacy assignment once
+- **WHEN** the user assigns an inactive unassigned project to HAL and later renames HAL
+- **THEN** the project remains inactive, shows the new client name read-only and retains its historical time
 
-#### Scenario: Protect a pending history restoration
-- **WHEN** the only tagged TDA1 entry is deleted and Undo could restore it
-- **THEN** a change of TDA1’s client is blocked with an explanation of the session history
-- **AND** after switching days with no saved links remaining, reassignment succeeds
+#### Scenario: Preserve activity editing
+- **WHEN** the user moves one untagged activity from TDA1 to an active ECP project and invokes Undo
+- **THEN** the entry returns to TDA1 and both projects retain their original clients
 
 ### Requirement: Resolve missing legacy assignments
 

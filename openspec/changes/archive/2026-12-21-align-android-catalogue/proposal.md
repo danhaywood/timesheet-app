@@ -1,10 +1,10 @@
 # Align Android catalogue rules with Causeway
 
-[Activity 22a on the roadmap](../../planned-changes/README.md) · [Mobile sync plan](../../planned-changes/synchronise-timesheets/proposal.md)
+[Activity 22a on the roadmap](../../../planned-changes/README.md) · [Mobile sync plan](../../../planned-changes/synchronise-timesheets/proposal.md)
 
 ## Why
 
-Android can move an unused project between clients while [Causeway fixes its client at creation](../../specs/timesheet-domain/spec.md).
+Android can move an unused project between clients while [Causeway fixes its client at creation](../../../specs/timesheet-domain/spec.md).
 A second problem arises when distinct local codes become identical after Causeway converts them to uppercase.
 
 ## What Changes
@@ -36,5 +36,5 @@ None.
 
 This is an offline Android change to the editors, shared validation, sample and Room stores and their tests.
 Keep Dan’s quarter-hour timeline, optional tickets, shared ticket details and export policies unchanged.
-The [pending edit counter](../../planned-changes/track-pending-edits/proposal.md) follows in 22b.
+The [pending edit counter](../../../planned-changes/track-pending-edits/proposal.md) follows in 22b.
 Authentication, server identity mapping, data transfer and conflict handling follow in 22c–22e.

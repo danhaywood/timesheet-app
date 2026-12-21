@@ -78,7 +78,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ### Android and web synchronisation
 
-- **22a** [Align Android catalogue rules with Causeway](../changes/align-android-catalogue/proposal.md) (implemented, Pixel trial)
+- **22a** [Align Android catalogue rules with Causeway](../changes/archive/2026-12-21-align-android-catalogue/proposal.md) (completed 2026-12-21)
   - **Before 22b** [Refine Android project and ticket editing](refine-android-catalogue/proposal.md) with descriptions, a colour wheel and ticket management from project details
 - **22b** [Track pending edits and show the count](track-pending-edits/proposal.md)
 - **22c** [Connect Android and download a read-only week](connect-android-read-only/proposal.md)

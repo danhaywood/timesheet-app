@@ -112,7 +112,7 @@ The app SHALL keep timesheet records in app-private storage, exclude them from A
 ### Requirement: Upgrade existing project records
 The app SHALL install the starter catalogue once, reusing existing normalised names, retaining existing assignments and preferences and filling missing links for matching starter projects.
 The app SHALL remove only unused, unmodified original placeholders and deactivate unmodified placeholders with saved work, retaining Domestic.
-The app SHALL preserve retained project UUIDs, names, colours, positions, allocation references and all saved allocation fields when upgrading the offline database.
+The app SHALL preserve retained project UUIDs, names (subject to the catalogue alignment rules), colours, positions, allocation references and all saved allocation fields when upgrading the offline database.
 Version 1 projects SHALL receive no aliases.
 Except for retiring original placeholders, upgrades SHALL preserve active status and aliases.
 The app SHALL preserve stored data on migration failure and allow retry.
@@ -138,6 +138,11 @@ A stale change SHALL never overwrite a newer project or create an assignment to 
 #### Scenario: Reject an obsolete assignment
 - **WHEN** a stale palette action submits a new allocation after its project has become inactive
 - **THEN** the allocation is rejected and the palette refreshes without changing the day
+
+#### Scenario: Reject a stale first assignment
+- **WHEN** two drafts try to assign the same unresolved project to different clients
+- **THEN** the first committed client remains and the second save changes no project fields or aliases
+- **AND** an attempt to clear the client also fails without changing the record
 
 ### Requirement: Convert client labels without losing recorded work
 
@@ -179,11 +184,28 @@ The store SHALL reject stale writes without silently overwriting a competing edi
 - **THEN** no partial edit or ticket remains and the draft can be retried without advancing history
 - **AND** a retry verified after a lost acknowledgement produces one ticket, one link and one activity history step
 
-#### Scenario: Race a client change or duplicate creation
-- **WHEN** the project changes client or another writer creates the same client and number before Save
+#### Scenario: Race a duplicate creation or submit incompatible links
+- **WHEN** a draft contains a different client’s ticket or another writer creates a matching ticket before Save
 - **THEN** the stale draft cannot create a cross-client link or duplicate ticket
 - **AND** the user can correct the draft against the refreshed catalogue
 
 #### Scenario: Keep shared details current
 - **WHEN** a ticket title changes after a link is removed and Undo restores that link
 - **THEN** the restored link keeps its original UUID and displays the latest title
+
+### Requirement: Preserve existing catalogue data during alignment
+
+The sample and durable stores SHALL enforce the same client ownership and catalogue checks against current records before committing a write.
+The app SHALL preserve existing identifiers, assignments, client names, aliases, inactive status, palette order, settings, details, links, bookings and totals when opening existing data.
+Legacy values outside the new limits SHALL remain readable and unrelated edits SHALL remain possible.
+The upgrade SHALL uppercase project codes and ticket numbers and rebuild keys atomically, suffixing collisions in stable order within the applicable scope.
+Fresh and upgraded catalogues SHALL use BA-CM (MNT) and BA_CM (ADM) for the former BA-CM (maint) and BA-CM (admin) examples.
+
+#### Scenario: Open a populated version 6 database
+- **WHEN** two DSP tickets with distinct UUIDs and existing links now share one uppercase code
+- **THEN** both remain attached to their original activities after restart and the later number has a unique suffix
+- **AND** saving a note on an existing activity preserves both ticket identities and all totals
+
+#### Scenario: Reject an invalid direct write
+- **WHEN** a caller bypasses the form and submits a duplicate canonical project code or an overlong new client name
+- **THEN** the store rejects the write without publishing partial state
