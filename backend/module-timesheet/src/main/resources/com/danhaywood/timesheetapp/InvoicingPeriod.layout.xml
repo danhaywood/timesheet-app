@@ -5,6 +5,7 @@
         <bs3:col span="12" unreferencedActions="true">
             <cpt:domainObject/>
             <cpt:action id="importSeb"/>
+            <cpt:action id="importAndi"/>
             <cpt:action id="weeklyTimesheet">
                 <cpt:named>Dan's Timesheet</cpt:named>
             </cpt:action>

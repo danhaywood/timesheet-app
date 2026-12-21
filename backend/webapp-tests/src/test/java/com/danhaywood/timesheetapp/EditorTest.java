@@ -383,4 +383,86 @@ class EditorTest {
             RequestContextHolder.setRequestAttributes(previous);
         }
     }
+
+    private InvoicingPeriod_importAndi andi(String label) {
+        var period = periods.invoicingPeriods().stream().filter(p -> p.getLabel().equals(label)).findFirst().orElseThrow();
+        return factory.mixin(InvoicingPeriod_importAndi.class, period);
+    }
+
+    @Test void andiReviewsArePrivateAndConfirmedMinutesAppearInBothViews() throws Exception {
+        var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"));
+        var request = new MockHttpServletRequest();
+        var previous = RequestContextHolder.getRequestAttributes();
+        String source = "2026-12-28\t09:50\t11:59\t02:09" + "\t".repeat(12) + "ESPCWY-43\n"
+                + "2026-12-28\t05:55\t09:30\t03:34" + "\t".repeat(12);
+        request.addParameter("form:cells", source);
+        try (var client = login()) {
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+            assertThatThrownBy(() -> interactions.runAnonymous(() -> andi("December 2026").act()))
+                    .isInstanceOf(SecurityException.class);
+            var bookmark = interactions.call(operator, () -> {
+                assertThat(andi("December 2026 Part 1").hideAct()).isTrue();
+                assertThatIllegalArgumentException().isThrownBy(() -> andi("December 2026 Part 1").act());
+                var start = andi("December 2026").act();
+                assertThat(start.getSpreadsheetCells()).contains("A–P", "A–D");
+                assertThat(start.disableConfirm()).isNotNull();
+                var conflict = start.preview("2026-12-14\t05:55\t09:30\t03:35\n2027-01-01\tbad");
+                assertThat(conflict.getIgnoredRows()).contains("Line 2", "2027-01-01");
+                assertThat(conflict.getExistingWork()).contains("Protected", "DEMO-103");
+                assertThat(conflict.choices1ResolveConflict("2026-12-14")).containsExactly(ImportSession.Resolution.SKIP);
+                var skipped = conflict.resolveConflict("2026-12-14", ImportSession.Resolution.SKIP);
+                assertThat(skipped.disableConfirm()).contains("Nothing");
+                var revised = skipped.preview("2026-12-14\t05:55\t09:30\t03:35");
+                assertThat(revised.disableConfirm()).contains("Resolve Conflict");
+                var preview = revised.preview(source.trim());
+                assertThat(preview.default0Preview()).isEqualTo(source);
+                assertThat(preview.getWarnings()).contains("03:34", "03:35");
+                assertThat(preview.getSummary()).contains("344 min (5.73 h)");
+                assertThat(preview.getProposedActivities()).contains("ESPCWY-43");
+                assertThat(preview.disableConfirm()).isNull();
+                assertThat(preview.viewModelMemento()).doesNotContain("ESPCWY", "2026");
+                return bookmarks.bookmarkForElseFail(preview);
+            });
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+            interactions.run(operator, () -> {
+                var other = bookmarks.lookup(bookmark, AndiImportView.class).orElseThrow();
+                assertThat(other.getSpreadsheetCells()).isNull();
+                assertThat(other.confirm().getSummary()).doesNotContain("Saved", "ESPCWY");
+            });
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+            interactions.run(operator, () -> {
+                var restored = bookmarks.lookup(bookmark, AndiImportView.class).orElseThrow();
+                assertThat(restored.getInvoicingPeriod().getLabel()).isEqualTo("December 2026");
+                assertThat(restored.cancel().getSummary()).contains("Cancelled");
+                assertThat(restored.disableConfirm()).isNotNull();
+                var expired = andi("December 2026").act().preview(source);
+                var session = request.getSession();
+                var key = AndiImports.class.getName();
+                var state = (ImportSession.State<?>) session.getAttribute(key);
+                var review = (AndiImport.Review) state.review();
+                session.setAttribute(key, new ImportSession.State<>(state.id(), state.access(), state.period(),
+                        new AndiImport.Review(review.access(), Instant.EPOCH, source, review.preview(), Map.of()), null));
+                assertThat(expired.getSpreadsheetCells()).isNull();
+                assertThat(expired.confirm().getSummary()).contains("expired");
+                var saved = andi("December 2026").act().preview(source).confirm();
+                assertThat(saved.getSummary()).contains("Saved 2 activities", "344 min");
+                var repeat = saved.preview(source.replace("ESPCWY-43", "changed"));
+                assertThat(repeat.getProposedActivities()).contains("keeping different recorded notes");
+                assertThat(repeat.disableConfirm()).contains("Nothing");
+            });
+            interactions.run(operator, () -> {
+                var period = andi("December 2026").act().getInvoicingPeriod();
+                assertThat(period.getWorkingDays()).anyMatch(d -> d.getDay().getDate().toString().equals("2026-12-28")
+                        && d.getActivityCount() == 2 && d.getDay().getTotalHours().toString().equals("5.73"));
+            });
+            var id = week(client, null, "2026-12-28").owners().stream().filter(o -> o.name().equals("Andi"))
+                    .findFirst().orElseThrow().id();
+            var entries = week(client, id, "2026-12-28").days().getFirst().entries();
+            assertThat(entries).extracting(WeekView.Entry::seconds).containsExactly(215 * 60L, 129 * 60L);
+            assertThat(entries).allMatch(e -> e.links().isEmpty());
+            assertThat(entries.getLast().notes()).isEqualTo("ESPCWY-43");
+        } finally {
+            RequestContextHolder.setRequestAttributes(previous);
+        }
+    }
 }

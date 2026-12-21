@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bs3:grid xmlns:bs3="https://causeway.apache.org/applib/layout/grid/bootstrap3"
+          xmlns:cpt="https://causeway.apache.org/applib/layout/component">
+    <bs3:row>
+        <bs3:col span="12" unreferencedActions="true"><cpt:domainObject/></bs3:col>
+    </bs3:row>
+    <bs3:row>
+        <bs3:col span="12">
+            <cpt:fieldSet name="Import · Andi / BA-CM (MAINT)" id="sheet" unreferencedProperties="true">
+                <cpt:property id="invoicingPeriod"/>
+                <!-- Wicket hides these actions while the cells are being edited. -->
+                <cpt:property id="spreadsheetCells">
+                    <cpt:action id="preview" position="BELOW"/>
+                    <cpt:action id="resolveConflict" position="BELOW"/>
+                    <cpt:action id="confirm" position="BELOW"/>
+                    <cpt:action id="cancel" position="BELOW"/>
+                </cpt:property>
+                <cpt:property id="ignoredRows"/>
+                <cpt:property id="conflicts"/>
+                <cpt:property id="summary"/>
+                <cpt:property id="warnings"/>
+            </cpt:fieldSet>
+        </bs3:col>
+    </bs3:row>
+    <bs3:row>
+        <bs3:col span="6">
+            <cpt:fieldSet name="Proposed" id="proposed">
+                <cpt:property id="proposedActivities"/>
+            </cpt:fieldSet>
+        </bs3:col>
+        <bs3:col span="6">
+            <cpt:fieldSet name="Recorded" id="recorded">
+                <cpt:property id="existingWork"/>
+            </cpt:fieldSet>
+        </bs3:col>
+    </bs3:row>
+    <bs3:row>
+        <bs3:col span="12" unreferencedCollections="true">
+        </bs3:col>
+    </bs3:row>
+</bs3:grid>

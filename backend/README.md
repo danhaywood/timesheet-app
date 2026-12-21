@@ -101,6 +101,42 @@ The demo already has these two DSP periods for December 2026 and a full December
 On an empty installation create the client and its first period before importing.
 For an existing persistent database, ensure the schema includes the new InvoicingPeriod table and client reference before use.
 
+## Import Andi's ECP timesheet
+
+Open **Activities → Invoicing Periods**, choose the ECP period and select **Import Andi**.
+The active owner Andi must use whole minutes and ECP must allow entries without tickets.
+The import records timed activities on the active ECP project **BA-CM (MAINT)** without creating or assigning tickets.
+
+1. Copy the displayed Excel cells from **A through P** with or without the header.
+   Columns A–D contain Date (YYYY-MM-DD), From, To and Duration (HH:mm).
+   Column P becomes the activity notes, including any ticket references as plain text.
+   Columns E–O are ignored.
+   Copy only A–D to omit notes.
+   Exclude subtotals and keep each paste within 500 data rows and 100,000 characters.
+2. Click **Spreadsheet cells**, paste and choose **OK** to review.
+   Dates outside the period are listed separately and ignored.
+   Correct errors in the cells and choose **OK** again to start a fresh review.
+   A Duration mismatch produces a warning and uses elapsed time.
+   A one-minute overlap between successive pasted intervals with increasing starts and ends shortens the earlier interval.
+   Duplicates, contained intervals and larger overlaps need correction.
+3. Use **Resolve Conflict** for each differing day.
+   **Replace** removes unmatched timed, unticketed BA-CM (MAINT) work on that date and adds missing intervals.
+   Check the proposed removals carefully when pasting a partial day.
+   **Append** adds missing intervals only.
+   **Skip** leaves the whole day unchanged.
+   The choices exclude any option that overlaps retained work.
+   Matching times keep their original notes even if column P changes.
+4. Choose **Confirm** within 15 minutes to save the reviewed changes together.
+   Inline **Cancel** restores the previous review and the separate **Cancel** discards it.
+   If the period or bookings change, start a new review.
+   Follow **Invoicing Period** back to **Working Days** and navigate the calendar to the imported month.
+   To see the same entries in the weekly editor, open **Dan's Timesheet** and select Andi.
+
+For April 2026, use Sheet1 A1:P58 of `ahuber-apr2026.xlsx`, leaving out subtotal row 59.
+Expect 57 intervals across 23 dates and 5,827 supplied minutes (97.12 h).
+The earlier intervals on 2 and 8 April end at 09:57 and 09:59 after trimming, giving 5,825 minutes (97.08 h).
+On 29 April, 05:55–09:30 and 09:50–11:59 give 344 minutes (5.73 h) with a 20-minute gap.
+
 ## Import Seb's DSP timesheet
 
 Open a DSP period under **Activities → Invoicing Periods** and choose **Import Seb**.
