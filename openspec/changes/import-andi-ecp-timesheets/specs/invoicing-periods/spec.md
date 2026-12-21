@@ -1,5 +1,32 @@
 ## MODIFIED Requirements
 
+### Requirement: Manage client invoicing periods
+The backend SHALL allow authenticated operators to create, list, inspect and amend persistent invoicing periods in Causeway.
+Each period SHALL have a stable UUID, one fixed client, a nonblank label and inclusive start and end dates.
+Creation SHALL default to the current calendar month and allow custom dates.
+The end date SHALL be on or after the start date.
+
+#### Scenario: Default to the current month
+- **WHEN** the operator starts creating a period on 10 February 2028
+- **THEN** the proposed dates are 1 and 29 February 2028
+
+#### Scenario: Amend a custom period
+- **WHEN** an operator creates a DSP period for 1–10 December 2026 and changes its label and end date to cover 1–11 December
+- **THEN** reopening it shows the new label and dates with the same UUID and client
+
+#### Scenario: Reject invalid ranges
+- **WHEN** the operator submits a missing client, blank label, missing date or an end date before the start
+- **THEN** the period is not saved and the invalid input is identified
+
+#### Scenario: Require authentication
+- **WHEN** an anonymous caller requests period administration
+- **THEN** no period data is returned and no changes are applied
+
+#### Scenario: Create from a client
+- **WHEN** an operator chooses Create Invoicing Period on a client's Invoicing Periods collection
+- **THEN** the form asks for the label and dates with the current month as the default range
+- **AND** saving a valid period opens it for that client without requiring a client selection
+
 ### Requirement: Navigate invoicing periods and clients
 Previous Period and Next Period SHALL open the adjacent existing period for the same client in chronological order.
 Change Period SHALL offer only that client's periods.

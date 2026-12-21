@@ -36,7 +36,7 @@ Automatically trim the earlier intervals on 2 and 8 April and show the adjusted 
 
 ### Modified Capabilities
 
-- [Invoicing periods](../../specs/invoicing-periods/spec.md) can create adjacent calendar months at a client’s outer month boundaries.
+- [Invoicing periods](../../specs/invoicing-periods/spec.md) can be created directly from a client or by navigating beyond an outer month boundary.
 
 This change uses the existing [owner booking](../../specs/timesheet-domain/spec.md) rules.
 

@@ -154,3 +154,15 @@ November covers 1–30 November and January covers 1–31 January.
 Going back to December and forward again opens the same January bookmark.
 
 Result:
+
+## MT-11 — Create an invoicing period directly from a client
+
+**Given** the demo ECP client with only December 2026, open it from **Clients, Projects & Tickets → Clients**.
+
+**When** the operator selects **Create Invoicing Period** on the **Invoicing Periods** collection.
+
+**Then** the form shows a label and the current month's start and end dates without a client selector.
+Enter April 2026 and dates 1–30 April 2026 and choose OK.
+The new ECP period opens with the April calendar.
+
+Result:
