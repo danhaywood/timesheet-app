@@ -318,12 +318,12 @@ class EditorTest {
                 assertThat(conflict.getConflicts()).contains("1.50 h recorded", "8.00 h pasted");
                 assertThat(conflict.getExistingWork()).contains("DEMO-102");
                 assertThat(conflict.disableConfirm()).isNotNull();
-                var skipped = conflict.resolveConflict("2026-12-14", SebImport.Resolution.SKIP);
+                var skipped = conflict.resolveConflict("2026-12-14", ImportSession.Resolution.SKIP);
                 assertThat(skipped.disableConfirm()).contains("Nothing to save");
-                var appended = skipped.resolveConflict("2026-12-14", SebImport.Resolution.APPEND);
+                var appended = skipped.resolveConflict("2026-12-14", ImportSession.Resolution.APPEND);
                 assertThat(appended.getConflicts()).contains("9.50 h total");
                 assertThat(appended.disableConfirm()).isNull();
-                var replaced = appended.resolveConflict("2026-12-14", SebImport.Resolution.REPLACE);
+                var replaced = appended.resolveConflict("2026-12-14", ImportSession.Resolution.REPLACE);
                 assertThat(replaced.getConflicts()).contains("Replace");
                 assertThat(replaced.disableConfirm()).isNull();
                 assertThat(appended.disableConfirm()).isNotNull();

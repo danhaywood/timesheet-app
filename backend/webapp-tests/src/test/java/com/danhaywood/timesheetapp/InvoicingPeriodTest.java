@@ -26,7 +26,7 @@ class InvoicingPeriodTest {
     @Autowired InvoicingPeriods periods;
     @Autowired WorkingDays days;
     @Autowired SebImport importer;
-    private final SebImport.Access operator = new SebImport.Access("owner", "period-test");
+    private final ImportSession.Access operator = new ImportSession.Access("owner", "period-test");
 
     private Client client(String name) {
         return projects.clients().stream().filter(c -> c.getName().equals(name)).findFirst().orElseThrow();

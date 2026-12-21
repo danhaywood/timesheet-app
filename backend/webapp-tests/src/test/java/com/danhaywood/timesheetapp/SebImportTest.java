@@ -13,7 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.*;
-import static com.danhaywood.timesheetapp.SebImport.Resolution.*;
+import static com.danhaywood.timesheetapp.ImportSession.Resolution.*;
 
 @ActiveProfiles("default")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -23,7 +23,7 @@ import static com.danhaywood.timesheetapp.SebImport.Resolution.*;
 class SebImportTest {
     @Autowired SebImport importer;
     @Autowired EntityManagerFactory factory;
-    final SebImport.Access access = new SebImport.Access("owner", "first");
+    final ImportSession.Access access = new ImportSession.Access("owner", "first");
 
     InvoicingPeriod.Scope scope;
     InvoicingPeriod.Scope ecpScope;
@@ -131,7 +131,7 @@ class SebImportTest {
     @Test void rejectsChangedTicketsSessionsExpiryAndDifferentInput() {
         var source = "02/01/2027\tABC\tNew\t1";
         var review = importer.preview(access, scope, source);
-        assertThatThrownBy(() -> importer.confirm(new SebImport.Access("owner", "second"), scope, review, source))
+        assertThatThrownBy(() -> importer.confirm(new ImportSession.Access("owner", "second"), scope, review, source))
                 .isInstanceOf(SecurityException.class);
         assertThatThrownBy(() -> importer.confirm(access, scope, review, source + "0")).isInstanceOf(IllegalArgumentException.class);
         assertThatIllegalArgumentException().isThrownBy(() -> importer.preview(access, ecpScope, source));
