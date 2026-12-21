@@ -1,6 +1,6 @@
 # Synchronize mobile and web edits
 
-[Roadmap](../README.md) · Activities 22a–22e
+[Roadmap](../README.md) · Activities 23a–23e
 
 ## Why
 
@@ -8,15 +8,15 @@ Offline edits need to reach the server reliably while the phone remains usable.
 
 ## Delivery order
 
-22a and 22b work entirely offline and can proceed alongside backend activities 19–21.
+23a and 23b work entirely offline and can proceed alongside backend activities 19–22.
 The connected stages build on the [web API](../../specs/timesheet-web-api/spec.md) and [sync contract](../../specs/timesheet-sync-contract/spec.md).
 
-- 22a — [Align Android catalogue rules with Causeway](../../changes/archive/2026-12-21-align-android-catalogue/proposal.md) (completed 2026-12-21)
-  - Before 22b — [Refine Android project and ticket editing](../../changes/archive/2026-12-21-refine-android-catalogue/proposal.md) (completed 2026-12-21)
-- 22b — [Track pending edits and show the count](../track-pending-edits/proposal.md)
-- 22c — [Connect Android and download a read-only week](../connect-android-read-only/proposal.md)
-- 22d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)
-- 22e — [Resolve conflicts and synchronise in the background](../resolve-sync-conflicts/proposal.md)
+- 23a — [Align Android catalogue rules with Causeway](../../changes/archive/2026-12-21-align-android-catalogue/proposal.md) (completed 2026-12-21)
+  - Before 23b — [Refine Android project and ticket editing](../../changes/archive/2026-12-21-refine-android-catalogue/proposal.md) (completed 2026-12-21)
+- 23b — [Track pending edits and show the count](../track-pending-edits/proposal.md)
+- 23c — [Connect Android and download a read-only week](../connect-android-read-only/proposal.md)
+- 23d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)
+- 23e — [Resolve conflicts and synchronise in the background](../resolve-sync-conflicts/proposal.md)
 
 ## End-to-end scope
 

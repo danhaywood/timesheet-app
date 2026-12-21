@@ -1,6 +1,6 @@
 # Track pending edits and show the count
 
-[Activity 22b on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Outline proposal
+[Activity 23b on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Outline proposal
 
 ## Scope
 
@@ -11,8 +11,8 @@ Count a shared boundary once and an activity with its tags once.
 Exclude drafts, failed writes and retries.
 Coalesce eligible unsent changes and handle Undo and Redo before and after dispatch.
 Show an accessible count distinct from save status without implying a server connection.
-Keep pre-existing local data separate for first connection in 22c.
-Use simulated receipts and conflicts until 22d connects the outbox.
+Keep pre-existing local data separate for first connection in 23c.
+Use simulated receipts and conflicts until 23d connects the outbox.
 
 ## Demonstration
 

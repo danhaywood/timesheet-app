@@ -76,6 +76,52 @@ The export status highlights missing or mismatched amounts for itemised clients 
 Correcting an activity preserves the existing breakdown.
 Moving a ticket within the same day transfers its amount and leaves both activity durations unchanged.
 
+## Import Seb's DSP timesheet
+
+Sign in and open **Timesheets → Import Seb's DSP Timesheet**.
+The destination is always Seb, DSP and TDA2, even when your default owner is Dan.
+Copy complete DSP days from Excel without any total rows.
+Choose **Preview** to open the spreadsheet cells dialog.
+Paste columns A–F to retain activity notes, or A–D to use WI Description as notes.
+The matching header is optional.
+
+The following example uses tabs between cells.
+
+```text
+Date	Work Item ID	WI Description	Hours	Days	Description
+07/12/2026	00123	Development	2	0.25	Planning
+07/12/2026	00123	Development	6	0.75	Implementation
+```
+
+Use day/month/year, a decimal point and positive multiples of 0.50 hours.
+Days is ignored.
+Format work item IDs as text in Excel to preserve leading zeros.
+Keep each cell on one line without embedded tabs.
+Split pastes over 500 data rows or 100,000 characters between dates.
+
+Choose **OK** and check the days, totals and proposed tickets alongside any existing DSP work.
+Each row creates a separate unscheduled activity with all its hours allocated to that ticket.
+The import creates missing DSP tickets from WI Description on confirmation and leaves existing tickets unchanged.
+Matching days are skipped, including when rows are reordered.
+**Confirm** stays visible and the summary explains what blocks it.
+For each differing date, choose **Resolve Conflict**, select a date and choose how to handle Seb's DSP work.
+
+- **Replace** removes all of Seb's DSP activities on that date, including other DSP projects, and records the supplied rows under TDA2.
+- **Append** keeps the existing activities and adds every supplied row, including any overlap.
+- **Skip** ignores the supplied rows for that date and creates no tickets solely for them.
+
+For example, the demo has 1.50 hours on DEMO-102 on 14 December 2026.
+If the paste has 4 hours for that date, Replace gives 4 hours, Append gives 5.50 hours and Skip keeps 1.50 hours.
+Use **Resolve Conflict** again to revise a decision.
+The choices take effect together only when you choose **Confirm**.
+Confirm within 15 minutes of preview in the same session.
+A fresh preview clears all decisions.
+To correct the paste, choose **Preview** again, edit the cells and choose **OK**.
+Each submitted preview replaces the previous one in that session.
+**Cancel** in the dialog leaves the previous preview intact.
+**Cancel** on the import view discards the preview without saving.
+Open the day for Seb or refresh his week in the weekly editor to check the result.
+
 ## Manage related activities
 
 On the working day, use **Record** or **Record Minutes** on the Activities collection.

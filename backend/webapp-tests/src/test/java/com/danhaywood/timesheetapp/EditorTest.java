@@ -10,6 +10,12 @@ import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import org.apache.causeway.applib.services.iactn.InteractionService;
+import org.apache.causeway.applib.services.iactn.InteractionContext;
+import org.apache.causeway.applib.services.user.UserMemento;
+import org.apache.causeway.applib.services.bookmark.BookmarkService;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,7 +48,7 @@ class EditorTest {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=fixture-test&timezone=" + zone.group(1)));
         var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(home.body()).contains("Open Day");
+        assertThat(home.body()).contains("Open Day", "DSP Timesheet");
         return browser;
     }
 
@@ -250,6 +256,82 @@ class EditorTest {
                     .extracting(java.net.HttpCookie::getName).doesNotContain("causewayWicketRememberMe");
             var landing = HttpRequest.newBuilder(URI.create(root() + "/wicket/")).build();
             assertThat(client.send(landing, HttpResponse.BodyHandlers.ofString()).body()).contains("signInForm");
+        }
+    }
+
+    @Autowired SebImports imports;
+    @Autowired BookmarkService bookmarks;
+
+    @Test void privateImportViewSurvivesBookmarkAndUpdatesTheWeeklyEditor() throws Exception {
+        var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"));
+        var request = new MockHttpServletRequest();
+        String cells = "07/12/2026\tNEW-1\tTitle\t2\t0.25\t<Planning>\r\n07/12/2026\tNEW-1\tTitle\t6\t0.75\t";
+        request.addParameter("form:cells", cells);
+        var previous = RequestContextHolder.getRequestAttributes();
+        try (var client = login()) {
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+            assertThatThrownBy(() -> interactions.runAnonymous(imports::importSebTimesheet))
+                    .isInstanceOf(SecurityException.class);
+            var bookmark = interactions.call(operator, () -> {
+                var start = imports.importSebTimesheet();
+                assertThat(start.disableConfirm()).isNotNull();
+                var conflict = start.preview(cells.replace("07/", "14/"));
+                assertThat(conflict.getSummary()).contains("Resolve Conflict", "2026-12-14");
+                assertThat(conflict.choices0ResolveConflict()).containsExactly("2026-12-14");
+                assertThat(conflict.getConflicts()).contains("1.50 h recorded", "8.00 h pasted");
+                assertThat(conflict.getExistingWork()).contains("DEMO-102");
+                assertThat(conflict.disableConfirm()).isNotNull();
+                var skipped = conflict.resolveConflict("2026-12-14", SebImport.Resolution.SKIP);
+                assertThat(skipped.disableConfirm()).contains("Nothing to save");
+                var appended = skipped.resolveConflict("2026-12-14", SebImport.Resolution.APPEND);
+                assertThat(appended.getConflicts()).contains("9.50 h total");
+                assertThat(appended.disableConfirm()).isNull();
+                var replaced = appended.resolveConflict("2026-12-14", SebImport.Resolution.REPLACE);
+                assertThat(replaced.getConflicts()).contains("Replace");
+                assertThat(replaced.disableConfirm()).isNull();
+                assertThat(appended.disableConfirm()).isNotNull();
+                var preview = replaced.preview(cells.trim());
+                assertThat(preview.getSummary()).contains("8.00 h");
+                assertThat(preview.getTickets()).contains("Create NEW-1");
+                assertThat(preview.getProposedActivities()).contains("<Planning>", "6.00 h · Title");
+                assertThat(preview.viewModelMemento()).doesNotContain("Planning", "NEW-1");
+                assertThat(preview.disableConfirm()).isNull();
+                return bookmarks.bookmarkForElseFail(preview);
+            });
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+            interactions.run(operator, () -> {
+                var other = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
+                assertThat(other.disableConfirm()).isNotNull();
+                assertThat(other.default0Preview()).isNull();
+                assertThat(other.confirm().getSummary()).doesNotContain("Saved", "Planning");
+            });
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+            interactions.run(operator, () -> {
+                var restored = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
+                assertThat(restored.default0Preview()).isEqualTo(cells.replace("\r\n", "\n"));
+                assertThat(restored.cancel().getSummary()).contains("Cancelled");
+                assertThat(restored.disableConfirm()).isNotNull();
+            });
+            String monday = "2026-12-07";
+            var seb = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Seb")).findFirst().orElseThrow();
+            assertThat(week(client, seb.id(), monday).days().getFirst().id()).isNull();
+            interactions.run(operator, () -> {
+                var first = imports.importSebTimesheet().preview(cells);
+                var edited = first.preview(cells.replace("Planning", "Edited"));
+                assertThat(first.confirm().getSummary()).doesNotContain("Saved");
+                var saved = edited.confirm();
+                assertThat(saved.getSummary()).contains("Saved 2 activities", "Created 1 tickets");
+                assertThat(saved.default0Preview()).isNull();
+                var repeat = saved.preview(cells.replace("Planning", "Edited"));
+                assertThat(repeat.getSummary()).contains("0 to add");
+                assertThat(repeat.disableConfirm()).isNotNull();
+            });
+            var view = week(client, seb.id(), monday);
+            assertThat(view.days().getFirst().entries()).extracting(WeekView.Entry::seconds)
+                    .containsExactlyInAnyOrder(7200L, 21600L);
+            assertThat(view.days().getFirst().entries()).allMatch(e -> "Ready".equals(e.status()));
+        } finally {
+            RequestContextHolder.setRequestAttributes(previous);
         }
     }
 }
