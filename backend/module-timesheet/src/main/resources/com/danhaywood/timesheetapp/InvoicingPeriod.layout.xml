@@ -17,8 +17,15 @@
                     <bs3:row>
                         <bs3:col span="12">
                             <cpt:fieldSet name="Identity" id="identity" unreferencedProperties="true">
-                                <cpt:property id="client"/>
+                                <cpt:property id="client">
+                                    <cpt:action id="previousClient" position="BELOW"/>
+                                    <cpt:action id="changeClient" position="BELOW"/>
+                                    <cpt:action id="nextClient" position="BELOW"/>
+                                </cpt:property>
                                 <cpt:property id="label">
+                                    <cpt:action id="previousPeriod" position="BELOW"/>
+                                    <cpt:action id="changePeriod" position="BELOW"/>
+                                    <cpt:action id="nextPeriod" position="BELOW"/>
                                     <cpt:action id="amend" position="BELOW"/>
                                 </cpt:property>
                                 <cpt:property id="startDate"/>

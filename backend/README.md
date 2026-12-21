@@ -85,6 +85,10 @@ Periods for one client cannot share a date.
 Different clients can cover the same dates.
 
 Use **Invoicing Periods → Invoicing Periods** or open a client to see its periods.
+Under **Label**, use **Previous Period**, **Change Period** or **Next Period** to open another period for the same client.
+Under **Client**, use **Previous Client**, **Change Client** or **Next Client** to visit clients with periods in alphabetical order.
+Switching clients opens the period covering the original start date or the closest range, preferring the earlier period on a tie.
+These actions only navigate between existing records.
 To split December, use **Amend** on the existing DSP period to end it on 11 December and create a second period starting on 12 December.
 Changing a period changes which activities appear in it and leaves the bookings themselves intact.
 The **Working Days** tab on the right opens in FullCalendar with a daily activity count per owner for this client.

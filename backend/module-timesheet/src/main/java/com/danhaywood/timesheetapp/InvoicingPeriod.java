@@ -1,7 +1,9 @@
 package com.danhaywood.timesheetapp;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -58,6 +60,77 @@ public class InvoicingPeriod extends RecordBase {
     public List<PeriodWorkingDay> getWorkingDays() { return periods.workingDays(this); }
 
     public List<Activity> getActivities() { return periods.activities(this); }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public InvoicingPeriod changePeriod(InvoicingPeriod period) {
+        if (period == null || !period.getClient().getUuid().equals(client.getUuid()))
+            throw new IllegalArgumentException("Choose a period for " + client.getName());
+        return period;
+    }
+
+    public List<InvoicingPeriod> choices0ChangePeriod() { return periods.forClient(client); }
+    public InvoicingPeriod default0ChangePeriod() { return this; }
+
+    // The period picker lists the most recent period first.
+    private Optional<InvoicingPeriod> adjacentPeriod(int direction) {
+        return adjacent(choices0ChangePeriod(), this, -direction);
+    }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public InvoicingPeriod previousPeriod() {
+        return adjacentPeriod(-1).orElseThrow(() -> new IllegalStateException("No earlier period"));
+    }
+    public String disablePreviousPeriod() { return adjacentPeriod(-1).isEmpty() ? "No earlier period" : null; }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public InvoicingPeriod nextPeriod() {
+        return adjacentPeriod(1).orElseThrow(() -> new IllegalStateException("No later period"));
+    }
+    public String disableNextPeriod() { return adjacentPeriod(1).isEmpty() ? "No later period" : null; }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public InvoicingPeriod changeClient(Client client) {
+        return periods.forClient(client).stream()
+                .min(Comparator.comparingLong((InvoicingPeriod p) -> p.distanceTo(startDate))
+                        .thenComparing(InvoicingPeriod::getStartDate))
+                .orElseThrow(() -> new IllegalArgumentException("Choose a client with invoicing periods"));
+    }
+
+    private long distanceTo(LocalDate date) {
+        if (date.isBefore(startDate)) return startDate.toEpochDay() - date.toEpochDay();
+        if (date.isAfter(endDate)) return date.toEpochDay() - endDate.toEpochDay();
+        return 0;
+    }
+
+    public List<Client> choices0ChangeClient() { return periods.clientsWithPeriods(); }
+    public Client default0ChangeClient() { return client; }
+
+    private Optional<Client> adjacentClient(int direction) {
+        return adjacent(choices0ChangeClient(), client, direction);
+    }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public InvoicingPeriod previousClient() {
+        return changeClient(adjacentClient(-1).orElseThrow(() -> new IllegalStateException("No previous client")));
+    }
+    public String disablePreviousClient() { return adjacentClient(-1).isEmpty() ? "No previous client" : null; }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public InvoicingPeriod nextClient() {
+        return changeClient(adjacentClient(1).orElseThrow(() -> new IllegalStateException("No next client")));
+    }
+    public String disableNextClient() { return adjacentClient(1).isEmpty() ? "No next client" : null; }
+
+    private static <T extends RecordBase> Optional<T> adjacent(List<T> choices, T current, int offset) {
+        for (int i = 0; i < choices.size(); i++) {
+            if (choices.get(i).getUuid().equals(current.getUuid())) {
+                int target = i + offset;
+                if (target >= 0 && target < choices.size()) return Optional.of(choices.get(target));
+                break;
+            }
+        }
+        return Optional.empty();
+    }
 
     @Action
     public InvoicingPeriod amend(String label, LocalDate startDate, LocalDate endDate) {

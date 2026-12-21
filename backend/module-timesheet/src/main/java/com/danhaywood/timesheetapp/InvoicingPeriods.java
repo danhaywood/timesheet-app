@@ -79,6 +79,14 @@ public class InvoicingPeriods {
         return invoicingPeriods().stream().filter(p -> p.getClient().getUuid().equals(client.getUuid())).toList();
     }
 
+    List<Client> clientsWithPeriods() {
+        return em.createQuery("""
+                select c from Client c where exists
+                (select p from InvoicingPeriod p where p.client = c)
+                order by c.nameKey
+                """, Client.class).getResultList();
+    }
+
     PeriodWorkingDay restoreWorkingDay(String memento) {
         var ids = memento.split(":");
         var period = em.createQuery("select p from InvoicingPeriod p where p.uuid=:id", InvoicingPeriod.class)

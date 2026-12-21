@@ -36,6 +36,50 @@ class InvoicingPeriodTest {
         return periods.invoicingPeriods().stream().filter(p -> p.getLabel().equals(name)).findFirst().orElseThrow();
     }
 
+    @Test void navigatesExistingPeriodsAcrossGapsWithoutReassigningWork() {
+        interactions.runAnonymous(() -> {
+            var a = projects.createClient("AAA", true, Client.TicketPolicy.OPTIONAL);
+            projects.createClient("AAB", true, Client.TicketPolicy.OPTIONAL);
+            var c = projects.createClient("AAC", true, Client.TicketPolicy.OPTIONAL);
+            var date = LocalDate.of(2029, 1, 10);
+            periods.createInvoicingPeriod(a, "First week", date.minusDays(6), date.minusDays(2));
+            periods.createInvoicingPeriod(a, "Second week", date.plusDays(2), date.plusDays(8));
+            periods.createInvoicingPeriod(c, "Gap", date, date);
+        });
+        interactions.runAnonymous(() -> {
+            var first = period("First week");
+            var second = period("Second week");
+            var gap = period("Gap");
+            var before = periods.invoicingPeriods().stream().map(InvoicingPeriod::scope).toList();
+            assertThat(first.choices0ChangePeriod()).containsExactly(second, first);
+            assertThat(first.disablePreviousPeriod()).isNotBlank();
+            assertThat(first.disableNextPeriod()).isNull();
+            assertThat(first.nextPeriod()).isSameAs(second);
+            assertThat(second.previousPeriod()).isSameAs(first);
+            assertThat(second.disableNextPeriod()).isNotBlank();
+            assertThat(first.changePeriod(second)).isSameAs(second);
+            assertThatIllegalArgumentException().isThrownBy(() -> first.changePeriod(gap));
+            assertThat(first.choices0ChangeClient()).extracting(Client::getName).doesNotContain("AAB");
+            assertThat(first.disablePreviousClient()).isNotBlank();
+            assertThat(first.nextClient()).isSameAs(gap);
+            assertThat(gap.previousClient()).isSameAs(first);
+            assertThatIllegalArgumentException().isThrownBy(() -> first.changeClient(client("AAB")));
+            assertThat(periods.invoicingPeriods().stream().map(InvoicingPeriod::scope)).containsExactlyElementsOf(before);
+        });
+    }
+
+    @Test void switchesBetweenSplitAndMonthlyPeriodsUsingTheStartDate() {
+        interactions.runAnonymous(() -> {
+            var first = period("December 2026 Part 1");
+            var second = period("December 2026 Part 2");
+            var monthly = period("December 2026");
+            assertThat(first.nextPeriod()).isSameAs(second);
+            assertThat(second.nextClient()).isSameAs(monthly);
+            assertThat(second.changeClient(monthly.getClient())).isSameAs(monthly);
+            assertThat(monthly.previousClient()).isSameAs(first);
+        });
+    }
+
     @Test void defaultsAndValidation() {
         var clock = VirtualClock.frozenAt(Instant.parse("2028-01-31T23:30:00Z"));
         interactions.run(InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"))
