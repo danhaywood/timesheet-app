@@ -22,3 +22,27 @@ I found no outstanding requirement gaps.
 `git diff --check 6b460d2 c4c3348` passed.
 I reviewed the automated tests and manual scenarios without independently running Maven or the browser.
 Concurrent submissions and cross-session behaviour remain unverified by this review.
+
+## Follow-up review of working days and Wicket titles
+
+I compared `32a1f95` with `0f54fe5` in a clean worktree.
+
+### Regressions introduced by this change
+
+No regressions found.
+The new query groups the client's matching activities by working day without joining ticket allocations.
+The existing flat Activities query and Import Seb action remain in place.
+
+### Pre-existing defects
+
+No pre-existing defects identified in these paths.
+
+### Verification and open questions
+
+I reviewed the delta specification, MT-9, the integration test and the Causeway 4.0.0-M2 FullCalendar event handler.
+The handler bookmarks the underlying day returned by `backend/webapp/src/main/java/com/danhaywood/timesheetapp/TimesheetApplication.java:68`.
+`git diff --check 32a1f95 0f54fe5` passed.
+I did not independently run Maven or exercise the browser.
+The title setting in `backend/webapp/src/main/resources/application.properties:12` applies across Wicket, so a browser check of an unrelated table would also be useful.
+I did not verify how Wicket handles a saved summary bookmark after an amendment excludes the day.
+In that case `backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/InvoicingPeriods.java:86` calls `getFirst()` on an empty result, although normal calendar navigation uses the working day bookmark directly.
