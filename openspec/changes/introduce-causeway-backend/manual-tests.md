@@ -146,6 +146,36 @@ Result:
 
 Result:
 
+## MT-13 — Preserve concurrent ticket allocations
+
+**Given** Dan's Monday TDA1 booking with DEMO-101, create a further DSP ticket C in Wicket, refresh Compose and tick DEMO-102 without saving.
+
+**When** linking C with 0.25 hours in Wicket, then saving Compose, refresh the conflicted draft, check the selection and save again.
+
+**Then** DEMO-101, DEMO-102 and C remain linked and C retains its 0.25 hours.
+
+Result:
+
+## MT-14 — Protect corrections before moving a boundary
+
+**Given** two adjacent Andi bookings on Tuesday at 09:01–09:29 and 09:29–09:53, edit the first booking's notes.
+
+**When** looking at Move boundary, check its state, cancel and reopen the same booking.
+
+**Then** the action is disabled while the notes are unsaved and available again after cancellation.
+
+Result:
+
+## MT-15 — Retry an incomplete conflict
+
+**Given** two tabs editing the notes on Seb's Monday booking, save the first tab and intercept the second tab's save response.
+
+**When** removing current from the JSON string inside data.timesheet_WeeklyEditor__submit, forward the incomplete response, disable interception and choose Retry.
+
+**Then** the second tab resends identical input and displays the original conflict with 1.50 hours and both sets of notes.
+
+Result:
+
 ## Coverage
 
 | Requirement or behaviour commit | Scenarios |
@@ -160,5 +190,6 @@ Result:
 | 3bb7cce connects Compose | MT-1 to MT-8, MT-11 |
 | 407af39 hosts the editor | MT-9, MT-10 |
 | d133541 isolates the comparison | MT-12 |
+| b618660 protects pending edits | MT-13 to MT-15 |
 
 MT-1 to MT-3, MT-11 and MT-12 also check existing fixtures, Wicket, precision rules, standalone preview and viewer comparison behaviour.
