@@ -2,7 +2,7 @@
 
 ## Setup
 
-Use Maven with JDK 21 from [contract/](../../../contract/).
+Use Maven with JDK 21 from [contract/](../../../../contract/).
 All inputs are synthetic files in `src/test/resources/`.
 Run `mvn -B clean verify` for the complete suite or the individual commands below.
 Check the named tests in `target/surefire-reports/` for zero failures and errors.

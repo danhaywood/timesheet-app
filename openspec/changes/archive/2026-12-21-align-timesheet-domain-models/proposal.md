@@ -1,6 +1,6 @@
 # Align timesheet domain models
 
-[Activity 24c.1 on the roadmap](../../planned-changes/README.md)
+[Activity 24c.1 on the roadmap](../../../planned-changes/README.md)
 
 ## Why
 
@@ -9,7 +9,7 @@ A common, testable week format will let both Kotlin clients read the same data w
 
 ## What Changes
 
-- Add an executable v2 week schema and synthetic fixtures alongside the existing v1 day examples in [contract/](../../../contract/).
+- Add an executable v2 week schema and synthetic fixtures alongside the existing v1 day examples in [contract/](../../../../contract/).
 - Map all four models to one vocabulary for owners, catalogue records, days, activities and ticket links.
 - Specify exact local seconds, owner rules, access scope, revisions, absent days and optional fields.
 - Exercise project corrections, link transfers, protected deletion and uppercase ticket identity before applications adopt the format.

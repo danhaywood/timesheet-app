@@ -2,7 +2,7 @@
 
 The [proposal](proposal.md) covers the connected web editor, Android, Causeway and the executable contract.
 The standalone web sample is independent.
-The original [sync design](../archive/2026-12-21-define-timesheet-sync-contract/design.md) uses wall-clock minutes and two-place decimal hours for Dan.
+The original [sync design](../2026-12-21-define-timesheet-sync-contract/design.md) uses wall-clock minutes and two-place decimal hours for Dan.
 A single minute of Andi’s time cannot be represented exactly in hundredths of an hour.
 
 ## Goals / Non-Goals
@@ -72,4 +72,4 @@ Keep the Kotlin DTO library independent of Room, JPA and UI state.
 
 Add fixtures and checks alongside v1 without changing live readers or persisted records.
 Keep v1 available if a consumer cannot decode v2 and reject unsupported versions explicitly.
-Introduce and migrate real consumers in the [staged sync plan](../../planned-changes/synchronise-timesheets/proposal.md).
+Introduce and migrate real consumers in the [staged sync plan](../../../planned-changes/synchronise-timesheets/proposal.md).

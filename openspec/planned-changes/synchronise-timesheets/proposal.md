@@ -16,7 +16,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - 24b — [Track pending edits and show the count](../../changes/archive/2026-12-21-track-pending-edits/proposal.md) (completed 2026-12-21)
   - Before 24c — [Set a default ticket prefix per client](../../changes/archive/2026-12-21-default-client-ticket-prefix/proposal.md) (completed 2026-12-21)
   - Before 24c — [Double-tap a palette project to edit it](../../changes/archive/2026-12-21-double-tap-project-edit/proposal.md) (completed 2026-12-21)
-- **24c.1** [Align the four timesheet domain models](../../changes/align-timesheet-domain-models/proposal.md) on `main` (active proposal)
+- **24c.1** [Align the four timesheet domain models](../../changes/archive/2026-12-21-align-timesheet-domain-models/proposal.md) on `main` (completed 2026-12-21)
 - **24c.2** [Introduce shared Kotlin DTOs](../introduce-shared-kotlin-dtos/proposal.md) on `main`
 - **24c.3** [Align Causeway and expose the versioned week](../align-causeway-timesheet-domain/proposal.md) on `backend`
 - **24c.4** [Adopt shared DTOs in Compose Web](../adopt-shared-dtos-in-web/proposal.md) on `backend`
