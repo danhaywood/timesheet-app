@@ -176,6 +176,21 @@ Result:
 
 Result:
 
+## MT-16 — Home page and GraphiQL
+
+**Given** a fresh browser session, open http://127.0.0.1:8080/index.html and choose GraphiQL before signing in.
+
+**When** Wicket prompts for credentials, sign in, return to the home page at / and open GraphiQL.
+Run the supplied Week query, clear Expand JSON on run and execute it again.
+Inspect the documentation and the Save template without submitting a write.
+
+**Then** the first result shows the demo week with Andi's 215-minute entry and the second shows the same data in a JSON string.
+Only the weekly editor operations appear in the schema.
+The home page also opens Wicket and the packaged weekly view.
+A build without editor assets explains how to include them.
+
+Result:
+
 ## Coverage
 
 | Requirement or behaviour commit | Scenarios |
@@ -183,7 +198,7 @@ Result:
 | Scoped weekly reads | MT-1, MT-9 |
 | Atomic day commands | MT-2, MT-5, MT-6, MT-8 |
 | Durable operation receipts | MT-7, MT-8, MT-10 |
-| Protected hosting | MT-9, MT-10 |
+| Protected hosting | MT-9, MT-10, MT-16 |
 | Connected weekly view | MT-1, MT-11 |
 | Edit a working day | MT-2 to MT-5, MT-8 |
 | Client ticket capture | MT-6 |
@@ -191,5 +206,6 @@ Result:
 | 407af39 hosts the editor | MT-9, MT-10 |
 | d133541 isolates the comparison | MT-12 |
 | b618660 protects pending edits | MT-13 to MT-15 |
+| fc4f4c1 adds the home page and GraphiQL | MT-16 |
 
 MT-1 to MT-3, MT-11 and MT-12 also check existing fixtures, Wicket, precision rules, standalone preview and viewer comparison behaviour.
