@@ -8,7 +8,6 @@ For April scenarios, use **Activities → Create Invoicing Period** for ECP, lab
 Open that period and choose **Import Andi**.
 Copy [Sheet1 A1:P58](ahuber-apr2026.xlsx) for the full example.
 Enter other examples in Excel using ISO dates, whole-minute times and tab-separated columns A–D, then paste into **Spreadsheet cells** and choose **OK**.
-Use the calendar arrows to display the imported month.
 Checks labelled *unverified* have not been exercised through the running browser.
 
 ## MT-1 — Start on behalf of Andi
@@ -124,5 +123,20 @@ Result:
 Repeat separately with a 16-minute delay or with a new overlapping booking before confirming.
 In a fresh run, submit Confirm twice and check there are only 57 activities.
 For deterministic late failure and rollback, run the AndiImportTest integration suite.
+
+Result:
+
+## MT-9 — Calendar follows the invoicing period
+
+**Given** the demo periods and an empty ECP April 2026 period.
+
+**When** the operator opens April and views Working Days.
+
+**Then** the month is April 2026 with 30 enabled dates, even before importing.
+After importing the full example, returning via the period link shows the 23 April events without using calendar arrows.
+
+**When** the operator opens DSP December Part 1, selects Next Period and then Previous Period.
+
+**Then** the enabled dates change from 1–11 December to 12–31 December and back to 1–11 December.
 
 Result:
