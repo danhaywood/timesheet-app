@@ -83,7 +83,28 @@ internal interface DayStore {
     suspend fun restore(before: DaySnapshot, previous: List<Allocation>) = save(before, previous)
 }
 
-internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore, ClientStore {
+internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore, ClientStore, TicketStore {
+    override suspend fun changeTicket(project: Project, ticket: Ticket, remove: Boolean, protectedIds: Set<UUID>) {
+        db.withTransaction {
+            val owner = ticket.clientId.toString()
+            require(project.client?.id == ticket.clientId)
+            require(db.projects().projects().single { it.id == project.id.toString() }.clientId == owner)
+            val tickets = db.tickets()
+            val id = ticket.id.toString()
+            val current = tickets.find(id)?.ticket()
+            if (remove) {
+                require(ticket.id !in protectedIds)
+                if (current != null) {
+                    check(current == ticket && tickets.deleteUnused(id, owner) == 1)
+                }
+            } else {
+                val canonical = ticket.canonical()
+                if (current == null) tickets.writeTickets(TicketBook(), listOf(canonical))
+                else check(current == canonical)
+            }
+        }
+    }
+
     override suspend fun saveClient(before: Client?, next: Client) {
         db.withTransaction { db.projects().writeClient(before, next) }
     }

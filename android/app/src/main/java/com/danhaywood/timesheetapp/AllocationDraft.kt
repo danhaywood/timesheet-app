@@ -26,6 +26,13 @@ internal class AllocationDraft(val original: Allocation, entries: List<Allocatio
     var searching by mutableStateOf(false)
     var details by mutableStateOf<Ticket?>(null)
 
+    fun protectedTickets(): Set<UUID> = buildSet {
+        value.links.mapTo(this) { it.ticketId }
+        addAll(staged.keys)
+        addAll(review.keys)
+        details?.let { add(it.id) }
+    }
+
     fun selected(book: TicketBook) = value.links.map { staged[it.ticketId] ?: book.tickets.getValue(it.ticketId) }
 
     fun changes(book: TicketBook) = selected(book).filter { book.tickets[it.id] != it }

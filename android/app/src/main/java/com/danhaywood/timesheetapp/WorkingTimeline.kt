@@ -85,6 +85,7 @@ internal class WorkingTimeline(
         if (editor.saving) return
         editor.error = null
         when {
+            editor.tickets != null -> if (!checkNotNull(editor.tickets).back()) editor.tickets = null
             editor.clientDraft != null -> editor.clientDraft = null
             editor.showClients -> editor.showClients = false
             editor.draft != null -> editor.change(null)
@@ -118,6 +119,22 @@ internal class WorkingTimeline(
         saveCatalogue(editor) { (store as ProjectStore).saveProject(editor.original, next) }
     }
 
+    fun saveTicket(remove: Boolean) {
+        val editor = manager ?: return
+        val directory = editor.tickets ?: return
+        val project = editor.original ?: return
+        val timeline = day ?: return
+        if (editor.saving || !editable) return
+        val ticket = if (remove) directory.selected ?: return else directory.newTicket(timeline.book) ?: return
+        if (remove && timeline.deletionProblem(ticket) != null) return
+        // The project manager locks day navigation and activity writes until verification.
+        val protectedIds = timeline.protectedTickets()
+        directory.pending = ticket
+        directory.error = null
+        editor.deleting = remove
+        saveCatalogue(editor) { (store as TicketStore).changeTicket(project, ticket, remove, protectedIds) }
+    }
+
     private fun saveCatalogue(editor: ProjectManager, write: suspend () -> Unit) {
         observation?.cancel()
         editor.saving = true
@@ -145,6 +162,20 @@ internal class WorkingTimeline(
         }
         if (latest != snapshot()) replace(latest) else status = StorageStatus.Ready
         editor.saving = false
+        editor.tickets?.let { directory ->
+            val ticket = checkNotNull(directory.pending)
+            val current = latest.book.tickets[ticket.id]
+            directory.pending = null
+            if (current == (if (editor.deleting) null else ticket)) {
+                directory.back()
+                directory.query = ""
+            } else {
+                directory.error = if (editor.deleting) "Ticket could not be deleted. Reopen it to check current details."
+                    else "Ticket could not be saved. Check the number and try again."
+            }
+            observe()
+            return
+        }
         val client = editor.clientDraft
         if (client != null) {
             val expected = if (editor.deleting) null else client.copy(name = client.name.displayName())

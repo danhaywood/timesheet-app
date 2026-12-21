@@ -24,6 +24,37 @@ class TicketStorageTest {
         context.deleteDatabase(name)
     }
 
+    @Test fun standaloneTicketsCheckReferencesAndIdentityAtCommit() = runBlocking {
+        val initial = read()
+        val dsp = initial.projects.first()
+        val other = initial.projects[1]
+        val ecp = initial.projects.first { it.client?.name == "ECP" }
+        val ticket = Ticket(dsp.client!!.id, "WI#001", "Review")
+        val independent = Ticket(ecp.client!!.id, ticket.number)
+        suspend fun change(item: Ticket, remove: Boolean = false, ids: Set<UUID> = emptySet()) =
+            store.changeTicket(dsp, item, remove, ids)
+        change(ticket)
+        change(ticket)
+        assertTrue(runCatching { change(ticket.copy(id = UUID.randomUUID(), number = "wi#001")) }.isFailure)
+        assertTrue(runCatching { change(independent) }.isFailure)
+        store.changeTicket(ecp, independent, false, emptySet())
+        assertTrue(runCatching { change(ticket, true, setOf(ticket.id)) }.isFailure)
+        assertTrue(runCatching { change(ticket.copy(title = "stale"), true) }.isFailure)
+        val entry = Allocation(other, 540, 600, links = setOf(TicketLink(ticket.id)))
+        store.save(read(), listOf(entry))
+        store.saveProject(other, other.copy(active = false))
+        assertTrue(runCatching { change(ticket, true) }.isFailure)
+        assertEquals(60, totals().recordedMinutes)
+        val tomorrow = store.observe(date.plusDays(1)).first()
+        assertTrue(ticket.id in tomorrow.book.otherUses)
+        store.save(read(), emptyList())
+        change(ticket, true)
+        db.close()
+        db = TimesheetDatabase.open(context, name)
+        store = RoomDayStore(db)
+        assertEquals(listOf(independent), read().book.tickets.values.toList())
+    }
+
     @Test fun incompleteBreakdownAndTotalsSurviveRestartAndRestore() = runBlocking {
         val before = read()
         val dsp = before.projects.first()

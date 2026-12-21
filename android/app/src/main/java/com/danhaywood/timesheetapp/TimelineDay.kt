@@ -50,6 +50,22 @@ internal class TimelineDay(
     val canRedo get() = future.isNotEmpty()
     val canUndo get() = history.isNotEmpty()
 
+    fun protectedTickets(): Set<java.util.UUID> = buildSet {
+        fun include(items: List<Allocation>) {
+            for (entry in items) entry.links.mapTo(this) { it.ticketId }
+        }
+        history.forEach(::include)
+        future.forEach(::include)
+        editor?.let { addAll(it.protectedTickets()) }
+    }
+
+    fun deletionProblem(ticket: Ticket): String? = when {
+        ticket.id in book.otherUses || entries.any { entry -> entry.links.any { it.ticketId == ticket.id } } ->
+            "An activity uses this ticket."
+        ticket.id in protectedTickets() -> "A draft, Undo or Redo still needs this ticket."
+        else -> null
+    }
+
     // A catalogue refresh changes display values even when no allocation has changed.
     fun refreshed(snapshot: DaySnapshot): TimelineDay? {
         val byId = snapshot.projects.associateBy { it.id }

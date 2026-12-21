@@ -13,6 +13,20 @@ class TicketHistoryTest {
     private val tagged = entry.copy(links = setOf(TicketLink(ticket.id)))
     private val day = TimelineDay(listOf(entry), listOf(project))
 
+    @Test fun protectDraftAndAllHistoryWithoutLosingRedo() {
+        day.save(tagged, listOf(ticket))
+        day.undo()
+        assertNotNull(day.deletionProblem(ticket))
+        day.redo()
+        day.save(entry)
+        day.save(entry.copy(description = "More work"))
+        assertNotNull(day.deletionProblem(ticket))
+        val clean = TimelineDay(listOf(entry), listOf(project), initialBook = day.book)
+        assertNull(clean.deletionProblem(ticket))
+        clean.editor = AllocationDraft(entry, clean.entries).also { it.attach(ticket) }
+        assertNotNull(clean.deletionProblem(ticket))
+    }
+
     @Test fun sharedDetailsAreIndependentOfHistoryAndLastLink() {
         day.save(tagged, listOf(ticket))
         day.delete(tagged)

@@ -58,6 +58,12 @@ internal interface TicketDao {
         WHERE a.date != :date GROUP BY l.ticketId""")
     suspend fun otherUses(date: String): List<TicketUse>
 
+    @Query("SELECT * FROM tickets WHERE id = :id")
+    suspend fun find(id: String): TicketRow?
+
+    @Query("DELETE FROM tickets WHERE id = :id AND clientId = :client AND NOT EXISTS (SELECT 1 FROM activity_tickets WHERE ticketId = :id)")
+    suspend fun deleteUnused(id: String, client: String): Int
+
     @Insert suspend fun insert(ticket: TicketRow)
     @Update suspend fun update(ticket: TicketRow)
     @Insert suspend fun link(row: LinkRow)

@@ -38,6 +38,62 @@ class ClientDirectoryTest {
         compose.waitUntil(5000) { screen.value.manager?.saving == false }
     }
 
+    @Test fun sharedTicketsDoNotCommitOrDiscardProjectDraft() {
+        start()
+        compose.onNodeWithText("Projects").performClick()
+        tap("TDA1")
+        compose.onNodeWithTag("projectDescription").performScrollTo().performClick()
+        input("projectDescription", "Keep draft")
+        fun tickets() = compose.onNodeWithTag("projectTickets").performScrollTo().performClick()
+        tickets()
+        tap("Add ticket")
+        compose.onNodeWithTag("newTicketNumber").performScrollTo().performClick()
+        input("newTicketNumber", "wi#0012")
+        compose.onNodeWithTag("newTicketTitle").performScrollTo().performClick()
+        input("newTicketTitle", "Estimate Straße")
+        save("Save ticket")
+        tap("Back")
+        compose.onNodeWithTag("projectDescription").assertTextContains("Keep draft")
+        tap("Cancel")
+        tap("TDA2")
+        tickets()
+        tap("Add ticket")
+        input("newTicketNumber", "WI#0012")
+        dialog("Save ticket").assertIsNotEnabled()
+        tap("Cancel")
+        input("directorySearch", "straße")
+        tap("WI#0012")
+        dialog("Estimate Straße").assertExists()
+        dialog("Delete ticket").performScrollTo()
+        save("Delete ticket")
+        dialog("No tickets found").assertExists()
+        tap("Back")
+        tap("Cancel")
+        tap("TDA1")
+        compose.onNodeWithTag("projectDescription").assertTextContains("")
+    }
+
+    @Test fun longClientNameLeavesRoomForTicketInput() {
+        runBlocking {
+            val store = RoomDayStore(db)
+            val client = store.addClient("Large name".repeat(10))
+            store.saveProject(null, Project.Alpha.copy(name = "LONG", client = client))
+        }
+        start()
+        compose.onNodeWithText("Projects").performClick()
+        input("projectSearch", "lon")
+        tap("LONG")
+        compose.onNodeWithTag("projectTickets").performScrollTo().performClick()
+        tap("Add ticket")
+        compose.onNodeWithTag("newTicketNumber").performScrollTo().performClick().performTextInput("wi#1")
+        compose.onNodeWithTag("newTicketDescription").performScrollTo().assertIsDisplayed()
+        dialog("Save ticket").assertIsEnabled()
+        save("Save ticket")
+        compose.onNodeWithTag("directorySearch").performClick().performTextInput("wi")
+        dialog("WI#1").assertIsDisplayed().performClick()
+        dialog("Delete ticket").performScrollTo().assertIsEnabled()
+    }
+
     @Test fun firstProjectInlineClientSurvivesCancellation() {
         db.clearAllTables()
         start()

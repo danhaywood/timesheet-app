@@ -14,6 +14,8 @@ internal data class Ticket(
 ) {
     init { require(number.isNotBlank() && number == number.trim()) }
     val key get() = number.ticketNumber().lowercase()
+
+    fun canonical(): Ticket = copy(number = number.ticketNumber()).also { require(it.number.length <= 255) }
 }
 
 internal data class TicketLink(val ticketId: UUID, val id: UUID = UUID.randomUUID())
@@ -46,8 +48,7 @@ internal data class TicketBook(
         if (changes.isEmpty()) return this
         val next = tickets.toMutableMap()
         for (draft in changes) {
-            val ticket = draft.copy(number = draft.number.ticketNumber())
-            require(ticket.number.length <= 255)
+            val ticket = draft.canonical()
             val old = next.put(ticket.id, ticket)
             require(old == null || (old.clientId == ticket.clientId && old.number == ticket.number))
         }
