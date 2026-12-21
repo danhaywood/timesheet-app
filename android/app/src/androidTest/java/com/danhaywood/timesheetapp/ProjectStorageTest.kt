@@ -64,6 +64,54 @@ class ProjectStorageTest {
         }
     }
 
+    @Test fun upgradeNineSeedsOnceAndQueuesExplicitClear() = runBlocking {
+        seed(emptyList(), 9)
+        val id = UUID.randomUUID()
+        context.openOrCreateDatabase(name, 0, null).use { db ->
+            db.execSQL("INSERT INTO clients VALUES (?, 'DSP', 'dsp', 1)", arrayOf(id.toString()))
+            db.execSQL("INSERT INTO tickets VALUES (?, ?, '001', '001', '', '')",
+                arrayOf(UUID.randomUUID().toString(), id.toString()))
+        }
+        open { store, db ->
+            val dsp = store.observe(date).first().clients.single()
+            assertEquals("WI#", dsp.ticketPrefix)
+            assertEquals(0, db.pending().count().first())
+            store.saveClient(dsp, dsp.copy(ticketPrefix = null))
+        }
+        open { store, db ->
+            val day = store.observe(date).first()
+            assertNull(day.clients.single().ticketPrefix)
+            assertEquals("001", day.book.tickets.values.single().number)
+            val edit = db.pending().head()!!.edit()
+            val key = "client/$id"
+            assertEquals("WI#", JSONObject(edit.before.getValue(key)).getString("ticketPrefix"))
+            assertEquals(JSONObject.NULL, JSONObject(edit.after.getValue(key)).get("ticketPrefix"))
+        }
+    }
+
+    @Test fun upgradePreservesCancellationOfAnUnsentClientCreation() = runBlocking {
+        seed(emptyList(), 9)
+        val id = UUID.randomUUID()
+        val legacy = """{"client/$id":{"name":"Acme","included":true}}"""
+        context.openOrCreateDatabase(name, 0, null).use { db ->
+            db.execSQL("INSERT INTO clients VALUES (?, 'Acme', 'acme', 1)", arrayOf(id.toString()))
+            db.execSQL("INSERT INTO pending_edits VALUES (1, 'new', 'Waiting', '{}', ?, NULL)", arrayOf(legacy))
+        }
+        open { store, db ->
+            store.removeClient(store.observe(date).first().clients.single())
+            assertEquals(0, db.pending().count().first())
+        }
+    }
+
+    @Test fun earlyNineUpgradeKeepsPendingOperations() = runBlocking {
+        seed(emptyList(), 9)
+        context.openOrCreateDatabase(name, 0, null).use { db ->
+            db.execSQL("ALTER TABLE pending_edits DROP COLUMN reapply")
+            db.execSQL("INSERT INTO pending_edits VALUES (1, 'op', 'Waiting', '{}', '{}')")
+        }
+        open { _, db -> assertEquals("op", db.pending().head()!!.operation) }
+    }
+
     @Test fun upgradeVersionEightLeavesExistingWorkOutsideQueue() = runBlocking {
         val entry = Allocation(Project.Alpha, 540, 600, "Existing")
         seed(listOf(entry), 8)

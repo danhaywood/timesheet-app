@@ -73,11 +73,21 @@ internal fun ClientDirectory(screen: WorkingTimeline, manager: ProjectManager) {
             style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(draft.name, {
             manager.error = null
-            manager.clientDraft = draft.copy(name = it)
+            manager.clientDraft = draft.copy(name = it, ticketPrefix =
+                if (manager.clientOriginal == null && !manager.prefixEdited) defaultTicketPrefix(it) else draft.ticketPrefix)
         }, label = { Text("Client name") }, singleLine = true, enabled = enabled,
             isError = manager.error?.field == CatalogueField.ClientName,
             modifier = Modifier.fillMaxWidth().testTag("clientName"))
         CatalogueWarning(manager.error, CatalogueField.ClientName)
+        OutlinedTextField(draft.ticketPrefix.orEmpty(), {
+            manager.error = null
+            manager.prefixEdited = true
+            manager.clientDraft = draft.copy(ticketPrefix = it)
+        }, label = { Text("Default ticket prefix (optional)") }, singleLine = true, enabled = enabled,
+            visualTransformation = uppercaseCode, keyboardOptions = codeKeyboard,
+            isError = draft.prefixTooLong,
+            modifier = Modifier.fillMaxWidth().testTag("clientTicketPrefix"))
+        CatalogueWarning(manager.error, CatalogueField.TicketPrefix)
         ListItem(
             headlineContent = { Text("Include in client totals") },
             supportingContent = { Text("Applies to all months. By project always shows all recorded time.") },

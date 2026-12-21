@@ -43,7 +43,7 @@ internal class TicketDirectory(val client: Client) {
     }
 
     fun problem(book: TicketBook): String? {
-        val code = number.ticketNumber()
+        val code = client.enteredNumber(number)
         return when {
             code.isEmpty() -> "Enter a ticket number."
             code.length > 255 -> "Use at most 255 characters for a ticket number."
@@ -55,7 +55,7 @@ internal class TicketDirectory(val client: Client) {
 
     fun newTicket(book: TicketBook): Ticket? =
         if (!creating || problem(book) != null) null
-        else Ticket(client.id, number.ticketNumber(), title, description, id)
+        else Ticket(client.id, client.enteredNumber(number), title, description, id)
 }
 
 @Composable
@@ -91,6 +91,7 @@ internal fun ClientTickets(screen: WorkingTimeline, manager: ProjectManager, dir
                     keyboardOptions = codeKeyboard, label = { Text("Ticket number") },
                     isError = directory.number.isNotEmpty() && problem != null,
                     modifier = Modifier.fillMaxWidth().testTag("newTicketNumber"))
+                TicketPrefixHint(directory.client)
                 if (directory.number.isNotEmpty() && problem != null) Text(problem, color = MaterialTheme.colorScheme.error)
                 OutlinedTextField(directory.title, { directory.title = it }, enabled = enabled,
                     label = { Text("Title (optional)") }, modifier = Modifier.fillMaxWidth().testTag("newTicketTitle"))
@@ -115,7 +116,11 @@ internal fun ClientTickets(screen: WorkingTimeline, manager: ProjectManager, dir
     }
     OutlinedTextField(directory.query, { directory.query = it }, singleLine = true,
         label = { Text("Search number or title") }, modifier = Modifier.fillMaxWidth().testTag("directorySearch"))
-    val matches = remember(book, directory.query) { book.search(directory.client.id, directory.query) }
+    TicketPrefixHint(directory.client)
+    val matches = remember(book, directory.client, directory.query) {
+        val number = directory.client.enteredNumber(directory.query)
+        book.search(directory.client.id, directory.query).sortedByDescending { it.number == number }
+    }
     LazyColumn {
         if (matches.isEmpty()) item { Text("No tickets found", Modifier.padding(vertical = 16.dp)) }
         items(matches, key = { it.id.toString() }) { ticket ->

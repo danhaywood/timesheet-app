@@ -14,7 +14,7 @@ internal fun String.nameKey() = displayName().lowercase(Locale.ROOT)
 internal fun Project.normalised() =
     copy(name = name.displayName().uppercase(Locale.ROOT), description = description?.takeUnless { it.isBlank() })
 
-internal enum class CatalogueField { ProjectName, Client, ClientName, RemoveClient, Form }
+internal enum class CatalogueField { ProjectName, Client, ClientName, TicketPrefix, RemoveClient, Form }
 
 internal class CatalogueError(val message: String, val field: CatalogueField)
 

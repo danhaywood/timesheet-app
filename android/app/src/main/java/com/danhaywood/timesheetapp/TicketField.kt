@@ -93,16 +93,24 @@ internal fun TicketField(draft: AllocationDraft, day: TimelineDay, date: LocalDa
 }
 
 @Composable
+internal fun TicketPrefixHint(client: Client) {
+    client.ticketPrefix?.let { prefix ->
+        Text("Default prefix $prefix · Enter 001 for ${client.enteredNumber("001")}",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
 private fun TicketSearch(draft: AllocationDraft, client: Client, book: TicketBook) {
     fun close() {
         draft.searching = false
         draft.query = ""
     }
-    val number = draft.query.ticketNumber()
+    val number = client.enteredNumber(draft.query)
     val selected = draft.selected(book).filter { it.clientId == client.id }
     val matches = (book.search(client.id, draft.query) + selected.filter {
         it.id !in book.tickets && (number.lowercase() in it.key || it.title.contains(draft.query.trim(), ignoreCase = true))
-    }).sortedBy { it.key }
+    }).sortedWith(compareByDescending<Ticket> { it.number == number }.thenBy { it.key })
     val canCreate = number.length in 1..255 && (matches + selected).none { it.key == number.lowercase() }
     AlertDialog(
         onDismissRequest = ::close,
@@ -114,6 +122,7 @@ private fun TicketSearch(draft: AllocationDraft, client: Client, book: TicketBoo
                     isError = number.length > 255,
                     label = { Text("Number or title") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("ticketQuery"))
+                TicketPrefixHint(client)
                 if (number.length > 255) {
                     Text("Use at most 255 characters for a ticket number.", color = MaterialTheme.colorScheme.error)
                 }

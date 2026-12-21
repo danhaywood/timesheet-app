@@ -16,7 +16,10 @@ private val originalStarters = linkedMapOf(
 internal val starterProjects = originalStarters.mapValues { (_, names) -> names.map { it.upgradedProjectCode() } }
 
 internal val starterCallback = object : RoomDatabase.Callback() {
-    override fun onCreate(db: SupportSQLiteDatabase) = db.addStarterProjects(starterProjects)
+    override fun onCreate(db: SupportSQLiteDatabase) {
+        db.addStarterProjects(starterProjects)
+        db.seedTicketPrefixes()
+    }
 }
 
 // A data-only version change makes the upgrade run exactly once, even after later renames.

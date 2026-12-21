@@ -33,7 +33,7 @@ class TicketEditorTest {
 
     @Test fun createShareAndRestoreThreeTickets() {
         open()
-        add("wi#001", "Wi#002", "WI#003")
+        add("001", "Wi#002", "WI#003")
         action("Ticket details for WI#001").performScrollTo().performClick()
         tag("ticketTitle").performScrollTo().performTextInput("Design")
         tag("ticketDescription").performScrollTo().performTextInput("Draft spec")

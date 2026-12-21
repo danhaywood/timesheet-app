@@ -38,6 +38,22 @@ class ClientDirectoryTest {
         compose.waitUntil(5000) { screen.value.manager?.saving == false }
     }
 
+    @Test fun changeAndClearPrefixInClientEditor() {
+        start()
+        compose.onNodeWithText("Projects").performClick()
+        tap("Clients")
+        tap("DSP")
+        compose.onNodeWithTag("clientTicketPrefix").assertTextContains("WI#")
+        input("clientTicketPrefix", "ab-")
+        save("Save client")
+        tap("DSP")
+        compose.onNodeWithTag("clientTicketPrefix").assertTextContains("AB-")
+        input("clientTicketPrefix", "")
+        save("Save client")
+        tap("DSP")
+        compose.onNodeWithTag("clientTicketPrefix").assertTextContains("")
+    }
+
     @Test fun sharedTicketsDoNotCommitOrDiscardProjectDraft() {
         start()
         compose.onNodeWithText("Projects").performClick()
@@ -48,7 +64,8 @@ class ClientDirectoryTest {
         tickets()
         tap("Add ticket")
         compose.onNodeWithTag("newTicketNumber").performScrollTo().performClick()
-        input("newTicketNumber", "wi#0012")
+        dialog("Default prefix WI# · Enter 001 for WI#001").assertExists()
+        input("newTicketNumber", "0012")
         compose.onNodeWithTag("newTicketTitle").performScrollTo().performClick()
         input("newTicketTitle", "Estimate Straße")
         save("Save ticket")

@@ -122,8 +122,10 @@ internal class WorkingTimeline(
         val editor = manager ?: return
         val draft = editor.clientDraft ?: return
         if (editor.saving || !editable) return
-        val next = draft.copy(name = draft.name.displayName())
-        editor.error = if (remove) null else next.problem(clients)?.let { CatalogueError(it, CatalogueField.ClientName) }
+        val next = draft.normalised()
+        editor.error = if (remove) null else next.problem(clients)?.let {
+            CatalogueError(it, if (next.prefixTooLong) CatalogueField.TicketPrefix else CatalogueField.ClientName)
+        }
         if (editor.error != null) return
         editor.deleting = remove
         saveCatalogue(editor) {
@@ -203,7 +205,7 @@ internal class WorkingTimeline(
         }
         val client = editor.clientDraft
         if (client != null) {
-            val expected = if (editor.deleting) null else client.copy(name = client.name.displayName())
+            val expected = if (editor.deleting) null else client.normalised()
             val actual = latest.clients.find { it.id == client.id }
             if (actual == expected) {
                 editor.clientDraft = null

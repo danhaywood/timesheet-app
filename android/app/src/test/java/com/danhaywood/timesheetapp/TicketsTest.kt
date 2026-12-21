@@ -12,6 +12,26 @@ class TicketsTest {
     private val day = LocalDate.of(2026, 12, 20)
     private val entry = Allocation(Project.Alpha.copy(client = dsp), 480, 510)
 
+    @Test fun numericShorthandIsClientScopedAndPreservesCompleteNumbers() {
+        val draft = AllocationDraft(entry, listOf(entry))
+        val book = TicketBook().updated(listOf(first, Ticket(dsp.id, "001")))
+        draft.query = " 001 "
+        draft.create(book)
+        assertEquals(first.id, draft.value.links.single().ticketId)
+        assertTrue(draft.changes(book).isEmpty())
+        val directory = TicketDirectory(dsp).apply { creating = true; number = "001" }
+        assertNotNull(directory.problem(book))
+        directory.number = "002"
+        assertEquals("WI#002", directory.newTicket(book)!!.number)
+        directory.number = "1".repeat(253)
+        assertNull(directory.newTicket(book))
+        assertEquals("WI#001", dsp.enteredNumber("wi#001"))
+        assertEquals("OTHER-4", dsp.enteredNumber("other-4"))
+        assertEquals("001", ecp.enteredNumber("001"))
+        assertEquals("ABC-001", dsp.copy(ticketPrefix = " abc- ").normalised().enteredNumber("001"))
+        assertEquals("001", dsp.copy(ticketPrefix = " ").normalised().enteredNumber("001"))
+    }
+
     @Test fun identityAndEligibility() {
         val book = TicketBook().updated(listOf(first, second))
         assertEquals(listOf(first), book.search(dsp.id, " wi#001 "))

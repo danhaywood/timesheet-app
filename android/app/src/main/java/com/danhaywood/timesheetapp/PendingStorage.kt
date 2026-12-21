@@ -138,7 +138,7 @@ internal abstract class PendingDao {
 }
 
 internal fun Client.snapshot() = mapOf("client/$id" to JSONObject()
-    .put("name", name).put("included", included).toString())
+    .put("name", name).put("included", included).put("ticketPrefix", ticketPrefix ?: JSONObject.NULL).toString())
 
 internal fun Project.snapshot(position: Int) = mapOf("project/$id" to JSONObject()
     .put("name", name).put("clientId", client?.id?.toString()).put("argb", argb)
