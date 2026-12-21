@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.causeway.applib.services.user.UserService;
@@ -15,6 +17,7 @@ public class SebImports {
     private final UserService users;
     private final HttpServletRequest request;
     private final SebImport importer;
+    @PersistenceContext private EntityManager em;
 
     public SebImports(UserService users, HttpServletRequest request, SebImport importer) {
         this.users = users;
@@ -43,6 +46,13 @@ public class SebImports {
             return null;
         }
         return state;
+    }
+
+    InvoicingPeriod invoicingPeriod(String id) {
+        var state = lookup(id);
+        if (state == null) return null;
+        return em.createQuery("select p from InvoicingPeriod p where p.uuid = :id", InvoicingPeriod.class)
+                .setParameter("id", state.period().id()).getResultStream().findFirst().orElse(null);
     }
 
     private SebImportView show(InvoicingPeriod.Scope period, SebImport.Review review, String message) {

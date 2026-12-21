@@ -26,6 +26,8 @@ public class SebImportView implements ViewModel {
 
     public String title() { return "Import Seb's DSP Timesheet"; }
 
+    public InvoicingPeriod getInvoicingPeriod() { return imports.invoicingPeriod(id); }
+
     public String getDestination() {
         var state = imports.lookup(id);
         if (state == null) return "Reopen a DSP invoicing period";

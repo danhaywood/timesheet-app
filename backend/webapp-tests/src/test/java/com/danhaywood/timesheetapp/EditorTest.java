@@ -308,6 +308,7 @@ class EditorTest {
                 assertThat(launch("December 2026").hideAct()).isTrue();
                 assertThatIllegalArgumentException().isThrownBy(() -> launch("December 2026").act());
                 var start = launch("December 2026 Part 2").act();
+                assertThat(start.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 2");
                 assertThat(start.getDestination()).contains("DSP", "Part 2", "2026-12-12", "2026-12-31");
                 assertThat(start.disableConfirm()).isNotNull();
                 var conflict = start.preview(cells.replace("07/", "14/"));
@@ -332,6 +333,7 @@ class EditorTest {
                 assertThat(excluded.getIgnoredRows()).contains("incomplete subtotal", "Line 1", "2026-12-14");
                 assertThat(excluded.disableConfirm()).contains("No work falls within");
                 var preview = excluded.preview(cells.trim());
+                assertThat(preview.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 1");
                 assertThat(preview.getSummary()).contains("8.00 h");
                 assertThat(preview.getTickets()).contains("Create NEW-1");
                 assertThat(preview.getProposedActivities()).contains("<Planning>", "6.00 h · Title");
@@ -342,6 +344,7 @@ class EditorTest {
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
             interactions.run(operator, () -> {
                 var other = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
+                assertThat(other.getInvoicingPeriod()).isNull();
                 assertThat(other.disableConfirm()).isNotNull();
                 assertThat(other.default0Preview()).isNull();
                 assertThat(other.confirm().getSummary()).doesNotContain("Saved", "Planning");
@@ -349,6 +352,7 @@ class EditorTest {
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
             interactions.run(operator, () -> {
                 var restored = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
+                assertThat(restored.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 1");
                 assertThat(restored.default0Preview()).isEqualTo(cells.replace("\r\n", "\n"));
                 assertThat(restored.cancel().getSummary()).contains("Cancelled");
                 assertThat(restored.disableConfirm()).isNotNull();
@@ -361,6 +365,7 @@ class EditorTest {
                 var edited = first.preview(cells.replace("Planning", "Edited"));
                 assertThat(first.confirm().getSummary()).doesNotContain("Saved");
                 var saved = edited.confirm();
+                assertThat(saved.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 1");
                 assertThat(saved.getSummary()).contains("Saved 2 activities", "Created 1 ticket");
                 assertThat(saved.default0Preview()).isNull();
                 var repeat = saved.preview(cells.replace("Planning", "Edited"));
