@@ -124,7 +124,7 @@ Import Seb appears at the top of the period above both tab groups.
 ## MT-11 — Open the weekly editor from a period
 
 **Given** a demo built with `-Pdemo,editor`, open DSP December Part 1 on a date outside that period.
-**When** you choose **Show Timesheet**, the editor opens the week starting Monday 30 November 2026 for the usual owner.
+**When** you choose **Dan's Timesheet**, the editor opens the week starting Monday 30 November 2026 for Dan in the demo.
 **Then** the full week is available, including dates outside the period.
 
 ## MT-12 — Navigate periods and clients
