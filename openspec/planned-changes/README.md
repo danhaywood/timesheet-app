@@ -69,7 +69,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 14. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
 15. [Scaffold the Compose weekly preview](../changes/archive/2026-12-20-scaffold-compose-web/proposal.md) (completed 2026-12-20)
 16. [Establish the timesheet domain in Causeway](../changes/archive/2026-12-20-establish-timesheet-domain/proposal.md) (completed 2026-12-20) with owners, working days, projects and client-scoped tickets
-17. [Allocate booked hours to tickets](allocate-ticket-hours/proposal.md) in whole owner increments
+17. [Allocate booked hours to tickets](../changes/allocate-ticket-hours/proposal.md) (proposed) in whole owner increments
 18. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
 19. [Import Seb's DSP and Andi's ECP spreadsheets](import-subcontractor-timesheets/proposal.md)
 20. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) with equal splits, numeric edits and a slider
