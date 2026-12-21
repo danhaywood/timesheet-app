@@ -28,11 +28,15 @@ public class SebImportView implements ViewModel {
 
     public InvoicingPeriod getInvoicingPeriod() { return imports.invoicingPeriod(id); }
 
-    public String getDestination() {
+    // Wicket renders an empty multiline property as a small "none" badge.
+    // Keep the paste target visible without pre-filling the inline editor.
+    @PropertyLayout(multiLine = 8, named = "Spreadsheet cells")
+    public String getSpreadsheetCells() {
         var state = imports.lookup(id);
-        if (state == null) return "Reopen a DSP invoicing period";
-        var period = state.period();
-        return "Seb · DSP · TDA2 · " + period.label() + " (" + period.start() + " – " + period.end() + ")";
+        if (state == null) return null;
+        return state.review() == null
+                ? "Click here to paste Excel columns A–D or A–F, with or without the header."
+                : state.review().source();
     }
 
     public String disablePreview() {
@@ -40,10 +44,10 @@ public class SebImportView implements ViewModel {
     }
 
     @Action
-    @ActionLayout(promptStyle = PromptStyle.DIALOG_MODAL)
+    @ActionLayout(promptStyle = PromptStyle.INLINE_AS_IF_EDIT)
     public SebImportView preview(
             @Parameter(maxLength = SebSheet.MAX_CHARS)
-            @ParameterLayout(multiLine = 12, named = "Spreadsheet cells",
+            @ParameterLayout(multiLine = 8, named = "Spreadsheet cells",
                     describedAs = "Paste complete DSP days from Excel, columns A–D or A–F, with or without the header.")
             String cells) {
         return imports.preview(id, cells);
@@ -81,7 +85,7 @@ public class SebImportView implements ViewModel {
 
     public String disableConfirm() {
         var review = review();
-        return review == null ? "Preview the spreadsheet cells before confirming." : review.blockedReason();
+        return review == null ? "Paste spreadsheet cells and choose OK to review them first." : review.blockedReason();
     }
 
     @Action
@@ -99,7 +103,7 @@ public class SebImportView implements ViewModel {
         var state = imports.lookup(id);
         if (state == null) return "This preview expired or was replaced. Reopen Import Seb from the period.";
         if (state.message() != null) return state.message();
-        if (state.review() == null) return "Choose Preview to paste complete DSP days. Use DD/MM/YYYY and multiples of 0.50 hours.\n"
+        if (state.review() == null) return "Paste complete days and choose OK to review. Use DD/MM/YYYY and multiples of 0.50 hours.\n"
                 + "Rows outside the selected dates will be listed separately and ignored.";
         var review = state.review();
         var plan = review.preview();

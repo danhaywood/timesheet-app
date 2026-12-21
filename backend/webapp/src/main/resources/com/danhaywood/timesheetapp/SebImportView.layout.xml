@@ -6,19 +6,18 @@
     </bs3:row>
     <bs3:row>
         <bs3:col span="12">
-            <cpt:fieldSet name="Import" id="sheet" unreferencedProperties="true">
+            <cpt:fieldSet name="Import · Seb / TDA2" id="sheet" unreferencedProperties="true">
                 <cpt:property id="invoicingPeriod"/>
-                <cpt:property id="destination">
+                <!-- Wicket hides these actions while the cells are being edited. -->
+                <cpt:property id="spreadsheetCells">
                     <cpt:action id="preview" position="BELOW"/>
-                </cpt:property>
-                <cpt:property id="ignoredRows"/>
-                <cpt:property id="conflicts">
                     <cpt:action id="resolveConflict" position="BELOW"/>
-                </cpt:property>
-                <cpt:property id="summary">
                     <cpt:action id="confirm" position="BELOW"/>
                     <cpt:action id="cancel" position="BELOW"/>
                 </cpt:property>
+                <cpt:property id="ignoredRows"/>
+                <cpt:property id="conflicts"/>
+                <cpt:property id="summary"/>
             </cpt:fieldSet>
         </bs3:col>
     </bs3:row>

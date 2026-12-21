@@ -309,7 +309,8 @@ class EditorTest {
                 assertThatIllegalArgumentException().isThrownBy(() -> launch("December 2026").act());
                 var start = launch("December 2026 Part 2").act();
                 assertThat(start.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 2");
-                assertThat(start.getDestination()).contains("DSP", "Part 2", "2026-12-12", "2026-12-31");
+                assertThat(start.getSpreadsheetCells()).contains("A–D", "A–F");
+                assertThat(start.default0Preview()).isNull();
                 assertThat(start.disableConfirm()).isNotNull();
                 var conflict = start.preview(cells.replace("07/", "14/"));
                 assertThat(conflict.getSummary()).contains("Resolve Conflict", "2026-12-14");
@@ -334,6 +335,7 @@ class EditorTest {
                 assertThat(excluded.disableConfirm()).contains("No work falls within");
                 var preview = excluded.preview(cells.trim());
                 assertThat(preview.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 1");
+                assertThat(preview.getSpreadsheetCells()).isEqualTo(cells.replace("\r\n", "\n"));
                 assertThat(preview.getSummary()).contains("8.00 h");
                 assertThat(preview.getTickets()).contains("Create NEW-1");
                 assertThat(preview.getProposedActivities()).contains("<Planning>", "6.00 h · Title");
@@ -346,7 +348,7 @@ class EditorTest {
                 var other = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
                 assertThat(other.getInvoicingPeriod()).isNull();
                 assertThat(other.disableConfirm()).isNotNull();
-                assertThat(other.default0Preview()).isNull();
+                assertThat(other.getSpreadsheetCells()).isNull();
                 assertThat(other.confirm().getSummary()).doesNotContain("Saved", "Planning");
             });
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
@@ -367,6 +369,7 @@ class EditorTest {
                 var saved = edited.confirm();
                 assertThat(saved.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 1");
                 assertThat(saved.getSummary()).contains("Saved 2 activities", "Created 1 ticket");
+                assertThat(saved.getSpreadsheetCells()).doesNotContain("Edited");
                 assertThat(saved.default0Preview()).isNull();
                 var repeat = saved.preview(cells.replace("Planning", "Edited"));
                 assertThat(repeat.getSummary()).contains("0 to add");
