@@ -1,4 +1,6 @@
+type Client { id: ID!, name: String!, revision: Int!, ticketPrefix: String }
 type Query {
+  clients: [Client!]!
   day(date: String!): [Booking!]!
   ticket(id: ID!): Ticket!
 }

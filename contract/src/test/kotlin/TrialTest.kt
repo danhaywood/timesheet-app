@@ -46,6 +46,8 @@ class TrialTest {
             return data
         }
 
+        val clients = request("clients", "/clients", "{clients{id name revision ticketPrefix}}")!!
+        check(clients[0]["ticketPrefix"].asText() == "WI#" && clients[1]["ticketPrefix"].isNull)
         val fields = "id project start hours tickets{id number}"
         val summary = request("day","/days/$date","{day(date:\"$date\"){$fields}}")!!
         check(summary.size() == 2 && summary[0]["project"].asText() == "TDA1")

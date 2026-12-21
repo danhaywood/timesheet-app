@@ -11,7 +11,8 @@ val ticket = id(5)
 val first = id(6)
 val second = id(7)
 
-data class Client(val name: String, val itemised: Boolean = false, val revision: Int = 1)
+data class Client(val name: String, val itemised: Boolean = false, val revision: Int = 1,
+                  val ticketPrefix: String? = null)
 data class Project(val name: String, val client: String, val position: Int,
                    val active: Boolean = true, val revision: Int = 1)
 data class Ticket(val client: String, val number: String, val summary: String? = null,
@@ -19,16 +20,18 @@ data class Ticket(val client: String, val number: String, val summary: String? =
 fun key(name: String) = name.trim().lowercase().replace(Regex("(?U)\\s+"), " ")
 
 class Catalogue {
-    val clients = mutableMapOf(dsp to Client("DSP", true), id(10) to Client("ECP"))
+    val clients = mutableMapOf(dsp to Client("DSP", true, ticketPrefix = "WI#"), id(10) to Client("ECP"))
     val projects = mutableMapOf(tda1 to Project("TDA1", dsp, 1), tda2 to Project("TDA2", dsp, 2))
     val tickets = mutableMapOf(ticket to Ticket(dsp, "WI#001", "Review", "Review café rota"))
     val palette get() = projects.values.filter { it.active }.sortedBy { it.position }
 
-    fun saveClient(uuid: String, name: String, base: Int = 0) {
+    fun saveClient(uuid: String, name: String, base: Int = 0, ticketPrefix: String? = clients[uuid]?.ticketPrefix) {
         val old = clients[uuid]
         require((old?.revision ?: 0) == base && name.isNotBlank())
         require(clients.none { (k,v) -> k != uuid && key(v.name) == key(name) })
-        clients[uuid] = Client(name, old?.itemised ?: false, base + 1)
+        val prefix = ticketPrefix?.trim()?.uppercase()?.ifEmpty { null }
+        require(prefix == null || prefix.length < 255)
+        clients[uuid] = Client(name, old?.itemised ?: false, base + 1, prefix)
     }
 
     fun saveProject(uuid: String, value: Project, base: Int = 0) {

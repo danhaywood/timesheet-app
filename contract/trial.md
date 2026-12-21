@@ -19,6 +19,7 @@ The deliberate lost reply has zero received bytes.
 
 | One request per row per adapter | REST sent | REST received | GraphQL sent | GraphQL received |
 | --- | ---: | ---: | ---: | ---: |
+| Client catalogue including default prefixes | 0 | 186 | 52 | 207 |
 | Cold day with project and ticket numbers | 0 | 270 | 81 | 287 |
 | Open WI#001 details | 0 | 52 | 84 | 72 |
 | Request the day with notes | 0 | 303 | 87 | 320 |
@@ -28,7 +29,7 @@ The deliberate lost reply has zero received bytes.
 | Move to 11:30 and simulate partial failure | 180 | 106 | 285 | 128 |
 | Confirm revision 2 by replay | 180 | 73 | 285 | 95 |
 
-Both trials used eight requests.
+Both trials used nine requests.
 The server closed the connection after committing the first move and injected an errors array alongside the second receipt.
 The caller kept both operations pending until an error-free retry returned the matching receipt.
 The stale command left revision 1 unchanged.

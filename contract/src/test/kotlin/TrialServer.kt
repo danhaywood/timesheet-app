@@ -14,6 +14,10 @@ class TrialServer : AutoCloseable {
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1",0),0)
     val root get() = "http://127.0.0.1:" + server.address.port + "/v1"
 
+    private fun clients() = day.catalogue.clients.map { (id, client) ->
+        mapOf("id" to id, "name" to client.name, "revision" to client.revision, "ticketPrefix" to client.ticketPrefix)
+    }
+
     private fun bookings(requested: String): List<Fields> {
         require(requested == date.toString())
         return day.rows.map { (uuid,b) ->
@@ -41,6 +45,7 @@ class TrialServer : AutoCloseable {
         val schema = SchemaParser().parse(javaClass.getResourceAsStream("/trial.graphqls")!!)
         val wiring = RuntimeWiring.newRuntimeWiring()
             .type("Query") { type -> type
+                .dataFetcher("clients") { clients() }
                 .dataFetcher("day") { bookings(it.getArgument<String>("date")!!) }
                 .dataFetcher("ticket") { detail(it.getArgument<String>("id")!!) }
             }
@@ -55,6 +60,7 @@ class TrialServer : AutoCloseable {
         path == "/v1/graphql" -> graph.execute(ExecutionInput.newExecutionInput()
             .query(body["query"] as String)
             .variables(body["variables"] as? Map<String,Any> ?: emptyMap()).build()).toSpecification()
+        path == "/v1/clients" -> clients()
         path == "/v1/boundary" -> move(body)
         path.startsWith("/v1/tickets/") -> detail(path.substringAfterLast('/'))
         path.startsWith("/v1/days/") -> bookings(path.substringAfterLast('/')).map {

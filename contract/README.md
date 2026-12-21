@@ -33,7 +33,7 @@ Omit the legacy backend activity archive flag and retain the booking.
 | --- | --- |
 | Snapshot | Return the complete authorised base and a cursor from the same consistent read. |
 | Changes | Take the opaque session cursor and page size and return ordered upserts and deletion markers with a successor cursor. |
-| Save client | Supply UUID, base revision, name and totals preference and preserve identity through renames. |
+| Save client | Supply UUID, base revision, name, nullable ticketPrefix and totals preference and preserve identity through renames. |
 | Save project | Supply UUID, revision, permanent client UUID, name, aliases, colour, palette position and active flag. |
 | Save ticket | Supply UUID, revision, client, textual number, optional title and description. |
 | Edit day | Supply operation UUID, date, base day revision and affected activity IDs with patches or explicit deletions. |
@@ -41,6 +41,12 @@ Omit the legacy backend activity archive flag and retain the booking.
 | Transfer | Supply operation UUID, date, base revision, link UUID, source and destination activity IDs. |
 
 Send every write with a fresh operation UUID and expected revisions of affected dependencies.
+Include `ticketPrefix` on versioned client reads and changes, including the first Android catalogue download in 24c.
+Omission on a patch preserves the setting, explicit null clears it and nonblank prefixes use trimmed uppercase text up to 254 characters.
+DSP starts with `WI#`.
+Expand unprefixed ASCII digits at interactive entry before lookup and submission, preserving leading zeros and enforcing 255 characters after expansion.
+Treat wire numbers as complete, including imported bare numbers and retries after configuration changes.
+
 Resolve clients before projects and tickets and resolve both before attaching links.
 Persist starter aliases using trusted fixture keys or confirm legacy candidates using globally unique names after trimming, collapsing whitespace and ignoring case.
 Check permanent client identity before binding a project.

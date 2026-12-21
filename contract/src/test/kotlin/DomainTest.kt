@@ -44,6 +44,16 @@ class DomainTest {
         java.io.File("target/day.json").writeText(json.readTree(wire).toPrettyString())
     }
 
+    @Test fun clientPrefixPatch() {
+        c.saveClient(dsp, "Renamed", 1)
+        check(c.clients.getValue(dsp).ticketPrefix == "WI#")
+        c.saveClient(dsp, "Renamed", 2, " ab- ")
+        check(c.clients.getValue(dsp).ticketPrefix == "AB-")
+        c.saveClient(dsp, "Renamed", 3, null)
+        check(c.clients.getValue(dsp).ticketPrefix == null)
+        check(c.tickets.getValue(ticket).number == "WI#001")
+    }
+
     @Test fun catalogue() {
         val aliases = mutableMapOf<String,String>()
         assertThrows<IllegalArgumentException> { c.confirm(aliases,id(31),"DSP",id(32),"TDA1",false) }
