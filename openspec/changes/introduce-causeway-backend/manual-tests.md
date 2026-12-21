@@ -27,7 +27,7 @@ Blank results are for the next tester.
 **When** switching between Dan, Seb and Andi, inspect each week response and refresh Wicket.
 
 **Then** each response has seven dates and one booked day with revision, activity UUID, project, ticket and allocation.
-Dan has TDA1 from 09:00 to 09:45, Seb has 1.50 hours of unscheduled TDA2 and Andi has BA-CM (maint) from 05:55 to 09:30.
+Dan has TDA1 from 09:00 to 09:45, Seb has 1.50 hours of unscheduled TDA2 and Andi has BA-CM (MAINT) from 05:55 to 09:30.
 The count stays unchanged.
 
 Result:
@@ -208,8 +208,8 @@ Result:
 
 ## MT-18 — Owner identity and deletion
 
-**Given** a fresh demo, create Joe as a minute owner and try to create a decimal owner named JOE.
-Open Joe in Wicket and check Identity, Metadata, the person icon and Toggle Active beside Active.
+**Given** a fresh demo, create Joe with a blank hour increment and try to create a decimal owner named JOE.
+Open Joe in Wicket and check Identity, Metadata, the person icon and Toggle Active below Active.
 
 **When** selecting Joe in the weekly view and opening a day for Joe in Wicket, record an activity under Activities against a new DSP project and link DEMO-101.
 Try deleting the project without checking Remove related data also, then opt in and delete.
@@ -220,6 +220,34 @@ Deleting the project leaves an empty day, and deleting Joe removes that day.
 Dan's activity and the shared ticket remain.
 Refresh the weekly view and choose Load default owner to return to Dan.
 A newly created owner with no days has no cascade checkbox.
+
+Result:
+
+## MT-19 — Working day navigation and administration
+
+**Given** a signed-in demo session, check Me and Configuration under the login and open Timesheets → Open Day.
+
+**When** checking the defaults, expect Dan and today in the selected time zone.
+Open 14 December 2026, choose Next Day and Previous Day, then Change Owner to Seb.
+Use Change Day to return to the 15th.
+
+**Then** Dan still has 0.75 hours and Seb has 1.50 hours on the 14th.
+The 15th opens without activities for each owner.
+The Identity tab has navigation actions below the owner and date, and Metadata contains the UUID.
+Week and Submit are absent from Wicket, while MT-16 still works.
+
+Result:
+
+## MT-20 — Catalogue presentation
+
+**Given** a demo session, use Projects to create a DSP project with code `abc-1` and colour `#4772E8`.
+
+**When** opening the project, inspect its tabs and create a DSP ticket numbered `wi#001` from Tickets.
+
+**Then** the project is ABC-1 with a blue swatch and the ticket is WI#001.
+Delete appears on the project's Identity fieldset, Edit below Name and Toggle Active below Active.
+The Owners menu has one Create Owner action.
+Trying to create WI#001 again for DSP is rejected, while ECP can use the same number.
 
 Result:
 
@@ -241,5 +269,6 @@ Result:
 | fc4f4c1 adds the home page and GraphiQL | MT-16 |
 | 241fed0 maps logins and groups Wicket actions | MT-1, MT-16, MT-18 |
 | 9cb84bb records activities with ticket labels | MT-2, MT-6, MT-13, MT-17 |
+| b697e49 refines navigation, catalogue codes and Wicket layouts | MT-16, MT-18 to MT-20 |
 
 MT-1 to MT-3, MT-11 and MT-12 also check existing fixtures, Wicket, precision rules, standalone preview and viewer comparison behaviour.
