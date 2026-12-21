@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bs3:grid xmlns:bs3="https://causeway.apache.org/applib/layout/grid/bootstrap3"
+          xmlns:cpt="https://causeway.apache.org/applib/layout/component">
+    <bs3:row>
+        <bs3:col span="12" unreferencedActions="true">
+            <cpt:domainObject/>
+        </bs3:col>
+    </bs3:row>
+    <bs3:row>
+        <bs3:col span="6">
+            <bs3:tabGroup>
+                <bs3:tab name="Identity">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:fieldSet name="Identity" id="identity">
+                                <cpt:action id="remove" position="PANEL"/>
+                                <cpt:property id="day"/>
+                                <cpt:property id="project"/>
+                                <cpt:property id="startTime"/>
+                            </cpt:fieldSet>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+                <bs3:tab name="Metadata">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:fieldSet name="Metadata" id="metadata">
+                                <cpt:property id="uuid"/>
+                            </cpt:fieldSet>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+            </bs3:tabGroup>
+        </bs3:col>
+        <bs3:col span="6">
+            <cpt:fieldSet name="Activity" id="activity" unreferencedProperties="true">
+                <cpt:property id="endTime">
+                    <cpt:action id="adjustBoundary" position="BELOW"/>
+                </cpt:property>
+                <cpt:property id="hours">
+                    <cpt:action id="correct" position="BELOW"/>
+                    <cpt:action id="correctMinutes" position="BELOW"/>
+                </cpt:property>
+                <cpt:property id="notes"/>
+                <cpt:property id="allocatedHours"/>
+                <cpt:property id="exportStatus"/>
+                <cpt:property id="archived">
+                    <cpt:action id="toggleArchived" position="BELOW"/>
+                </cpt:property>
+            </cpt:fieldSet>
+        </bs3:col>
+    </bs3:row>
+    <bs3:row>
+        <bs3:col span="12" unreferencedCollections="true">
+            <cpt:collection id="tickets">
+                <cpt:action id="addTicket"/>
+                <cpt:action id="addTicketMinutes"/>
+            </cpt:collection>
+        </bs3:col>
+    </bs3:row>
+</bs3:grid>

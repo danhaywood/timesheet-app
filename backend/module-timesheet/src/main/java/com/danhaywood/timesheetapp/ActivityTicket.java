@@ -9,6 +9,7 @@ import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.annotation.Parameter;
 
 @Entity
+@DomainObjectLayout(cssClassFa = "fa-link")
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"activity_id", "ticket_id"}))
 @Named("timesheet.ActivityTicket")
 @DomainObject

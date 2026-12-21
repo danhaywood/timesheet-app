@@ -9,7 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @ActiveProfiles({"demo", "prod"})
-@SpringBootTest(properties = "timesheet.password=test-only")
+@SpringBootTest(properties = {"timesheet.password=test-only", "spring.datasource.url=jdbc:h2:mem:empty;DATABASE_TO_UPPER=false"})
 class TimesheetApplicationTest {
     @Autowired InteractionService interactions;
     @Autowired Projects projects;
@@ -24,7 +24,7 @@ class TimesheetApplicationTest {
             projects.create(home, " Domestic ", "#123456", null);
         });
         interactions.runAnonymous(() -> {
-            assertThat(projects.listAll()).extracting(Project::getName).containsExactly("Domestic");
+            assertThat(projects.listAll()).extracting(Project::getName).containsExactly("DOMESTIC");
             assertThat(projects.validateCreate(projects.clients().getFirst(), " domestic ", "#123456", null)).isNotNull();
         });
     }

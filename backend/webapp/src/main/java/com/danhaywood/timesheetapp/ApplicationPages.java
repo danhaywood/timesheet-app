@@ -1,0 +1,76 @@
+package com.danhaywood.timesheetapp;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.Map;
+
+import graphql.GraphQL;
+import graphql.introspection.IntrospectionQuery;
+import graphql.language.AstPrinter;
+import graphql.parser.Parser;
+import graphql.schema.idl.SchemaParser;
+import graphql.schema.idl.UnExecutableSchemaGenerator;
+import org.springframework.core.env.Environment;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class ApplicationPages {
+    private final Environment environment;
+
+    ApplicationPages(Environment environment) {
+        this.environment = environment;
+    }
+
+    static boolean editorAvailable() {
+        return new ClassPathResource("static/timesheet/index.html").exists();
+    }
+
+    private static String page(String name) throws IOException {
+        return new ClassPathResource("pages/" + name + ".html").getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @GetMapping(value = {"/", "/index.html"}, produces = "text/html")
+    String home() throws IOException {
+        return page("index").replace("EDITOR_LINK", editorAvailable()
+                ? "href=\"/timesheet/index.html\"" : "aria-disabled=\"true\"")
+                .replace("EDITOR_DETAIL", editorAvailable()
+                        ? "Record activities, adjust times and link tickets."
+                        : "Build with -Peditor to include the weekly view.");
+    }
+
+    @GetMapping(value = {"/graphiql", "/graphiql/"}, produces = "text/html")
+    String graphiql() throws IOException {
+        var monday = environment.matchesProfiles("demo & !prod & !production")
+                ? "2026-12-14" : LocalDate.now().with(DayOfWeek.MONDAY).toString();
+        return page("graphiql").replace("START_MONDAY", monday)
+                .replace("WEEK_DOCUMENT", AstPrinter.printAst(Parser.parse(EditorAccess.WEEK)))
+                .replace("SAVE_DOCUMENT", AstPrinter.printAst(Parser.parse(EditorAccess.SAVE)));
+    }
+
+    // GraphiQL documentation describes only the two allowed operations.
+    // Never forward introspection requests to the generated Causeway schema.
+    @GetMapping("/graphiql/schema")
+    Map<String, Object> schema() {
+        return Documentation.INTROSPECTION;
+    }
+
+    private static class Documentation {
+        static final Map<String, Object> INTROSPECTION = GraphQL.newGraphQL(
+                UnExecutableSchemaGenerator.makeUnExecutableSchema(new SchemaParser().parse("""
+                    type Query { simple: Simple }
+                    type Simple { timesheet_WeeklyEditor: WeeklyEditor }
+                    type WeeklyEditor {
+                      "Run Week with a JSON string containing monday (YYYY-MM-DD) and an optional owner UUID."
+                      week(request: String!): String
+                    }
+                    type Mutation {
+                      "Run Save with the editor command as a JSON string. This writes to the current database."
+                      timesheet_WeeklyEditor__submit(command: String!): String
+                    }
+                    """))).build().execute(IntrospectionQuery.INTROSPECTION_QUERY).toSpecification();
+    }
+}

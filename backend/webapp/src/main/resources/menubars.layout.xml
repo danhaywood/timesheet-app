@@ -3,6 +3,7 @@
         <menu>
             <named>Timesheets</named>
             <section>
+                <serviceAction objectType="timesheet.WeeklyEditor" id="weeklyTimesheet"/>
                 <serviceAction objectType="timesheet.WorkingDays" id="openDay"/>
                 <serviceAction objectType="timesheet.WorkingDays" id="listDays"/>
             </section>
@@ -26,7 +27,6 @@
             <section>
                 <serviceAction objectType="timesheet.Projects" id="owners"/>
                 <serviceAction objectType="timesheet.Projects" id="createOwner"/>
-                <serviceAction objectType="timesheet.Projects" id="createMinuteOwner"/>
             </section>
         </menu>
         <menu>
@@ -44,6 +44,10 @@
     <tertiary>
         <menu>
             <named>Security</named>
+            <section>
+                <serviceAction objectType="causeway.applib.UserMenu" id="me"/>
+                <serviceAction objectType="causeway.conf.ConfigurationMenu" id="configuration"/>
+            </section>
             <section>
                 <serviceAction objectType="causeway.security.LogoutMenu" id="logout"/>
             </section>

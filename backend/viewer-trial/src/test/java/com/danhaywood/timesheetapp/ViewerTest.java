@@ -34,7 +34,7 @@ class ViewerTest {
         for (String mode : List.of("rest","simple","rich")) {
             // M2 generates Rich action arguments even for Simple mutations.
             var style = mode.equals("simple") ? "SIMPLE_AND_RICH" : "RICH_AND_SIMPLE";
-            var app = new SpringApplication(TimesheetApplication.class,
+            var app = new SpringApplication(TrialConfiguration.class,
                     CausewayModuleViewerGraphqlViewer.class, CausewayModuleViewerRestfulObjectsViewer.class);
             try (var ctx = app.run("--spring.profiles.active=default","--server.port=0",
                     "--timesheet.password=fixture-test","--eclipselink.session-name=" + mode,

@@ -29,6 +29,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @EntityScan
 @PropertySource(CausewayPresets.NoTranslations)
 @Import({
+        org.apache.causeway.viewer.graphql.viewer.CausewayModuleViewerGraphqlViewer.class,
         CausewayModuleApplibMixins.class,
         CausewayModuleCoreRuntimeServices.class,
         CausewayModulePersistenceJpaEclipselink.class,
@@ -55,12 +56,21 @@ public class TimesheetApplication {
     }
 
     @Bean
+    @org.springframework.context.annotation.Primary
+    org.apache.causeway.viewer.graphql.applib.auth.UserMementoProvider editorIdentity() {
+        return (context, params) -> context.getGraphQLContext().get(EditorAccess.OPERATOR);
+    }
+
+    @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
     @Bean
-    SimpleRealm realm(PasswordEncoder encoder, @Value("${timesheet.password}") String password) {
+    SimpleRealm realm(PasswordEncoder encoder, org.springframework.core.env.Environment environment, @Value("${timesheet.password}") String password) {
+        if (environment.matchesProfiles("prod", "production") && password.equals("local-demo")) {
+            throw new IllegalArgumentException("Development credentials are disabled");
+        }
         if (password.isBlank()) {
             throw new IllegalArgumentException("Set TIMESHEET_PASSWORD to a non-blank password");
         }

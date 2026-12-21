@@ -8,12 +8,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
+import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.annotation.Parameter;
 
 @Entity
+@DomainObjectLayout(cssClassFa = "fa-calendar")
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"owner_id", "work_date"}))
 @Named("timesheet.WorkingDay")
 @DomainObject
@@ -28,6 +30,8 @@ public class WorkingDay extends RecordBase {
     // Dirty the versioned parent even when only a child or a ticket link changes.
     private long changes;
 
+    @Inject @Transient WorkingDays days;
+
     protected WorkingDay() {}
 
     WorkingDay(TimesheetOwner owner, LocalDate date) {
@@ -35,6 +39,15 @@ public class WorkingDay extends RecordBase {
         this.date = Objects.requireNonNull(date);
         if (!owner.isActive()) throw new IllegalArgumentException("Owner is inactive");
     }
+
+    @Action public WorkingDay previousDay() { return changeDay(date.minusDays(1)); }
+    @Action public WorkingDay nextDay() { return changeDay(date.plusDays(1)); }
+
+    @Action public WorkingDay changeDay(LocalDate date) { return days.openDay(owner, date); }
+    public LocalDate default0ChangeDay() { return date; }
+
+    @Action public WorkingDay changeOwner(TimesheetOwner owner) { return days.openDay(owner, date); }
+    public TimesheetOwner default0ChangeOwner() { return owner; }
 
     public String title() { return owner.getName() + " / " + date; }
     public TimesheetOwner getOwner() { return owner; }
@@ -63,7 +76,7 @@ public class WorkingDay extends RecordBase {
     @Action
     public WorkingDay record(Project project, BigDecimal hours,
             @Parameter(optionality = Optionality.OPTIONAL) LocalTime startTime,
-            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) String notes) {
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) @ParameterLayout(multiLine = 4) String notes) {
         return add(project, owner.decimalSeconds(hours), startTime, notes);
     }
 
@@ -73,7 +86,7 @@ public class WorkingDay extends RecordBase {
             @Parameter(optionality = Optionality.OPTIONAL) LocalTime startTime,
             @Parameter(optionality = Optionality.OPTIONAL) LocalTime endTime,
             @Parameter(optionality = Optionality.OPTIONAL) Integer unscheduledMinutes,
-            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) String notes) {
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) @ParameterLayout(multiLine = 4) String notes) {
         return add(project, owner.minuteBooking(startTime, endTime, unscheduledMinutes), startTime, notes);
     }
     public boolean hideRecordMinutes() { return !owner.isWholeMinutes(); }
@@ -93,11 +106,17 @@ public class WorkingDay extends RecordBase {
     }
 
     WorkingDay add(Project project, long duration, LocalTime startTime, String notes) {
+        addEntry(project, duration, startTime, notes);
+        return this;
+    }
+
+    Activity addEntry(Project project, long duration, LocalTime startTime, String notes) {
         if (!owner.isActive() || !project.isActive()) throw new IllegalArgumentException("Owner or project is inactive");
         checkPlacement(duration, startTime, null);
-        activities.add(new Activity(this, project, duration, startTime, notes));
+        var entry = new Activity(this, project, duration, startTime, notes);
+        activities.add(entry);
         changes++;
-        return this;
+        return entry;
     }
 
     public String validateRecord(Project project, BigDecimal hours, LocalTime startTime, String notes) {

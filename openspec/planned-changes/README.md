@@ -29,7 +29,7 @@ The voice experiment can inform later conversational changes when it resumes.
 - Touch and voice share application operations. The model has no direct database access. Screen-on voice is enough initially.
 - Use real work data only under terms excluding model training. Keep unrestricted provider credentials off the device.
 - Develop the Causeway web application independently of Android.
-  Use GraphQL Simple and the [sync contract](../specs/timesheet-sync-contract/spec.md) for [web endpoints](introduce-causeway-backend/proposal.md) and [mobile synchronisation](synchronise-timesheets/proposal.md).
+  Use GraphQL Simple and the [sync contract](../specs/timesheet-sync-contract/spec.md) for [web endpoints](../changes/archive/2026-12-21-introduce-causeway-backend/proposal.md) and [mobile synchronisation](synchronise-timesheets/proposal.md).
 
 ## Questions for exploration
 
@@ -71,7 +71,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 15. [Scaffold the Compose weekly preview](../changes/archive/2026-12-20-scaffold-compose-web/proposal.md) (completed 2026-12-20)
 16. [Establish the timesheet domain in Causeway](../changes/archive/2026-12-20-establish-timesheet-domain/proposal.md) (completed 2026-12-20) with owners, working days, projects and client-scoped tickets
 17. [Refine owner booking rules](../changes/archive/2026-12-21-refine-owner-booking-rules/proposal.md) (completed 2026-12-21) for Dan, Seb and Andi
-18. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
+18. [Edit the timesheet on the web](../changes/archive/2026-12-21-introduce-causeway-backend/proposal.md) (completed 2026-12-21)
 19. [Import Seb's DSP and Andi's ECP spreadsheets](import-subcontractor-timesheets/proposal.md)
 20. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) for Dan's DSP work with numeric edits and a slider
 21. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
@@ -81,6 +81,17 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 23. [Download an Excel PivotChart for ECP](export-ecp-pivot-chart/proposal.md)
 24. [Generate a timesheet approval email cover note for DSP](draft-dsp-approval-note/proposal.md)
+
+### Deployment work before opening the VPS to users
+
+- **Choose production storage.**
+  PostgreSQL is the likely choice.
+  Test migrations from the initial database, backup and restore, and preservation of booking and receipt identities.
+- **Decide how to protect the backend.**
+  Compare the existing server session with OAuth 2.0 and OpenID Connect for browser and mobile access.
+  Decide whether JWTs are needed or whether a simpler session or opaque token fits, including logout, expiry and owner restrictions.
+- **Automate deployments with CI/CD.**
+  Build and test the web and backend together, publish a versioned artifact and rehearse migration, secret injection, smoke checks and rollback on staging before promoting to the VPS.
 
 ## E. Test standalone voice
 

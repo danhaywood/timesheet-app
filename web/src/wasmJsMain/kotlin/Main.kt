@@ -20,15 +20,15 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
-private val ink = Color(0xFF17243B)
-private val muted = Color(0xFF56677F)
-private val accent = Color(0xFF315BCE)
-private val rule = Color(0xFFE2E7F0)
-private val mist = Color(0xFFF6F8FC)
+internal val ink = Color(0xFF17243B)
+internal val muted = Color(0xFF56677F)
+internal val accent = Color(0xFF315BCE)
+internal val rule = Color(0xFFE2E7F0)
+internal val mist = Color(0xFFF6F8FC)
 private val months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")
-private val weekdays = "Mon Tue Wed Thu Fri Sat Sun".split(" ")
-private val axisWidth = 64.dp
-private val hour = 66.dp
+internal val weekdays = "Mon Tue Wed Thu Fri Sat Sun".split(" ")
+internal val axisWidth = 64.dp
+internal val hour = 66.dp
 private const val firstHour = 8
 private const val lastHour = 18
 
@@ -36,14 +36,14 @@ private const val lastHour = 18
 fun main() {
     ComposeViewport {
         MaterialTheme(colorScheme = lightColorScheme(primary = accent, onSurface = ink)) {
-            WeeklyPreview()
+            if (connected()) Editor() else WeeklyPreview()
         }
     }
 }
 
-private fun today() = Clock.System.todayIn(TimeZone.currentSystemDefault())
+internal fun today() = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
-private fun LocalDate.label() = "$day ${months[month.ordinal]}"
+internal fun LocalDate.label() = "$day ${months[month.ordinal]}"
 
 @Composable
 private fun WeeklyPreview() {

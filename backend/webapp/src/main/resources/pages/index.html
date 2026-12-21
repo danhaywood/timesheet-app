@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timesheet</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#f4f6fa; color:#1d2e44; font:16px/1.5 system-ui,sans-serif }
+main { max-width:760px; margin:clamp(36px,10vh,110px) auto; padding:0 22px }
+h1 { display:flex; align-items:center; gap:16px; font-size:36px; letter-spacing:-1.4px; margin:0 }
+h1 svg { color:#305cce }
+p { color:#53627a; margin:12px 0 30px }
+nav { display:grid; gap:14px }
+nav a { display:flex; gap:16px; align-items:center; background:white; color:inherit; text-decoration:none;
+        padding:22px; border:1px solid #d9e0eb; border-radius:14px; box-shadow:0 3px 7px #162c5305 }
+nav a[href]:hover, nav a:focus-visible { border-color:#305cce; color:#2147a9 }
+nav a[href]::after { content:"→"; margin-left:auto; color:#305cce; font-size:23px }
+nav svg { width:44px; height:44px; flex:none; padding:10px; border-radius:12px;
+          stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+nav a:nth-child(1) svg { background:#e8efff; color:#305cce }
+nav a:nth-child(2) svg { background:#dff6ef; color:#147568 }
+nav a:nth-child(3) svg { background:#fce9f4; color:#b7207a }
+strong { font-size:19px }
+small { display:block; font-size:15px; color:#53627a; margin-top:3px }
+code { font-size:13px; color:#53627a }
+footer { margin:24px 4px; color:#53627a; font-size:14px }
+footer a { color:#2147a9 }
+</style>
+</head>
+<body>
+<main>
+<h1><svg aria-hidden="true" width="42" height="42" viewBox="0 0 42 42"><rect width="42" height="42" rx="11" fill="currentColor"/><path stroke="white" stroke-width="4" stroke-linecap="round" d="M12 12v11m9-5v12m9-18v7"/></svg>Timesheet</h1>
+<p>Sign in through Wicket, then open any tool in the same browser.</p>
+<nav aria-label="Applications">
+<a href="/wicket/" target="_blank" rel="noopener">
+<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M10 9v12"/></svg>
+<span><strong>Wicket administration</strong><small>Sign in and manage owners, projects and tickets in a new tab.</small></span></a>
+<a EDITOR_LINK>
+<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h3m2 3h3"/></svg>
+<span><strong>Weekly timesheet</strong><small>EDITOR_DETAIL</small></span></a>
+<a href="/graphiql">
+<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7zM12 2 3 17h18z"/></svg>
+<span><strong>GraphiQL</strong><small>Run a weekly query and explore the editor API.</small></span></a>
+</nav>
+<footer>GraphQL endpoint &nbsp; <code>POST /graphql</code> &nbsp; · &nbsp; <a href="/graphiql/schema">Schema JSON</a></footer>
+</main>
+</body>
+</html>

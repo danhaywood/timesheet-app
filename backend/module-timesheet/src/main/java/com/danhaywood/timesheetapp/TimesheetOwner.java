@@ -2,24 +2,38 @@ package com.danhaywood.timesheetapp;
 
 import java.math.BigDecimal;
 import java.time.LocalTime;
+import java.util.List;
+
+import jakarta.inject.Inject;
 import jakarta.inject.Named;
+import org.apache.causeway.applib.services.repository.RepositoryService;
+import org.apache.causeway.applib.annotation.Parameter;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
 
 @Entity
+@DomainObjectLayout(cssClassFa = "fa-user")
 @Named("timesheet.TimesheetOwner")
 @DomainObject(bounding = Bounding.BOUNDED)
 public class TimesheetOwner extends RecordBase {
+    @Column(nullable = false)
     private String name;
+    @Column(nullable = false, unique = true)
+    private String nameKey;
+    @Column(unique = true)
+    private String login;
     private boolean active = true;
     // Null selects whole minutes, which cannot be expressed in hundredths of an hour.
     @Column(precision = 6, scale = 2)
     private BigDecimal bookingIncrement;
 
+    @Inject @Transient RepositoryService repository;
+
     protected TimesheetOwner() {}
 
     TimesheetOwner(String name, BigDecimal increment) {
         this.name = name(name);
+        this.nameKey = key(name);
         if (increment == null || increment.compareTo(BigDecimal.valueOf(10000)) >= 0)
             throw new IllegalArgumentException("Enter an increment below 10000 hours");
         bookingIncrement = BookingTime.hours(BookingTime.seconds(increment));
@@ -28,10 +42,33 @@ public class TimesheetOwner extends RecordBase {
     static TimesheetOwner wholeMinutes(String name) {
         var owner = new TimesheetOwner();
         owner.name = name(name);
+        owner.nameKey = key(name);
         return owner;
     }
 
     @Title public String getName() { return name; }
+    public String getLogin() { return login; }
+
+    @Action public TimesheetOwner assignLogin(@Parameter(optionality = Optionality.OPTIONAL) String login) {
+        this.login = login == null || login.isBlank() ? null : required(login);
+        return this;
+    }
+    public String validateAssignLogin(String login) {
+        if (login == null || login.isBlank()) return null;
+        return repository.allInstances(TimesheetOwner.class).stream()
+                .anyMatch(o -> !o.getUuid().equals(getUuid()) && required(login).equals(o.getLogin()))
+                ? "This login is already assigned to another owner." : null;
+    }
+    public String default0AssignLogin() { return login; }
+
+    static TimesheetOwner preferred(List<TimesheetOwner> owners, String login) {
+        if (owners.isEmpty()) return null;
+        var active = owners.stream().filter(TimesheetOwner::isActive).toList();
+        if (active.isEmpty()) return owners.getFirst();
+        return active.stream().filter(o -> login != null && login.equals(o.getLogin()))
+                .findFirst().orElse(active.getFirst());
+    }
+
     public BigDecimal getBookingIncrement() { return bookingIncrement; }
     public boolean isActive() { return active; }
     @Action public TimesheetOwner toggleActive() {
@@ -69,5 +106,27 @@ public class TimesheetOwner extends RecordBase {
             throw new IllegalArgumentException(isWholeMinutes() ? "Use positive whole minutes"
                     : "Use positive increments of " + bookingIncrement + " hours");
         return seconds;
+    }
+
+    private List<WorkingDay> dependents() {
+        return repository.allInstances(WorkingDay.class).stream()
+                .filter(item -> item.getOwner().getUuid().equals(getUuid())).toList();
+    }
+
+    public boolean hide0Delete() { return dependents().isEmpty(); }
+
+    public String validateDelete(boolean removeRelatedDataAlso) {
+        return removeRelatedDataAlso || hide0Delete() ? null
+                : "This owner has related data. Confirm removal of its working days, activities and their ticket links.";
+    }
+
+    @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)
+    public void delete(@ParameterLayout(named = "Remove related data also?",
+            describedAs = "Also delete this owner's working days, activities and their ticket links.") boolean removeRelatedDataAlso) {
+        var children = dependents();
+        if (!removeRelatedDataAlso && !children.isEmpty())
+            throw new IllegalArgumentException("Remove related data first.");
+        for (var item : children) repository.remove(item);
+        repository.removeAndFlush(this);
     }
 }

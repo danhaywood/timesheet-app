@@ -2,14 +2,19 @@ package com.danhaywood.timesheetapp;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 
+import jakarta.inject.Inject;
 import jakarta.inject.Named;
+import org.apache.causeway.applib.services.repository.RepositoryService;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.annotation.Parameter;
+import org.apache.causeway.applib.value.Markup;
 
 @Entity
+@DomainObjectLayout(cssClassFa = "fa-folder-open")
 @Named("timesheet.Project")
 @DomainObject(bounding = Bounding.BOUNDED)
 public class Project extends RecordBase {
@@ -26,6 +31,8 @@ public class Project extends RecordBase {
     private boolean active = true;
     private int palettePosition;
 
+    @Inject @Transient RepositoryService repository;
+
     protected Project() {}
 
     Project(Client client, String name, String colour, String aliases, int position) {
@@ -34,9 +41,16 @@ public class Project extends RecordBase {
         edit(name, colour, aliases);
     }
 
-    @Title public String getName() { return name; }
+    @Title public String getName() { return name.toUpperCase(java.util.Locale.ROOT); }
     public Client getClient() { return client; }
-    public String getColour() { return colour; }
+    @Programmatic public String getColour() { return colour; }
+
+    @PropertyLayout(named = "Colour")
+    public Markup getColourSwatch() {
+        if (colour == null || !colour.matches("#[0-9a-fA-F]{6}")) return Markup.valueOf("Unknown");
+        return Markup.valueOf("<span style='display:inline-block;width:1.6em;height:1em;vertical-align:middle;"
+                + "border:1px solid #888;border-radius:3px;background-color:" + colour + "'></span> " + colour);
+    }
     public String getAliases() { return aliases; }
     public int getPalettePosition() { return palettePosition; }
     public boolean isActive() { return active; }
@@ -44,9 +58,9 @@ public class Project extends RecordBase {
     @Action
     public Project edit(String name, String colour,
             @Parameter(optionality = Optionality.OPTIONAL, maxLength = 1000) String aliases) {
-        var normalized = name(name);
+        var normalized = name(required(name).toUpperCase(java.util.Locale.ROOT));
         var seen = new HashSet<String>();
-        seen.add(key(name));
+        seen.add(key(normalized));
         var values = aliases == null || aliases.isBlank() ? new String[0] :
                 Arrays.stream(aliases.split(",", -1)).map(RecordBase::name).toArray(String[]::new);
         for (var alias : values) {
@@ -60,15 +74,37 @@ public class Project extends RecordBase {
         this.colour = colour;
         this.aliases = formatted;
         this.name = normalized;
-        nameKey = key(name);
+        nameKey = key(normalized);
         return this;
     }
-    public String default0Edit() { return name; }
+    public String default0Edit() { return getName(); }
     public String default1Edit() { return colour; }
     public String default2Edit() { return aliases; }
 
     @Action public Project toggleActive() {
         active = !active;
         return this;
+    }
+
+    private List<Activity> dependents() {
+        return repository.allInstances(Activity.class).stream()
+                .filter(item -> item.getProject().getUuid().equals(getUuid())).toList();
+    }
+
+    public boolean hide0Delete() { return dependents().isEmpty(); }
+
+    public String validateDelete(boolean removeRelatedDataAlso) {
+        return removeRelatedDataAlso || hide0Delete() ? null
+                : "This project has related data. Confirm removal of its activities and their ticket links.";
+    }
+
+    @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)
+    public void delete(@ParameterLayout(named = "Remove related data also?",
+            describedAs = "Also delete this project's activities and their ticket links.") boolean removeRelatedDataAlso) {
+        var children = dependents();
+        if (!removeRelatedDataAlso && !children.isEmpty())
+            throw new IllegalArgumentException("Remove related data first.");
+        for (var item : children) item.remove();
+        repository.removeAndFlush(this);
     }
 }

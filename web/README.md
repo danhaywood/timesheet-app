@@ -28,4 +28,20 @@ No sign-in, server data or Android SDK is needed.
 The JVM tests cover the common calendar and interval data.
 Check the browser separately for alignment and navigation.
 The day column and activity block use Android's sample palette and minute offsets.
-Shared code extraction, editing and synchronisation remain future work.
+The sample provider has no editing or networking dependencies.
+
+## Connected week
+
+Use the [backend instructions](../backend/README.md#connected-weekly-editor) for the signed-in editor.
+The same Wasm bundle uses the sample calendar at the preview root and real data only under /timesheet/.
+Build development and production separately because the Kotlin webpack tasks share a staging directory.
+
+```sh
+./gradlew jvmTest wasmJsBrowserDevelopmentWebpack
+./gradlew wasmJsBrowserDistribution
+```
+
+The connected client sends only two fixed GraphQL documents with input variables.
+An uncertain save retains its command in the open tab for Retry.
+Keep that tab open until the outcome is known.
+Use Refresh after edits from another session.

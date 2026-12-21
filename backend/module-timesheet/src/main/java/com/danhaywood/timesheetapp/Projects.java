@@ -26,8 +26,8 @@ public class Projects {
 
     public String validateCreate(Client client, String name, String colour, String aliases) {
         try {
-            new Project(client, name, colour, aliases, 0);
-            return listAll().stream().anyMatch(p -> RecordBase.key(p.getName()).equals(RecordBase.key(name)))
+            var candidate = new Project(client, name, colour, aliases, 0);
+            return listAll().stream().anyMatch(p -> p.getName().equals(candidate.getName()))
                     ? "A project with this name already exists." : null;
         } catch (IllegalArgumentException ex) {
             return ex.getMessage();
@@ -47,15 +47,44 @@ public class Projects {
     public Client.TicketPolicy default2CreateClient() { return Client.TicketPolicy.OPTIONAL; }
 
     @Action public Ticket createTicket(Client client, String number) {
+        var problem = validateCreateTicket(client, number);
+        if (problem != null) throw new IllegalArgumentException(problem);
         return repository.persist(new Ticket(client, number));
     }
 
-    @Action public TimesheetOwner createMinuteOwner(String name) {
-        return repository.persist(TimesheetOwner.wholeMinutes(name));
+    public String validateCreateTicket(Client client, String number) {
+        if (client == null) return "Choose a client.";
+        try {
+            var code = Ticket.normalizedNumber(number);
+            return tickets().stream().anyMatch(t -> t.getClient().getUuid().equals(client.getUuid())
+                    && t.getNumber().equals(code)) ? "This client already has ticket " + code + "." : null;
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage();
+        }
     }
 
-    @Action public TimesheetOwner createOwner(String name, BigDecimal increment) {
-        return repository.persist(new TimesheetOwner(name, increment));
+    @Action public TimesheetOwner createOwner(String name,
+            @Parameter(optionality = Optionality.OPTIONAL)
+            @ParameterLayout(named = "Hour increment (blank for whole minutes)") BigDecimal increment) {
+        checkOwnerName(name);
+        return repository.persist(increment == null ? TimesheetOwner.wholeMinutes(name)
+                : new TimesheetOwner(name, increment));
+    }
+
+    private void checkOwnerName(String name) {
+        var key = RecordBase.key(name);
+        if (owners().stream().anyMatch(o -> RecordBase.key(o.getName()).equals(key)))
+            throw new IllegalArgumentException("An owner with this name already exists.");
+    }
+
+    public String validateCreateOwner(String name, BigDecimal increment) {
+        try {
+            checkOwnerName(name);
+            if (increment != null) new TimesheetOwner(name, increment);
+            return null;
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage();
+        }
     }
 
     @Action(semantics = SemanticsOf.SAFE)

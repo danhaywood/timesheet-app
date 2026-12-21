@@ -1,0 +1,479 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+
+package timesheet
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.*
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
+
+@JsFun("() => window.location.pathname.startsWith('/timesheet/')")
+external fun connected(): Boolean
+@JsFun("() => window.crypto.randomUUID()")
+private external fun uuid(): String
+@JsFun("() => { window.location.replace('/wicket/'); }")
+private external fun wicket()
+@JsFun("dirty => { window.onbeforeunload = dirty ? e => {e.preventDefault(); e.returnValue='';} : null; }")
+private external fun guard(dirty: Boolean)
+@JsFun("""(url,body,done) => fetch(url,{method:'POST',credentials:'same-origin',cache:'no-store',
+    signal:AbortSignal.timeout(30000),headers:{'Content-Type':'application/json','X-Timesheet':'1'},body})
+    .then(async r=>done(r.status,await r.text())).catch(()=>done(0,''))""")
+private external fun post(url: String, body: String, done: (Int, String) -> Unit)
+
+private suspend fun send(url: String, body: String): Pair<Int,String> =
+    suspendCoroutine { continuation -> post(url, body) { status, data -> continuation.resume(status to data) } }
+
+private fun JsonObject.describe(week: ConnectedWeek) = list("entries").joinToString(" · ") {
+    (it.start?.let { start -> wallTime(start) + "–" + wallTime(it.end!!) } ?: "${hours(it.seconds)} h") +
+            " " + it.text("notes").orEmpty() + " " + it.list("links").joinToString { link ->
+                val id = link.text("ticket")!!
+                (week.tickets[id]?.text("number") ?: id) +
+                    (link.text("seconds")?.let { value -> " (" + hours(value.toLong()) + " h)" } ?: "")
+            }
+}.ifEmpty { "Empty day" }
+
+@Composable
+fun Editor() {
+    var selection by remember { mutableStateOf(Selection(today().monday(), null)) }
+    var week by remember { mutableStateOf<ConnectedWeek?>(null) }
+    var problem by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf<Draft?>(null) }
+    var pending by remember { mutableStateOf<JsonObject?>(null) }
+    var conflict by remember { mutableStateOf<JsonObject?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val gate = remember { LoadGate() }
+
+    fun leave() {
+        gate.begin()
+        guard(false)
+        week = null
+        draft = null
+        pending = null
+        conflict = null
+        wicket()
+    }
+    suspend fun request(body: String, operation: String? = null): JsonObject {
+        val (status, data) = send("/graphql", body)
+        if (status == 401 || status == 403) leave()
+        check(status == 200)
+        return response(data, operation)
+    }
+    fun load(next: Selection, rebase: Draft? = null) {
+        val token = gate.begin()
+        selection = next
+        if (rebase == null) week = null
+        problem = ""
+        scope.launch {
+            try {
+                val data = request(envelope(WEEK_QUERY, next.request()))
+                if (!gate.current(token)) return@launch
+                if (data.list("owners").isEmpty()) {
+                    problem = "Create an owner in Wicket to start a week."
+                    return@launch
+                }
+                val fresh = ConnectedWeek(data)
+                if (rebase != null) {
+                    val day = fresh.days.first { it.text("date") == rebase.day.text("date") }
+                    val refreshed = rebase.refreshed(fresh, day)
+                    if (refreshed == null) {
+                        notice = "This activity was removed. Cancel to return to the current week."
+                        return@launch
+                    }
+                    draft = refreshed
+                    conflict = null
+                    notice = "Review your draft against the refreshed day before saving."
+                }
+                week = fresh
+                selection = next.copy(owner = fresh.owner.id)
+            } catch (e: Exception) {
+                if (gate.current(token)) {
+                    if (rebase == null) problem = "Could not load this week. Check the connection and retry."
+                    else notice = "Refresh failed. Your draft is still here."
+                }
+            } finally {
+                if (gate.current(token)) busy = false
+            }
+        }
+    }
+    fun save(command: JsonObject) {
+        pending = command
+        busy = true
+        notice = ""
+        scope.launch {
+            try {
+                val result = request(envelope(SAVE_QUERY, command), command.text("operation")!!)
+                pending = null
+                when (result.text("status")) {
+                    "accepted" -> {
+                        draft = null
+                        load(selection)
+                    }
+                    "conflict" -> {
+                        conflict = result.getValue("current").jsonObject
+                        notice = result.text("message") ?: "This day changed."
+                    }
+                    else -> notice = result.text("message") ?: "Check your entry."
+                }
+            } catch (e: Exception) {
+                notice = "Save unconfirmed. Retry this same edit to check its receipt."
+            } finally { busy = false }
+        }
+    }
+    LaunchedEffect(Unit) { load(selection) }
+    SideEffect { guard(draft != null) }
+    Surface(Modifier.fillMaxSize(), color = Color.White) {
+        Column {
+            val monday = selection.monday
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(72.dp).padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Timesheet", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ink)
+                week?.let { view ->
+                    Choice(view.owner.text("name")!!, view.owners.associate { it.id to it.text("name")!! }) {
+                        load(selection.copy(owner = it))
+                    }
+                }
+                TextButton({ load(selection.copy(monday = monday.days(-7))) }) { Text("Previous") }
+                Text("${monday.label()} – ${monday.days(6).label()} ${monday.days(6).year}",
+                    fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                TextButton({ load(selection.copy(monday = monday.days(7))) }) { Text("Next") }
+                Button({ load(selection.copy(monday = today().monday())) }) { Text("Today") }
+                TextButton({ load(selection) }) { Text("Refresh") }
+                TextButton({ wicket() }) { Text("Wicket") }
+                TextButton({ scope.launch {
+                    val status = send("/timesheet/logout","{}").first
+                    if (status == 204 || status == 401) leave()
+                    else { week = null; problem = "Sign out failed. Check your connection." }
+                } }) { Text("Sign out") }
+            }
+            HorizontalDivider(color = rule)
+            val view = week
+            if (view == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (problem.isBlank()) CircularProgressIndicator() else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(problem)
+                    Button({ load(selection) }) { Text("Retry") }
+                    if (selection.owner != null) TextButton({ load(selection.copy(owner = null)) }) {
+                        Text("Load default owner")
+                    }
+                }
+            } else {
+                LiveGrid(view) { day, row ->
+                    notice = ""
+                    draft = Draft.open(view, day, row)
+                }
+                draft?.let { current ->
+                    ActivityForm(view, current, busy, pending != null, conflict, notice,
+                        change = { draft = it; notice = "" },
+                        cancel = {
+                            draft = null
+                            if (conflict != null || pending != null) load(selection)
+                            conflict = null
+                            pending = null
+                        },
+                        submit = {
+                            if (conflict != null) {
+                                busy = true
+                                load(selection, current)
+                            } else try { save(pending ?: current.command(view, uuid())) }
+                            catch (e: IllegalArgumentException) { notice = e.message.orEmpty() }
+                        })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Choice(label: String, choices: Map<String,String>, select: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton({ open = true }) {
+            Text(label)
+            Spacer(Modifier.width(8.dp))
+            Canvas(Modifier.size(9.dp, 5.dp)) {
+                drawPath(androidx.compose.ui.graphics.Path().apply {
+                    lineTo(size.width, 0f)
+                    lineTo(size.width / 2f, size.height)
+                    close()
+                }, accent)
+            }
+        }
+        DropdownMenu(open, { open = false }) {
+            choices.forEach { (id, name) ->
+                DropdownMenuItem(text = { Text(name) }, onClick = { open = false; select(id) })
+            }
+        }
+    }
+}
+
+private fun JsonObject.colour() = Color(0xff000000L or text("colour")!!.removePrefix("#").toLong(16))
+
+@Composable
+private fun LiveGrid(week: ConnectedWeek, edit: (JsonObject, JsonObject?) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val width = maxOf(maxWidth, 1140.dp)
+        Row(Modifier.horizontalScroll(rememberScrollState()).width(width).fillMaxHeight()) {
+            Column(Modifier.width(225.dp).fillMaxHeight().background(mist).verticalScroll(rememberScrollState())
+                .padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = { edit(week.days.find { it.text("date") == today().toString() } ?: week.days.first(), null) },
+                    enabled = week.owner.text("active") == "true",
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = accent),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text("+ Record Activity", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+                Text("Week total", color = muted)
+                Text("${hours(week.total)} h", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = ink)
+                if (week.entries.isEmpty()) Text("No activities recorded this week.", color = muted)
+                week.projects.values.filter { week.projectTotal(it.id) > 0 }.forEach { p ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.size(10.dp).background(p.colour(), RoundedCornerShape(3.dp)))
+                        Text(p.text("name")!!, Modifier.weight(1f).padding(start = 6.dp), fontSize = 13.sp)
+                        Text(hours(week.projectTotal(p.id)), fontSize = 13.sp)
+                    }
+                }
+                HorizontalDivider()
+                Text("Activities", fontWeight = FontWeight.Bold)
+                week.days.forEachIndexed { index, day ->
+                    day.list("entries").forEach { row ->
+                        val title = week.projects.getValue(row.text("project")!!).text("name")!!
+                        Column(Modifier.fillMaxWidth().clickable { edit(day, row) }.padding(vertical = 5.dp)) {
+                            Text("${weekdays[index]}  " + (row.start?.let { wallTime(it) + "–" + wallTime(row.end!!) }
+                                ?: "${hours(row.seconds)} h"), color = accent, fontSize = 13.sp)
+                            Text(title, fontSize = 14.sp)
+                            TicketLabels(week, row)
+                            if (row.text("status") != "Ready") Text(row.text("status")!!, color = Color(0xff984800), fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Row(Modifier.height(80.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(axisWidth))
+                    week.days.forEachIndexed { index, day ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${weekdays[index]}  ${day.text("date")!!.takeLast(2)}", fontWeight = FontWeight.Bold,
+                                color = if (day.text("date") == today().toString()) accent else ink)
+                            TextButton({ edit(day, null) }, enabled = week.owner.text("active") == "true") { Text("Record") }
+                        }
+                    }
+                }
+                val first = week.entries.mapNotNull { it.start }.minOrNull() ?: 32400
+                val scroll = rememberScrollState()
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                LaunchedEffect(week) { scroll.scrollTo(with(density) { (hour * maxOf(0, first / 3600 - 1)).roundToPx() }) }
+                Row(Modifier.weight(1f).verticalScroll(scroll)) {
+                    Column(Modifier.width(axisWidth), horizontalAlignment = Alignment.CenterHorizontally) {
+                        repeat(24) { Text(clock(it * 60), Modifier.height(hour), color = muted, fontSize = 12.sp) }
+                    }
+                    week.days.forEachIndexed { index, day ->
+                        Box(Modifier.weight(1f).height(hour * 24).background(if (index >= 5) mist else Color.White)) {
+                            VerticalDivider(color = rule)
+                            Column { repeat(24) { Box(Modifier.height(hour)) { HorizontalDivider(color = rule) } } }
+                            day.list("entries").forEach { row ->
+                                row.start?.let { start ->
+                                    val project = week.projects.getValue(row.text("project")!!)
+                                    val color = project.colour()
+                                    Row(Modifier.offset(y = hour * (start / 3600f)).fillMaxWidth()
+                                        .height(hour * (row.seconds / 3600f)).padding(horizontal = 3.dp)
+                                        .background(color.copy(alpha = .17f), RoundedCornerShape(5.dp))
+                                        .clickable { edit(day, row) }) {
+                                        Spacer(Modifier.width(4.dp).fillMaxHeight().background(color))
+                                        Column(Modifier.padding(horizontal = 5.dp)) {
+                                            Text(project.text("name")!!, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                            Text("${wallTime(start)}–${wallTime(row.end!!)}", fontSize = 11.sp)
+                                            TicketLabels(week, row)
+                                            Text(row.text("notes").orEmpty(), fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider()
+                Row(Modifier.heightIn(max = 140.dp).verticalScroll(rememberScrollState())) {
+                    Text("No start", Modifier.width(axisWidth).padding(6.dp), fontSize = 12.sp, color = muted)
+                    week.days.forEach { day ->
+                        Column(Modifier.weight(1f)) {
+                            day.list("entries").filter { it.start == null }.forEach { row ->
+                                TextButton({ edit(day, row) }) {
+                                    Text(week.projects.getValue(row.text("project")!!).text("name") + " · " + hours(row.seconds) + " h")
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider()
+                Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Total", Modifier.width(axisWidth).padding(6.dp), color = muted, fontSize = 13.sp)
+                    week.days.forEach { day ->
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Text(hours(day.list("entries").sumOf { it.seconds }) + " h", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry: Boolean,
+                        conflict: JsonObject?, notice: String, change: (Draft) -> Unit,
+                        cancel: () -> Unit, submit: () -> Unit) {
+    val row = draft.row
+    val project = week.projects[draft.project]
+    val title = when {
+        draft.deleting -> "Delete activity?"
+        draft.boundary -> "Adjust boundary"
+        row == null -> "Record Activity"
+        else -> "Edit Activity"
+    }
+    AlertDialog(
+        properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = !busy && !retry),
+        onDismissRequest = { if (!busy && !retry) cancel() },
+        modifier = Modifier.onPreviewKeyEvent {
+            if (!busy && !retry && it.key == Key.Escape && it.type == KeyEventType.KeyDown) {
+                cancel()
+                true
+            } else false
+        },
+        title = { Text("$title · " + draft.day.text("date"), fontSize = 20.sp) },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error)
+                if (conflict != null) {
+                    Text("Current day · " + conflict.describe(week))
+                    val duration = if (draft.from.isNotBlank()) "${draft.from}–${draft.until}"
+                        else draft.amount + if (week.minuteRule) " min" else " h"
+                    val numbers = draft.tickets.map { week.tickets[it]?.text("number") ?: it } +
+                        draft.newNumbers + listOfNotNull(draft.number.takeIf { it.isNotBlank() })
+                    Text("Your draft · $duration ${draft.notes} " + numbers.joinToString())
+                } else if (busy) LinearProgressIndicator()
+                else if (retry) Text("Retry uses the original operation ID. Check the refreshed day if you cancel.")
+                else if (draft.deleting) Text("Remove this activity and its ticket links from " + project?.text("name") + "?")
+                else if (draft.boundary) {
+                    OutlinedTextField(draft.until, { change(draft.copy(until = it)) }, label = { Text("Shared time") })
+                } else {
+                    if (row == null) {
+                        val dateChoices = week.days.mapIndexed { index, day ->
+                            val date = day.text("date")!!
+                            date to "${weekdays[index]} $date"
+                        }.toMap()
+                        Choice(dateChoices.getValue(draft.day.text("date")!!), dateChoices) { date ->
+                            change(draft.copy(day = week.days.first { it.text("date") == date }))
+                        }
+                        Choice(project?.text("name") ?: "Choose a project", week.projects.values.filter {
+                            it.text("active") == "true"
+                        }.associate { it.id to (it.text("clientName") + " / " + it.text("name")) }) {
+                            change(draft.selectProject(week, it))
+                        }
+                    } else {
+                        Text(project?.text("name") + " · " + row.text("status"), fontWeight = FontWeight.Bold)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(draft.from, { change(draft.copy(from = it)) }, Modifier.weight(1f),
+                            label = { Text("Start (optional)") }, singleLine = true)
+                        if (draft.from.isNotBlank()) {
+                            OutlinedTextField(draft.until, { change(draft.copy(until = it)) }, Modifier.weight(1f),
+                                label = { Text("End") }, singleLine = true)
+                        } else {
+                            OutlinedTextField(draft.amount, { change(draft.copy(amount = it)) }, Modifier.weight(1f),
+                                label = { Text(if (week.minuteRule) "Minutes" else "Hours") }, singleLine = true)
+                        }
+                    }
+                    Text("Leave start blank for unscheduled work.", color = muted, fontSize = 12.sp)
+                    OutlinedTextField(draft.notes, { change(draft.copy(notes = it)) }, Modifier.fillMaxWidth(),
+                        label = { Text("Notes") }, minLines = 3, maxLines = 6)
+                    Text("Tickets · " + project?.text("clientName").orEmpty(), fontWeight = FontWeight.Bold)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        week.eligible(draft.project).forEach { ticket ->
+                            val selected = ticket.id in draft.tickets
+                            val seconds = row?.list("links")?.find { it.text("ticket") == ticket.id }?.text("seconds")?.toLong()
+                            val label = listOfNotNull(ticket.text("number"), ticket.text("summary"),
+                                seconds?.let { "${hours(it)} h" }).joinToString(" · ")
+                            TicketChip(label, selected) {
+                                change(draft.copy(tickets = if (selected) draft.tickets - ticket.id else draft.tickets + ticket.id))
+                            }
+                        }
+                        draft.newNumbers.forEach { number ->
+                            TicketChip(number, true) { change(draft.copy(newNumbers = draft.newNumbers - number)) }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(draft.number, { change(draft.copy(number = it.uppercase())) }, Modifier.weight(1f),
+                            label = { Text("New ticket number") }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { change(draft.addNumber(week)) }))
+                        OutlinedButton({ change(draft.addNumber(week)) }, enabled = draft.number.isNotBlank()) {
+                            Text("+ Add ticket")
+                        }
+                    }
+                    if (row != null) Row {
+                        TextButton({ change(draft.copy(deleting = true)) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                        if (week.adjacent(draft.day, row) != null) TextButton(
+                            onClick = { change(draft.copy(boundary = true)) },
+                            enabled = draft.canMoveBoundary(week)
+                        ) { Text("Move boundary") }
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = cancel, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Cancel")
+            }
+        },
+        confirmButton = { Button(submit, enabled = !busy) {
+            Text(when {
+                conflict != null -> "Refresh draft"
+                retry -> "Retry"
+                draft.deleting -> "Confirm delete"
+                row == null -> "Record"
+                else -> "Save"
+            })
+        } })
+}
+
+
+@Composable
+private fun TicketChip(label: String, selected: Boolean, toggle: () -> Unit) {
+    FilterChip(selected = selected, onClick = toggle, shape = RoundedCornerShape(16.dp),
+        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = accent, selectedLabelColor = Color.White),
+        label = { Text(if (selected) "$label  ×" else "+  $label") })
+}
+
+@Composable
+private fun TicketLabels(week: ConnectedWeek, row: JsonObject) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        row.list("links").forEach { link ->
+            val number = week.tickets[link.text("ticket")]?.text("number") ?: return@forEach
+            Text(number, Modifier.background(Color(0xffdee9ff), RoundedCornerShape(8.dp))
+                .padding(horizontal = 6.dp, vertical = 1.dp), color = Color(0xff214da1), fontSize = 11.sp)
+        }
+    }
+}

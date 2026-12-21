@@ -13,7 +13,8 @@ Select the **Timesheet Backend (standalone)** Spring Boot configuration and clic
 It launches `TimesheetApplication` directly with the `temurin-21` SDK, the `demo` Spring profile and a local demo password.
 To test a breakpoint, set one in `Projects.create` and create a project while debugging.
 
-Open [Timesheet](http://127.0.0.1:8080/wicket/) and sign in as `owner` with `local-demo`.
+Open the [Timesheet home page](http://127.0.0.1:8080/index.html) and choose **Wicket administration**.
+Sign in as `owner` with `local-demo`.
 Select your timezone if prompted.
 Use **Clients → Create Client** before **Projects → Create**.
 A project keeps its original client permanently, even when inactive.
@@ -25,22 +26,34 @@ Use **Projects → List All** to check the saved project.
 Open **Timesheets → List Days** to see three examples for 14 December 2026.
 The [demo scenario](webapp/src/main/java/com/danhaywood/timesheetapp/TimesheetDemo.java) composes [Causeway persona builders](module-timesheet/src/main/java/com/danhaywood/timesheetapp/fixture) for three owners, four clients, thirteen projects and the following activities.
 
-| Owner | Project | Ticket | Booking |
+| Owner | Project | Ticket | Activity |
 | --- | --- | --- | --- |
 | Dan | TDA1 | DEMO-101 | 09:00–09:45 |
 | Seb | TDA2 | DEMO-102 | 1.50 h without start or end |
-| Andi | BA-CM (maint) | DEMO-103 | 05:55–09:30 |
+| Andi | BA-CM (MAINT) | DEMO-103 | 05:55–09:30 |
 
 The scenario skips databases that already contain clients or owners.
 Either `prod` or `production` disables seeding even if `demo` is also active.
 
 ## Record and review a working day
 
-Use **Owners → Create Owner** for decimal hour increments or **Create Minute Owner** for whole minutes.
-Select **Timesheets → Open Day** with an owner and date to open or create the day.
+Use **Owners → Create Owner** and enter an hour increment such as 0.25 or 0.50.
+Leave the increment blank for whole minutes.
+Owner names must be unique across both kinds after trimming, collapsing whitespace and ignoring case.
+Use **Assign Login** beside Login to set the default owner for a login or clear the field to release the mapping.
+The demo maps `owner` to Dan.
+Both the weekly editor and Open Day prefer the linked active owner and allow switching to another owner.
+Without an active mapping the first active owner in name order is selected when available.
+This preference does not change access rights.
+
+Select **Timesheets → Open Day** to open or create a day.
+The date defaults to today in the signed-in user's time zone.
+**Previous Day**, **Change Day** and **Next Day** open the selected owner's day.
+**Change Owner** opens the same date for another owner.
+Navigation creates a missing day and leaves all existing activities in place.
 
 - Dan uses **Record** with a 0.25 h increment.
-  Enter 0.75 h starting at 09:00 for a booking ending at 09:45.
+  Enter 0.75 h starting at 09:00 for an activity ending at 09:45.
 - Seb uses **Record** with a 0.50 h increment.
   Enter 1.50 h and leave the start blank for a duration-only DSP row.
   Keep separate rows even when they share a date and ticket.
@@ -60,8 +73,25 @@ Create work items under **Tickets → Create Ticket** and use **Add Ticket** on 
 Use **Allocate** on a link to set or clear an amount.
 For minute owners use **Add Ticket Minutes** and **Allocate Minutes** with whole minutes, such as 215 for Andi's example.
 The export status highlights missing or mismatched amounts for itemised clients such as DSP.
-Correcting a booking preserves the existing breakdown.
+Correcting an activity preserves the existing breakdown.
 Moving a ticket within the same day transfers its amount and leaves both activity durations unchanged.
+
+## Manage related activities
+
+On the working day, use **Record** or **Record Minutes** on the Activities collection.
+The activity's Tickets collection offers **Add Ticket** or **Add Ticket Minutes**.
+Property actions such as **Toggle Active** appear below the value.
+The **Identity** tab groups the business key and removal actions, and **Metadata** contains technical identifiers.
+Project codes and ticket numbers use uppercase, with summaries, descriptions and aliases retaining their original case.
+The project colour includes a swatch alongside its hex code.
+The signed-in user menu contains **Me**, **Configuration** and **Logout**.
+
+Deleting a project or owner with children requires explicitly checking **Remove related data also?**.
+The option is hidden when there are no children.
+Removing an owner also removes their days, activities and ticket links.
+Removing a project removes its activities and links, preserving the working days and other projects.
+Both operations retain shared client tickets.
+Use **Toggle Active** to keep historical activities.
 
 ## Build and run from a terminal
 
@@ -79,3 +109,78 @@ The server binds to loopback for development.
 Use the demo password only for local testing.
 Deployment and synchronization are future [roadmap work](../openspec/planned-changes/README.md).
 The [shared contract](../contract/) will define synchronization independently of the web domain.
+
+## Explore the editor API
+
+Open the [home page](http://127.0.0.1:8080/) and sign in through Wicket using the same hostname.
+Choose [GraphiQL](http://127.0.0.1:8080/graphiql) and run the preloaded Week query with Ctrl+Enter or Cmd+Enter.
+The demo opens on 14 December 2026 and other profiles use the current Monday.
+Edit the JSON string in Variables to change `monday` or add the `owner` UUID returned by a previous query.
+Clear **Expand JSON on run** before execution to see the original string payload.
+Week and Submit are GraphQL operations for reading a week and saving an activity edit.
+The Save template writes to the active database when supplied with a valid editor command.
+Inspect a save in the weekly editor's network panel for the command structure.
+
+GraphiQL uses the Wicket session and supplies the required header for same-origin POST requests to `/graphql`.
+Its documentation at `/graphiql/schema` describes the permitted Week and Save operations.
+The API checks their names, variables and selections even when reformatted.
+The full generated Causeway schema remains private.
+The backend serves GraphiQL and React from packaged WebJars.
+
+## Connected weekly editor
+
+From backend/ with JAVA_HOME pointing to JDK 21, build and start the application.
+
+```sh
+mvn -Pdemo,editor clean verify
+TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
+```
+
+The editor profile invokes the web Gradle wrapper before Maven packages the executable.
+A normal build also copies an existing web distribution when available.
+Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and choose **Timesheets → Weekly Timesheet** or open [the editor](http://127.0.0.1:8080/timesheet/).
+Choose the week of 14 December 2026 for the demo.
+Choose **Record Activity** and pick the day and project, or use **Record** beneath a specific date.
+Select an activity on the timeline or in the list to edit it.
+Click ticket labels to toggle them and use **+ Add ticket** to stage as many new numbers as needed.
+Record or Save submits all changes together.
+Cancel discards staged labels and other draft changes.
+A blank start means unscheduled work.
+Use Wicket for catalogue changes and allocating amounts, then refresh the week.
+Keep the tab open after a lost reply and choose Retry to use the same operation ID.
+If an edit conflicts, compare the current day with the draft and refresh the draft before submitting a new operation.
+Cancel discards the local draft and cannot undo a committed command.
+
+## Single-server rehearsal
+
+The initial storage choice for activity 18 is file-backed H2.
+The [roadmap](../openspec/planned-changes/README.md) tracks PostgreSQL, the longer-term access model and CI/CD separately.
+No mobile authentication or public self-registration is included.
+The current single operator can administer every configured owner.
+
+1. Build a versioned executable with `mvn -Peditor clean verify` and retain the previous executable.
+2. Run one instance under a dedicated OS account with a private, writable directory outside the web root.
+   Set `SPRING_PROFILES_ACTIVE=production`, `TIMESHEET_DATABASE=/var/lib/timesheet/bookings` and a unique `TIMESHEET_PASSWORD` through the service secret store.
+   Supply the database path without a file extension.
+   EclipseLink creates missing tables on first start, including editor receipts.
+   This is for a new database and does not migrate an older schema.
+   Before upgrading an existing database, back it up and migrate the owner table to include a nullable unique login and a non-null unique nameKey populated with the normalised name.
+   Resolve duplicate names before applying the unique constraint.
+   Check project codes globally and ticket numbers per client for collisions and length limits after uppercasing with Locale.ROOT.
+   Resolve collisions before converting stored codes and numbers and rebuilding project name keys from the uppercased names.
+   Retain the existing UUIDs and ticket links.
+3. Keep the listener on loopback and put a TLS reverse proxy on a dedicated hostname in front of it.
+   Redirect HTTP to HTTPS and overwrite incoming forwarding headers at the trusted proxy.
+   Forward the original host, HTTPS scheme and public port so same-origin POST checks see the public URL.
+   Allow the Wicket application and its resources under /wicket/, the editor under /timesheet/ and POST /graphql.
+   Serve the landing page at / and /index.html.
+   To expose the authenticated explorer, also allow /graphiql, /graphiql/, /graphiql/schema and the /webjars/ paths for graphiql, react and react-dom.
+   Disable proxy caching for these routes and reject other application paths.
+   Keep cross-origin access disabled.
+4. Check that anonymous requests cannot read days, then sign in, record an activity, restart and confirm its duration and links.
+   Test logout and rejection of requests from another origin.
+   Rehearse these checks before exposing a live instance.
+5. Stop the service before copying the complete data directory to a protected backup alongside the corresponding artifact version.
+   Rehearse restoring the copy into an isolated directory and verify activities and receipts before rollout.
+   For rollback, disable editor and GraphQL routes, stop writes, retain the current data and restore the matching database and application together.
+   Account for edits made since the backup before reopening access.

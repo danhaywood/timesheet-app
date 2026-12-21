@@ -46,11 +46,49 @@ class AdministrationTest {
             assertThat(owner("Andi").isWholeMinutes()).isTrue();
             assertThat(projects.clients()).hasSize(4);
             assertThat(projects.listAll()).hasSize(13).extracting(Project::getName)
-                    .contains("BA-CM (maint)", "BA-CM (admin)");
+                    .contains("BA-CM (MAINT)", "BA-CM (ADMIN)");
             assertThat(projects.clients().stream().filter(Client::isIncluded).map(Client::getName))
                     .containsExactlyInAnyOrder("DSP", "HAL", "ECP");
             assertThat(projects.clients().stream().filter(c -> c.getTicketPolicy() == Client.TicketPolicy.ITEMISED)
                     .map(Client::getName)).containsExactly("DSP");
+        });
+    }
+
+    @Test void rejectDuplicateTicketNumbersWithinOneClient() {
+        interactions.runAnonymous(() -> {
+            var tickets = projects.tickets();
+            var dsp = tickets.stream().filter(t -> t.getNumber().equals("DEMO-101")).findFirst().orElseThrow().getClient();
+            var ecp = tickets.stream().filter(t -> t.getNumber().equals("DEMO-103")).findFirst().orElseThrow().getClient();
+            assertThat(projects.validateCreateTicket(ecp, "demo-101")).isNull();
+            assertThat(projects.validateCreateTicket(dsp, " demo-101 ")).contains("already has ticket DEMO-101");
+            assertThatIllegalArgumentException().isThrownBy(() -> projects.createTicket(dsp, "demo-101"));
+        });
+    }
+
+    @Test void openDayDefaultsToTheOperatorsLocalDate() {
+        var clock = org.apache.causeway.applib.clock.VirtualClock.frozenAt(
+                java.time.Instant.parse("2026-12-21T23:30:00Z"));
+        var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"))
+                .withClock(clock).withTimeZone(java.time.ZoneId.of("Europe/Paris"));
+        interactions.run(operator, () -> {
+            assertThat(days.default1OpenDay()).isEqualTo(LocalDate.of(2026, 12, 22));
+            assertThat(days.default0OpenDay().getName()).isEqualTo("Dan");
+        });
+    }
+
+    @Test void navigateByOwnerAndDateWithoutMovingActivities() {
+        interactions.runAnonymous(() -> {
+            var date = LocalDate.of(2026, 12, 14);
+            var dan = days.openDay(owner("Dan"), date);
+            var tomorrow = dan.nextDay();
+            assertThat(tomorrow.getDate()).isEqualTo(date.plusDays(1));
+            assertThat(tomorrow.getActivities()).isEmpty();
+            assertThat(tomorrow.previousDay().getUuid()).isEqualTo(dan.getUuid());
+            assertThat(dan.changeDay(date.plusDays(1)).getUuid()).isEqualTo(tomorrow.getUuid());
+            var seb = dan.changeOwner(owner("Seb"));
+            assertThat(seb.getDate()).isEqualTo(date);
+            assertThat(seb.getTotalHours()).isEqualByComparingTo("1.50");
+            assertThat(dan.getTotalHours()).isEqualByComparingTo("0.75");
         });
     }
 
@@ -117,7 +155,7 @@ class AdministrationTest {
         var end = LocalTime.of(9, 30);
         interactions.run(operator, () -> {
             var dsp = projects.listAll().stream().filter(p -> p.getName().equals("TDA1")).findFirst().orElseThrow();
-            var ecp = projects.listAll().stream().filter(p -> p.getName().equals("BA-CM (maint)")).findFirst().orElseThrow();
+            var ecp = projects.listAll().stream().filter(p -> p.getName().equals("BA-CM (MAINT)")).findFirst().orElseThrow();
             var dan = days.openDay(owner("Dan"), date);
             assertThat(dan.hideRecordMinutes()).isTrue();
             dan.record(dsp, new BigDecimal("0.75"), LocalTime.of(9, 0), null);
@@ -189,6 +227,57 @@ class AdministrationTest {
         interactions.runAnonymous(() -> assertThat(days.openDay(owner("Dan"), date).getActivities()).hasSize(1));
     }
 
+    @Test void uniqueOwnersAndExplicitCascade() {
+        var date = LocalDate.of(2027, 4, 1);
+        interactions.runAnonymous(() -> {
+            var joe = projects.createOwner(" Joe ", new BigDecimal("0.25"));
+            assertThat(projects.validateCreateOwner(" jOE ", null)).contains("already exists");
+            assertThatThrownBy(() -> projects.createOwner("JOE", null)).isInstanceOf(IllegalArgumentException.class);
+            assertThat(TimesheetOwner.preferred(projects.owners(), "owner").getName()).isEqualTo("Dan");
+            var shared = projects.tickets().stream().filter(t -> t.getNumber().equals("DEMO-101")).findFirst().orElseThrow();
+            var temporary = projects.create(shared.getClient(), "TEMPORARY", "#112233", null);
+            var keep = projects.listAll().stream().filter(p -> p.getName().equals("TDA1")).findFirst().orElseThrow();
+            var day = days.openDay(joe, date);
+            day.record(temporary, BigDecimal.ONE, LocalTime.NOON, "Line one\nLine two");
+            day.record(keep, BigDecimal.ONE, LocalTime.of(13, 0), null);
+            day.getActivities().forEach(a -> a.addTicket(shared, BigDecimal.ONE));
+        });
+        interactions.runAnonymous(() -> {
+            var joe = owner("Joe");
+            assertThat(joe.validateAssignLogin("owner")).contains("already assigned");
+            var project = projects.listAll().stream().filter(p -> p.getName().equals("TEMPORARY")).findFirst().orElseThrow();
+            assertThat(joe.hide0Delete()).isFalse();
+            assertThat(project.hide0Delete()).isFalse();
+            assertThatThrownBy(() -> joe.delete(false)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> project.delete(false)).isInstanceOf(IllegalArgumentException.class);
+            project.delete(true);
+        });
+        interactions.runAnonymous(() -> {
+            var joe = owner("Joe");
+            assertThat(projects.listAll()).extracting(Project::getName).doesNotContain("TEMPORARY");
+            var entries = days.openDay(joe, date).getActivities();
+            assertThat(entries).hasSize(1);
+            assertThat(entries.getFirst().getProject().getName()).isEqualTo("TDA1");
+            assertThat(entries.getFirst().getTickets()).hasSize(1);
+            joe.delete(true);
+        });
+        interactions.runAnonymous(() -> {
+            assertThat(days.listDays()).extracting(WorkingDay::getDate).doesNotContain(date);
+            assertThat(projects.owners()).extracting(TimesheetOwner::getName).doesNotContain("Joe");
+            assertThat(projects.tickets()).extracting(Ticket::getNumber).contains("DEMO-101");
+            projects.createOwner("Joe", null);
+            projects.create(projects.clients().getFirst(), "UNUSED", "#112233", null);
+        });
+        interactions.runAnonymous(() -> {
+            var joe = owner("Joe");
+            var unused = projects.listAll().stream().filter(p -> p.getName().equals("UNUSED")).findFirst().orElseThrow();
+            assertThat(joe.hide0Delete()).isTrue();
+            assertThat(unused.hide0Delete()).isTrue();
+            joe.delete(false);
+            unused.delete(false);
+        });
+    }
+
     @Test void onlyAuthenticatedOperatorCanReachMenus() throws Exception {
         try (var browser = HttpClient.newBuilder().cookieHandler(new CookieManager())
                 .followRedirects(HttpClient.Redirect.NORMAL).build()) {
@@ -204,9 +293,10 @@ class AdministrationTest {
                     .header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=fixture-test&timezone=" + zone.group(1)));
             var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(home.body()).doesNotContain("Catalogue")
+            assertThat(home.body()).doesNotContain("Catalogue", "Create Minute Owner", "Submit…", ">Week<")
                     .containsSubsequence("Timesheets", "Open Day", "List Days", "Projects", "Clients",
-                            "Create Client", "Owners", "Create Owner", "Create Minute Owner", "Tickets", "Create Ticket");
+                            "Create Client", "Owners", "Create Owner", "Tickets", "Create Ticket",
+                            "Me", "Configuration", "Logout");
         }
     }
 }

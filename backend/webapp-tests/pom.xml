@@ -21,4 +21,14 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+    <build>
+        <plugins>
+            <!-- Isolate Causeway's application-wide realm across profile-specific Spring contexts. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration><reuseForks>false</reuseForks></configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

@@ -11,6 +11,7 @@ import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.annotation.Parameter;
 
 @Entity
+@DomainObjectLayout(cssClassFa = "fa-clock")
 @Named("timesheet.Activity")
 @DomainObject
 public class Activity extends RecordBase {
@@ -48,6 +49,7 @@ public class Activity extends RecordBase {
     long durationSeconds() { return durationSeconds; }
     public BigDecimal getHours() { return BookingTime.hours(durationSeconds); }
     public LocalTime getStartTime() { return startTime; }
+    @PropertyLayout(multiLine = 4)
     public String getNotes() { return notes; }
     public boolean isArchived() { return archived; }
     public List<ActivityTicket> getTickets() { return List.copyOf(tickets); }
@@ -60,7 +62,7 @@ public class Activity extends RecordBase {
 
     @Action public Activity correct(BigDecimal hours,
             @Parameter(optionality = Optionality.OPTIONAL) LocalTime startTime,
-            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) String notes) {
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) @ParameterLayout(multiLine = 4) String notes) {
         day.correct(this, day.getOwner().decimalSeconds(hours), startTime, notes);
         return this;
     }
@@ -77,7 +79,7 @@ public class Activity extends RecordBase {
             @Parameter(optionality = Optionality.OPTIONAL) LocalTime startTime,
             @Parameter(optionality = Optionality.OPTIONAL) LocalTime endTime,
             @Parameter(optionality = Optionality.OPTIONAL) Integer unscheduledMinutes,
-            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) String notes) {
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) @ParameterLayout(multiLine = 4) String notes) {
         day.correct(this, day.getOwner().minuteBooking(startTime, endTime, unscheduledMinutes), startTime, notes);
         return this;
     }

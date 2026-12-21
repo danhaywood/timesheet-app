@@ -1,0 +1,255 @@
+package com.danhaywood.timesheetapp;
+
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.regex.Pattern;
+
+import tools.jackson.databind.JsonNode;
+import java.util.Map;
+import org.apache.causeway.applib.services.iactn.InteractionService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+
+import static org.assertj.core.api.Assertions.*;
+
+@ActiveProfiles("demo")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {"eclipselink.session-name=demo-test", "timesheet.password=fixture-test", "spring.datasource.url=jdbc:h2:mem:demo;DATABASE_TO_UPPER=false"})
+class EditorTest {
+    @Value("${local.server.port}") int port;
+    @Autowired WorkingDays days;
+    @Autowired InteractionService interactions;
+    private String root() { return "http://127.0.0.1:" + port; }
+
+    private HttpClient login() throws Exception {
+        var browser = HttpClient.newBuilder().cookieHandler(new CookieManager())
+                .followRedirects(HttpClient.Redirect.NORMAL).build();
+        var page = browser.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/wicket/"))
+                .build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(page.body()).contains("signInForm").doesNotContain("Open Day", "Create Ticket");
+        var action = Pattern.compile("<form[^>]+action=\"([^\"]+)").matcher(page.body());
+        var zone = Pattern.compile("value=\"([0-9]+)\">Europe/London").matcher(page.body());
+        assertThat(action.find()).isTrue();
+        assertThat(zone.find()).isTrue();
+        var request = HttpRequest.newBuilder(page.uri().resolve(action.group(1)))
+                .header("Referer", page.uri().toString())
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=fixture-test&timezone=" + zone.group(1)));
+        var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(home.body()).contains("Open Day");
+        return browser;
+    }
+
+    private HttpResponse<String> call(HttpClient client, String query, String input, String origin) throws Exception {
+        var body = WeeklyEditor.JSON.writeValueAsString(Map.of("query", query, "variables", Map.of("input", input)));
+        return client.send(HttpRequest.newBuilder(URI.create(root() + "/graphql"))
+                .header("Content-Type", "application/json").header("X-Timesheet","1").header("Origin",origin)
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private JsonNode graph(HttpClient client, String query, String input) throws Exception {
+        var response = call(client, query, input, root());
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        var result = WeeklyEditor.JSON.readTree(response.body());
+        assertThat(result.has("errors")).as(response.body()).isFalse();
+        var data = result.required("data");
+        return WeeklyEditor.JSON.readTree((query.equals(EditorAccess.WEEK)
+                ? data.at("/simple/timesheet_WeeklyEditor/week") : data.required("timesheet_WeeklyEditor__submit")).asString());
+    }
+
+    private HttpResponse<String> get(HttpClient browser, String path) throws Exception {
+        return browser.send(HttpRequest.newBuilder(URI.create(root() + path)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test void landingPageAndScopedGraphiql() throws Exception {
+        try (var anonymous = HttpClient.newHttpClient(); var client = login()) {
+            var home = get(anonymous, "/");
+            assertThat(home.statusCode()).isEqualTo(200);
+            assertThat(home.body()).isEqualTo(get(anonymous, "/index.html").body())
+                    .contains("/wicket/", "/graphiql", "POST /graphql",
+                            ApplicationPages.editorAvailable() ? "/timesheet/index.html" : "-Peditor");
+            assertThat(get(anonymous, "/graphiql").statusCode()).isEqualTo(302);
+            assertThat(get(anonymous, "/graphiql/schema").statusCode()).isEqualTo(401);
+            var page = get(client, "/graphiql");
+            assertThat(page.body()).contains("query Week", "mutation Save", "2026-12-14");
+            assertThat(get(client, "/graphiql/schema").body()).contains("__schema", "timesheet_WeeklyEditor__submit")
+                    .doesNotContain("timesheet_WorkingDays", "timesheet_Activity");
+            var formatted = "# GraphiQL\n" + graphql.language.AstPrinter.printAst(graphql.parser.Parser.parse(EditorAccess.WEEK));
+            var result = call(client, formatted, "{\"monday\":\"2026-12-14\"}", root());
+            assertThat(result.statusCode()).isEqualTo(200);
+            assertThat(result.body()).contains("DEMO-103");
+            assertThat(call(client, "{ __schema { types { name } } }", "{}", root()).statusCode()).isEqualTo(403);
+        }
+    }
+
+    @Test void authenticatedWeek() throws Exception {
+        String input = "{\"monday\":\"2026-12-14\"}";
+        try (var anonymous = HttpClient.newHttpClient(); var client = login()) {
+            assertThat(call(anonymous, EditorAccess.WEEK, input, root()).statusCode()).isEqualTo(401);
+            for (String other : new String[]{"{rich{__typename}}","{simple{timesheet_WorkingDays{listDays{date}}}}",
+                    "{simple{timesheet_Activity(object:{id:\"x\"}){notes}}}"}) {
+                assertThat(call(client, other, input, root()).statusCode()).isEqualTo(403);
+            }
+            assertThat(call(client, EditorAccess.WEEK, input, "https://elsewhere.invalid").statusCode()).isEqualTo(403);
+            var count = interactions.callAnonymous(() -> days.listDays().size());
+            var view = graph(client, EditorAccess.WEEK, input);
+            assertThat(view.required("days").size()).isEqualTo(7);
+            var week = WeeklyEditor.JSON.treeToValue(view, WeekView.class);
+            var dan = week.owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
+            var andi = week.owners().stream().filter(o -> o.name().equals("Andi")).findFirst().orElseThrow();
+            assertThat(week.owner()).isEqualTo(dan.id());
+            assertThat(view.at("/days/0/entries/0/seconds").asInt()).isEqualTo(45 * 60);
+            assertThat(week(client, andi.id(), "2026-12-14").days().getFirst().entries().getFirst().seconds())
+                    .isEqualTo(215 * 60);
+            assertThat(view.at("/days/1/id").isNull()).isTrue();
+            assertThat(view.toString()).doesNotContain("archived");
+            assertThat(interactions.callAnonymous(() -> days.listDays().size())).isEqualTo(count);
+            var denied = call(client, EditorAccess.WEEK, "{\"owner\":\"unknown\",\"monday\":\"2026-12-14\"}", root());
+            assertThat(denied.body()).doesNotContain("Dan", "Andi", "Seb");
+        }
+    }
+
+    private WeekView week(HttpClient browser, String owner, String monday) throws Exception {
+        var input = WeeklyEditor.JSON.createObjectNode().put("monday", monday);
+        if (owner != null) input.put("owner", owner);
+        return WeeklyEditor.JSON.treeToValue(graph(browser, EditorAccess.WEEK, input.toString()), WeekView.class);
+    }
+
+    static DayEdits.Command edit(WeekView view, int index, String kind, String id, String patch) {
+        return new DayEdits.Command(java.util.UUID.randomUUID().toString(), view.owner(), kind, view.days().get(index),
+                view.projects().stream().filter(p -> p.name().equals("TDA1")).findFirst().orElseThrow(), id,
+                null, null, WeeklyEditor.JSON.readTree(patch));
+    }
+
+    private JsonNode send(HttpClient client, DayEdits.Command cmd) throws Exception {
+        return graph(client, EditorAccess.SAVE, WeeklyEditor.JSON.writeValueAsString(cmd));
+    }
+
+    @Test void writesThroughGeneratedViewerAndReplaysAfterCorrection() throws Exception {
+        try (var client = login()) {
+            var monday = "2027-01-04";
+            var dan = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
+            var view = week(client, dan.id(), monday);
+            var create = edit(view, 0, "create", null, """
+                    {"seconds":3600,"start":36000,"notes":"Build","tickets":[{"number":"Test001"}]}
+                    """);
+            var result = send(client, create);
+            assertThat(result.path("status").asString()).as(result.toString()).isEqualTo("accepted");
+            var conflict = edit(view, 0, "create", null, "{\"start\":37800,\"seconds\":3600}");
+            assertThat(send(client, conflict).path("status").asString()).isEqualTo("conflict");
+            var saved = week(client, dan.id(), monday);
+            assertThat(saved.days().getFirst().revision()).isEqualTo(result.path("revision").longValue());
+            var entry = saved.days().getFirst().entries().getFirst();
+            assertThat(entry.links()).hasSize(1);
+            assertThat(saved.tickets()).extracting(WeekView.WorkItem::number).contains("TEST001");
+            var notes = edit(saved, 0, "correct", entry.id(), "{\"notes\":\"Review\"}");
+            assertThat(send(client, notes).path("status").asString()).isEqualTo("accepted");
+            var current = week(client, dan.id(), monday);
+            assertThat(current.days().getFirst().entries().getFirst().links()).isEqualTo(entry.links());
+            assertThat(send(client, create)).isEqualTo(result);
+            assertThat(send(client, edit(saved, 0, "delete", entry.id(), "{}")).path("status").asString())
+                    .isEqualTo("conflict");
+            assertThat(send(client, edit(current, 0, "correct", entry.id(), "{\"tickets\":[]}"))
+                    .path("status").asString()).isEqualTo("accepted");
+            var cleared = week(client, dan.id(), monday);
+            assertThat(cleared.days().getFirst().entries().getFirst().links()).isEmpty();
+            assertThat(send(client, edit(cleared, 0, "delete", entry.id(), "{}")).path("status").asString())
+                    .isEqualTo("accepted");
+            assertThat(week(client, dan.id(), monday).days().getFirst().entries()).isEmpty();
+        }
+    }
+
+    @Test void concurrentFirstWritesAndBoundaryReplay() throws Exception {
+        try (var client = login(); var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var monday = "2027-02-01";
+            var dan = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
+            var view = week(client, dan.id(), monday);
+            var first = edit(view, 0, "create", null, "{\"start\":36000,\"seconds\":3600}");
+            var second = edit(view, 0, "create", null, "{\"start\":36000,\"seconds\":3600}");
+            var a = pool.submit(() -> send(client, first));
+            var b = pool.submit(() -> send(client, second));
+            assertThat(java.util.List.of(a.get().get("status").asString(), b.get().get("status").asString()))
+                    .containsExactlyInAnyOrder("accepted", "conflict");
+            var next = edit(view, 0, "create", null, "{\"start\":39600,\"seconds\":3600}");
+            assertThat(send(client, next).get("status").asString()).isEqualTo("accepted");
+            var both = week(client, dan.id(), monday);
+            var base = both.days().getFirst();
+            var left = base.entries().getFirst();
+            var right = base.entries().getLast();
+            var operation = java.util.UUID.randomUUID().toString();
+            var move = new DayEdits.Command(operation, dan.id(), "boundary", base, next.project(),
+                    left.id(), right.id(), 40500, null);
+            var receipt = send(client, move);
+            assertThat(receipt.required("revision").longValue()).isEqualTo(base.revision() + 1);
+            interactions.runAnonymous(() -> days.listDays().stream()
+                    .filter(d -> d.getDate().toString().equals(monday)).findFirst().orElseThrow()
+                    .getActivities().getFirst().adjustBoundary(java.time.LocalTime.of(11, 30)));
+            assertThat(send(client, move)).isEqualTo(receipt);
+            var changed = new DayEdits.Command(operation, dan.id(), "boundary", base, next.project(),
+                    left.id(), right.id(), 39600, null);
+            assertThat(send(client, changed).get("status").asString()).isEqualTo("invalid");
+            var later = week(client, dan.id(), monday);
+            assertThat(later.days().getFirst().entries().getLast().start()).isEqualTo(41400);
+            var morning = edit(later, 0, "correct", left.id(), "{\"notes\":\"Morning\"}");
+            var afternoon = edit(later, 0, "correct", right.id(), "{\"notes\":\"Independent\"}");
+            assertThat(send(client, morning).get("status").asString()).isEqualTo("accepted");
+            assertThat(send(client, afternoon).get("status").asString()).isEqualTo("accepted");
+            assertThat(week(client, dan.id(), monday).days().getFirst().entries())
+                    .extracting(WeekView.Entry::notes).containsExactly("Morning", "Independent");
+        }
+    }
+
+    @Test void ticketScopeAndAtomicRejection() throws Exception {
+        try (var client = login()) {
+            var monday = "2027-03-01";
+            var dan = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
+            var view = week(client, dan.id(), monday);
+            var ecp = view.tickets().stream().filter(t -> t.number().equals("DEMO-103")).findFirst().orElseThrow();
+            var bad = edit(view, 0, "create", null, """
+                    {"seconds":3600,"tickets":[{"number":"NeverSaved"},%s]}
+                    """.formatted(WeeklyEditor.JSON.writeValueAsString(ecp)));
+            var response = send(client, bad);
+            assertThat(response.required("status").asString()).isEqualTo("conflict");
+            var unchanged = week(client, dan.id(), monday);
+            assertThat(unchanged.days().getFirst().id()).isNull();
+            assertThat(unchanged.tickets()).extracting(WeekView.WorkItem::number).doesNotContain("NeverSaved");
+            var good = edit(view, 0, "create", null, """
+                    {"seconds":3600,"tickets":[{"number":" demo-101 "},{"number":"DSP-NEW"}]}
+                    """);
+            assertThat(call(client, EditorAccess.SAVE, WeeklyEditor.JSON.writeValueAsString(good),
+                    "https://elsewhere.invalid").statusCode()).isEqualTo(403);
+            assertThat(week(client, dan.id(), monday).days().getFirst().id()).isNull();
+            assertThat(send(client, good).required("status").asString()).isEqualTo("accepted");
+            var saved = week(client, dan.id(), monday);
+            var old = view.tickets().stream().filter(t -> t.number().equals("DEMO-101")).findFirst().orElseThrow();
+            var links = saved.days().getFirst().entries().getFirst().links();
+            assertThat(links).hasSize(2).extracting(WeekView.Link::ticket).contains(old.id());
+            assertThat(links).allMatch(link -> link.seconds() == null);
+            assertThat(send(client, bad)).isEqualTo(response);
+            var denied = new DayEdits.Command(good.operation(), "unknown", good.kind(), good.base(),
+                    good.project(), null, null, null, good.patch());
+            var rejected = call(client, EditorAccess.SAVE, WeeklyEditor.JSON.writeValueAsString(denied), root());
+            assertThat(rejected.body()).doesNotContain("accepted", "DSP-NEW", "DEMO-101");
+        }
+    }
+
+    @Test void logoutEndsEditorAccess() throws Exception {
+        try (var client = login()) {
+            var logout = HttpRequest.newBuilder(URI.create(root() + "/timesheet/logout"))
+                    .header("X-Timesheet", "1").header("Origin", root())
+                    .POST(HttpRequest.BodyPublishers.noBody()).build();
+            assertThat(client.send(logout, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
+            assertThat(call(client, EditorAccess.SAVE, "{}", root()).statusCode()).isEqualTo(401);
+            assertThat(((CookieManager)client.cookieHandler().orElseThrow()).getCookieStore().getCookies())
+                    .extracting(java.net.HttpCookie::getName).doesNotContain("causewayWicketRememberMe");
+            var landing = HttpRequest.newBuilder(URI.create(root() + "/wicket/")).build();
+            assertThat(client.send(landing, HttpResponse.BodyHandlers.ofString()).body()).contains("signInForm");
+        }
+    }
+}
