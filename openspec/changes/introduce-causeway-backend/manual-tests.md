@@ -34,7 +34,7 @@ Result:
 
 ## MT-2 — Edit a working day through both views
 
-**Given** Andi's Monday booking, use Wicket Correct Minutes to change the notes to WicketCheck.
+**Given** Andi's Monday activity, use Wicket Correct Minutes to change the notes to WicketCheck.
 
 **When** refreshing Compose, check the notes, try an invalid start of 25, then restore 05:55 and save notes of ComposeCheck.
 
@@ -44,7 +44,7 @@ Result:
 
 ## MT-3 — Edit a working day with owner rules
 
-**Given** Seb's Monday booking, use the keyboard to open the booking and replace 1.50 with 1.25.
+**Given** Seb's Monday activity, use the keyboard to open the activity and replace 1.50 with 1.25.
 
 **When** attempting to save, check the half-hour validation message and cancel.
 
@@ -64,7 +64,7 @@ Result:
 
 ## MT-5 — Atomic day commands
 
-**Given** two adjacent Andi bookings on Tuesday at 09:01–09:29 and 09:29–09:53, open the first shared boundary.
+**Given** two adjacent Andi activities on Tuesday at 09:01–09:29 and 09:29–09:53, open the first shared boundary.
 
 **When** attempting 09:54 and then 09:30, compare the day after each attempt.
 
@@ -94,24 +94,24 @@ Refresh shows ReceiptCheck once.
 
 Result:
 
-## MT-8 — Conflict recovery and concurrent first bookings
+## MT-8 — Conflict recovery and concurrent first activities
 
 **Given** Dan's empty Tuesday in two tabs, draft TDA1 at 10:30–11:30 in one and save 10:00–11:00 in the other.
 
 **When** submitting the stale draft, compare the two intervals, refresh the draft and save 11:00–11:30.
 
 **Then** the conflict preserves the draft and the correction uses a new operation ID.
-Wicket shows one Tuesday with two bookings totalling 1.50 hours.
+Wicket shows one Tuesday with two activities totalling 1.50 hours.
 
 Result:
 
 ## MT-9 — Protected hosting and scoped reads
 
-**Given** a signed-in demo tab, copy a booking POST in developer tools.
+**Given** a signed-in demo tab, copy an activity POST in developer tools.
 
 **When** replaying it with a different Origin, then signing out and reopening the editor and replaying the original POST with the expired session, inspect the responses.
 
-**Then** neither replay returns booking data or changes time and the browser requires sign-in.
+**Then** neither replay returns activity data or changes time and the browser requires sign-in.
 
 Result:
 
@@ -119,9 +119,9 @@ Result:
 
 **Given** the isolated HTTPS rehearsal in backend/README.md with fresh file storage, check that demo owners are absent and create an owner, client and project in Wicket.
 
-**When** saving a booking, retain the operation input, restart with the same data directory, sign in again and resend that input with the new session.
+**When** saving an activity, retain the operation input, restart with the same data directory, sign in again and resend that input with the new session.
 
-**Then** the original receipt returns and the single booking and revision survive.
+**Then** the original receipt returns and the single activity and revision survive.
 Check the secure session cookie and verify that a fresh browser requires sign-in.
 
 Result:
@@ -148,7 +148,7 @@ Result:
 
 ## MT-13 — Preserve concurrent ticket allocations
 
-**Given** Dan's Monday TDA1 booking with DEMO-101, create a further DSP ticket C in Wicket, refresh Compose and tick DEMO-102 without saving.
+**Given** Dan's Monday TDA1 activity with DEMO-101, create a further DSP ticket C in Wicket, refresh Compose and tick DEMO-102 without saving.
 
 **When** linking C with 0.25 hours in Wicket, then saving Compose, refresh the conflicted draft, check the selection and save again.
 
@@ -158,9 +158,9 @@ Result:
 
 ## MT-14 — Protect corrections before moving a boundary
 
-**Given** two adjacent Andi bookings on Tuesday at 09:01–09:29 and 09:29–09:53, edit the first booking's notes.
+**Given** two adjacent Andi activities on Tuesday at 09:01–09:29 and 09:29–09:53, edit the first activity's notes.
 
-**When** looking at Move boundary, check its state, cancel and reopen the same booking.
+**When** looking at Move boundary, check its state, cancel and reopen the same activity.
 
 **Then** the action is disabled while the notes are unsaved and available again after cancellation.
 
@@ -168,7 +168,7 @@ Result:
 
 ## MT-15 — Retry an incomplete conflict
 
-**Given** two tabs editing the notes on Seb's Monday booking, save the first tab and intercept the second tab's save response.
+**Given** two tabs editing the notes on Seb's Monday activity, save the first tab and intercept the second tab's save response.
 
 **When** removing current from the JSON string inside data.timesheet_WeeklyEditor__submit, forward the incomplete response, disable interception and choose Retry.
 
@@ -184,10 +184,42 @@ Result:
 Run the supplied Week query, clear Expand JSON on run and execute it again.
 Inspect the documentation and the Save template without submitting a write.
 
-**Then** the first result shows the demo week with Andi's 215-minute entry and the second shows the same data in a JSON string.
+**Then** the first result shows the demo week with Dan's 45-minute activity and the second shows the same data in a JSON string.
 Only the weekly editor operations appear in the schema.
 The home page also opens Wicket and the packaged weekly view.
 A build without editor assets explains how to include them.
+
+Result:
+
+## MT-17 — Record Activity and stage labels
+
+**Given** a new demo session as owner, open the weekly view for 14 December 2026 and verify Dan is selected.
+
+**When** choosing Record Activity, select Tuesday and TDA1 and enter one hour.
+Enter two lines of notes, select DEMO-101 and stage two new ticket labels with Add ticket.
+Click outside the dialog and verify that the draft stays open.
+Cancel, then repeat and choose Record.
+
+**Then** the first attempt closes the dialog without writing any activities or tickets.
+The second saves one activity with all three labels and multiline notes survive an edit.
+The owner selector can still show Andi and Seb.
+
+Result:
+
+## MT-18 — Owner identity and deletion
+
+**Given** a fresh demo, create Joe as a minute owner and try to create a decimal owner named JOE.
+Open Joe in Wicket and check Identity, Metadata, the person icon and Toggle Active beside Active.
+
+**When** selecting Joe in the weekly view and opening a day for Joe in Wicket, record an activity under Activities against a new DSP project and link DEMO-101.
+Try deleting the project without checking Remove related data also, then opt in and delete.
+Inspect Joe's day and then delete Joe, opting into removal of related data.
+
+**Then** Wicket rejects the duplicate owner and the unchecked deletion.
+Deleting the project leaves an empty day, and deleting Joe removes that day.
+Dan's activity and the shared ticket remain.
+Refresh the weekly view and choose Load default owner to return to Dan.
+A newly created owner with no days has no cascade checkbox.
 
 Result:
 
@@ -207,5 +239,7 @@ Result:
 | d133541 isolates the comparison | MT-12 |
 | b618660 protects pending edits | MT-13 to MT-15 |
 | fc4f4c1 adds the home page and GraphiQL | MT-16 |
+| 241fed0 maps logins and groups Wicket actions | MT-1, MT-16, MT-18 |
+| 9cb84bb records activities with ticket labels | MT-2, MT-6, MT-13, MT-17 |
 
 MT-1 to MT-3, MT-11 and MT-12 also check existing fixtures, Wicket, precision rules, standalone preview and viewer comparison behaviour.
