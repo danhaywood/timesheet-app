@@ -2,7 +2,7 @@
 
 ## Setup
 
-Start the [demo backend](../../../backend/README.md) with the weekly editor packaged and sign into Wicket as `owner` with `local-demo`.
+Start the [demo backend](../../../../backend/README.md) with the weekly editor packaged and sign into Wicket as `owner` with `local-demo`.
 Use a fresh in-memory database for each scenario unless indicated.
 For April scenarios, use **Activities → Create Invoicing Period** for ECP, label April 2026, 1–30 April 2026 inclusive.
 Open that period and choose **Import Andi**.

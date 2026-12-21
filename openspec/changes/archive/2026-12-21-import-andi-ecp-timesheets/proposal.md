@@ -1,6 +1,6 @@
 ## Why
 
-[Activity 21](../../planned-changes/README.md) lets an operator record Andi's ECP timesheet without retyping each interval or asking Andi to sign in.
+[Activity 21](../../../planned-changes/README.md) lets an operator record Andi's ECP timesheet without retyping each interval or asking Andi to sign in.
 Keeping the original times visible lets the operator reconcile adjustments without accumulating rounding errors.
 
 ## What Changes
@@ -36,9 +36,9 @@ Automatically trim the earlier intervals on 2 and 8 April and show the adjusted 
 
 ### Modified Capabilities
 
-- [Invoicing periods](../../specs/invoicing-periods/spec.md) can be created directly from a client or by navigating beyond an outer month boundary.
+- [Invoicing periods](../../../specs/invoicing-periods/spec.md) can be created directly from a client or by navigating beyond an outer month boundary.
 
-This change uses the existing [owner booking](../../specs/timesheet-domain/spec.md) rules.
+This change uses the existing [owner booking](../../../specs/timesheet-domain/spec.md) rules.
 
 ## Impact
 

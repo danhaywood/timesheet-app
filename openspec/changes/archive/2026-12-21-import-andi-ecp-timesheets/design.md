@@ -1,9 +1,9 @@
 ## Context
 
-The [proposal](proposal.md) extends the [period workflow](../archive/2026-12-21-introduce-invoicing-periods/design.md) to Andi.
+The [proposal](proposal.md) extends the [period workflow](../2026-12-21-introduce-invoicing-periods/design.md) to Andi.
 The first four columns describe the interval and column P describes the work.
 The spreadsheet provides no stable activity identifier.
-The [booking rules](../archive/2026-12-21-refine-owner-booking-rules/design.md) already preserve whole minutes, and a working day can contain work for multiple clients.
+The [booking rules](../2026-12-21-refine-owner-booking-rules/design.md) already preserve whole minutes, and a working day can contain work for multiple clients.
 
 ## Goals / Non-Goals
 
@@ -22,7 +22,7 @@ The [booking rules](../archive/2026-12-21-refine-owner-booking-rules/design.md) 
 
 ### Launch from the ECP period
 
-Follow the Causeway webapp mixin and session-backed view model used by [Seb's import](../archive/2026-12-21-import-seb-dsp-timesheets/design.md).
+Follow the Causeway webapp mixin and session-backed view model used by [Seb's import](../2026-12-21-import-seb-dsp-timesheets/design.md).
 Resolve the active project `BA-CM (MAINT)` within ECP without asking the operator to choose a destination.
 ECP allows untagged work, so the importer neither requests nor creates a ticket.
 Leave the existing ticketed demo activity on DEMO-103 intact.
