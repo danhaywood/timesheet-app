@@ -8,7 +8,7 @@ Save the user from rewriting the cover note each time they submit a DSP timeshee
 
 ## Proposed scope
 
-Generate a draft cover note requesting approval of the DSP timesheet for the selected reporting period.
+Generate a draft cover note requesting approval of the DSP timesheet for the selected [DSP invoicing period](../introduce-invoicing-periods/proposal.md), including either part of a split December.
 DSP requires hours by work item for both Dan and Seb.
 Use the [reconciliation checks](../reconcile-activity-tickets/proposal.md) before exporting their timesheet data.
 Keep this feature in the backend web app only and leave Android unchanged.
