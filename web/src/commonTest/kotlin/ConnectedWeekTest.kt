@@ -30,6 +30,30 @@ class ConnectedWeekTest {
         assertEquals(86400, parseTime("24:00"))
     }
 
+    @Test fun correctAfterConflictOrDiscard() {
+        val week = sample(60, true, 12900)
+        val day = week.days.single()
+        val row = week.entries.single()
+        val original = Draft.open(week, day, row)
+        val draft = original.copy(notes = "mine")
+        val current = JsonObject(day + ("entries" to JsonArray(listOf(JsonObject(row + ("notes" to JsonPrimitive("theirs")))))))
+        val conflict = buildJsonObject {
+            put("operation", "first")
+            put("revision", 2)
+            put("status", "conflict")
+            put("current", current)
+        }
+        val reply = buildJsonObject { putJsonObject("data") { put("timesheet_WeeklyEditor__submit", conflict.toString()) } }
+        val base = response(reply.toString(), "first").getValue("current").jsonObject
+        val latest = base.list("entries").single()
+        val corrected = draft.copy(day = base, row = latest).command(week, "second")
+        assertEquals("second", corrected.text("operation"))
+        assertEquals(current, corrected["base"])
+        assertEquals("mine", corrected.getValue("patch").jsonObject.text("notes"))
+        assertEquals("theirs", Draft.open(week, base, latest).notes)
+        assertEquals(original, Draft.open(week, day, row))
+    }
+
     @Test fun lateAndPartialResponses() {
         val gate = LoadGate()
         val first = gate.begin()
