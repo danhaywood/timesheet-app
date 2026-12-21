@@ -43,7 +43,7 @@ internal interface TimesheetDao {
 }
 
 @Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
-    TicketRow::class, LinkRow::class], version = 7, exportSchema = true)
+    TicketRow::class, LinkRow::class], version = 8, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun tickets(): TicketDao
     abstract fun projects(): ProjectDao
@@ -52,7 +52,7 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration, ticketMigration, catalogueMigration)
+                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration, ticketMigration, catalogueMigration, descriptionMigration)
                 .addCallback(starterCallback)
                 .build()
     }

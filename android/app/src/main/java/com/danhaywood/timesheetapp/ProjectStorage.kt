@@ -14,8 +14,15 @@ internal data class ProjectRow(
     val position: Int,
     @ColumnInfo(defaultValue = "1") val active: Boolean,
     @ColumnInfo(defaultValue = "''") val nameKey: String,
-    val clientId: String?
+    val clientId: String?,
+    val description: String? = null
 )
+
+internal val descriptionMigration = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE projects ADD COLUMN description TEXT")
+    }
+}
 
 @Entity(
     tableName = "project_aliases",
@@ -68,9 +75,7 @@ internal interface ProjectDao {
 
     @Insert suspend fun insert(row: ProjectRow)
     @Update suspend fun update(row: ProjectRow)
-    @Query("DELETE FROM project_aliases WHERE projectId = :id")
-    suspend fun clearAliases(id: String)
-    @Insert suspend fun insertAliases(rows: List<AliasRow>)
+
 }
 
 // Read the catalogue inside the caller's transaction.
@@ -78,7 +83,7 @@ internal suspend fun ProjectDao.catalogue(rows: List<ProjectRow>, clients: List<
     val byId = clients.associateBy { it.id.toString() }
     val aliases = aliases().groupBy({ it.projectId }, { it.alias })
     return rows.map {
-        Project(UUID.fromString(it.id), it.name, it.argb, it.active, aliases[it.id].orEmpty(), it.clientId?.let(byId::getValue))
+        Project(UUID.fromString(it.id), it.name, it.argb, it.active, aliases[it.id].orEmpty(), it.clientId?.let(byId::getValue), it.description)
     }
 }
 
@@ -95,10 +100,10 @@ internal suspend fun ProjectDao.write(before: Project?, draft: Project) {
     if (current == next) return
     if (current != before || (before != null && before.id != next.id)) throw ProjectConflict()
     require(next.problem(projects) == null)
+    require(next.aliases == before?.aliases.orEmpty())
     val id = next.id.toString()
     val position = rows.find { it.id == id }?.position ?: ((rows.lastOrNull()?.position ?: -1) + 1)
-    val row = ProjectRow(id, next.name, next.argb, position, next.active, next.name.nameKey(), client.id.toString())
+    val row = ProjectRow(id, next.name, next.argb, position, next.active, next.name.nameKey(), client.id.toString(), next.description)
     if (before == null) insert(row) else update(row)
-    clearAliases(id)
-    insertAliases(next.aliases.mapIndexed { index, alias -> AliasRow(id, alias.nameKey(), alias, index) })
+
 }

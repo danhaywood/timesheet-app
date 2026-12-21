@@ -37,8 +37,8 @@ internal val uppercaseCode = VisualTransformation { input ->
 }
 
 @Composable
-internal fun CatalogueWarning(error: CatalogueError?, field: CatalogueField, index: Int? = null) {
-    if (error == null || error.field != field || error.index != index) return
+internal fun CatalogueWarning(error: CatalogueError?, field: CatalogueField) {
+    if (error == null || error.field != field) return
     val requester = remember { BringIntoViewRequester() }
     Text(error.message, Modifier.bringIntoViewRequester(requester).semantics { liveRegion = LiveRegionMode.Polite },
         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)

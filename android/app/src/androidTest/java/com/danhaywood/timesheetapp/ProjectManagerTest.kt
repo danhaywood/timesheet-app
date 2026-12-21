@@ -57,8 +57,8 @@ class ProjectManagerTest {
     private fun dialog(name: String) = compose.onNode(hasText(name) and hasAnyAncestor(isDialog()))
     private fun centre(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot.center
 
-    @Test fun aliasSearchShowsBothAliasAndClient() {
-        projects = listOf(Project.Alpha.copy(client = acme, aliases = listOf("North")))
+    @Test fun descriptionSearchShowsBothDescriptionAndClient() {
+        projects = listOf(Project.Alpha.copy(client = acme, description = "North"))
         start()
         text("Projects").performClick()
         tag("projectSearch").performTextReplacement("nor")
@@ -105,12 +105,7 @@ class ProjectManagerTest {
         tag("projectClient").performClick()
         dialog("Acme").performClick()
         dialog("Rose").performScrollTo().performClick().assertIsSelected()
-        dialog("Add alias").performScrollTo().performClick()
-        tag("alias-0").performScrollTo().performTextReplacement("borealis")
-        tag("projectName").performScrollTo()
-        dialog("Save").performClick()
-        dialog("Use different names and aliases within this project").assertIsDisplayed()
-        tag("alias-0").performScrollTo().performTextReplacement("North")
+        tag("projectDescription").performScrollTo().performTextReplacement("North")
         fail = true
         dialog("Save").performClick()
         dialog("Couldn’t save project. Try saving again.").assertIsDisplayed()
@@ -125,7 +120,7 @@ class ProjectManagerTest {
         assertEquals(attempts.first(), attempts.last())
         assertEquals("BOREALIS", projects.last().name)
         assertEquals(Project.Admin.argb, projects.last().argb)
-        assertEquals(listOf("North"), projects.last().aliases)
+        assertEquals("North", projects.last().description)
     }
 
     @Test fun inactiveAssignmentEmptyPaletteAndReactivation() {

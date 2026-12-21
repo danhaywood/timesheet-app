@@ -64,6 +64,25 @@ class ProjectStorageTest {
         }
     }
 
+    @Test fun upgradeVersionSevenAndPreserveHiddenAliases() = runBlocking {
+        seed(listOf(Allocation(Project.Alpha, 540, 600, "Notes")), 7)
+        open { store, _ ->
+            val project = store.observe(date).first().projects.first()
+            assertNull(project.description)
+            store.saveProject(project, project.copy(name = "North", client = store.addClient("DSP"),
+                description = "Mixed, Case", argb = 0xff123abc.toInt()))
+        }
+        open { store, _ ->
+            val entry = store.observe(date).first().entries.single()
+            assertEquals("Notes", entry.description)
+            assertEquals("Mixed, Case", entry.project.description)
+            assertEquals(0xff123abc.toInt(), entry.project.argb)
+            assertEquals(listOf("North"), entry.project.aliases)
+            store.saveProject(entry.project, entry.project.copy(description = " "))
+            assertNull(store.observe(date).first().projects.first().description)
+        }
+    }
+
     @Test fun upgradeVersionSixNormalisesCodesWithoutMergingWork() = runBlocking {
         val entry = Allocation(Project.Alpha, 540, 600, "Keep mixed Case")
         seed(listOf(entry), version = 6)
@@ -255,7 +274,7 @@ class ProjectStorageTest {
                 assertEquals(listOf(entry.copy(project = entry.project.normalised().copy(active = false))), day.entries)
             }
             val dsp = store.observe(date).first().clients.single { it.name == "DSP" }
-            atlas = alpha.copy(client = dsp, name = "ATLAS", aliases = listOf("North"))
+            atlas = alpha.copy(client = dsp, name = "ATLAS", description = "North")
             store.saveProject(alpha, atlas)
         }
         open { store, _ ->
@@ -266,9 +285,9 @@ class ProjectStorageTest {
         }
     }
 
-    @Test fun atomicAliasChangeIdempotencyAndCompetingUpdates() = runBlocking {
+    @Test fun atomicDescriptionChangeIdempotencyAndCompetingUpdates() = runBlocking {
         val dsp = Client(name = "DSP")
-        val new = Project.Gamma.copy(client = dsp, id = UUID.randomUUID(), name = "BOREALIS", aliases = listOf("North", "Sky"))
+        val new = Project.Gamma.copy(client = dsp, id = UUID.randomUUID(), name = "BOREALIS", description = "North, Sky")
         open { store, db ->
             db.seedLegacy()
             store.saveClient(null, dsp)
@@ -276,10 +295,10 @@ class ProjectStorageTest {
             store.saveProject(null, new)
             assertEquals(Project.entries + new, store.observe(date).first().projects)
             db.openHelper.writableDatabase.execSQL("""
-                CREATE TRIGGER reject_alias BEFORE INSERT ON project_aliases
-                WHEN NEW.alias = 'Reject' BEGIN SELECT RAISE(ABORT, 'rejected'); END
+                CREATE TRIGGER reject_description AFTER UPDATE ON projects
+                WHEN NEW.description = 'Reject' BEGIN SELECT RAISE(ABORT, 'rejected'); END
             """.trimIndent())
-            val bad = new.copy(name = "Other", aliases = listOf("OK", "Reject"))
+            val bad = new.copy(name = "Other", description = "Reject")
             assertTrue(runCatching { store.saveProject(new, bad) }.isFailure)
             assertEquals(new, store.observe(date).first().projects.last())
             val results = listOf("One", "Two").map {
@@ -288,7 +307,7 @@ class ProjectStorageTest {
             assertEquals(1, results.count { it.isSuccess })
             assertTrue(results.single { it.isFailure }.exceptionOrNull() is ProjectConflict)
             val saved = store.observe(date).first().projects.last()
-            assertEquals(new.aliases, saved.aliases)
+            assertEquals(new.description, saved.description)
             assertTrue(runCatching { store.saveProject(saved, saved.copy(name = " beta ")) }.isFailure)
         }
     }

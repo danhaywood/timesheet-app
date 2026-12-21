@@ -63,7 +63,7 @@ private fun ProjectList(projects: List<Project>, manager: ProjectManager) {
     Text("Projects", style = MaterialTheme.typography.headlineMedium)
     OutlinedTextField(
         value = manager.query, onValueChange = { manager.query = it },
-        singleLine = true, label = { Text("Search names and aliases") },
+        singleLine = true, label = { Text("Search names and descriptions") },
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("projectSearch")
     )
     val missing = projects.count { it.client == null }
@@ -90,7 +90,7 @@ private fun ProjectList(projects: List<Project>, manager: ProjectManager) {
                     supportingContent = {
                         Column {
                             Text(project.client?.let { "Client · ${it.name}" } ?: "Needs client")
-                            if (project.aliases.isNotEmpty()) Text(project.aliases.joinToString(" · "))
+                            project.description?.let { Text(it, maxLines = 2) }
                         }
                     },
                     trailingContent = { Text(if (active) "Edit" else "Inactive") },
@@ -156,29 +156,10 @@ private fun ProjectForm(project: Project, manager: ProjectManager) {
                 }
             }
         }
-        Text("Aliases", style = MaterialTheme.typography.titleMedium)
-        project.aliases.forEachIndexed { index, value ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = value, label = { Text("Alias ${index + 1}") },
-                    onValueChange = {
-                        val aliases = project.aliases.toMutableList()
-                        aliases[index] = it
-                        manager.change(project.copy(aliases = aliases))
-                    },
-                    isError = manager.error?.let { it.field == CatalogueField.Alias && it.index == index } == true,
-                    modifier = Modifier.weight(1f).testTag("alias-$index"),
-                    singleLine = true, enabled = enabled
-                )
-                TextButton(enabled = enabled, onClick = {
-                    manager.change(project.copy(aliases = project.aliases.filterIndexed { i, _ -> i != index }))
-                }) { Text("Remove") }
-            }
-            CatalogueWarning(manager.error, CatalogueField.Alias, index)
-        }
-        OutlinedButton(enabled = enabled, onClick = {
-            manager.change(project.copy(aliases = project.aliases + ""))
-        }) { Text("Add alias") }
+        OutlinedTextField(project.description.orEmpty(), {
+            manager.change(project.copy(description = it))
+        }, label = { Text("Description (optional)") }, enabled = enabled, minLines = 2, maxLines = 5,
+            modifier = Modifier.fillMaxWidth().testTag("projectDescription"))
         if (manager.original != null) {
             HorizontalDivider()
             ListItem(
