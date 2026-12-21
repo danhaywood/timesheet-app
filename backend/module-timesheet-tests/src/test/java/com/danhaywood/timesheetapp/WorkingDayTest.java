@@ -141,7 +141,14 @@ class WorkingDayTest {
         assertThat(a.default1CorrectMinutes()).isEqualTo(LocalTime.MIDNIGHT);
         assertThat(b.default2CorrectMinutes()).isEqualTo(215);
         assertThatIllegalArgumentException().isThrownBy(() -> a.correctMinutes(start, null, null, null));
-        a.addTicketMinutes(new Ticket(ecp, "1"), null);
+        var workItem = new Ticket(ecp, "1");
+        assertThat(a.validateAddTicketMinutes(null, 1)).isNotNull();
+        assertThat(a.validateAddTicketMinutes(new Ticket(dsp, "1"), 1)).isNotNull();
+        assertThat(a.validateAddTicketMinutes(workItem, 0)).isNotNull();
+        assertThat(a.validateAddTicketMinutes(workItem, null)).isNull();
+        assertThat(a.validateAddTicketMinutes(workItem, 1)).isNull();
+        a.addTicketMinutes(workItem, null);
+        assertThat(a.validateAddTicketMinutes(workItem, 1)).isNotNull();
         var ticket = a.getTickets().getFirst();
         assertThatIllegalArgumentException().isThrownBy(() -> ticket.allocateMinutes(0));
         ticket.allocateMinutes(1);

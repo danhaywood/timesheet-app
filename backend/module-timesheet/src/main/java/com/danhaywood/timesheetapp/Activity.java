@@ -142,6 +142,17 @@ public class Activity extends RecordBase {
         return tickets.isEmpty() ? Math.toIntExact(durationSeconds / 60) : null;
     }
 
+    public String validateAddTicketMinutes(Ticket ticket, Integer allocatedMinutes) {
+        if (ticket == null) return "Choose a ticket";
+        try {
+            checkTicket(ticket);
+            if (allocatedMinutes != null) day.getOwner().minuteSeconds(allocatedMinutes);
+            return null;
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage();
+        }
+    }
+
     public String validateAddTicket(Ticket ticket, BigDecimal allocatedHours) {
         if (ticket == null) return "Choose a ticket";
         try {
