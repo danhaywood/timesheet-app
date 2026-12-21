@@ -81,6 +81,7 @@ Moving a ticket within the same day transfers its amount and leaves both activit
 Sign in and open **Timesheets → Import Seb's DSP Timesheet**.
 The destination is always Seb, DSP and TDA2, even when your default owner is Dan.
 Copy complete DSP days from Excel without any total rows.
+Choose **Preview** to open the spreadsheet cells dialog.
 Paste columns A–F to retain activity notes, or A–D to use WI Description as notes.
 The matching header is optional.
 
@@ -98,7 +99,7 @@ Format work item IDs as text in Excel to preserve leading zeros.
 Keep each cell on one line without embedded tabs.
 Split pastes over 500 data rows or 100,000 characters between dates.
 
-Choose **Preview** and check the days, totals and proposed tickets.
+Choose **OK** and check the days, totals and proposed tickets alongside any existing DSP work.
 Each row creates a separate unscheduled activity with all its hours allocated to that ticket.
 The import creates missing DSP tickets from WI Description on confirmation and leaves existing tickets unchanged.
 Matching days are skipped, including when rows are reordered.
@@ -107,9 +108,12 @@ Check the existing activities alongside the proposed ones, correct the source or
 For example, the demo already contains Seb's DEMO-102 activity on 14 December 2026.
 To try the December sheet without changing demo records, omit that entire date.
 
-Choose **Confirm import** within 15 minutes in the same session.
-Editing the paste requires another preview.
-**Cancel** discards the preview without saving.
+Choose **Confirm** within 15 minutes in the same session.
+Confirm appears only when the preview is valid and there are new activities to save.
+To correct the paste, choose **Preview** again, edit the cells and choose **OK**.
+Each submitted preview replaces the previous one in that session.
+**Cancel** in the dialog leaves the previous preview intact.
+**Cancel** on the import view discards the preview without saving.
 Open the day for Seb or refresh his week in the weekly editor to check the result.
 
 ## Manage related activities

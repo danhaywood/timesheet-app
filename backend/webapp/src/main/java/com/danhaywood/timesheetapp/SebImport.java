@@ -58,7 +58,11 @@ public class SebImport {
         }
     }
 
-    record Review(Access access, Instant expires, String source, Preview preview) {}
+    record Review(Access access, Instant expires, String source, Preview preview) {
+        boolean canConfirm() {
+            return preview.errors().isEmpty() && !preview.additions().isEmpty();
+        }
+    }
     record Result(int added, int skipped, long tickets, BigDecimal hours) {}
 
     static BigDecimal hours(List<SebSheet.Row> rows) {

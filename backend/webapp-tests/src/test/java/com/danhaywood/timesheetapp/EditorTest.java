@@ -10,6 +10,12 @@ import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import org.apache.causeway.applib.services.iactn.InteractionService;
+import org.apache.causeway.applib.services.iactn.InteractionContext;
+import org.apache.causeway.applib.services.user.UserMemento;
+import org.apache.causeway.applib.services.bookmark.BookmarkService;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -253,48 +259,68 @@ class EditorTest {
         }
     }
 
-    private HttpResponse<String> postSheet(HttpClient client, HttpResponse<String> page, String action, String cells)
-            throws Exception {
-        var form = Pattern.compile("<form[^>]*action=\"([^\"]+)").matcher(page.body());
-        var token = Pattern.compile("<input[^>]*value=\"([^\"]+)\"[^>]*name=\"token").matcher(page.body());
-        assertThat(form.find() && token.find()).as(page.body().substring(0, Math.min(2500, page.body().length()))).isTrue();
-        String data = "token=" + token.group(1) + "&" + action + "=1&cells="
-                + java.net.URLEncoder.encode(cells, java.nio.charset.StandardCharsets.UTF_8);
-        return client.send(HttpRequest.newBuilder(page.uri().resolve(form.group(1).replace("&amp;", "&")))
-                .header("Referer", page.uri().toString()).header("Origin", root())
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString(data)).build(), HttpResponse.BodyHandlers.ofString());
-    }
+    @Autowired SebImports imports;
+    @Autowired BookmarkService bookmarks;
 
-    @Test void wicketImportIsPrivateAndVisibleInTheWeeklyEditor() throws Exception {
-        String path = "/wicket/import-seb";
+    @Test void privateImportViewSurvivesBookmarkAndUpdatesTheWeeklyEditor() throws Exception {
+        var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"));
+        var request = new MockHttpServletRequest();
         String cells = "07/12/2026\tNEW-1\tTitle\t2\t0.25\t<Planning>\r\n07/12/2026\tNEW-1\tTitle\t6\t0.75\t";
-        try (var anonymous = HttpClient.newHttpClient(); var client = login(); var other = login()) {
-            var denied = get(anonymous, path);
-            assertThat(denied.statusCode()).isIn(302, 401, 403);
-            var page = get(client, path);
-            assertThat(page.body()).contains("Proposed activities");
-            var conflict = postSheet(client, page, "preview", cells.replace("07/", "14/"));
-            assertThat(conflict.body()).contains("differs", "DEMO-102").doesNotContain("Confirm import");
-            var preview = postSheet(client, conflict, "preview", cells);
-            assertThat(preview.body()).contains("8.00 h", "Create NEW-1", "&lt;Planning&gt;", "Confirm import");
-            assertThat(postSheet(other, preview, "confirm", cells).body()).doesNotContain("Saved 2", "Planning");
-            var cancel = postSheet(client, preview, "cancel", cells);
-            assertThat(cancel.body()).contains("Cancelled").doesNotContain("Planning", "Confirm import");
+        request.addParameter("form:cells", cells);
+        var previous = RequestContextHolder.getRequestAttributes();
+        try (var client = login()) {
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+            assertThatThrownBy(() -> interactions.runAnonymous(imports::importSebTimesheet))
+                    .isInstanceOf(SecurityException.class);
+            var bookmark = interactions.call(operator, () -> {
+                var start = imports.importSebTimesheet();
+                assertThat(start.hideConfirm()).isTrue();
+                var conflict = start.preview(cells.replace("07/", "14/"));
+                assertThat(conflict.getSummary()).contains("differs");
+                assertThat(conflict.getExistingWork()).contains("DEMO-102");
+                assertThat(conflict.hideConfirm()).isTrue();
+                var preview = conflict.preview(cells.trim());
+                assertThat(preview.getSummary()).contains("8.00 h");
+                assertThat(preview.getTickets()).contains("Create NEW-1");
+                assertThat(preview.getProposedActivities()).contains("<Planning>", "6.00 h · Title");
+                assertThat(preview.viewModelMemento()).doesNotContain("Planning", "NEW-1");
+                assertThat(preview.hideConfirm()).isFalse();
+                return bookmarks.bookmarkForElseFail(preview);
+            });
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+            interactions.run(operator, () -> {
+                var other = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
+                assertThat(other.hideConfirm()).isTrue();
+                assertThat(other.default0Preview()).isNull();
+                assertThat(other.confirm().getSummary()).doesNotContain("Saved", "Planning");
+            });
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+            interactions.run(operator, () -> {
+                var restored = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
+                assertThat(restored.default0Preview()).isEqualTo(cells.replace("\r\n", "\n"));
+                assertThat(restored.cancel().getSummary()).contains("Cancelled");
+                assertThat(restored.hideConfirm()).isTrue();
+            });
             String monday = "2026-12-07";
             var seb = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Seb")).findFirst().orElseThrow();
             assertThat(week(client, seb.id(), monday).days().getFirst().id()).isNull();
-            preview = postSheet(client, cancel, "preview", cells);
-            var changed = postSheet(client, preview, "confirm", cells.replace("Planning", "Edited"));
-            assertThat(changed.body()).contains("Preview the cells again").doesNotContain("Saved 2");
-            preview = postSheet(client, changed, "preview", cells);
-            var saved = postSheet(client, preview, "confirm", cells);
-            assertThat(saved.body()).contains("Saved 2 activities", "Created 1 tickets");
+            interactions.run(operator, () -> {
+                var first = imports.importSebTimesheet().preview(cells);
+                var edited = first.preview(cells.replace("Planning", "Edited"));
+                assertThat(first.confirm().getSummary()).doesNotContain("Saved");
+                var saved = edited.confirm();
+                assertThat(saved.getSummary()).contains("Saved 2 activities", "Created 1 tickets");
+                assertThat(saved.default0Preview()).isNull();
+                var repeat = saved.preview(cells.replace("Planning", "Edited"));
+                assertThat(repeat.getSummary()).contains("0 to add");
+                assertThat(repeat.hideConfirm()).isTrue();
+            });
             var view = week(client, seb.id(), monday);
             assertThat(view.days().getFirst().entries()).extracting(WeekView.Entry::seconds)
                     .containsExactlyInAnyOrder(7200L, 21600L);
             assertThat(view.days().getFirst().entries()).allMatch(e -> "Ready".equals(e.status()));
-            assertThat(postSheet(client, saved, "preview", cells).body()).contains("MATCHED", "0 to add");
+        } finally {
+            RequestContextHolder.setRequestAttributes(previous);
         }
     }
 }
