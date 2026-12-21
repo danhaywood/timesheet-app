@@ -21,6 +21,7 @@
                                     <cpt:action id="changeDay" position="BELOW"/>
                                     <cpt:action id="nextDay" position="BELOW"/>
                                 </cpt:property>
+                                <cpt:property id="invoicingPeriod"/>
                             </cpt:fieldSet>
                         </bs3:col>
                     </bs3:row>
@@ -43,6 +44,7 @@
                     <cpt:action id="clientHours" position="BELOW"/>
                 </cpt:property>
             </cpt:fieldSet>
+            <cpt:collection id="invoicingPeriods"/>
         </bs3:col>
     </bs3:row>
     <bs3:row>

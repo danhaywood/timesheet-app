@@ -29,6 +29,8 @@ import kotlin.coroutines.suspendCoroutine
 
 @JsFun("() => window.location.pathname.startsWith('/timesheet/')")
 external fun connected(): Boolean
+@JsFun("() => new URLSearchParams(window.location.search).get('date') || ''")
+private external fun initialDate(): String
 @JsFun("() => window.crypto.randomUUID()")
 private external fun uuid(): String
 @JsFun("() => { window.location.replace('/wicket/'); }")
@@ -54,7 +56,7 @@ private fun JsonObject.describe(week: ConnectedWeek) = list("entries").joinToStr
 
 @Composable
 fun Editor() {
-    var selection by remember { mutableStateOf(Selection(today().monday(), null)) }
+    var selection by remember { mutableStateOf(Selection(initialMonday(initialDate(), today()), null)) }
     var week by remember { mutableStateOf<ConnectedWeek?>(null) }
     var problem by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf<Draft?>(null) }

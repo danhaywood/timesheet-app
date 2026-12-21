@@ -16,14 +16,14 @@ To test a breakpoint, set one in `Projects.create` and create a project while de
 Open the [Timesheet home page](http://127.0.0.1:8080/index.html) and choose **Wicket administration**.
 Sign in as `owner` with `local-demo`.
 Select your timezone if prompted.
-Use **Clients → Create Client** before **Projects → Create**.
+Under **Clients, Projects & Tickets**, choose **Create Client** before **Create Project**.
 A project keeps its original client permanently, even when inactive.
 Enter a hex colour such as `#4772E8` and optional comma-separated aliases.
-Use **Projects → List All** to check the saved project.
+Use **Clients, Projects & Tickets → Projects** to check the saved project.
 
 ## Demo data
 
-Open **Timesheets → List Days** to see three examples for 14 December 2026.
+Open **Activities → List Days** to see three examples for 14 December 2026.
 The [demo scenario](webapp/src/main/java/com/danhaywood/timesheetapp/TimesheetDemo.java) composes [Causeway persona builders](module-timesheet/src/main/java/com/danhaywood/timesheetapp/fixture) for three owners, four clients, thirteen projects and the following activities.
 
 | Owner | Project | Ticket | Activity |
@@ -46,11 +46,14 @@ Both the weekly editor and Open Day prefer the linked active owner and allow swi
 Without an active mapping the first active owner in name order is selected when available.
 This preference does not change access rights.
 
-Select **Timesheets → Open Day** to open or create a day.
+Select **Activities → Open Day** to open or create a day.
 The date defaults to today in the signed-in user's time zone.
 **Previous Day**, **Change Day** and **Next Day** open the selected owner's day.
 **Change Owner** opens the same date for another owner.
 Navigation creates a missing day and leaves all existing activities in place.
+When one invoicing period covers the day's work, **Invoicing Period** under Identity links to it.
+For several matching clients, **Invoicing Periods** under Time lists each matching period once.
+These links follow the activity clients and date, so an empty day or a day without a matching period has no link.
 
 - Dan uses **Record** with a 0.25 h increment.
   Enter 0.75 h starting at 09:00 for an activity ending at 09:45.
@@ -69,16 +72,42 @@ For example, 88, 81, 52 and 28 minutes together give 4.15 h.
 Use **Adjust Boundary** on the earlier of two adjacent activities to change their shared endpoint.
 The day totals count each activity once, including activities without tickets.
 
-Create work items under **Tickets → Create Ticket** and use **Add Ticket** on an activity of the same client.
+Create work items under **Clients, Projects & Tickets → Create Ticket** and use **Add Ticket** on an activity of the same client.
 Use **Allocate** on a link to set or clear an amount.
 For minute owners use **Add Ticket Minutes** and **Allocate Minutes** with whole minutes, such as 215 for Andi's example.
 The export status highlights missing or mismatched amounts for itemised clients such as DSP.
 Correcting an activity preserves the existing breakdown.
 Moving a ticket within the same day transfers its amount and leaves both activity durations unchanged.
 
+## Invoicing periods
+
+Sign in and choose **Activities → Create Invoicing Period**.
+Select a client, enter a label and check the dates, which default to the current calendar month.
+Both dates count as working dates in the period, regardless of when the invoice is issued.
+Periods for one client cannot share a date.
+Different clients can cover the same dates.
+
+Use **Activities → Invoicing Periods** or open a client to see its periods.
+Under **Label**, use **Previous Period**, **Change Period** or **Next Period** to open another period for the same client.
+Under **Client**, use **Previous Client**, **Change Client** or **Next Client** to visit clients with periods in alphabetical order.
+Switching clients opens the period covering the original start date or the closest range, preferring the earlier period on a tie.
+These actions only navigate between existing records.
+To split December, use **Amend** on the existing DSP period to end it on 11 December and create a second period starting on 12 December.
+Changing a period changes which activities appear in it and leaves the bookings themselves intact.
+The **Working Days** tab on the right opens in FullCalendar with a daily activity count per owner for this client.
+Select an event to open the complete working day or choose **Table** in the view selector for a list.
+The **Activities** tab shows each matching activity on a separate row.
+The demo already has these two DSP periods for December 2026 and a full December ECP period.
+On an empty installation create the client and its first period before importing.
+For an existing persistent database, ensure the schema includes the new InvoicingPeriod table and client reference before use.
+
 ## Import Seb's DSP timesheet
 
-Sign in and open **Timesheets → Import Seb's DSP Timesheet**.
+Open a DSP period under **Activities → Invoicing Periods** and choose **Import Seb**.
+Select the **Invoicing Period** link at the top of the import view to return to that period.
+In the demo use December 2026 Part 1 for the sample below.
+Opening another import replaces the current review and its decisions.
+If the period changes, reopen it and preview again.
 The destination is always Seb, DSP and TDA2, even when your default owner is Dan.
 Copy complete DSP days from Excel without any total rows.
 Choose **Preview** to open the spreadsheet cells dialog.
@@ -100,7 +129,13 @@ Keep each cell on one line without embedded tabs.
 Split pastes over 500 data rows or 100,000 characters between dates.
 
 Choose **OK** and check the days, totals and proposed tickets alongside any existing DSP work.
-Each row creates a separate unscheduled activity with all its hours allocated to that ticket.
+Check **Ignored outside period** for excluded line numbers, dates and hours.
+An unreadable date blocks confirmation because its period is unknown.
+A row with a known date outside the period cannot create a ticket or cause a conflict, even if its hours are unreadable.
+You can paste the full [December example](../openspec/changes/archive/2026-12-21-import-seb-dsp-timesheets/seb-dec-2026-part-1.xlsx) into both parts.
+Part 1 includes 31 rows and 64 hours and ignores the three rows on 14 December.
+Part 2 includes those three rows and 4 hours and ignores the first 31 rows.
+Each included row creates a separate unscheduled activity with all its hours allocated to that ticket.
 The import creates missing DSP tickets from WI Description on confirmation and leaves existing tickets unchanged.
 Matching days are skipped, including when rows are reordered.
 **Confirm** stays visible and the summary explains what blocks it.
@@ -183,8 +218,12 @@ TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
 ```
 
 The editor profile invokes the web Gradle wrapper before Maven packages the executable.
+Deploy the connected editor at the site root with the editor under `/timesheet/`, Wicket under `/wicket/` and GraphQL at `/graphql`.
+A prefix such as `/app/timesheet/` opens the standalone preview and ignores the selected period date.
 A normal build also copies an existing web distribution when available.
-Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and choose **Timesheets → Weekly Timesheet** or open [the editor](http://127.0.0.1:8080/timesheet/).
+Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and choose **Activities → Weekly Timesheet** or open [the editor](http://127.0.0.1:8080/timesheet/).
+On any invoicing period, **Dan's Timesheet** opens the current week if today is in the period, otherwise the week containing the start date.
+The editor still shows the full week across clients and uses the usual owner selection.
 Choose the week of 14 December 2026 for the demo.
 Choose **Record Activity** and pick the day and project, or use **Record** beneath a specific date.
 Select an activity on the timeline or in the list to edit it.

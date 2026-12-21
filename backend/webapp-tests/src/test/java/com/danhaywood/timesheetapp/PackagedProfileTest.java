@@ -15,6 +15,7 @@ class PackagedProfileTest {
     @Autowired InteractionService interactions;
     @Autowired Projects projects;
     @Autowired WorkingDays days;
+    @Autowired InvoicingPeriods periods;
 
     @Test void startsUsingThePackagedDefaultWithoutAnActiveProfile() {
         assertThat(environment.getActiveProfiles()).isEmpty();
@@ -22,10 +23,12 @@ class PackagedProfileTest {
         assertThat(profile).isIn("default", "demo");
         interactions.runAnonymous(() -> {
             if (profile.equals("demo")) {
+                assertThat(periods.invoicingPeriods()).hasSize(3);
                 assertThat(projects.owners()).hasSize(3);
                 assertThat(projects.tickets()).hasSize(3);
                 assertThat(days.listDays()).hasSize(3);
             } else {
+                assertThat(periods.invoicingPeriods()).isEmpty();
                 assertThat(projects.clients()).isEmpty();
                 assertThat(projects.owners()).isEmpty();
                 assertThat(days.listDays()).isEmpty();

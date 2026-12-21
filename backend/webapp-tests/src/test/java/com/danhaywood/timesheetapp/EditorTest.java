@@ -5,7 +5,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.regex.Pattern;
+import org.apache.causeway.applib.clock.VirtualClock;
 
 import tools.jackson.databind.JsonNode;
 import java.util.Map;
@@ -38,7 +40,7 @@ class EditorTest {
                 .followRedirects(HttpClient.Redirect.NORMAL).build();
         var page = browser.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/wicket/"))
                 .build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(page.body()).contains("signInForm").doesNotContain("Open Day", "Create Ticket");
+        assertThat(page.body()).contains("signInForm").doesNotContain("Open Day", "Create Ticket", "Invoicing Periods");
         var action = Pattern.compile("<form[^>]+action=\"([^\"]+)").matcher(page.body());
         var zone = Pattern.compile("value=\"([0-9]+)\">Europe/London").matcher(page.body());
         assertThat(action.find()).isTrue();
@@ -48,7 +50,7 @@ class EditorTest {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=fixture-test&timezone=" + zone.group(1)));
         var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
-        assertThat(home.body()).contains("Open Day", "DSP Timesheet");
+        assertThat(home.body()).contains("Open Day", "Invoicing Periods").doesNotContain("Import Seb");
         return browser;
     }
 
@@ -259,8 +261,38 @@ class EditorTest {
         }
     }
 
-    @Autowired SebImports imports;
+    @Autowired InvoicingPeriods periods;
+    @Autowired org.apache.causeway.applib.services.factory.FactoryService factory;
+
+    private InvoicingPeriod_importSeb launch(String label) {
+        var selected = periods.invoicingPeriods().stream().filter(p -> p.getLabel().equals(label)).findFirst().orElseThrow();
+        return factory.mixin(InvoicingPeriod_importSeb.class, selected);
+    }
     @Autowired BookmarkService bookmarks;
+
+    @Test void weeklyLinkOpensTodayOrTheFirstDayOfTheSelectedPeriod() {
+        var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"))
+                .withClock(VirtualClock.frozenAt(Instant.parse("2026-12-21T12:00:00Z")))
+                .withTimeZone(java.time.ZoneOffset.UTC);
+        var previous = RequestContextHolder.getRequestAttributes();
+        var request = new MockHttpServletRequest();
+        request.setContextPath("/app");
+        try {
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+            interactions.run(operator, () -> {
+                for (var period : periods.invoicingPeriods()) {
+                    var action = factory.mixin(InvoicingPeriod_weeklyTimesheet.class, period);
+                    assertThat(action.hideAct()).isEqualTo(!ApplicationPages.editorAvailable());
+                    var date = period.getLabel().equals("December 2026 Part 1") ? "2026-12-01" : "2026-12-21";
+                    assertThatCode(() -> assertThat(action.act().toString())
+                            .isEqualTo("http://localhost/app/timesheet/index.html?date=" + date))
+                            .doesNotThrowAnyException();
+                }
+            });
+        } finally {
+            RequestContextHolder.setRequestAttributes(previous);
+        }
+    }
 
     @Test void privateImportViewSurvivesBookmarkAndUpdatesTheWeeklyEditor() throws Exception {
         var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"));
@@ -270,10 +302,14 @@ class EditorTest {
         var previous = RequestContextHolder.getRequestAttributes();
         try (var client = login()) {
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
-            assertThatThrownBy(() -> interactions.runAnonymous(imports::importSebTimesheet))
+            assertThatThrownBy(() -> interactions.runAnonymous(() -> launch("December 2026 Part 1").act()))
                     .isInstanceOf(SecurityException.class);
             var bookmark = interactions.call(operator, () -> {
-                var start = imports.importSebTimesheet();
+                assertThat(launch("December 2026").hideAct()).isTrue();
+                assertThatIllegalArgumentException().isThrownBy(() -> launch("December 2026").act());
+                var start = launch("December 2026 Part 2").act();
+                assertThat(start.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 2");
+                assertThat(start.getDestination()).contains("DSP", "Part 2", "2026-12-12", "2026-12-31");
                 assertThat(start.disableConfirm()).isNotNull();
                 var conflict = start.preview(cells.replace("07/", "14/"));
                 assertThat(conflict.getSummary()).contains("Resolve Conflict", "2026-12-14");
@@ -290,7 +326,14 @@ class EditorTest {
                 assertThat(replaced.getConflicts()).contains("Replace");
                 assertThat(replaced.disableConfirm()).isNull();
                 assertThat(appended.disableConfirm()).isNotNull();
-                var preview = replaced.preview(cells.trim());
+                var partOne = launch("December 2026 Part 1").act();
+                assertThat(replaced.disableConfirm()).isNotNull();
+                assertThat(replaced.disablePreview()).isNotNull();
+                var excluded = partOne.preview("14/12/2026\tBAD\tExcluded\tbroken");
+                assertThat(excluded.getIgnoredRows()).contains("incomplete subtotal", "Line 1", "2026-12-14");
+                assertThat(excluded.disableConfirm()).contains("No work falls within");
+                var preview = excluded.preview(cells.trim());
+                assertThat(preview.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 1");
                 assertThat(preview.getSummary()).contains("8.00 h");
                 assertThat(preview.getTickets()).contains("Create NEW-1");
                 assertThat(preview.getProposedActivities()).contains("<Planning>", "6.00 h · Title");
@@ -301,6 +344,7 @@ class EditorTest {
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
             interactions.run(operator, () -> {
                 var other = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
+                assertThat(other.getInvoicingPeriod()).isNull();
                 assertThat(other.disableConfirm()).isNotNull();
                 assertThat(other.default0Preview()).isNull();
                 assertThat(other.confirm().getSummary()).doesNotContain("Saved", "Planning");
@@ -308,6 +352,7 @@ class EditorTest {
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
             interactions.run(operator, () -> {
                 var restored = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
+                assertThat(restored.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 1");
                 assertThat(restored.default0Preview()).isEqualTo(cells.replace("\r\n", "\n"));
                 assertThat(restored.cancel().getSummary()).contains("Cancelled");
                 assertThat(restored.disableConfirm()).isNotNull();
@@ -316,11 +361,12 @@ class EditorTest {
             var seb = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Seb")).findFirst().orElseThrow();
             assertThat(week(client, seb.id(), monday).days().getFirst().id()).isNull();
             interactions.run(operator, () -> {
-                var first = imports.importSebTimesheet().preview(cells);
+                var first = launch("December 2026 Part 1").act().preview(cells);
                 var edited = first.preview(cells.replace("Planning", "Edited"));
                 assertThat(first.confirm().getSummary()).doesNotContain("Saved");
                 var saved = edited.confirm();
-                assertThat(saved.getSummary()).contains("Saved 2 activities", "Created 1 tickets");
+                assertThat(saved.getInvoicingPeriod().getLabel()).isEqualTo("December 2026 Part 1");
+                assertThat(saved.getSummary()).contains("Saved 2 activities", "Created 1 ticket");
                 assertThat(saved.default0Preview()).isNull();
                 var repeat = saved.preview(cells.replace("Planning", "Edited"));
                 assertThat(repeat.getSummary()).contains("0 to add");

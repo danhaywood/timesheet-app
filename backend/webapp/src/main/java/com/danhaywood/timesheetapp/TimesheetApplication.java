@@ -5,6 +5,8 @@ import java.util.List;
 import org.apache.causeway.applib.CausewayModuleApplibMixins;
 import org.apache.causeway.core.config.presets.CausewayPresets;
 import org.apache.causeway.core.runtimeservices.CausewayModuleCoreRuntimeServices;
+import org.apache.causeway.extensions.fullcalendar.applib.spi.CalendarableDereferencingService;
+import org.apache.causeway.extensions.fullcalendar.wkt.ui.CausewayModuleExtFullcalendarWicketUi;
 import org.apache.causeway.persistence.jpa.eclipselink.CausewayModulePersistenceJpaEclipselink;
 import org.apache.causeway.security.simple.CausewayModuleSecuritySimple;
 import org.apache.causeway.security.simple.realm.SimpleRealm;
@@ -29,6 +31,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @EntityScan
 @PropertySource(CausewayPresets.NoTranslations)
 @Import({
+        CausewayModuleExtFullcalendarWicketUi.class,
         org.apache.causeway.viewer.graphql.viewer.CausewayModuleViewerGraphqlViewer.class,
         CausewayModuleApplibMixins.class,
         CausewayModuleCoreRuntimeServices.class,
@@ -59,6 +62,11 @@ public class TimesheetApplication {
     @org.springframework.context.annotation.Primary
     org.apache.causeway.viewer.graphql.applib.auth.UserMementoProvider editorIdentity() {
         return (context, params) -> context.getGraphQLContext().get(EditorAccess.OPERATOR);
+    }
+
+    @Bean
+    CalendarableDereferencingService workingDayLinks() {
+        return item -> item instanceof PeriodWorkingDay row ? row.getDay() : item;
     }
 
     @Bean

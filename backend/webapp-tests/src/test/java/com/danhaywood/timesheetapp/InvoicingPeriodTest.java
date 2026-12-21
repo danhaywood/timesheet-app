@@ -1,0 +1,303 @@
+package com.danhaywood.timesheetapp;
+
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.concurrent.*;
+
+import org.apache.causeway.applib.clock.VirtualClock;
+import org.apache.causeway.applib.services.bookmark.BookmarkService;
+import org.apache.causeway.applib.services.iactn.InteractionContext;
+import org.apache.causeway.applib.services.iactn.InteractionService;
+import org.apache.causeway.applib.services.user.UserMemento;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+
+import static org.assertj.core.api.Assertions.*;
+
+@ActiveProfiles("demo")
+@SpringBootTest(properties = {"timesheet.password=test-only", "eclipselink.session-name=period-test",
+        "spring.datasource.url=jdbc:h2:mem:periods;DATABASE_TO_UPPER=false"})
+class InvoicingPeriodTest {
+    @Autowired InteractionService interactions;
+    @Autowired BookmarkService bookmarks;
+    @Autowired Projects projects;
+    @Autowired InvoicingPeriods periods;
+    @Autowired WorkingDays days;
+    @Autowired SebImport importer;
+    private final SebImport.Access operator = new SebImport.Access("owner", "period-test");
+
+    private Client client(String name) {
+        return projects.clients().stream().filter(c -> c.getName().equals(name)).findFirst().orElseThrow();
+    }
+
+    private InvoicingPeriod period(String name) {
+        return periods.invoicingPeriods().stream().filter(p -> p.getLabel().equals(name)).findFirst().orElseThrow();
+    }
+
+    @Test void navigatesExistingPeriodsAcrossGapsWithoutReassigningWork() {
+        interactions.runAnonymous(() -> {
+            var a = projects.createClient("AAA", true, Client.TicketPolicy.OPTIONAL);
+            projects.createClient("AAB", true, Client.TicketPolicy.OPTIONAL);
+            var c = projects.createClient("AAC", true, Client.TicketPolicy.OPTIONAL);
+            var date = LocalDate.of(2029, 1, 10);
+            periods.createInvoicingPeriod(a, "First week", date.minusDays(6), date.minusDays(2));
+            periods.createInvoicingPeriod(a, "Second week", date.plusDays(2), date.plusDays(8));
+            periods.createInvoicingPeriod(c, "Gap", date, date);
+        });
+        interactions.runAnonymous(() -> {
+            var first = period("First week");
+            var second = period("Second week");
+            var gap = period("Gap");
+            var before = periods.invoicingPeriods().stream().map(InvoicingPeriod::scope).toList();
+            assertThat(first.choices0ChangePeriod()).containsExactly(second, first);
+            assertThat(first.disablePreviousPeriod()).isNotBlank();
+            assertThat(first.disableNextPeriod()).isNull();
+            assertThat(first.nextPeriod()).isSameAs(second);
+            assertThat(second.previousPeriod()).isSameAs(first);
+            assertThat(second.disableNextPeriod()).isNotBlank();
+            assertThat(first.changePeriod(second)).isSameAs(second);
+            assertThatIllegalArgumentException().isThrownBy(() -> first.changePeriod(gap));
+            assertThat(first.choices0ChangeClient()).extracting(Client::getName).doesNotContain("AAB");
+            assertThat(first.disablePreviousClient()).isNotBlank();
+            assertThat(first.nextClient()).isSameAs(gap);
+            assertThat(gap.previousClient()).isSameAs(first);
+            assertThatIllegalArgumentException().isThrownBy(() -> first.changeClient(client("AAB")));
+            assertThat(periods.invoicingPeriods().stream().map(InvoicingPeriod::scope)).containsExactlyElementsOf(before);
+        });
+    }
+
+    @Test void switchesBetweenSplitAndMonthlyPeriodsUsingTheStartDate() {
+        interactions.runAnonymous(() -> {
+            var first = period("December 2026 Part 1");
+            var second = period("December 2026 Part 2");
+            var monthly = period("December 2026");
+            assertThat(first.nextPeriod()).isSameAs(second);
+            assertThat(second.nextClient()).isSameAs(monthly);
+            assertThat(second.changeClient(monthly.getClient())).isSameAs(monthly);
+            assertThat(monthly.previousClient()).isSameAs(first);
+        });
+    }
+
+    @Test void workingDayLinksFollowClientsActivitiesAndPeriodAmendments() {
+        var date = LocalDate.of(2030, 4, 15);
+        interactions.runAnonymous(() -> {
+            periods.createInvoicingPeriod(client("DSP"), "DSP April", date.minusDays(1), date);
+            periods.createInvoicingPeriod(client("ECP"), "ECP April", date, date.plusDays(1));
+        });
+        interactions.runAnonymous(() -> {
+            var dan = projects.owners().stream().filter(o -> o.getName().equals("Dan")).findFirst().orElseThrow();
+            var day = days.openDay(dan, date);
+            assertThat(day.getInvoicingPeriods()).isEmpty();
+            assertThat(day.hideInvoicingPeriod()).isTrue();
+            assertThat(day.hideInvoicingPeriods()).isTrue();
+
+            var dsp = projects.listAll().stream().filter(p -> p.getName().equals("TDA2")).findFirst().orElseThrow();
+            var ecp = projects.listAll().stream().filter(p -> p.getClient().getName().equals("ECP")).findFirst().orElseThrow();
+            day.record(dsp, BigDecimal.ONE, null, "First");
+            day.record(dsp, BigDecimal.ONE, null, "Second");
+            assertThat(day.getInvoicingPeriod()).isSameAs(period("DSP April"));
+            assertThat(day.hideInvoicingPeriod()).isFalse();
+            assertThat(day.hideInvoicingPeriods()).isTrue();
+
+            day.record(ecp, BigDecimal.ONE, null, "Other client");
+            assertThat(day.getInvoicingPeriods()).extracting(InvoicingPeriod::getLabel)
+                    .containsExactly("DSP April", "ECP April");
+            assertThat(day.hideInvoicingPeriod()).isTrue();
+            assertThat(day.hideInvoicingPeriods()).isFalse();
+            period("DSP April").amend("DSP April", date.minusDays(1), date.minusDays(1));
+            assertThat(day.getInvoicingPeriod()).isSameAs(period("ECP April"));
+            day.getActivities().stream().filter(a -> a.getProject().equals(ecp)).findFirst().orElseThrow().remove();
+            assertThat(day.getInvoicingPeriods()).isEmpty();
+        });
+    }
+
+    @Test void defaultsAndValidation() {
+        var clock = VirtualClock.frozenAt(Instant.parse("2028-01-31T23:30:00Z"));
+        interactions.run(InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"))
+                .withClock(clock).withTimeZone(ZoneId.of("Europe/Paris")), () -> {
+            var first = LocalDate.of(2028, 2, 1);
+            var last = first.withDayOfMonth(29);
+            assertThat(periods.default2CreateInvoicingPeriod()).isEqualTo(first);
+            assertThat(periods.default3CreateInvoicingPeriod()).isEqualTo(last);
+            var dsp = client("DSP");
+            assertThat(periods.validateCreateInvoicingPeriod(null, "Test", first, last)).contains("client");
+            assertThat(periods.validateCreateInvoicingPeriod(dsp, " ", first, last)).contains("label");
+            assertThat(periods.validateCreateInvoicingPeriod(dsp, "Test", null, last)).contains("dates");
+            assertThat(periods.validateCreateInvoicingPeriod(dsp, "Test", last, first)).contains("End date");
+        });
+    }
+
+    @Test void checksInclusiveOverlapAndReloadsAmendments() {
+        var first = LocalDate.of(2028, 4, 1);
+        var last = first.plusDays(10);
+        String id = interactions.callAnonymous(() -> {
+            var dsp = client("DSP");
+            var p = periods.createInvoicingPeriod(dsp, "First", first, last);
+            periods.createInvoicingPeriod(client("ECP"), "Other", first, last);
+            return p.getUuid();
+        });
+        interactions.runAnonymous(() -> {
+            var dsp = client("DSP");
+            for (var range : new int[][]{{0,10}, {10,12}, {-1,0}, {2,4}, {-1,11}}) {
+                assertThat(periods.validateCreateInvoicingPeriod(dsp, "Conflict", first.plusDays(range[0]),
+                        first.plusDays(range[1]))).contains("First", first.toString(), last.toString());
+            }
+            periods.createInvoicingPeriod(dsp, "Adjacent", last.plusDays(1), last.plusDays(1));
+            periods.createInvoicingPeriod(dsp, "Gap", last.plusDays(4), last.plusDays(6));
+        });
+        interactions.runAnonymous(() -> {
+            var p = period("First");
+            assertThat(p.validateAmend("Updated", first, last)).isNull();
+            assertThat(p.validateAmend("First", first, last.plusDays(1))).contains("Adjacent");
+            assertThat(period("Adjacent").validateAmend("Adjacent", last, last.plusDays(1))).contains("First");
+            p.amend("Updated", first, last.minusDays(1));
+        });
+        interactions.runAnonymous(() -> {
+            var updated = period("Updated");
+            assertThat(updated.getUuid()).isEqualTo(id);
+            assertThat(updated.getEndDate()).isEqualTo(last.minusDays(1));
+            assertThat(client("DSP").getInvoicingPeriods()).contains(updated);
+        });
+    }
+
+    @Test void selectsActivitiesOnceAcrossOwnersAndRecalculatesAfterAmendment() {
+        var first = LocalDate.of(2028, 5, 1);
+        var last = first.plusDays(2);
+        interactions.runAnonymous(() -> {
+            var dsp = client("DSP");
+            periods.createInvoicingPeriod(dsp, "Coverage", first, last);
+            var tda = projects.listAll().stream().filter(p -> p.getName().equals("TDA2")).findFirst().orElseThrow();
+            var other = projects.listAll().stream().filter(p -> p.getClient().getName().equals("ECP")).findFirst().orElseThrow();
+            var dan = projects.owners().stream().filter(o -> o.getName().equals("Dan")).findFirst().orElseThrow();
+            var seb = projects.owners().stream().filter(o -> o.getName().equals("Seb")).findFirst().orElseThrow();
+            var day = days.openDay(dan, first);
+            day.record(tda, BigDecimal.ONE, null, "first");
+            var activity = day.getActivities().getFirst();
+            for (var number : new String[]{"ONE", "TWO"})
+                activity.addTicket(projects.createTicket(dsp, number), new BigDecimal("0.50"));
+            day.record(other, BigDecimal.ONE, null, "other");
+            days.openDay(seb, first).record(tda, BigDecimal.ONE, null, "second");
+            days.openDay(seb, first).record(tda, BigDecimal.ONE, null, "third");
+            days.openDay(seb, last).record(tda, BigDecimal.ONE, null, "last");
+            days.openDay(seb, first.minusDays(1)).record(tda, BigDecimal.ONE, null, "before");
+            days.openDay(dan, last.plusDays(1)).record(tda, BigDecimal.ONE, null, "after");
+        });
+        record Saved(String activityId, org.apache.causeway.applib.services.bookmark.Bookmark summary) {}
+        var original = interactions.callAnonymous(() -> {
+            var period = period("Coverage");
+            var work = period.getActivities();
+            var rows = period.getWorkingDays();
+            assertThat(rows).extracting(PeriodWorkingDay::getActivityCount).containsExactly(1L, 2L, 1L);
+            assertThat(rows).extracting(r -> r.getDay().getDate()).containsExactly(first, first, last);
+            assertThat(rows).extracting(r -> r.toCalendarEvent().getTitle())
+                    .containsExactly("Dan · 1 activity", "Seb · 2 activities", "Seb · 1 activity");
+            var bookmark = bookmarks.bookmarkForElseFail(rows.get(1));
+            assertThat(bookmarks.lookup(bookmark, PeriodWorkingDay.class).orElseThrow().getActivityCount()).isEqualTo(2);
+            assertThat(work).extracting(Activity::getNotes).containsExactlyInAnyOrder("first", "second", "third", "last");
+            period.amend("Coverage", last, last);
+            return new Saved(work.getFirst().getUuid(), bookmark);
+        });
+        interactions.runAnonymous(() -> {
+            assertThat(bookmarks.lookup(original.summary(), PeriodWorkingDay.class).orElseThrow().getActivityCount()).isZero();
+            assertThat(period("Coverage").getWorkingDays()).singleElement().satisfies(row -> assertThat(row.getDay().getDate()).isEqualTo(last));
+            assertThat(period("Coverage").getActivities()).extracting(Activity::getNotes).containsExactly("last");
+            assertThat(days.listDays().stream().flatMap(d -> d.getActivities().stream())
+                    .filter(a -> a.getUuid().equals(original.activityId())).findFirst().orElseThrow().getTickets()).hasSize(2);
+        });
+    }
+
+    @Test void serializesConcurrentFirstPeriodsAndAmendments() throws Exception {
+        var first = LocalDate.of(2028, 7, 1);
+        compete(() -> periods.createInvoicingPeriod(client("HAL"), "A", first, first.plusDays(3)),
+                () -> periods.createInvoicingPeriod(client("HAL"), "B", first.plusDays(2), first.plusDays(4)));
+        interactions.runAnonymous(() -> {
+            var client = client("Home");
+            periods.createInvoicingPeriod(client, "Left", first, first);
+            periods.createInvoicingPeriod(client, "Right", first.plusDays(2), first.plusDays(2));
+        });
+        compete(() -> period("Left").amend("Left", first, first.plusDays(1)),
+                () -> period("Right").amend("Right", first.plusDays(1), first.plusDays(2)));
+    }
+
+    private void compete(Runnable left, Runnable right) throws Exception {
+        var barrier = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(() -> attempt(barrier, left));
+            var b = pool.submit(() -> attempt(barrier, right));
+            assertThat(java.util.List.of(a.get(15, TimeUnit.SECONDS), b.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder("saved", "conflict");
+        }
+    }
+
+    private String attempt(CyclicBarrier barrier, Runnable work) throws Exception {
+        barrier.await(5, TimeUnit.SECONDS);
+        try {
+            interactions.runAnonymous(work::run);
+            return "saved";
+        } catch (IllegalArgumentException conflict) {
+            assertThat(conflict).hasMessageContaining("Overlaps");
+            return "conflict";
+        }
+    }
+
+    @Test void previewAndConfirmBothDecemberPartsIndependently() {
+        var first = interactions.callAnonymous(() -> period("December 2026 Part 1").scope());
+        var second = interactions.callAnonymous(() -> period("December 2026 Part 2").scope());
+        var sheet = new StringBuilder("Date\tWork Item ID\tWI Description\tHours\tDays\tDescription\n");
+        int[] dates = {1, 2, 3, 4, 7, 8, 9, 10, 11};
+        for (int i = 0; i < 31; i++) {
+            sheet.append(dates[i % dates.length]).append("/12/2026\tTEST-").append(i % 10)
+                    .append("\tTitle\t").append(i == 0 ? 4 : 2).append("\t0.25\tWork\n");
+        }
+        sheet.append("14/12/2026\tTEST-1\tTitle\t1\t0.13\tPlanning\n")
+                .append("14/12/2026\tTEST-2\tTitle\t1\t0.13\tPlanning\n")
+                .append("14/12/2026\tTEST-2\tTitle\t2\t0.25\tDevelopment");
+        var source = sheet.toString();
+        var partOne = importer.preview(operator, first, source);
+        assertThat(partOne.unresolved()).isEmpty();
+        assertThat(partOne.preview().ignored()).extracting(SebSheet.Ignored::line).containsExactly(33, 34, 35);
+        assertThatIllegalArgumentException().isThrownBy(() -> importer.confirm(operator, second, partOne, source));
+        assertThat(importer.confirm(operator, first, partOne, source))
+                .isEqualTo(new SebImport.Result(31, 0, 10, new BigDecimal("64.00")));
+        var partTwo = importer.preview(operator, second, source);
+        assertThat(partTwo.preview().ignored()).hasSize(31);
+        assertThat(partTwo.unresolved()).containsExactly(LocalDate.of(2026, 12, 14));
+        interactions.runAnonymous(() -> {
+            var demo = period("December 2026 Part 2").getActivities();
+            assertThat(demo).extracting(a -> a.getDay().getOwner().getName()).containsExactly("Dan", "Seb");
+            demo.getLast().remove();
+        });
+        var clean = importer.preview(operator, second, source);
+        assertThat(importer.confirm(operator, second, clean, source))
+                .isEqualTo(new SebImport.Result(3, 0, 0, new BigDecimal("4.00")));
+        interactions.runAnonymous(() -> {
+            var activities = client("DSP").getInvoicingPeriods().stream()
+                    .filter(p -> p.getStartDate().getYear() == 2026).flatMap(p -> p.getActivities().stream())
+                    .filter(a -> a.getDay().getOwner().getName().equals("Seb")).toList();
+            assertThat(activities).hasSize(34);
+            assertThat(activities.stream().map(Activity::getHours).reduce(BigDecimal.ZERO, BigDecimal::add))
+                    .isEqualByComparingTo("68");
+        });
+    }
+
+    @Test void ignoresExcludedTicketDetailsAndRejectsStaleBoundaries() {
+        var date = LocalDate.of(2028, 8, 1);
+        interactions.runAnonymous(() -> periods.createInvoicingPeriod(client("DSP"), "August", date, date.plusDays(5)));
+        var scope = interactions.callAnonymous(() -> period("August").scope());
+        var source = "01/08/2028\tFIRST\tNew\t2\n07/08/2028\tFIRST\tChanged\t3\n07/08/2028\tOUTSIDE\tOther\t1";
+        var review = importer.preview(operator, scope, source);
+        assertThat(review.blockedReason()).isNull();
+        assertThat(review.preview().tickets()).containsOnlyKeys("FIRST");
+        assertThat(review.preview().days()).containsOnlyKeys(date);
+        interactions.runAnonymous(() -> period("August").amend("Extended", date, date.plusDays(6)));
+        assertThatIllegalArgumentException().isThrownBy(() -> importer.confirm(operator, scope, review, source));
+        assertThatIllegalArgumentException().isThrownBy(() -> importer.preview(operator, scope, source))
+                .withMessageContaining("Reopen Import Seb");
+        interactions.runAnonymous(() -> {
+            assertThat(period("Extended").getActivities()).isEmpty();
+            assertThat(projects.tickets()).extracting(Ticket::getNumber).doesNotContain("FIRST", "OUTSIDE");
+        });
+    }
+}

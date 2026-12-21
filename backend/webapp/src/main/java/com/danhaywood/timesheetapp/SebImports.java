@@ -4,22 +4,20 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import jakarta.inject.Named;
+import org.springframework.stereotype.Service;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.PersistenceException;
 import jakarta.servlet.http.HttpServletRequest;
-import org.apache.causeway.applib.annotation.Action;
-import org.apache.causeway.applib.annotation.ActionLayout;
-import org.apache.causeway.applib.annotation.DomainService;
-import org.apache.causeway.applib.annotation.SemanticsOf;
 import org.apache.causeway.applib.services.user.UserService;
 
-@Named("timesheet.SebImports")
-@DomainService
+@Service
 public class SebImports {
     private static final String KEY = SebImports.class.getName();
     private final UserService users;
     private final HttpServletRequest request;
     private final SebImport importer;
+    @PersistenceContext private EntityManager em;
 
     public SebImports(UserService users, HttpServletRequest request, SebImport importer) {
         this.users = users;
@@ -27,11 +25,8 @@ public class SebImports {
         this.importer = importer;
     }
 
-    @Action(semantics = SemanticsOf.SAFE)
-    @ActionLayout(named = "Import Seb's DSP Timesheet")
-    public SebImportView importSebTimesheet() {
-        access();
-        return new SebImportView("start", this);
+    SebImportView open(InvoicingPeriod.Scope period) {
+        return show(period, null, null);
     }
 
     private SebImport.Access access() {
@@ -40,7 +35,7 @@ public class SebImports {
     }
 
     // One pending import per session. Every change invalidates the previous bookmark.
-    record State(String id, SebImport.Access access, SebImport.Review review, String message) {}
+    record State(String id, SebImport.Access access, InvoicingPeriod.Scope period, SebImport.Review review, String message) {}
 
     State lookup(String id) {
         var operator = access();
@@ -53,9 +48,16 @@ public class SebImports {
         return state;
     }
 
-    private SebImportView show(SebImport.Review review, String message) {
+    InvoicingPeriod invoicingPeriod(String id) {
+        var state = lookup(id);
+        if (state == null) return null;
+        return em.createQuery("select p from InvoicingPeriod p where p.uuid = :id", InvoicingPeriod.class)
+                .setParameter("id", state.period().id()).getResultStream().findFirst().orElse(null);
+    }
+
+    private SebImportView show(InvoicingPeriod.Scope period, SebImport.Review review, String message) {
         var id = UUID.randomUUID().toString();
-        request.getSession().setAttribute(KEY, new State(id, access(), review, message));
+        request.getSession().setAttribute(KEY, new State(id, access(), period, review, message));
         return new SebImportView(id, this);
     }
 
@@ -72,20 +74,22 @@ public class SebImports {
         return cells;
     }
 
-    SebImportView preview(String cells) {
+    SebImportView preview(String id, String cells) {
+        var state = lookup(id);
+        if (state == null) return new SebImportView(id, this);
         try {
-            return show(importer.preview(access(), pastedRange(cells)), null);
+            return show(state.period(), importer.preview(access(), state.period(), pastedRange(cells)), null);
         } catch (IllegalArgumentException invalid) {
-            return show(null, invalid.getMessage());
+            return show(state.period(), null, invalid.getMessage());
         } catch (PersistenceException failure) {
-            return show(null, "Could not read the batch. Preview again.");
+            return show(state.period(), null, "Could not read the batch. Preview again.");
         }
     }
 
     SebImportView resolve(String id, LocalDate date, SebImport.Resolution resolution) {
         var state = lookup(id);
         if (state == null || state.review() == null) return new SebImportView(id, this);
-        return show(state.review().resolve(date, resolution), null);
+        return show(state.period(), state.review().resolve(date, resolution), null);
     }
 
     SebImportView confirm(String id) {
@@ -94,18 +98,22 @@ public class SebImports {
             return new SebImportView(id, this);
         var review = state.review();
         try {
-            var result = importer.confirm(access(), review, review.source());
-            return show(null, "Saved " + result.added() + " activities (" + result.hours()
-                    + " h). Created " + result.tickets() + " tickets. Skipped " + result.skipped() + " input rows.");
+            var result = importer.confirm(access(), state.period(), review, review.source());
+            int ignored = review.preview().ignored().size();
+            return show(state.period(), null, "Saved " + result.added()
+                    + (result.added() == 1 ? " activity (" : " activities (") + result.hours()
+                    + " h). Created " + result.tickets() + (result.tickets() == 1 ? " ticket." : " tickets.")
+                    + " Skipped in period · " + result.skipped() + " · Ignored outside period · " + ignored);
         } catch (IllegalArgumentException invalid) {
-            return show(null, invalid.getMessage());
+            return show(state.period(), null, invalid.getMessage());
         } catch (PersistenceException failure) {
-            return show(null, "Could not save the batch. Preview again to check the current dates.");
+            return show(state.period(), null, "Could not save the batch. Preview again to check the current dates.");
         }
     }
 
     SebImportView cancel(String id) {
-        if (lookup(id) == null) return new SebImportView(id, this);
-        return show(null, "Cancelled. No changes saved.");
+        var state = lookup(id);
+        if (state == null) return new SebImportView(id, this);
+        return show(state.period(), null, "Cancelled. No changes saved.");
     }
 }

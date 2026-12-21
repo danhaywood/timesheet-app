@@ -7,9 +7,11 @@
     <bs3:row>
         <bs3:col span="12">
             <cpt:fieldSet name="Import" id="sheet" unreferencedProperties="true">
+                <cpt:property id="invoicingPeriod"/>
                 <cpt:property id="destination">
                     <cpt:action id="preview" position="BELOW"/>
                 </cpt:property>
+                <cpt:property id="ignoredRows"/>
                 <cpt:property id="conflicts">
                     <cpt:action id="resolveConflict" position="BELOW"/>
                 </cpt:property>

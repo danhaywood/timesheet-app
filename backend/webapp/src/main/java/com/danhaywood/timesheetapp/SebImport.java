@@ -46,7 +46,8 @@ public class SebImport {
 
     record Day(Revision revision, Status status, List<Existing> existing) {}
     record WorkItem(Revision revision, String summary, BigDecimal hours) {}
-    record Preview(Revision owner, Revision client, Revision project, List<SebSheet.Row> rows,
+    record Preview(InvoicingPeriod.Scope period, Revision owner, Revision client, Revision project,
+                   List<SebSheet.Row> rows, List<SebSheet.Ignored> ignored,
                    Map<LocalDate, Day> days, Map<String, WorkItem> tickets, List<String> errors) {
         List<LocalDate> conflicts() {
             return days.keySet().stream().filter(date -> days.get(date).status == Status.DIFFERENT).sorted().toList();
@@ -98,6 +99,7 @@ public class SebImport {
 
         String blockedReason() {
             if (!preview.errors.isEmpty()) return "Correct the input errors and preview again.";
+            if (preview.rows.isEmpty()) return "No work falls within this invoicing period.";
             var pending = unresolved();
             if (!pending.isEmpty()) return "Choose Resolve Conflict for " + pending.getFirst()
                     + (pending.size() == 1 ? "." : " and " + (pending.size() - 1) + " more days.");
@@ -112,23 +114,23 @@ public class SebImport {
         return rows.stream().map(SebSheet.Row::hours).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    Review preview(Access access, String source) {
+    Review preview(Access access, InvoicingPeriod.Scope period, String source) {
         Objects.requireNonNull(access);
         try (var em = factory.createEntityManager()) {
-            var plan = new Batch(em, source, false).plan();
+            var plan = new Batch(em, period, source, false).plan();
             return new Review(access, Instant.now().plusSeconds(900), source, plan, Map.of());
         }
     }
 
-    Result confirm(Access access, Review review, String source) {
+    Result confirm(Access access, InvoicingPeriod.Scope period, Review review, String source) {
         if (!review.access.equals(access)) throw new SecurityException("Preview unavailable");
-        if (!review.expires.isAfter(Instant.now()) || !review.source.equals(source)
+        if (!review.preview.period.equals(period) || !review.expires.isAfter(Instant.now()) || !review.source.equals(source)
                 || review.blockedReason() != null) throw stale();
         try (var em = factory.createEntityManager()) {
             var tx = em.getTransaction();
             tx.begin();
             try {
-                var batch = new Batch(em, source, true);
+                var batch = new Batch(em, period, source, true);
                 var current = batch.plan();
                 if (!current.equals(review.preview)) {
                     // A retry after a successful import may find every row already recorded.
@@ -160,18 +162,20 @@ public class SebImport {
         final Project project;
         final Client client;
         final SebSheet sheet;
+        final InvoicingPeriod.Scope period;
         final Map<LocalDate, WorkingDay> days = new HashMap<>();
         final Map<String, List<Ticket>> tickets;
         final List<String> errors;
 
-        Batch(EntityManager em, String source, boolean lock) {
+        Batch(EntityManager em, InvoicingPeriod.Scope period, String source, boolean lock) {
             this.em = em;
+            this.period = Objects.requireNonNull(period);
             var mode = lock ? PESSIMISTIC_WRITE : LockModeType.NONE;
             owner = em.createQuery("select o from TimesheetOwner o where o.nameKey='seb'", TimesheetOwner.class)
                     .setLockMode(mode).getResultStream().findFirst()
                     .filter(o -> o.isActive() && o.incrementSeconds() == 1800)
                     .orElseThrow(() -> new IllegalArgumentException("Seb must be active with a 0.50 hour increment"));
-            sheet = SebSheet.parse(source, owner);
+            sheet = SebSheet.parse(source, owner, period);
             errors = new ArrayList<>(sheet.errors());
             var dates = sheet.rows().stream().map(SebSheet.Row::date).distinct().toList();
             // Use the editor's owner, day, client lock order, including when no day exists yet.
@@ -184,6 +188,13 @@ public class SebImport {
                     .setLockMode(mode).getResultStream().findFirst()
                     .filter(c -> c.getTicketPolicy() == Client.TicketPolicy.ITEMISED)
                     .orElseThrow(() -> new IllegalArgumentException("DSP must use itemised tickets"));
+            // Reload under the client lock before any replay check, removal or insertion.
+            var current = em.createQuery("select p from InvoicingPeriod p where p.uuid=:id and p.client=:client",
+                            InvoicingPeriod.class)
+                    .setParameter("id", period.id()).setParameter("client", client)
+                    .setLockMode(mode).getResultStream().findFirst();
+            if (current.isEmpty() || !current.get().scope().equals(period))
+                throw new IllegalArgumentException("The invoicing period changed or is unavailable. Reopen Import Seb from the period.");
             project = em.createQuery("select p from Project p where p.nameKey='tda2' and p.client=:client", Project.class)
                     .setParameter("client", client).setLockMode(mode).getResultStream().findFirst()
                     .filter(Project::isActive)
@@ -225,8 +236,8 @@ public class SebImport {
                         .map(Existing::new).toList();
                 results.put(date, new Day(day == null ? null : new Revision(day), status, snapshot));
             });
-            return new Preview(new Revision(owner), new Revision(client), new Revision(project),
-                    sheet.rows(), Map.copyOf(results), Map.copyOf(items), List.copyOf(errors));
+            return new Preview(period, new Revision(owner), new Revision(client), new Revision(project),
+                    sheet.rows(), sheet.ignored(), Map.copyOf(results), Map.copyOf(items), List.copyOf(errors));
         }
 
         record Entry(String number, String notes, BigDecimal hours) {}

@@ -26,7 +26,18 @@ public class SebImportView implements ViewModel {
 
     public String title() { return "Import Seb's DSP Timesheet"; }
 
-    public String getDestination() { return "Seb · DSP · TDA2"; }
+    public InvoicingPeriod getInvoicingPeriod() { return imports.invoicingPeriod(id); }
+
+    public String getDestination() {
+        var state = imports.lookup(id);
+        if (state == null) return "Reopen a DSP invoicing period";
+        var period = state.period();
+        return "Seb · DSP · TDA2 · " + period.label() + " (" + period.start() + " – " + period.end() + ")";
+    }
+
+    public String disablePreview() {
+        return imports.lookup(id) == null ? "Reopen Import Seb from a DSP invoicing period." : null;
+    }
 
     @Action
     @ActionLayout(promptStyle = PromptStyle.DIALOG_MODAL)
@@ -35,7 +46,7 @@ public class SebImportView implements ViewModel {
             @ParameterLayout(multiLine = 12, named = "Spreadsheet cells",
                     describedAs = "Paste complete DSP days from Excel, columns A–D or A–F, with or without the header.")
             String cells) {
-        return imports.preview(cells);
+        return imports.preview(id, cells);
     }
 
     public String default0Preview() {
@@ -86,11 +97,10 @@ public class SebImportView implements ViewModel {
     @PropertyLayout(multiLine = 5)
     public String getSummary() {
         var state = imports.lookup(id);
-        if (state == null) return "start".equals(id)
-                ? "Choose Preview to paste complete DSP days. Use DD/MM/YYYY and multiples of 0.50 hours.\n"
-                + "Copy Date, Work Item ID, WI Description and Hours. Include Days and Description for activity notes."
-                : "This preview has expired or been replaced. Choose Preview again.";
+        if (state == null) return "This preview expired or was replaced. Reopen Import Seb from the period.";
         if (state.message() != null) return state.message();
+        if (state.review() == null) return "Choose Preview to paste complete DSP days. Use DD/MM/YYYY and multiples of 0.50 hours.\n"
+                + "Rows outside the selected dates will be listed separately and ignored.";
         var review = state.review();
         var plan = review.preview();
         var additions = review.additions();
@@ -102,11 +112,34 @@ public class SebImportView implements ViewModel {
         var tickets = review.plannedTickets();
         long created = tickets.values().stream().filter(item -> item.revision() == null).count();
         return (reason == null ? "" : "Confirm disabled. " + reason + "\n")
-                + plan.rows().size() + " valid rows · " + SebImport.hours(plan.rows())
-                + " h supplied · " + additions.size() + " to add (" + SebImport.hours(additions)
+                + plan.rows().size() + (plan.rows().size() == 1 ? " valid row" : " valid rows") + " · " + SebImport.hours(plan.rows())
+                + " h in period · " + additions.size() + " to add (" + SebImport.hours(additions)
                 + " h) · " + matched + " already recorded · " + skipped + " skipped\n"
-                + created + " new tickets · " + (tickets.size() - created)
-                + " existing tickets\n" + String.join("\n", plan.errors());
+                + created + (created == 1 ? " new ticket" : " new tickets") + " · "
+                + (tickets.size() - created) + (tickets.size() - created == 1 ? " existing ticket\n" : " existing tickets\n") + String.join("\n", plan.errors());
+    }
+
+    @PropertyLayout(multiLine = 5, named = "Ignored outside period")
+    public String getIgnoredRows() {
+        var review = review();
+        if (review == null) return null;
+        var ignored = review.preview().ignored();
+        var total = ignored.stream().map(SebSheet.Ignored::hours).filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        boolean incomplete = ignored.stream().anyMatch(row -> row.hours() == null);
+        var text = new StringBuilder().append(ignored.size())
+                .append(ignored.size() == 1 ? " row ignored · " : " rows ignored · ")
+                .append(total.toPlainString()).append(" h").append(incomplete ? " (incomplete subtotal)" : "");
+        for (var row : ignored) {
+            text.append('\n').append("Line ").append(row.line()).append(" · ").append(row.date())
+                    .append(" · ").append(row.hours() == null ? "hours unreadable" : row.hours().toPlainString() + " h");
+        }
+        return text.toString();
+    }
+
+    public boolean hideIgnoredRows() {
+        var review = review();
+        return review == null || review.preview().ignored().isEmpty();
     }
 
     @PropertyLayout(multiLine = 4)
