@@ -49,3 +49,23 @@ I checked the active-project guard, nested navigation, cancellation and successf
 I inspected the interrupted press, pending range and direct return tests in `android/app/src/androidTest/java/com/danhaywood/timesheetapp/ProjectManagerTest.kt:60-93`.
 `git diff --check 997295c` passed.
 I did not run builds or device tests, so physical touch timing and accessibility service behaviour remain unverified by this review.
+
+## About dialog follow-up
+
+I compared the working tree against planning commit `833cd60` (parent `271007d`), including the untracked dialog and vector drawable.
+
+### Regressions introduced by this change
+
+No findings.
+
+### Pre-existing defects
+
+No additional findings in the affected paths.
+
+### Verification and open questions
+
+I checked the labelled header action at `android/app/src/main/java/com/danhaywood/timesheetapp/DailyTimeline.kt:158` and the local build metadata, asynchronous base APK read and dismissal paths at `android/app/src/main/java/com/danhaywood/timesheetapp/About.kt:25-78`.
+I parsed `android/app/src/main/res/drawable/ic_info.xml:1-9` as XML and ran `git diff --check 833cd60` successfully.
+The test at `android/app/src/androidTest/java/com/danhaywood/timesheetapp/MainActivityTest.kt:19-41` checks version, build type, installation label, identifier format, dismissal and zoom retention.
+It does not independently compare the identifier with the installed base APK digest or exercise pending selection and history.
+I did not run builds or device tests.
