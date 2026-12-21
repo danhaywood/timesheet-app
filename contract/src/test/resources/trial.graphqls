@@ -1,0 +1,24 @@
+type Query {
+  day(date: String!): [Booking!]!
+  ticket(id: ID!): Ticket!
+}
+type Booking {
+  id: ID!
+  project: String!
+  start: Int
+  hours: String!
+  notes: String
+  tickets: [Tag!]!
+}
+type Tag { id: ID!, number: String! }
+type Ticket { title: String, description: String }
+type Mutation { boundary(input: Boundary!): Receipt! }
+input Boundary {
+  op: ID!
+  date: String!
+  base: Int!
+  left: ID!
+  right: ID!
+  minute: Int!
+}
+type Receipt { op: ID!, status: String!, revision: Int! }

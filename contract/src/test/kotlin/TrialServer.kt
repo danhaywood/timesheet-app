@@ -1,0 +1,89 @@
+import com.sun.net.httpserver.HttpServer
+import graphql.ExecutionInput
+import graphql.GraphQL
+import graphql.schema.idl.RuntimeWiring
+import graphql.schema.idl.SchemaGenerator
+import graphql.schema.idl.SchemaParser
+import java.net.InetSocketAddress
+
+typealias Fields = Map<String,Any?>
+
+// Isolated one-day fixture. The session is always Dan's.
+class TrialServer : AutoCloseable {
+    val day = Day()
+    private val server = HttpServer.create(InetSocketAddress("127.0.0.1",0),0)
+    val root get() = "http://127.0.0.1:" + server.address.port + "/v1"
+
+    private fun bookings(requested: String): List<Fields> {
+        require(requested == date.toString())
+        return day.rows.map { (uuid,b) ->
+            mapOf("id" to uuid, "start" to b.start, "hours" to hours(b.ticks),
+                "project" to day.catalogue.projects.getValue(b.project).name, "notes" to b.notes,
+                "tickets" to b.links.map {
+                    mapOf("id" to it.ticketId,"number" to day.catalogue.tickets.getValue(it.ticketId).number)
+                })
+        }
+    }
+
+    private fun detail(uuid: String): Fields {
+        val t = day.catalogue.tickets.getValue(uuid)
+        return mapOf("title" to t.summary, "description" to t.description)
+    }
+
+    private fun move(input: Fields): Fields {
+        require(input["date"] == date.toString())
+        val result = day.boundary(input["op"] as String, input["base"] as Int,
+            input["left"] as String, input["right"] as String, input["minute"] as Int)
+        return mapOf("op" to result.op, "status" to result.status, "revision" to result.revision)
+    }
+
+    private val graph = run {
+        val schema = SchemaParser().parse(javaClass.getResourceAsStream("/trial.graphqls")!!)
+        val wiring = RuntimeWiring.newRuntimeWiring()
+            .type("Query") { type -> type
+                .dataFetcher("day") { bookings(it.getArgument<String>("date")!!) }
+                .dataFetcher("ticket") { detail(it.getArgument<String>("id")!!) }
+            }
+            .type("Mutation") { type -> type
+                .dataFetcher("boundary") { move(it.getArgument<Fields>("input")!!) }
+            }.build()
+        GraphQL.newGraphQL(SchemaGenerator().makeExecutableSchema(schema,wiring)).build()
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun handle(path: String, query: String?, body: Fields): Any = when {
+        path == "/v1/graphql" -> graph.execute(ExecutionInput.newExecutionInput()
+            .query(body["query"] as String)
+            .variables(body["variables"] as? Map<String,Any> ?: emptyMap()).build()).toSpecification()
+        path == "/v1/boundary" -> move(body)
+        path.startsWith("/v1/tickets/") -> detail(path.substringAfterLast('/'))
+        path.startsWith("/v1/days/") -> bookings(path.substringAfterLast('/')).map {
+            if (query == "include=notes") it else it - "notes"
+        }
+        else -> error("Unknown route")
+    }
+
+    init {
+        server.createContext("/v1/") { exchange ->
+            exchange.use {
+                val body = if (it.requestMethod == "POST")
+                    json.readValue(it.requestBody,object : com.fasterxml.jackson.core.type.TypeReference<Fields>() {})
+                else emptyMap()
+                val response = handle(it.requestURI.path,it.requestURI.query,body)
+                // Faults occur after the shared command has executed.
+                val result = when (it.requestHeaders.getFirst("Trial-Fault")) {
+                    "drop" -> return@use
+                    "partial" -> (response as Map<*,*>).entries.associate { entry -> entry.key.toString() to entry.value } +
+                        ("errors" to listOf(mapOf("message" to "partial")))
+                    else -> response
+                }
+                val bytes = json.writeValueAsBytes(result)
+                it.responseHeaders.add("Content-Type","application/json")
+                it.sendResponseHeaders(200,bytes.size.toLong())
+                it.responseBody.write(bytes)
+            }
+        }
+        server.start()
+    }
+    override fun close() = server.stop(0)
+}
