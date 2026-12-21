@@ -104,3 +104,12 @@ Result:
 The DSP and ECP periods remain unchanged.
 
 Result:
+
+## MT-9 — Working day summaries and calendar
+
+**Given** the fresh demo, open DSP December 2026 Part 2.
+**Then** Working Days shows Dan and Seb with one activity each on 14 December.
+The first column of both tables shows only the object icon.
+**When** you switch Working Days to Calendar and navigate to December 2026, both owners appear on the 14th.
+The flat Activities list and Import Seb remain available below the calendar.
+**When** you click Seb's event, his Working Day opens for 14 December.

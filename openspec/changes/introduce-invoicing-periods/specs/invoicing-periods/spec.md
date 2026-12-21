@@ -57,3 +57,13 @@ Creating or changing periods SHALL leave activities, allocations and working day
 #### Scenario: Change the coverage of existing work
 - **WHEN** the operator shortens a December period to 11 December with previously recorded work on the 14th
 - **THEN** the activity disappears from that period and retains its original working day, identity and allocations
+
+### Requirement: Summarise working days
+A period SHALL offer table and calendar views of working days alongside its flat Activities list.
+Each owner and working date with matching work SHALL appear once with the number of activities for this client.
+Selecting the day link or calendar event SHALL open the underlying working day.
+
+#### Scenario: Separate owners and clients
+- **WHEN** Dan records two DSP activities and one ECP activity and Seb records one DSP activity on the same date
+- **THEN** the DSP period shows Dan with two activities and Seb with one on that date in both views
+- **AND** the flat list still shows all three DSP activities
