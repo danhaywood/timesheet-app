@@ -29,18 +29,18 @@
             </section>
         </menu>
         <menu>
+            <named>Invoicing Periods</named>
+            <section>
+                <serviceAction objectType="timesheet.InvoicingPeriods" id="invoicingPeriods"/>
+                <serviceAction objectType="timesheet.InvoicingPeriods" id="createInvoicingPeriod"/>
+            </section>
+        </menu>
+        <menu>
             <named>Timesheets</named>
             <section>
                 <serviceAction objectType="timesheet.WeeklyEditor" id="weeklyTimesheet"/>
                 <serviceAction objectType="timesheet.WorkingDays" id="openDay"/>
                 <serviceAction objectType="timesheet.WorkingDays" id="listDays"/>
-            </section>
-        </menu>
-        <menu>
-            <named>Invoicing Periods</named>
-            <section>
-                <serviceAction objectType="timesheet.InvoicingPeriods" id="invoicingPeriods"/>
-                <serviceAction objectType="timesheet.InvoicingPeriods" id="createInvoicingPeriod"/>
             </section>
         </menu>
         <menu unreferencedActions="true">

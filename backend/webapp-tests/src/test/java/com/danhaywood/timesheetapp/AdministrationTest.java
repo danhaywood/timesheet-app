@@ -295,8 +295,8 @@ class AdministrationTest {
             var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
             assertThat(home.body()).doesNotContain("Catalogue", "Create Minute Owner", "Submit…", ">Week<")
                     .containsSubsequence("Owners", "Create Owner", "Clients", "Create Client", "Projects",
-                            "Tickets", "Create Ticket", "Timesheets", "Open Day", "List Days",
-                            "Invoicing Periods", "Invoicing Periods", "Create Invoicing Period",
+                            "Tickets", "Create Ticket", "Invoicing Periods", "Invoicing Periods",
+                            "Create Invoicing Period", "Timesheets", "Open Day", "List Days",
                             "Me", "Configuration", "Logout");
         }
     }
