@@ -1,0 +1,46 @@
+package timesheet
+
+import kotlinx.serialization.json.*
+import kotlin.test.*
+
+class ConnectedWeekTest {
+    private fun sample(step: Int, timed: Boolean, vararg seconds: Int): ConnectedWeek {
+        val rows = seconds.mapIndexed { i, s ->
+            """{"id":"$i","project":"p","seconds":$s,"start":${if (timed) 21300 else null},"links":[]}"""
+        }.joinToString()
+        return ConnectedWeek(Json.parseToJsonElement("""{"owner":"o","owners":[{"id":"o","minutes":${step == 60},"step":$step}],
+            "projects":[{"id":"p","active":false}],"tickets":[],"days":[{"entries":[$rows]}]}""").jsonObject)
+    }
+
+    @Test fun exactTotalsAndDrafts() {
+        val andi = sample(60, true, 5280, 4860, 3120, 1680)
+        assertEquals("4.15", hours(andi.total))
+        assertEquals(andi.total, andi.projectTotal("p"))
+        assertEquals("", Draft.open(andi, andi.days.first(), null).project)
+        for (week in listOf(sample(60, true, 12900), sample(1800, false, 5400), sample(900, false, 2700))) {
+            val row = week.entries.first()
+            val draft = Draft.open(week, week.days.first(), row)
+            val patch = draft.copy(notes = "Edited").command(week, "id").getValue("patch").jsonObject
+            assertEquals(row.seconds, patch.seconds)
+            assertFalse("tickets" in patch)
+            assertNull(row.text("notes"))
+            if (week.minuteRule) assertEquals("09:30", draft.until)
+            else assertFails { draft.copy(amount = "0.11").command(week, "id") }
+        }
+        assertEquals(86400, parseTime("24:00"))
+    }
+
+    @Test fun lateAndPartialResponses() {
+        val gate = LoadGate()
+        val first = gate.begin()
+        val second = gate.begin()
+        assertFalse(gate.current(first))
+        assertTrue(gate.current(second))
+        val body = envelope(SAVE_QUERY, buildJsonObject { put("operation","same") })
+        assertEquals(body, envelope(SAVE_QUERY, buildJsonObject { put("operation","same") }))
+        assertFails { response("""{"errors":[{}],"data":{}}""", "same") }
+        val reply = """{"data":{"timesheet_WeeklyEditor__submit":"{\"operation\":\"same\",\"status\":\"accepted\",\"revision\":2}"}}"""
+        assertFails { response(reply, "different") }
+        assertEquals("accepted", response(reply, "same").text("status"))
+    }
+}
