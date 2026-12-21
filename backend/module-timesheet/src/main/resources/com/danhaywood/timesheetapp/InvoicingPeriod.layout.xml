@@ -4,6 +4,10 @@
     <bs3:row>
         <bs3:col span="12" unreferencedActions="true">
             <cpt:domainObject/>
+            <cpt:action id="importSeb"/>
+            <cpt:action id="weeklyTimesheet">
+                <cpt:named>Show Timesheet</cpt:named>
+            </cpt:action>
         </bs3:col>
     </bs3:row>
     <bs3:row>
@@ -39,10 +43,7 @@
                 <bs3:tab name="Working Days">
                     <bs3:row>
                         <bs3:col span="12" unreferencedCollections="true">
-                            <cpt:collection id="workingDays" defaultView="calendar">
-                                <cpt:action id="weeklyTimesheet"/>
-                                <cpt:action id="importSeb"/>
-                            </cpt:collection>
+                            <cpt:collection id="workingDays" defaultView="calendar"/>
                         </bs3:col>
                     </bs3:row>
                 </bs3:tab>

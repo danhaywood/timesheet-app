@@ -96,7 +96,7 @@ For an existing persistent database, ensure the schema includes the new Invoicin
 
 ## Import Seb's DSP timesheet
 
-Open a DSP period under **Invoicing Periods → Invoicing Periods** and choose **Working Days → Import Seb**.
+Open a DSP period under **Invoicing Periods → Invoicing Periods** and choose **Import Seb**.
 In the demo use December 2026 Part 1 for the sample below.
 Opening another import replaces the current review and its decisions.
 If the period changes, reopen it and preview again.
@@ -212,7 +212,7 @@ TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
 The editor profile invokes the web Gradle wrapper before Maven packages the executable.
 A normal build also copies an existing web distribution when available.
 Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and choose **Timesheets → Weekly Timesheet** or open [the editor](http://127.0.0.1:8080/timesheet/).
-On any invoicing period, **Working Days → Weekly Timesheet** opens the current week if today is in the period, otherwise the week containing the start date.
+On any invoicing period, **Show Timesheet** opens the current week if today is in the period, otherwise the week containing the start date.
 The editor still shows the full week across clients and uses the usual owner selection.
 Choose the week of 14 December 2026 for the demo.
 Choose **Record Activity** and pick the day and project, or use **Record** beneath a specific date.
