@@ -23,6 +23,8 @@ class InvoicingPeriodTest {
     @Autowired Projects projects;
     @Autowired InvoicingPeriods periods;
     @Autowired WorkingDays days;
+    @Autowired SebImport importer;
+    private final SebImport.Access operator = new SebImport.Access("owner", "period-test");
 
     private Client client(String name) {
         return projects.clients().stream().filter(c -> c.getName().equals(name)).findFirst().orElseThrow();
@@ -147,5 +149,64 @@ class InvoicingPeriodTest {
             assertThat(conflict).hasMessageContaining("Overlaps");
             return "conflict";
         }
+    }
+
+    @Test void previewAndConfirmBothDecemberPartsIndependently() {
+        var first = interactions.callAnonymous(() -> period("December 2026 Part 1").scope());
+        var second = interactions.callAnonymous(() -> period("December 2026 Part 2").scope());
+        var sheet = new StringBuilder("Date\tWork Item ID\tWI Description\tHours\tDays\tDescription\n");
+        int[] dates = {1, 2, 3, 4, 7, 8, 9, 10, 11};
+        for (int i = 0; i < 31; i++) {
+            sheet.append(dates[i % dates.length]).append("/12/2026\tTEST-").append(i % 10)
+                    .append("\tTitle\t").append(i == 0 ? 4 : 2).append("\t0.25\tWork\n");
+        }
+        sheet.append("14/12/2026\tTEST-1\tTitle\t1\t0.13\tPlanning\n")
+                .append("14/12/2026\tTEST-2\tTitle\t1\t0.13\tPlanning\n")
+                .append("14/12/2026\tTEST-2\tTitle\t2\t0.25\tDevelopment");
+        var source = sheet.toString();
+        var partOne = importer.preview(operator, first, source);
+        assertThat(partOne.unresolved()).isEmpty();
+        assertThat(partOne.preview().ignored()).extracting(SebSheet.Ignored::line).containsExactly(33, 34, 35);
+        assertThatIllegalArgumentException().isThrownBy(() -> importer.confirm(operator, second, partOne, source));
+        assertThat(importer.confirm(operator, first, partOne, source))
+                .isEqualTo(new SebImport.Result(31, 0, 10, new BigDecimal("64.00")));
+        var partTwo = importer.preview(operator, second, source);
+        assertThat(partTwo.preview().ignored()).hasSize(31);
+        assertThat(partTwo.unresolved()).containsExactly(LocalDate.of(2026, 12, 14));
+        interactions.runAnonymous(() -> {
+            var demo = period("December 2026 Part 2").getActivities();
+            assertThat(demo).extracting(a -> a.getDay().getOwner().getName()).containsExactly("Dan", "Seb");
+            demo.getLast().remove();
+        });
+        var clean = importer.preview(operator, second, source);
+        assertThat(importer.confirm(operator, second, clean, source))
+                .isEqualTo(new SebImport.Result(3, 0, 0, new BigDecimal("4.00")));
+        interactions.runAnonymous(() -> {
+            var activities = client("DSP").getInvoicingPeriods().stream()
+                    .filter(p -> p.getStartDate().getYear() == 2026).flatMap(p -> p.getActivities().stream())
+                    .filter(a -> a.getDay().getOwner().getName().equals("Seb")).toList();
+            assertThat(activities).hasSize(34);
+            assertThat(activities.stream().map(Activity::getHours).reduce(BigDecimal.ZERO, BigDecimal::add))
+                    .isEqualByComparingTo("68");
+        });
+    }
+
+    @Test void ignoresExcludedTicketDetailsAndRejectsStaleBoundaries() {
+        var date = LocalDate.of(2028, 8, 1);
+        interactions.runAnonymous(() -> periods.createInvoicingPeriod(client("DSP"), "August", date, date.plusDays(5)));
+        var scope = interactions.callAnonymous(() -> period("August").scope());
+        var source = "01/08/2028\tFIRST\tNew\t2\n07/08/2028\tFIRST\tChanged\t3\n07/08/2028\tOUTSIDE\tOther\t1";
+        var review = importer.preview(operator, scope, source);
+        assertThat(review.blockedReason()).isNull();
+        assertThat(review.preview().tickets()).containsOnlyKeys("FIRST");
+        assertThat(review.preview().days()).containsOnlyKeys(date);
+        interactions.runAnonymous(() -> period("August").amend("Extended", date, date.plusDays(6)));
+        assertThatIllegalArgumentException().isThrownBy(() -> importer.confirm(operator, scope, review, source));
+        assertThatIllegalArgumentException().isThrownBy(() -> importer.preview(operator, scope, source))
+                .withMessageContaining("Reopen Import Seb");
+        interactions.runAnonymous(() -> {
+            assertThat(period("Extended").getActivities()).isEmpty();
+            assertThat(projects.tickets()).extracting(Ticket::getNumber).doesNotContain("FIRST", "OUTSIDE");
+        });
     }
 }

@@ -46,6 +46,15 @@ public class InvoicingPeriod extends RecordBase {
     public LocalDate getStartDate() { return startDate; }
     public LocalDate getEndDate() { return endDate; }
 
+    /** A review keeps the selected boundaries and revision, never a managed entity. */
+    record Scope(String id, long version, String clientId, String label, LocalDate start, LocalDate end) {
+        boolean includes(LocalDate date) {
+            return !date.isBefore(start) && !date.isAfter(end);
+        }
+    }
+
+    Scope scope() { return new Scope(getUuid(), version(), client.getUuid(), label, startDate, endDate); }
+
     public List<Activity> getActivities() { return periods.activities(this); }
 
     @Action

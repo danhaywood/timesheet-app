@@ -76,9 +76,27 @@ The export status highlights missing or mismatched amounts for itemised clients 
 Correcting an activity preserves the existing breakdown.
 Moving a ticket within the same day transfers its amount and leaves both activity durations unchanged.
 
+## Invoicing periods
+
+Sign in and choose **Timesheets → Create Invoicing Period**.
+Select a client, enter a label and check the dates, which default to the current calendar month.
+Both dates count as working dates in the period, regardless of when the invoice is issued.
+Periods for one client cannot share a date.
+Different clients can cover the same dates.
+
+Use **Timesheets → Invoicing Periods** or open a client to see its periods.
+To split December, use **Amend** on the existing DSP period to end it on 11 December and create a second period starting on 12 December.
+Changing a period changes which activities appear in it and leaves the bookings themselves intact.
+The demo already has these two DSP periods for December 2026 and a full December ECP period.
+On an empty installation create the client and its first period before importing.
+For an existing persistent database, ensure the schema includes the new InvoicingPeriod table and client reference before use.
+
 ## Import Seb's DSP timesheet
 
-Sign in and open **Timesheets → Import Seb's DSP Timesheet**.
+Open a DSP period under **Timesheets → Invoicing Periods** and choose **Import Seb** beside Activities.
+In the demo use December 2026 Part 1 for the sample below.
+Opening another import replaces the current review and its decisions.
+If the period changes, reopen it and preview again.
 The destination is always Seb, DSP and TDA2, even when your default owner is Dan.
 Copy complete DSP days from Excel without any total rows.
 Choose **Preview** to open the spreadsheet cells dialog.
@@ -100,7 +118,13 @@ Keep each cell on one line without embedded tabs.
 Split pastes over 500 data rows or 100,000 characters between dates.
 
 Choose **OK** and check the days, totals and proposed tickets alongside any existing DSP work.
-Each row creates a separate unscheduled activity with all its hours allocated to that ticket.
+Check **Ignored outside period** for excluded line numbers, dates and hours.
+An unreadable date blocks confirmation because its period is unknown.
+A row with a known date outside the period cannot create a ticket or cause a conflict, even if its hours are unreadable.
+You can paste the full [December example](../openspec/changes/archive/2026-12-21-import-seb-dsp-timesheets/seb-dec-2026-part-1.xlsx) into both parts.
+Part 1 includes 31 rows and 64 hours and ignores the three rows on 14 December.
+Part 2 includes those three rows and 4 hours and ignores the first 31 rows.
+Each included row creates a separate unscheduled activity with all its hours allocated to that ticket.
 The import creates missing DSP tickets from WI Description on confirmation and leaves existing tickets unchanged.
 Matching days are skipped, including when rows are reordered.
 **Confirm** stays visible and the summary explains what blocks it.

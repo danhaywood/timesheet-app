@@ -10,6 +10,7 @@
                 <cpt:property id="destination">
                     <cpt:action id="preview" position="BELOW"/>
                 </cpt:property>
+                <cpt:property id="ignoredRows"/>
                 <cpt:property id="conflicts">
                     <cpt:action id="resolveConflict" position="BELOW"/>
                 </cpt:property>

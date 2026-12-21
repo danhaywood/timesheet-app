@@ -37,7 +37,9 @@
     </bs3:row>
     <bs3:row>
         <bs3:col span="12" unreferencedCollections="true">
-            <cpt:collection id="activities"/>
+            <cpt:collection id="activities">
+                <cpt:action id="importSeb"/>
+            </cpt:collection>
         </bs3:col>
     </bs3:row>
 </bs3:grid>

@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /** A rectangular Excel clipboard range. Line numbers include headers and gaps. */
-record SebSheet(List<Row> rows, List<String> errors) {
+record SebSheet(List<Row> rows, List<Ignored> ignored, List<String> errors) {
     static final int MAX_CHARS = 100_000;
     static final int MAX_ROWS = 500;
     private static final String[] HEADER = {"Date", "Work Item ID", "WI Description", "Hours", "Days", "Description"};
@@ -19,9 +19,18 @@ record SebSheet(List<Row> rows, List<String> errors) {
 
     record Row(int line, LocalDate date, String number, String summary, BigDecimal hours, String notes) {}
 
-    static SebSheet parse(String text, TimesheetOwner seb) {
+    record Ignored(int line, LocalDate date, BigDecimal hours) {
+        static Ignored from(int line, LocalDate date, String[] cells) {
+            var amount = cells.length > 3 && cells[3].matches("[0-9]{0,12}(?:\\.[0-9]+)?") && !cells[3].isEmpty()
+                    ? new BigDecimal(cells[3]) : null;
+            return new Ignored(line, date, amount);
+        }
+    }
+
+    static SebSheet parse(String text, TimesheetOwner seb, InvoicingPeriod.Scope period) {
         if (text.length() > MAX_CHARS) return invalid("Paste at most 100,000 characters");
         var rows = new ArrayList<Row>();
+        var ignored = new ArrayList<Ignored>();
         var errors = new ArrayList<String>();
         var lines = text.split("\\r?\\n");
         int width = 0;
@@ -35,26 +44,31 @@ record SebSheet(List<Row> rows, List<String> errors) {
                 errors.add(prefix + "Remove embedded tabs, line breaks or unmatched quotes");
                 continue;
             }
-            if (width == 0 && (cells.length == 4 || cells.length == 6)) {
+            if (count == 1 && width == 0 && (cells.length == 4 || cells.length == 6)
+                    && Arrays.equals(cells, Arrays.copyOf(HEADER, cells.length))) {
                 width = cells.length;
-                if (count == 1 && Arrays.equals(cells, Arrays.copyOf(HEADER, width))) {
-                    count--;
-                    continue;
-                }
+                count--;
+                continue;
             }
+            LocalDate date;
+            try {
+                date = LocalDate.parse(cells[0], DATE);
+            } catch (DateTimeParseException ex) {
+                errors.add(prefix + "Date must be a valid DD/MM/YYYY");
+                continue;
+            }
+            if (!period.includes(date)) {
+                ignored.add(Ignored.from(i + 1, date, cells));
+                continue;
+            }
+            if (width == 0 && (cells.length == 4 || cells.length == 6)) width = cells.length;
             if (cells.length != width || lines[i].contains("\r")) {
                 errors.add(prefix + "Use the same four or six columns on every line");
                 continue;
             }
             int before = errors.size();
-            LocalDate date = null;
             String number = null;
             BigDecimal hours = null;
-            try {
-                date = LocalDate.parse(cells[0], DATE);
-            } catch (DateTimeParseException ex) {
-                errors.add(prefix + "Date must be a valid DD/MM/YYYY");
-            }
             try {
                 number = Ticket.normalizedNumber(cells[1]);
             } catch (IllegalArgumentException ex) {
@@ -72,7 +86,7 @@ record SebSheet(List<Row> rows, List<String> errors) {
             if (errors.size() == before) rows.add(new Row(i + 1, date, number, cells[2], hours, notes));
         }
         if (count == 0) return invalid("Paste at least one data row");
-        return new SebSheet(List.copyOf(rows), List.copyOf(errors));
+        return new SebSheet(List.copyOf(rows), List.copyOf(ignored), List.copyOf(errors));
     }
 
     // Excel quotes a cell containing a tab or newline. Never infer width from a split quoted cell.
@@ -91,6 +105,6 @@ record SebSheet(List<Row> rows, List<String> errors) {
     }
 
     private static SebSheet invalid(String error) {
-        return new SebSheet(List.of(), List.of(error));
+        return new SebSheet(List.of(), List.of(), List.of(error));
     }
 }

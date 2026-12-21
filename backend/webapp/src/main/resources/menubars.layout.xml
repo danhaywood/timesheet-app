@@ -10,7 +10,6 @@
             <section>
                 <serviceAction objectType="timesheet.InvoicingPeriods" id="invoicingPeriods"/>
                 <serviceAction objectType="timesheet.InvoicingPeriods" id="createInvoicingPeriod"/>
-                <serviceAction objectType="timesheet.SebImports" id="importSebTimesheet"/>
             </section>
         </menu>
         <menu>
