@@ -59,7 +59,7 @@ Creating or changing periods SHALL leave activities, allocations and working day
 - **THEN** the activity disappears from that period and retains its original working day, identity and allocations
 
 ### Requirement: Summarise working days
-The Invoicing Periods menu SHALL offer actions to list and create periods.
+The Activities menu SHALL group actions to list and create periods in a section before the timesheet actions.
 A period SHALL show Working Days and Activities as tabs to the right of Identity and Metadata.
 Working Days SHALL default to the calendar with a table view available.
 Activities SHALL show the flat activity list.

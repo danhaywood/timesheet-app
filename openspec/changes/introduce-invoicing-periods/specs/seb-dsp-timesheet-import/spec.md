@@ -5,6 +5,7 @@ The backend SHALL restrict preview and confirmation to an authenticated operator
 It SHALL require an active Seb owner with a 0.50 hour increment and the active TDA2 project of the itemised DSP client as the fixed destination.
 It SHALL offer Import Seb on DSP invoicing periods only and require a selected DSP period for every preview and confirmation.
 The view SHALL identify the client, label and inclusive dates alongside the owner and project.
+The Invoicing Period property SHALL link back to the selected period before preview, during review and after confirmation.
 
 #### Scenario: Require a DSP period
 - **WHEN** an operator opens an ECP period or tries to start Seb's import without a valid DSP period

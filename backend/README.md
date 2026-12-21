@@ -16,14 +16,14 @@ To test a breakpoint, set one in `Projects.create` and create a project while de
 Open the [Timesheet home page](http://127.0.0.1:8080/index.html) and choose **Wicket administration**.
 Sign in as `owner` with `local-demo`.
 Select your timezone if prompted.
-Use **Clients → Create Client** before **Projects → Create**.
+Under **Clients, Projects & Tickets**, choose **Create Client** before **Create Project**.
 A project keeps its original client permanently, even when inactive.
 Enter a hex colour such as `#4772E8` and optional comma-separated aliases.
-Use **Projects → List All** to check the saved project.
+Use **Clients, Projects & Tickets → Projects** to check the saved project.
 
 ## Demo data
 
-Open **Timesheets → List Days** to see three examples for 14 December 2026.
+Open **Activities → List Days** to see three examples for 14 December 2026.
 The [demo scenario](webapp/src/main/java/com/danhaywood/timesheetapp/TimesheetDemo.java) composes [Causeway persona builders](module-timesheet/src/main/java/com/danhaywood/timesheetapp/fixture) for three owners, four clients, thirteen projects and the following activities.
 
 | Owner | Project | Ticket | Activity |
@@ -46,7 +46,7 @@ Both the weekly editor and Open Day prefer the linked active owner and allow swi
 Without an active mapping the first active owner in name order is selected when available.
 This preference does not change access rights.
 
-Select **Timesheets → Open Day** to open or create a day.
+Select **Activities → Open Day** to open or create a day.
 The date defaults to today in the signed-in user's time zone.
 **Previous Day**, **Change Day** and **Next Day** open the selected owner's day.
 **Change Owner** opens the same date for another owner.
@@ -69,7 +69,7 @@ For example, 88, 81, 52 and 28 minutes together give 4.15 h.
 Use **Adjust Boundary** on the earlier of two adjacent activities to change their shared endpoint.
 The day totals count each activity once, including activities without tickets.
 
-Create work items under **Tickets → Create Ticket** and use **Add Ticket** on an activity of the same client.
+Create work items under **Clients, Projects & Tickets → Create Ticket** and use **Add Ticket** on an activity of the same client.
 Use **Allocate** on a link to set or clear an amount.
 For minute owners use **Add Ticket Minutes** and **Allocate Minutes** with whole minutes, such as 215 for Andi's example.
 The export status highlights missing or mismatched amounts for itemised clients such as DSP.
@@ -78,13 +78,13 @@ Moving a ticket within the same day transfers its amount and leaves both activit
 
 ## Invoicing periods
 
-Sign in and choose **Invoicing Periods → Create Invoicing Period**.
+Sign in and choose **Activities → Create Invoicing Period**.
 Select a client, enter a label and check the dates, which default to the current calendar month.
 Both dates count as working dates in the period, regardless of when the invoice is issued.
 Periods for one client cannot share a date.
 Different clients can cover the same dates.
 
-Use **Invoicing Periods → Invoicing Periods** or open a client to see its periods.
+Use **Activities → Invoicing Periods** or open a client to see its periods.
 Under **Label**, use **Previous Period**, **Change Period** or **Next Period** to open another period for the same client.
 Under **Client**, use **Previous Client**, **Change Client** or **Next Client** to visit clients with periods in alphabetical order.
 Switching clients opens the period covering the original start date or the closest range, preferring the earlier period on a tie.
@@ -100,7 +100,8 @@ For an existing persistent database, ensure the schema includes the new Invoicin
 
 ## Import Seb's DSP timesheet
 
-Open a DSP period under **Invoicing Periods → Invoicing Periods** and choose **Import Seb**.
+Open a DSP period under **Activities → Invoicing Periods** and choose **Import Seb**.
+Select the **Invoicing Period** link at the top of the import view to return to that period.
 In the demo use December 2026 Part 1 for the sample below.
 Opening another import replaces the current review and its decisions.
 If the period changes, reopen it and preview again.
@@ -215,7 +216,7 @@ TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
 
 The editor profile invokes the web Gradle wrapper before Maven packages the executable.
 A normal build also copies an existing web distribution when available.
-Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and choose **Timesheets → Weekly Timesheet** or open [the editor](http://127.0.0.1:8080/timesheet/).
+Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and choose **Activities → Weekly Timesheet** or open [the editor](http://127.0.0.1:8080/timesheet/).
 On any invoicing period, **Show Timesheet** opens the current week if today is in the period, otherwise the week containing the start date.
 The editor still shows the full week across clients and uses the usual owner selection.
 Choose the week of 14 December 2026 for the demo.

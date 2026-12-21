@@ -6,7 +6,7 @@ From `backend/` use Java 21 and run `mvn -Pdemo clean verify`.
 Start the disposable application with `TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar`.
 Open [Wicket](http://127.0.0.1:8080/wicket/) and sign in as `owner` with `local-demo`.
 Restart for a fresh in-memory database before each scenario.
-Open periods via **Invoicing Periods → Invoicing Periods**.
+Open periods via **Activities → Invoicing Periods**.
 Use **Import Seb → Preview**, paste the cells and choose **OK**.
 Where the example is requested, copy Sheet1 A1:F35 including the header from [Seb's workbook](../archive/2026-12-21-import-seb-dsp-timesheets/seb-dec-2026-part-1.xlsx).
 Expectations marked *unverified* have automated coverage or inspection only.
@@ -24,7 +24,7 @@ Result:
 
 ## MT-2 — Monthly defaults and non-overlap (*unverified*)
 
-**Given** the demo with two DSP periods, choose **Invoicing Periods → Create Invoicing Period**.
+**Given** the demo with two DSP periods, choose **Activities → Create Invoicing Period**.
 **When** you inspect the dates and attempt DSP 11–16 December 2026, then create a single day for DSP on 1 January 2027, inspect the results.
 **Then** defaults cover the current month, the overlapping range identifies a conflicting DSP period and the adjacent single day saves.
 Amending Part 1 to end on 12 December is rejected and changing its label alone succeeds.
@@ -34,7 +34,7 @@ Result:
 ## MT-3 — Period membership (*unverified*)
 
 **Given** the demo's Dan and Seb DSP activities and Andi ECP activity on 14 December, inspect DSP Part 2.
-**When** you amend its start to 15 December, inspect the period and the original days through **Timesheets → List Days**.
+**When** you amend its start to 15 December, inspect the period and the original days through **Activities → List Days**.
 **Then** Dan and Seb appear once each before the amendment and disappear afterwards.
 Andi appears only in ECP.
 The three original working days and activities are unchanged.
@@ -135,3 +135,11 @@ Import Seb appears at the top of the period above both tab groups.
 Use Change Period to select DSP Part 2 and confirm with OK.
 Use Previous Period to return to Part 1.
 Use Change Client to select ECP and confirm that ECP December opens.
+
+## MT-13 — Grouped menus and return link
+
+**Given** a signed-in operator, open **Clients, Projects & Tickets**.
+Check that clients, projects and tickets each have a section containing their list and create actions.
+**When** you open **Activities**, the invoicing period section precedes the timesheet section.
+Select **Invoicing Periods**, open DSP December Part 1 and choose **Import Seb**.
+**Then** selecting the **Invoicing Period** property opens the same DSP period.
