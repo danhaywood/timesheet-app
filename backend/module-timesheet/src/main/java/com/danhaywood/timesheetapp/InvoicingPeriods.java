@@ -2,6 +2,8 @@ package com.danhaywood.timesheetapp;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Comparator;
 import java.util.List;
 
@@ -38,6 +40,11 @@ public class InvoicingPeriods {
     public InvoicingPeriod createInvoicingPeriod(Client client, String label, LocalDate startDate, LocalDate endDate) {
         checkWrite(client, label, startDate, endDate, null);
         return repository.persist(new InvoicingPeriod(client, label, startDate, endDate));
+    }
+
+    InvoicingPeriod createMonth(Client client, YearMonth month) {
+        var label = month.format(DateTimeFormatter.ofPattern("MMMM uuuu", Locale.ENGLISH));
+        return createInvoicingPeriod(client, label, month.atDay(1), month.atEndOfMonth());
     }
 
     public LocalDate default2CreateInvoicingPeriod() { return days.default1OpenDay().withDayOfMonth(1); }

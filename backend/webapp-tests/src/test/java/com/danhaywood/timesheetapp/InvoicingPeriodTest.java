@@ -57,6 +57,8 @@ class InvoicingPeriodTest {
             assertThat(first.nextPeriod()).isSameAs(second);
             assertThat(second.previousPeriod()).isSameAs(first);
             assertThat(second.disableNextPeriod()).isNotBlank();
+            assertThatIllegalStateException().isThrownBy(first::previousPeriod);
+            assertThatIllegalStateException().isThrownBy(second::nextPeriod);
             assertThat(first.changePeriod(second)).isSameAs(second);
             assertThatIllegalArgumentException().isThrownBy(() -> first.changePeriod(gap));
             assertThat(first.choices0ChangeClient()).extracting(Client::getName).doesNotContain("AAB");
@@ -65,6 +67,36 @@ class InvoicingPeriodTest {
             assertThat(gap.previousClient()).isSameAs(first);
             assertThatIllegalArgumentException().isThrownBy(() -> first.changeClient(client("AAB")));
             assertThat(periods.invoicingPeriods().stream().map(InvoicingPeriod::scope)).containsExactlyElementsOf(before);
+        });
+    }
+
+    @Test void extendsOnlyTheOuterMonthBoundariesAndReusesExistingPeriodsAcrossGaps() {
+        interactions.runAnonymous(() -> {
+            var client = projects.createClient("Monthly", true, Client.TicketPolicy.OPTIONAL);
+            periods.createInvoicingPeriod(client, "March start", LocalDate.of(2028, 3, 1), LocalDate.of(2028, 3, 11));
+            periods.createInvoicingPeriod(client, "December end", LocalDate.of(2028, 12, 12), LocalDate.of(2028, 12, 31));
+        });
+        interactions.runAnonymous(() -> {
+            var start = period("March start");
+            var end = period("December end");
+            assertThat(start.disablePreviousPeriod()).isNull();
+            assertThat(end.disableNextPeriod()).isNull();
+            assertThat(start.nextPeriod()).isSameAs(end);
+            assertThat(end.previousPeriod()).isSameAs(start);
+            assertThat(start.choices0ChangePeriod()).hasSize(2);
+            var february = start.previousPeriod();
+            assertThat(february.getLabel()).isEqualTo("February 2028");
+            assertThat(february.getStartDate()).isEqualTo("2028-02-01");
+            assertThat(february.getEndDate()).isEqualTo("2028-02-29");
+            var january = end.nextPeriod();
+            assertThat(january.getLabel()).isEqualTo("January 2029");
+            assertThat(january.getStartDate()).isEqualTo("2029-01-01");
+            assertThat(january.getEndDate()).isEqualTo("2029-01-31");
+        });
+        interactions.runAnonymous(() -> {
+            assertThat(period("March start").previousPeriod()).isSameAs(period("February 2028"));
+            assertThat(period("December end").nextPeriod()).isSameAs(period("January 2029"));
+            assertThat(periods.forClient(client("Monthly"))).hasSize(4);
         });
     }
 
