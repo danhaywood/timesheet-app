@@ -83,23 +83,23 @@ public class InvoicingPeriods {
         var ids = memento.split(":");
         var period = em.createQuery("select p from InvoicingPeriod p where p.uuid=:id", InvoicingPeriod.class)
                 .setParameter("id", ids[0]).getSingleResult();
-        return workingDays(period, ids[1]).getFirst();
+        var day = em.createQuery("select d from WorkingDay d where d.uuid=:id", WorkingDay.class)
+                .setParameter("id", ids[1]).getSingleResult();
+        // A saved summary can outlive the day's membership in the period.
+        var scope = period.scope();
+        long count = scope.includes(day.getDate()) ? day.getActivities().stream()
+                .filter(a -> a.getProject().getClient().getUuid().equals(scope.clientId())).count() : 0;
+        return new PeriodWorkingDay(period, day, count, interactions.currentInteractionContextElseFail().getTimeZone());
     }
 
     List<PeriodWorkingDay> workingDays(InvoicingPeriod period) {
-        return workingDays(period, null);
-    }
-
-    private List<PeriodWorkingDay> workingDays(InvoicingPeriod period, String dayId) {
         var zone = interactions.currentInteractionContextElseFail().getTimeZone();
         return em.createQuery("""
                 select a.day, count(a) from Activity a where a.project.client=:client
                 and a.day.date between :since and :until
-                and (:dayId is null or a.day.uuid=:dayId)
                 group by a.day, a.day.date, a.day.owner.name order by a.day.date, a.day.owner.name
                 """, Object[].class).setParameter("client", period.getClient())
                 .setParameter("since", period.getStartDate()).setParameter("until", period.getEndDate())
-                .setParameter("dayId", dayId)
                 .getResultStream().map(row -> new PeriodWorkingDay(period, (WorkingDay) row[0], (Long) row[1], zone)).toList();
     }
 

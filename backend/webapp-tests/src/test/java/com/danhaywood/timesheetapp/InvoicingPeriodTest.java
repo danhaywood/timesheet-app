@@ -107,6 +107,7 @@ class InvoicingPeriodTest {
             days.openDay(seb, first.minusDays(1)).record(tda, BigDecimal.ONE, null, "before");
             days.openDay(dan, last.plusDays(1)).record(tda, BigDecimal.ONE, null, "after");
         });
+        record Saved(String activityId, org.apache.causeway.applib.services.bookmark.Bookmark summary) {}
         var original = interactions.callAnonymous(() -> {
             var period = period("Coverage");
             var work = period.getActivities();
@@ -119,13 +120,14 @@ class InvoicingPeriodTest {
             assertThat(bookmarks.lookup(bookmark, PeriodWorkingDay.class).orElseThrow().getActivityCount()).isEqualTo(2);
             assertThat(work).extracting(Activity::getNotes).containsExactlyInAnyOrder("first", "second", "third", "last");
             period.amend("Coverage", last, last);
-            return work.getFirst().getUuid();
+            return new Saved(work.getFirst().getUuid(), bookmark);
         });
         interactions.runAnonymous(() -> {
+            assertThat(bookmarks.lookup(original.summary(), PeriodWorkingDay.class).orElseThrow().getActivityCount()).isZero();
             assertThat(period("Coverage").getWorkingDays()).singleElement().satisfies(row -> assertThat(row.getDay().getDate()).isEqualTo(last));
             assertThat(period("Coverage").getActivities()).extracting(Activity::getNotes).containsExactly("last");
             assertThat(days.listDays().stream().flatMap(d -> d.getActivities().stream())
-                    .filter(a -> a.getUuid().equals(original)).findFirst().orElseThrow().getTickets()).hasSize(2);
+                    .filter(a -> a.getUuid().equals(original.activityId())).findFirst().orElseThrow().getTickets()).hasSize(2);
         });
     }
 
