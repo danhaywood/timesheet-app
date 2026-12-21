@@ -1,6 +1,7 @@
 package com.danhaywood.timesheetapp;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
 import jakarta.inject.Named;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
@@ -52,6 +53,15 @@ public class TimesheetOwner extends RecordBase {
     long minuteSeconds(int minutes) {
         if (!isWholeMinutes()) throw new IllegalArgumentException("Use decimal hours");
         return checkSeconds(minutes * 60L);
+    }
+
+    long minuteBooking(LocalTime start, LocalTime end, Integer unscheduledMinutes) {
+        if (unscheduledMinutes != null) {
+            if (start != null || end != null)
+                throw new IllegalArgumentException("Enter either both times or unscheduled minutes");
+            return minuteSeconds(unscheduledMinutes);
+        }
+        return minuteSeconds(BookingTime.interval(start, end) / 60);
     }
 
     long checkSeconds(long seconds) {

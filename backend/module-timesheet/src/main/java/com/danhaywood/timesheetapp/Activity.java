@@ -71,6 +71,29 @@ public class Activity extends RecordBase {
         return day.problem(hours, startTime, this);
     }
 
+    public boolean hideCorrect() { return day.getOwner().isWholeMinutes(); }
+
+    @Action public Activity correctMinutes(
+            @Parameter(optionality = Optionality.OPTIONAL) LocalTime startTime,
+            @Parameter(optionality = Optionality.OPTIONAL) LocalTime endTime,
+            @Parameter(optionality = Optionality.OPTIONAL) Integer unscheduledMinutes,
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) String notes) {
+        day.correct(this, day.getOwner().minuteBooking(startTime, endTime, unscheduledMinutes), startTime, notes);
+        return this;
+    }
+    public boolean hideCorrectMinutes() { return !day.getOwner().isWholeMinutes(); }
+    public LocalTime default0CorrectMinutes() { return startTime; }
+    public LocalTime default1CorrectMinutes() {
+        return startTime == null ? null : startTime.plusSeconds(durationSeconds);
+    }
+    public Integer default2CorrectMinutes() {
+        return startTime == null ? Math.toIntExact(durationSeconds / 60) : null;
+    }
+    public String default3CorrectMinutes() { return notes; }
+    public String validateCorrectMinutes(LocalTime startTime, LocalTime endTime, Integer unscheduledMinutes, String notes) {
+        return day.minuteProblem(startTime, endTime, unscheduledMinutes, this);
+    }
+
     @Action public WorkingDay adjustBoundary(LocalTime boundary) {
         day.adjustBoundary(this, boundary);
         return day;
@@ -102,6 +125,21 @@ public class Activity extends RecordBase {
         day.changed(this);
         attach(ticket, amount);
         return this;
+    }
+
+    public boolean hideAddTicket() { return day.getOwner().isWholeMinutes(); }
+
+    @Action public Activity addTicketMinutes(Ticket ticket,
+            @Parameter(optionality = Optionality.OPTIONAL) Integer allocatedMinutes) {
+        checkTicket(ticket);
+        var amount = allocatedMinutes == null ? null : day.getOwner().minuteSeconds(allocatedMinutes);
+        day.changed(this);
+        attach(ticket, amount);
+        return this;
+    }
+    public boolean hideAddTicketMinutes() { return !day.getOwner().isWholeMinutes(); }
+    public Integer default1AddTicketMinutes() {
+        return tickets.isEmpty() ? Math.toIntExact(durationSeconds / 60) : null;
     }
 
     public String validateAddTicket(Ticket ticket, BigDecimal allocatedHours) {

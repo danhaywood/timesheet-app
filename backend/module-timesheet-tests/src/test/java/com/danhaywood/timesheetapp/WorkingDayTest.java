@@ -128,6 +128,28 @@ class WorkingDayTest {
         assertThat(dan.getEndTime()).isEqualTo("09:45");
     }
 
+    @Test void minuteActionsRejectMixedInputsAndPreserveExactTicketTransfers() {
+        var minutes = new WorkingDay(TimesheetOwner.wholeMinutes("Custom"), date);
+        var start = LocalTime.of(23, 59);
+        assertThat(minutes.validateRecordMinutes(other, start, LocalTime.MIDNIGHT, 1, null)).isNotNull();
+        assertThat(minutes.validateRecordMinutes(other, start, null, null, null)).isNotNull();
+        minutes.recordMinutes(other, start, LocalTime.MIDNIGHT, null, null);
+        minutes.recordMinutes(other, null, null, 215, null);
+        var a = minutes.getActivities().getFirst();
+        var b = minutes.getActivities().getLast();
+        assertThat(a.getEndTime()).isEqualTo("24:00");
+        assertThat(a.default1CorrectMinutes()).isEqualTo(LocalTime.MIDNIGHT);
+        assertThat(b.default2CorrectMinutes()).isEqualTo(215);
+        assertThatIllegalArgumentException().isThrownBy(() -> a.correctMinutes(start, null, null, null));
+        a.addTicketMinutes(new Ticket(ecp, "1"), null);
+        var ticket = a.getTickets().getFirst();
+        assertThatIllegalArgumentException().isThrownBy(() -> ticket.allocateMinutes(0));
+        ticket.allocateMinutes(1);
+        ticket.moveTo(b);
+        assertThat(b.getTickets().getFirst().default0AllocateMinutes()).isEqualTo(1);
+        assertThat(a.getTickets()).isEmpty();
+    }
+
     @Test void roundsOnlyAfterSummingEachGroup() {
         var minutes = new WorkingDay(TimesheetOwner.wholeMinutes("Andi"), LocalDate.of(2026, 4, 28));
         minutes.add(other, 88 * 60, LocalTime.of(3, 42), null);

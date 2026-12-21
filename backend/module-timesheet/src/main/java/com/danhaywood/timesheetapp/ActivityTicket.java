@@ -44,6 +44,20 @@ public class ActivityTicket extends RecordBase {
     }
     public BigDecimal default0Allocate() { return getAllocatedHours(); }
 
+    public boolean hideAllocate() { return activity.getDay().getOwner().isWholeMinutes(); }
+
+    @Action public Activity allocateMinutes(@Parameter(optionality = Optionality.OPTIONAL) Integer minutes) {
+        var day = activity.getDay();
+        var amount = minutes == null ? null : day.getOwner().minuteSeconds(minutes);
+        day.changed(activity);
+        allocatedSeconds = amount;
+        return activity;
+    }
+    public boolean hideAllocateMinutes() { return !activity.getDay().getOwner().isWholeMinutes(); }
+    public Integer default0AllocateMinutes() {
+        return allocatedSeconds == null ? null : Math.toIntExact(allocatedSeconds / 60);
+    }
+
     @Action public Activity unlink() {
         activity.getDay().changed(activity);
         activity.detach(this);

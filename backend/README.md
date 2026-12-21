@@ -24,15 +24,29 @@ The default is an empty database and either `prod` or `production` disables seed
 
 ## Record and review a working day
 
-Use **Catalogue → Create Owner** to set the booking increment in hours.
-The demo uses 0.25 for Dan and 0.01 for Seb and Andi.
+Use **Catalogue → Create Owner** for decimal hour increments or **Create Minute Owner** for whole minutes.
 Select **Timesheets → Open Day** with an owner and date to open or create the day.
-Choose **Record** and enter decimal hours, leaving the start time empty for an unscheduled booking.
+
+- Dan uses **Record** with a 0.25 h increment.
+  Enter 0.75 h starting at 09:00 for a booking ending at 09:45.
+- Seb uses **Record** with a 0.50 h increment.
+  Enter 1.50 h and leave the start blank for a duration-only DSP row.
+  Keep separate rows even when they share a date and ticket.
+- Andi uses **Record Minutes** with a start and end such as 05:55 and 09:30.
+  Leave unscheduled minutes empty, or supply only unscheduled minutes for a duration without clock times.
+  An end of 00:00 means 24:00 on that day.
+  **Correct Minutes** restores the exact interval, so changing notes preserves all 215 minutes.
+
+The example for Andi displays 3.58 h.
+Day, project and client totals sum exact durations before rounding to two decimal places.
+For example, 88, 81, 52 and 28 minutes together give 4.15 h.
+
 Use **Adjust Boundary** on the earlier of two adjacent activities to change their shared endpoint.
 The day totals count each activity once, including activities without tickets.
 
 Create work items under **Catalogue → Create Ticket** and use **Add Ticket** on an activity of the same client.
 Use **Allocate** on a link to set or clear an amount.
+For minute owners use **Add Ticket Minutes** and **Allocate Minutes** with whole minutes, such as 215 for Andi's example.
 The export status highlights missing or mismatched amounts for itemised clients such as DSP.
 Correcting a booking preserves the existing breakdown.
 Moving a ticket within the same day transfers its amount and leaves both activity durations unchanged.
@@ -48,5 +62,5 @@ TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
 
 The server binds to loopback for development.
 Use the demo password only for local testing.
-Assisted allocation, deployment and synchronization are future [roadmap work](../openspec/planned-changes/README.md).
+Deployment and synchronization are future [roadmap work](../openspec/planned-changes/README.md).
 The [shared contract](../contract/) will define synchronization independently of the web domain.

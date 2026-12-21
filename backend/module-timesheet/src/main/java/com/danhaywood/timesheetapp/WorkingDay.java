@@ -67,6 +67,31 @@ public class WorkingDay extends RecordBase {
         return add(project, owner.decimalSeconds(hours), startTime, notes);
     }
 
+    public boolean hideRecord() { return owner.isWholeMinutes(); }
+
+    @Action public WorkingDay recordMinutes(Project project,
+            @Parameter(optionality = Optionality.OPTIONAL) LocalTime startTime,
+            @Parameter(optionality = Optionality.OPTIONAL) LocalTime endTime,
+            @Parameter(optionality = Optionality.OPTIONAL) Integer unscheduledMinutes,
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000) String notes) {
+        return add(project, owner.minuteBooking(startTime, endTime, unscheduledMinutes), startTime, notes);
+    }
+    public boolean hideRecordMinutes() { return !owner.isWholeMinutes(); }
+    public String validateRecordMinutes(Project project, LocalTime startTime, LocalTime endTime,
+            Integer unscheduledMinutes, String notes) {
+        if (project == null || !owner.isActive() || !project.isActive()) return "Choose an active owner and project";
+        return minuteProblem(startTime, endTime, unscheduledMinutes, null);
+    }
+
+    String minuteProblem(LocalTime start, LocalTime end, Integer minutes, Activity except) {
+        try {
+            checkPlacement(owner.minuteBooking(start, end, minutes), start, except);
+            return null;
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage();
+        }
+    }
+
     WorkingDay add(Project project, long duration, LocalTime startTime, String notes) {
         if (!owner.isActive() || !project.isActive()) throw new IllegalArgumentException("Owner or project is inactive");
         checkPlacement(duration, startTime, null);

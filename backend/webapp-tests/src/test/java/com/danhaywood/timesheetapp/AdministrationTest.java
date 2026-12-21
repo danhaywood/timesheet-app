@@ -13,6 +13,8 @@ import java.util.regex.Pattern;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.OptimisticLockException;
 import org.apache.causeway.applib.services.iactn.InteractionService;
+import org.apache.causeway.applib.services.iactn.InteractionContext;
+import org.apache.causeway.applib.services.user.UserMemento;
 import org.apache.causeway.core.metamodel.specloader.SpecificationLoader;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -89,6 +91,65 @@ class AdministrationTest {
         });
     }
 
+    @Test void operatorRecordsAndCorrectsOwnerBookingsAcrossTransactions() {
+        var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"));
+        var date = LocalDate.of(2026, 4, 29);
+        var start = LocalTime.of(5, 55);
+        var end = LocalTime.of(9, 30);
+        interactions.run(operator, () -> {
+            var dsp = projects.listAll().stream().filter(p -> p.getName().equals("TDA1")).findFirst().orElseThrow();
+            var ecp = projects.listAll().stream().filter(p -> p.getName().equals("BA-CM (maint)")).findFirst().orElseThrow();
+            var dan = days.openDay(owner("Dan"), date);
+            assertThat(dan.hideRecordMinutes()).isTrue();
+            dan.record(dsp, new BigDecimal("0.75"), LocalTime.of(9, 0), null);
+            var seb = days.openDay(owner("Seb"), date);
+            var ticket = projects.createTicket(dsp.getClient(), "1389852");
+            for (var hours : new String[]{"2.00", "6.00"}) {
+                var amount = new BigDecimal(hours);
+                seb.record(dsp, amount, null, null);
+                var row = seb.getActivities().getLast();
+                assertThat(row.getExportStatus()).isEqualTo("Missing work item");
+                row.addTicket(ticket, amount);
+            }
+            var andi = days.openDay(owner("Andi"), date);
+            assertThat(andi.hideRecord()).isTrue();
+            assertThat(andi.hideRecordMinutes()).isFalse();
+            andi.recordMinutes(ecp, start, end, null, "Original");
+            var entry = andi.getActivities().getFirst();
+            assertThat(entry.getExportStatus()).isEqualTo("Ready");
+            entry.addTicketMinutes(projects.createTicket(ecp.getClient(), "ECP-1"), 215);
+        });
+        long version = interactions.call(operator, () -> {
+            var dan = days.openDay(owner("Dan"), date).getActivities().getFirst();
+            assertThat(dan.getEndTime()).isEqualTo("09:45");
+            var seb = days.openDay(owner("Seb"), date);
+            assertThat(seb.getTotalHours()).isEqualByComparingTo("8.00");
+            assertThat(seb.getActivities()).hasSize(2).allSatisfy(a -> {
+                assertThat(a.getStartTime()).isNull();
+                assertThat(a.getExportStatus()).isEqualTo("Ready");
+                assertThat(a.getAllocatedHours()).isEqualByComparingTo(a.getHours());
+            });
+            var andi = days.openDay(owner("Andi"), date);
+            var entry = andi.getActivities().getFirst();
+            assertThat(entry.hideCorrect()).isTrue();
+            assertThat(entry.hideCorrectMinutes()).isFalse();
+            entry.correctMinutes(entry.default0CorrectMinutes(), entry.default1CorrectMinutes(),
+                    entry.default2CorrectMinutes(), "Updated");
+            return andi.version();
+        });
+        interactions.run(operator, () -> {
+            var andi = days.openDay(owner("Andi"), date);
+            assertThat(andi.version()).isGreaterThan(version);
+            var entry = andi.getActivities().getFirst();
+            assertThat(entry.getNotes()).isEqualTo("Updated");
+            assertThat(entry.getStartTime()).isEqualTo(start);
+            assertThat(entry.getEndTime()).isEqualTo("09:30");
+            assertThat(entry.durationSeconds()).isEqualTo(215 * 60);
+            assertThat(entry.getHours()).isEqualByComparingTo("3.58");
+            assertThat(entry.getTickets().getFirst().allocatedSeconds()).isEqualTo(215 * 60L);
+        });
+    }
+
     @Test void conflictingInsertsCannotBothCommit() {
         var date = LocalDate.of(2026, 12, 22);
         String id = interactions.callAnonymous(() -> days.openDay(owner("Dan"), date).getUuid());
@@ -124,7 +185,7 @@ class AdministrationTest {
                     .header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=fixture-test&timezone=" + zone.group(1)));
             var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(home.body()).contains("Open Day", "Create Ticket", "List Days");
+            assertThat(home.body()).contains("Open Day", "Create Ticket", "List Days", "Create Minute Owner");
         }
     }
 }
