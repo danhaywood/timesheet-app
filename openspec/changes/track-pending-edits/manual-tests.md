@@ -16,10 +16,10 @@ SELECT sequence, operation, delivery, original, replacement FROM pending_edits O
 
 **Given** an empty 20 December 2026 with zero pending edits and airplane mode enabled.
 
-**When** saving TDA1 at 09:00–10:00 with a new WI#001 tag and TDA2 on 21 December at 10:00–11:00, then restarting.
+**When** saving TDA1 at 09:00–10:00, reopening it to add and save a new WI#001 tag, saving TDA2 on 21 December at 10:00–11:00, then restarting.
 
-**Then** check two pending edits, a separate local save message and two ordered rows with distinct UUIDs.
-The first row contains the entry, ticket and link together.
+**Then** check three pending edits, a separate local save message and three ordered rows with distinct UUIDs.
+The second row contains the entry, ticket and link together.
 Check TalkBack reads the count on both dates and the original times remain unchanged.
 
 Result:
@@ -53,5 +53,18 @@ Result:
 
 **Then** verify both pass, including two pending after restart, one after duplicate delivery and conflict, zero after replacement acknowledgement and a separate compensation after dispatch.
 The simulator has no production controls.
+
+Result:
+
+## MT-5 Redo a tagged activity
+
+**Given** a saved TDA1 entry from 09:00 to 10:00 on 20 December 2026 with one pending creation.
+Reopen it, add a new DSP ticket WI#888 and save the edit.
+
+**When** noting the second operation UUID, tapping Undo and then tapping Redo.
+
+**Then** check Undo leaves just the new ticket in the second row and Redo restores the original second row with its UUID, ticket, activity and link.
+The first row stays unchanged and the count remains two throughout.
+Verify the restored activity still shows WI#888.
 
 Result:
