@@ -72,7 +72,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 16. [Establish the timesheet domain in Causeway](../changes/archive/2026-12-20-establish-timesheet-domain/proposal.md) (completed 2026-12-20) with owners, working days, projects and client-scoped tickets
 17. [Refine owner booking rules](../changes/archive/2026-12-21-refine-owner-booking-rules/proposal.md) (completed 2026-12-21) for Dan, Seb and Andi
 18. [Edit the timesheet on the web](../changes/archive/2026-12-21-introduce-causeway-backend/proposal.md) (completed 2026-12-21)
-19. [Import Seb's DSP spreadsheets](../changes/import-seb-dsp-timesheets/proposal.md) (proposed)
+19. [Import Seb's DSP spreadsheets](../changes/archive/2026-12-21-import-seb-dsp-timesheets/proposal.md) (completed 2026-12-21)
 20. [Import Andi's ECP timesheets](import-andi-ecp-timesheets/proposal.md)
 21. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) for Dan's DSP work with numeric edits and a slider
 22. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination

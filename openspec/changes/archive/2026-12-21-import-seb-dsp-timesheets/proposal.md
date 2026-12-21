@@ -1,7 +1,7 @@
 ## Why
 
 Seb supplies DSP time as dated spreadsheet rows, so the operator currently has to retype each activity and allocate its hours by hand.
-[Activity 19](../../planned-changes/README.md) should preserve what Seb reported, including repeated work on the same ticket, without requiring him to sign in.
+[Activity 19](../../../planned-changes/README.md) should preserve what Seb reported, including repeated work on the same ticket, without requiring him to sign in.
 
 ## What Changes
 
@@ -28,10 +28,10 @@ The 2.00 h and 6.00 h rows for ticket 1389852 on 7 December 2026 produce two act
 ### Modified Capabilities
 
 None.
-The import uses the existing [owner precision, working day and DSP readiness rules](../../specs/timesheet-domain/spec.md).
+The import uses the existing [owner precision, working day and DSP readiness rules](../../../specs/timesheet-domain/spec.md).
 
 ## Impact
 
 The backend domain, Wicket menu, persistence tests and operator documentation change.
-The [connected weekly editor](../archive/2026-12-21-introduce-causeway-backend/proposal.md) displays the resulting activities on refresh through the existing API.
-[Andi's ECP import](../../planned-changes/import-andi-ecp-timesheets/proposal.md), exports, Android and mobile synchronisation remain separate work.
+The [connected weekly editor](../2026-12-21-introduce-causeway-backend/proposal.md) displays the resulting activities on refresh through the existing API.
+[Andi's ECP import](../../../planned-changes/import-andi-ecp-timesheets/proposal.md), exports, Android and mobile synchronisation remain separate work.

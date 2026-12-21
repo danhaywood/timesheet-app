@@ -1,13 +1,13 @@
 ## Context
 
-The [proposal](proposal.md) imports cells copied from Seb's spreadsheet into the [existing domain](../archive/2026-12-20-establish-timesheet-domain/design.md).
+The [proposal](proposal.md) imports cells copied from Seb's spreadsheet into the [existing domain](../2026-12-20-establish-timesheet-domain/design.md).
 The sheet lacks project codes, activity identifiers and start times.
 The operator can already correct activities in Wicket and inspect the result in the weekly editor.
 
 ## Goals / Non-Goals
 
 Enable a signed-in operator to review a batch, identify errors by row and save it once.
-Preserve the [half-hour rule](../archive/2026-12-21-refine-owner-booking-rules/design.md), repeated rows and explicit allocations.
+Preserve the [half-hour rule](../2026-12-21-refine-owner-booking-rules/design.md), repeated rows and explicit allocations.
 Leave Andi's format, automatic corrections, file storage, Android and additional GraphQL operations out of scope.
 
 ## Decisions
