@@ -110,7 +110,7 @@ Opening another import replaces the current review and its decisions.
 If the period changes, reopen it and preview again.
 The destination is always Seb, DSP and TDA2, even when your default owner is Dan.
 Copy complete DSP days from Excel without any total rows.
-Choose **Preview** to open the spreadsheet cells dialog.
+Click **Spreadsheet cells** on the import page to edit it inline.
 Paste columns A–F to retain activity notes, or A–D to use WI Description as notes.
 The matching header is optional.
 
@@ -138,7 +138,8 @@ Part 2 includes those three rows and 4 hours and ignores the first 31 rows.
 Each included row creates a separate unscheduled activity with all its hours allocated to that ticket.
 The import creates missing DSP tickets from WI Description on confirmation and leaves existing tickets unchanged.
 Matching days are skipped, including when rows are reordered.
-**Confirm** stays visible and the summary explains what blocks it.
+While editing, choose **OK** or **Cancel** to return to the review actions.
+The summary explains what blocks **Confirm** during review.
 For each differing date, choose **Resolve Conflict**, select a date and choose how to handle Seb's DSP work.
 
 - **Replace** removes all of Seb's DSP activities on that date, including other DSP projects, and records the supplied rows under TDA2.
@@ -151,9 +152,9 @@ Use **Resolve Conflict** again to revise a decision.
 The choices take effect together only when you choose **Confirm**.
 Confirm within 15 minutes of preview in the same session.
 A fresh preview clears all decisions.
-To correct the paste, choose **Preview** again, edit the cells and choose **OK**.
+To correct the paste, click **Spreadsheet cells** again, edit the cells and choose **OK**.
 Each submitted preview replaces the previous one in that session.
-**Cancel** in the dialog leaves the previous preview intact.
+**Cancel** beside the inline editor leaves the previous preview intact.
 **Cancel** on the import view discards the preview without saving.
 Open the day for Seb or refresh his week in the weekly editor to check the result.
 
