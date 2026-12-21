@@ -16,6 +16,7 @@ Both edits have valid IDs, so Android and Causeway need a shared rule for detect
 - Keep each project with its original client and reject incompatible offline changes, even for unused projects.
 - Preserve allocated hours when correcting bookings or moving tickets and recheck export readiness on both sides of a move.
 - Run a local GraphQL and REST trial with the same data and operations, then recommend a transport based on measured results and integration effort.
+- Compare Causeway Restful Objects, GraphQL Simple and GraphQL Rich over HTTP against the actual persistent domain and revisit the recommendation.
 
 ## Capabilities
 

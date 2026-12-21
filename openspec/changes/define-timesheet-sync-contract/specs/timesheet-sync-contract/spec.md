@@ -130,3 +130,13 @@ The change SHALL include reproducible GraphQL and REST exchanges on identical fi
 - **WHEN** a shared boundary mutation returns a conflict, partial error or lost reply
 - **THEN** neither adapter treats it as an acknowledgement
 - **AND** retry of an already committed operation confirms exactly one adjustment
+
+### Requirement: Built-in Causeway viewers
+
+The comparison SHALL exercise Restful Objects and both generated GraphQL schema styles using the actual Timesheet backend and report observed differences separately from custom adapters.
+
+#### Scenario: Compare native operations
+
+- **WHEN** a client reads equivalent bookings, opens a ticket, requests notes and adjusts a shared boundary through each viewer
+- **THEN** the run verifies returned data and persisted effects and records request counts and UTF-8 body sizes
+- **AND** the report identifies differences in client work, backend changes and safe retry support

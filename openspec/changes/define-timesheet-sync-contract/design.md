@@ -101,3 +101,11 @@ Prefer GraphQL if selection flexibility materially simplifies changes at accepta
   Record those limitations and require integration checks before enabling endpoints.
 - Concurrent changes to one activity may need manual resolution even for different fields.
   Start with conservative checks to prevent losing reconciled work.
+
+## Causeway viewer comparison
+
+Keep the custom adapter trial as a baseline.
+Load the built-in viewers in an opt-in Maven test module using the existing application, security realm and EclipseLink mappings with isolated in-memory databases.
+Select SIMPLE_ONLY and RICH_ONLY in separate contexts to exercise their own generated mutations.
+Use real HTTP and follow the generated API for reads, notes, details and shared boundary changes.
+Record any missing concurrency or replay guarantees explicitly and compare payloads, client effort and bespoke server code before recommending a direction.

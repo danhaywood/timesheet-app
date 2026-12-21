@@ -23,3 +23,9 @@
 
 - [x] 4.1 Run all examples and trial checks from a clean fixture and verify repeatable results against the documented outcomes.
 - [x] 4.2 Verify both existing builds with Android assembleDebug and testDebugUnitTest and backend Maven clean verify.
+
+## 5. Built-in Causeway comparison
+
+- [ ] 5.1 Boot the existing backend with isolated fixtures and test-only Restful Objects, Simple and Rich viewers.
+- [ ] 5.2 Verify equivalent HTTP reads, boundary writes and replay behaviour and collect measurements.
+- [ ] 5.3 Publish the client and server trade-offs, updated recommendation and reproducible verification steps.
