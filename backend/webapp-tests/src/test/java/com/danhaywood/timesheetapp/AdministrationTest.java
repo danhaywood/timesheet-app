@@ -294,8 +294,9 @@ class AdministrationTest {
                     .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=fixture-test&timezone=" + zone.group(1)));
             var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
             assertThat(home.body()).doesNotContain("Catalogue", "Create Minute Owner", "Submit…", ">Week<")
-                    .containsSubsequence("Timesheets", "Open Day", "List Days", "Projects", "Clients",
-                            "Create Client", "Owners", "Create Owner", "Tickets", "Create Ticket",
+                    .containsSubsequence("Owners", "Create Owner", "Clients", "Create Client", "Projects",
+                            "Tickets", "Create Ticket", "Timesheets", "Open Day", "List Days",
+                            "Invoicing Periods", "Invoicing Periods", "Create Invoicing Period",
                             "Me", "Configuration", "Logout");
         }
     }

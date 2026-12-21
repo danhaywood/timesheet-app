@@ -78,25 +78,25 @@ Moving a ticket within the same day transfers its amount and leaves both activit
 
 ## Invoicing periods
 
-Sign in and choose **Timesheets → Create Invoicing Period**.
+Sign in and choose **Invoicing Periods → Create Invoicing Period**.
 Select a client, enter a label and check the dates, which default to the current calendar month.
 Both dates count as working dates in the period, regardless of when the invoice is issued.
 Periods for one client cannot share a date.
 Different clients can cover the same dates.
 
-Use **Timesheets → Invoicing Periods** or open a client to see its periods.
+Use **Invoicing Periods → Invoicing Periods** or open a client to see its periods.
 To split December, use **Amend** on the existing DSP period to end it on 11 December and create a second period starting on 12 December.
 Changing a period changes which activities appear in it and leaves the bookings themselves intact.
-**Working Days** lists each owner and date with an activity count for this client only.
-Choose **Calendar** in the Working Days view selector and select an event to open the complete working day.
-The **Activities** table below keeps each matching activity on a separate row.
+The **Working Days** tab on the right opens in FullCalendar with a daily activity count per owner for this client.
+Select an event to open the complete working day or choose **Table** in the view selector for a list.
+The **Activities** tab shows each matching activity on a separate row.
 The demo already has these two DSP periods for December 2026 and a full December ECP period.
 On an empty installation create the client and its first period before importing.
 For an existing persistent database, ensure the schema includes the new InvoicingPeriod table and client reference before use.
 
 ## Import Seb's DSP timesheet
 
-Open a DSP period under **Timesheets → Invoicing Periods** and choose **Import Seb** beside Activities.
+Open a DSP period under **Invoicing Periods → Invoicing Periods** and choose **Activities → Import Seb**.
 In the demo use December 2026 Part 1 for the sample below.
 Opening another import replaces the current review and its decisions.
 If the period changes, reopen it and preview again.
