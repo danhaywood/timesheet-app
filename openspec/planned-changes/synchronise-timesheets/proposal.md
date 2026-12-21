@@ -16,9 +16,19 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - 24b — [Track pending edits and show the count](../../changes/archive/2026-12-21-track-pending-edits/proposal.md) (completed 2026-12-21)
   - Before 24c — [Set a default ticket prefix per client](../../changes/archive/2026-12-21-default-client-ticket-prefix/proposal.md) (completed 2026-12-21)
   - Before 24c — [Double-tap a palette project to edit it](../../changes/archive/2026-12-21-double-tap-project-edit/proposal.md) (completed 2026-12-21)
-- 24c — [Connect Android and download a read-only week](../connect-android-read-only/proposal.md)
+- **24c.1** [Align the four timesheet domain models](../../changes/align-timesheet-domain-models/proposal.md) on `main` (active proposal)
+- **24c.2** [Introduce shared Kotlin DTOs](../introduce-shared-kotlin-dtos/proposal.md) on `main`
+- **24c.3** [Align Causeway and expose the versioned week](../align-causeway-timesheet-domain/proposal.md) on `backend`
+- **24c.4** [Adopt shared DTOs in Compose Web](../adopt-shared-dtos-in-web/proposal.md) on `backend`
+- **24c.5** [Align Android storage and editing with the contract](../align-android-timesheet-domain/proposal.md) on `main`
+- **24c.6** [Introduce owner-scoped mobile authentication](../introduce-mobile-authentication/proposal.md) on `backend`
+- **24c.7** [Connect Android and download a read-only week](../connect-android-read-only/proposal.md) on `main`
 - 24d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)
 - 24e — [Resolve conflicts and synchronise in the background](../resolve-sync-conflicts/proposal.md)
+
+After 24c.2, Causeway alignment (24c.3) and Android alignment (24c.5) can proceed in parallel.
+The web migration and mobile authentication use the 24c.3 projection.
+The first Android connection requires both 24c.5 and 24c.6.
 
 ## End-to-end scope
 
@@ -27,7 +37,7 @@ Evaluate WorkManager for background reconciliation.
 Surface conflicts for explicit resolution while keeping local editing available.
 
 Synchronise [clients](../../changes/archive/2026-12-20-manage-clients/proposal.md) and preserve the required client reference on creation and all subsequent edits.
-Align Android with permanent client ownership before enabling sync.
+Preserve permanent client ownership through catalogue reconciliation.
 Synchronise Dan's [client-scoped ticket tags](../../changes/archive/2026-12-20-tag-activities-with-tickets/proposal.md), available ticket details and activity links.
 Apply changes to a project’s active status to the palette while preserving all historical activities and totals.
 Preserve backend reconciliation work when uploading mobile edits under the agreed contract.
