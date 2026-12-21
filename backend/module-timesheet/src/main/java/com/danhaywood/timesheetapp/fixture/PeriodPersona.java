@@ -41,7 +41,7 @@ public enum PeriodPersona implements Persona<InvoicingPeriod, PeriodPersona.Buil
         Builder(PeriodPersona persona) { this.persona = persona; }
 
         @Override protected InvoicingPeriod buildResult(ExecutionContext ec) {
-            return periods.createInvoicingPeriod(findUsing(persona.client), persona.label, persona.start, persona.end);
+            return periods.createInvoicingPeriod(findUsing(persona.client), persona.start, persona.end, persona.label);
         }
     }
 }

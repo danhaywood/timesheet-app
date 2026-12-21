@@ -27,15 +27,22 @@ public class Client extends RecordBase {
     public List<InvoicingPeriod> getInvoicingPeriods() { return periods.forClient(this); }
 
     @Action
-    public InvoicingPeriod createInvoicingPeriod(String label, LocalDate startDate, LocalDate endDate) {
-        return periods.createInvoicingPeriod(this, label, startDate, endDate);
+    public InvoicingPeriod createInvoicingPeriod(LocalDate startDate, LocalDate endDate, String label) {
+        return periods.createInvoicingPeriod(this, startDate, endDate, label);
     }
 
-    public LocalDate default1CreateInvoicingPeriod() { return periods.default2CreateInvoicingPeriod(); }
-    public LocalDate default2CreateInvoicingPeriod() { return periods.default3CreateInvoicingPeriod(); }
+    public LocalDate default0CreateInvoicingPeriod() { return periods.default1CreateInvoicingPeriod(); }
 
-    public String validateCreateInvoicingPeriod(String label, LocalDate startDate, LocalDate endDate) {
-        return periods.validateCreateInvoicingPeriod(this, label, startDate, endDate);
+    public LocalDate default1CreateInvoicingPeriod(LocalDate startDate) {
+        return periods.default2CreateInvoicingPeriod(this, startDate);
+    }
+
+    public String default2CreateInvoicingPeriod(LocalDate startDate, LocalDate endDate) {
+        return periods.default3CreateInvoicingPeriod(this, startDate, endDate);
+    }
+
+    public String validateCreateInvoicingPeriod(LocalDate startDate, LocalDate endDate, String label) {
+        return periods.validateCreateInvoicingPeriod(this, startDate, endDate, label);
     }
 
     protected Client() {}
