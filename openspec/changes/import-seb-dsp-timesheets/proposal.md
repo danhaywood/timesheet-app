@@ -6,14 +6,18 @@ Seb supplies DSP time as dated spreadsheet rows, so the operator currently has t
 ## What Changes
 
 - Add **Timesheets → Import Seb's DSP Timesheet** to the authenticated Wicket application.
-- Choose one active DSP project and paste Date, Ticket, Description and Hours from the spreadsheet in that order.
+- Paste cells directly from Seb's spreadsheet into Wicket.
+  Accept the first four columns or all six columns with the activity description.
+- Book every row under Seb on DSP project TDA2 automatically.
+- Match Work Item ID within DSP and automatically create each missing ticket once on confirmation, using WI Description as its summary.
 - Preview the source rows, destination, totals by date and ticket, new ticket numbers and any errors before writing.
-- Record a separate unscheduled activity for each accepted row, preserve its description in Notes and allocate the entire duration to its DSP ticket.
+- Record a separate unscheduled activity for each accepted row, preserve its activity description in Notes when available and allocate the entire duration to its DSP ticket.
 - Require positive multiples of 0.50 hours and explain invalid values against the original rows.
 - Skip already matching days, flag differing DSP days for manual correction and save all new days together on confirmation.
 - Leave shared ticket details and existing activities intact.
 
-For example, the 2.00 h and 6.00 h rows for ticket 1389852 on 7 December 2026 produce two activities and two allocations totalling 8.00 h.
+The December example contains 34 activities on 10 dates, 10 distinct tickets and 68.00 hours.
+The 2.00 h and 6.00 h rows for ticket 1389852 on 7 December 2026 produce two activities and two allocations totalling 8.00 h.
 
 ## Capabilities
 

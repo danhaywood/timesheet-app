@@ -1,6 +1,6 @@
 ## Context
 
-The [proposal](proposal.md) imports Seb's four-column spreadsheet into the [existing domain](../archive/2026-12-20-establish-timesheet-domain/design.md).
+The [proposal](proposal.md) imports cells copied from Seb's spreadsheet into the [existing domain](../archive/2026-12-20-establish-timesheet-domain/design.md).
 The sheet lacks project codes, activity identifiers and start times.
 The operator can already correct activities in Wicket and inspect the result in the weekly editor.
 
@@ -14,24 +14,48 @@ Leave Andi's format, automatic corrections, file storage, Android and additional
 
 ### Paste a rectangular range in Wicket
 
-Use a multiline input for tab-separated data rows copied from the spreadsheet, with a four-column example above it.
-Pasting needs no workbook parser or file retention.
-The operator excludes headers and totals.
+Use a multiline input for tab-separated cells copied from Sheet1 in the supplied example seb-dec-2026-part-1.xlsx.
+The workbook is a local reference for the paste workflow.
+There is no file upload, workbook parser or file retention.
+Accept one consistent width of four columns (A–D) or six (A–F), optionally preceded by the corresponding header row.
+Exclude totals and preserve trailing empty fields.
+
+| Column | Meaning | Import rule |
+| --- | --- | --- |
+| A | Date | Local working date for Seb |
+| B | Work Item ID | Required DSP ticket number, trimmed and uppercased as text |
+| C | WI Description | Required work item title, used as the summary when creating a ticket |
+| D | Hours | Exact positive multiple of 0.50 hours |
+| E | Days | Ignored even if rounded |
+| F | Description | Activity notes, falling back to C when blank or absent |
+
+Recommend A–F to retain distinct activity notes.
+Pasting A–D instead of A–F on a later attempt can produce different notes, which the existing-day comparison will flag for review.
 Accept LF and CRLF, skip blank lines and retain original line numbers.
 Reject malformed rows, embedded line breaks or tabs that would split fields, and empty batches.
 Parse dates strictly as day/month/year with four year digits and decimal hours using a decimal point and exact decimal arithmetic.
 Reject values that would require rounding.
-Trim surrounding whitespace, preserve internal description text up to the existing Notes limit and treat ticket numbers as text throughout.
+Trim surrounding whitespace, preserve description text and enforce storage limits for new ticket summaries and activity notes without truncation.
 Display errors alongside the original row and render input as plain text.
 
 ### Bind the destination before preview
 
 Resolve the unique active Seb owner under the operator's permissions and verify a 0.50 hour increment.
-Offer an explicit choice of active projects for the DSP client with itemised ticket policy.
-The demo project TDA2 is an example only.
-Neither the operator's default owner nor the description identifies the destination reliably.
+Resolve the active project with code TDA2 and verify that its client is DSP with itemised ticket policy.
+Show Seb, DSP and TDA2 as fixed values in preview.
+The operator supplies no project selection and the server rejects any substituted destination.
 Retain owner, client and project UUIDs for confirmation and recheck them against the live catalogue.
 Missing or ambiguous destinations block import.
+
+### Resolve tickets once per DSP work item
+
+Group rows by canonical Work Item ID for ticket lookup only.
+Reuse existing DSP tickets without changing their summary or description.
+An identifier found only under another client still requires a new DSP ticket.
+Show each missing number and proposed summary before confirmation.
+Block ambiguous matches and conflicting titles for the same new number, listing the affected lines.
+On confirmation automatically create each missing DSP ticket once and share it across all matching activities.
+Keep the per-row notes independent of the shared summary.
 
 ### Compare complete DSP days
 
@@ -42,7 +66,7 @@ Include project, canonical ticket number, trimmed notes, exact duration, absence
 A day with no DSP work accepts all incoming rows.
 Equal multisets are already present, including when reordered.
 Any other existing DSP day blocks the batch and shows the existing and proposed rows together.
-This also catches re-pasting the same data against another project.
+This also flags existing DSP work recorded against another project.
 Leave other clients and dates outside the paste untouched.
 To correct a difference, edit existing activities explicitly or revise the source and preview again.
 This conservative policy avoids silently appending corrections or replacing manual edits.
@@ -65,6 +89,14 @@ Create missing days only for new activities, use WorkingDay.addEntry with no sta
 Store the description on the activity and preserve existing shared ticket details.
 Return committed counts and totals after success.
 Separate GraphQL submissions per row would allow partial imports.
+
+### Verify against the December example
+
+On a clean destination with no matching tickets or Seb activities, Sheet1 A2:F35 yields 34 activities, 10 DSP tickets and 68.00 h over 10 dates from 1 to 14 December 2026.
+Ticket 1389852 accounts for 37.00 h, including the two separate rows on 7 December.
+Use synthetic test data with the same structure and totals so automated tests do not require a private workbook.
+The existing demo contains Seb's DEMO-102 activity on 14 December.
+Use that fixture to exercise conflict handling, and an isolated catalogue without the seeded day for the full success case.
 
 ## Risks / Trade-offs
 
