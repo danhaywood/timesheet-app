@@ -1,12 +1,23 @@
 # Synchronize mobile and web edits
 
-[Roadmap](../README.md) · Outline proposal
+[Roadmap](../README.md) · Activities 22a–22e
 
 ## Why
 
 Offline edits need to reach the server reliably while the phone remains usable.
 
-## Proposed scope
+## Delivery order
+
+22a and 22b work entirely offline and can proceed alongside backend activities 19–21.
+The connected stages build on the [web API](../../specs/timesheet-web-api/spec.md) and [sync contract](../../specs/timesheet-sync-contract/spec.md).
+
+- 22a — [Align Android catalogue rules with Causeway](../../changes/align-android-catalogue/proposal.md) (proposed)
+- 22b — [Track pending edits and show the count](../track-pending-edits/proposal.md)
+- 22c — [Connect Android and download a read-only week](../connect-android-read-only/proposal.md)
+- 22d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)
+- 22e — [Resolve conflicts and synchronise in the background](../resolve-sync-conflicts/proposal.md)
+
+## End-to-end scope
 
 Implement incremental project and allocation synchronization, including deletions and safe retries.
 Evaluate WorkManager for background reconciliation.

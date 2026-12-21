@@ -75,7 +75,14 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 19. [Import Seb's DSP and Andi's ECP spreadsheets](import-subcontractor-timesheets/proposal.md)
 20. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) for Dan's DSP work with numeric edits and a slider
 21. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
-22. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md) and show the number of edits awaiting sync
+
+### Android and web synchronisation
+
+- **22a** [Align Android catalogue rules with Causeway](../changes/align-android-catalogue/proposal.md) (proposed)
+- **22b** [Track pending edits and show the count](track-pending-edits/proposal.md)
+- **22c** [Connect Android and download a read-only week](connect-android-read-only/proposal.md)
+- **22d** [Upload edits and synchronise incremental changes](sync-android-edits/proposal.md)
+- **22e** [Resolve conflicts and synchronise in the background](resolve-sync-conflicts/proposal.md)
 
 ### Client reporting in the backend web app only
 
@@ -113,8 +120,9 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 Use this table to match archived proposals, discussions and commits to the current roadmap.
 The first renumbering moved voice work to the end.
 The second gave the inserted activities consecutive numbers without changing their order.
-The latest revision removed the former Activity 13 (previously 9b) because Activity 7 already covers project deactivation.
+The earlier renumbering removed the former Activity 13 (previously 9b) because Activity 7 already covers project deactivation.
 It also gave the lettered backend activities consecutive numbers.
+Activity 22 now spans five Android changes, 22a–22e, leaving 23–30 unchanged.
 A dash means the activity had not yet been added.
 
 | Original | After voice deferral | Before this revision | Current | Activity |
@@ -140,7 +148,7 @@ A dash means the activity had not yet been added.
 | — | — | 16a | 19 | Import Seb's DSP and Andi's ECP spreadsheets |
 | — | — | 16b | 20 | Reconcile activity tickets before export |
 | — | — | 16c | 21 | Move tickets between activities in a working day |
-| 18 | 13 | 17 | 22 | Synchronize mobile and web edits |
+| 18 | 13 | 17 | 22a–22e | Synchronize mobile and web edits |
 | — | 13a | 17a | 23 | Download an Excel PivotChart for ECP |
 | — | 13b | 17b | 24 | Generate a timesheet approval email cover note for DSP |
 | 5 | 14 | 18 | 25 | Test live voice independently |
