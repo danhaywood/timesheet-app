@@ -10,6 +10,7 @@ Produce the ECP timesheet chart without rebuilding it manually in Excel.
 
 Let the user download an Excel workbook containing a PivotChart for ECP time in the selected reporting period.
 Group Dan's and Andi's booked hours by ECP activity code, which is the project's code in the timesheet domain.
+Sum exact durations within each reporting group before rounding to the nearest 0.01 h.
 Tickets are optional and play no part in the chart.
 Include duration-only bookings and count every activity once, regardless of its ticket count.
 Keep this feature in the backend web app only and leave Android unchanged.

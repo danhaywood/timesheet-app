@@ -1,3 +1,4 @@
-# Allocate booked hours to tickets
+# Former ticket allocation proposal
 
-Activity 17 has moved to the [active proposal](../../changes/allocate-ticket-hours/proposal.md).
+Activity 17 was repurposed as [Refine owner booking rules](../../changes/refine-owner-booking-rules/proposal.md).
+The former equal-split action was dropped before implementation.
