@@ -73,24 +73,24 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 17. [Refine owner booking rules](../changes/archive/2026-12-21-refine-owner-booking-rules/proposal.md) (completed 2026-12-21) for Dan, Seb and Andi
 18. [Edit the timesheet on the web](../changes/archive/2026-12-21-introduce-causeway-backend/proposal.md) (completed 2026-12-21)
 19. [Import Seb's DSP spreadsheets](../changes/archive/2026-12-21-import-seb-dsp-timesheets/proposal.md) (completed 2026-12-21)
-20. [Import Andi's ECP timesheets](import-andi-ecp-timesheets/proposal.md)
-    - **Before 20** [Introduce client invoicing periods](introduce-invoicing-periods/proposal.md) for DSP and ECP imports and reporting, including split months
-21. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) for Dan's DSP work with numeric edits and a slider
-22. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
+20. [Introduce client invoicing periods](../changes/introduce-invoicing-periods/proposal.md) (proposed) for DSP and ECP imports and reporting
+21. [Import Andi's ECP timesheets](import-andi-ecp-timesheets/proposal.md)
+22. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) for Dan's DSP work with numeric edits and a slider
+23. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
 
 ### Android and web synchronisation
 
-- **23a** [Align Android catalogue rules with Causeway](../changes/archive/2026-12-21-align-android-catalogue/proposal.md) (completed 2026-12-21)
-  - **Before 23b** [Refine Android project and ticket editing](../changes/archive/2026-12-21-refine-android-catalogue/proposal.md) (completed 2026-12-21) with descriptions, a colour wheel, client tickets, long-press editing and About
-- **23b** [Track pending edits and show the count](track-pending-edits/proposal.md)
-- **23c** [Connect Android and download a read-only week](connect-android-read-only/proposal.md)
-- **23d** [Upload edits and synchronise incremental changes](sync-android-edits/proposal.md)
-- **23e** [Resolve conflicts and synchronise in the background](resolve-sync-conflicts/proposal.md)
+- **24a** [Align Android catalogue rules with Causeway](../changes/archive/2026-12-21-align-android-catalogue/proposal.md) (completed 2026-12-21)
+  - **Before 24b** [Refine Android project and ticket editing](../changes/archive/2026-12-21-refine-android-catalogue/proposal.md) (completed 2026-12-21) with descriptions, a colour wheel, client tickets, long-press editing and About
+- **24b** [Track pending edits and show the count](track-pending-edits/proposal.md)
+- **24c** [Connect Android and download a read-only week](connect-android-read-only/proposal.md)
+- **24d** [Upload edits and synchronise incremental changes](sync-android-edits/proposal.md)
+- **24e** [Resolve conflicts and synchronise in the background](resolve-sync-conflicts/proposal.md)
 
 ### Client reporting in the backend web app only
 
-24. [Download an Excel PivotChart for ECP](export-ecp-pivot-chart/proposal.md)
-25. [Generate a timesheet approval email cover note for DSP](draft-dsp-approval-note/proposal.md)
+25. [Download an Excel PivotChart for ECP](export-ecp-pivot-chart/proposal.md)
+26. [Generate a timesheet approval email cover note for DSP](draft-dsp-approval-note/proposal.md)
 
 ### Deployment work before opening the VPS to users
 
@@ -105,18 +105,18 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ## E. Test standalone voice
 
-26. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
+27. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
 
 ## F. Reconstruct a day by voice
 
-27. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
-28. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
-29. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
+28. [Review estimates on the timeline](introduce-proposed-allocations/proposal.md)
+29. [Share timesheet operations with voice](expose-timesheet-tools/proposal.md)
+30. [Reconstruct yesterday in conversation](reconstruct-day-by-voice/proposal.md)
 
 ## G. Refine hands-free conversations and recovery
 
-30. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
-31. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
+31. [Continue a conversation on a walk](support-hands-free-conversations/proposal.md)
+32. [Recover interrupted reconstructions](refine-conversational-recovery/proposal.md)
 
 ## Previous activity numbers
 
@@ -125,40 +125,41 @@ The first renumbering moved voice work to the end.
 The second gave the inserted activities consecutive numbers without changing their order.
 The third revision removed the former Activity 13 (previously 9b) because Activity 7 already covers project deactivation.
 It also gave the lettered backend activities consecutive numbers.
-The latest revision split Activity 19 into separate imports for Seb and Andi and moved each later activity down one place.
-The five Android sync stages previously numbered 22a–22e are now 23a–23e.
+The fourth revision split Activity 19 into separate imports for Seb and Andi and moved each later activity down one place.
+The latest revision inserted client invoicing periods at Activity 20 and moved each subsequent activity down one place, including all five Android sync stages.
 A dash means the activity had not yet been added.
 
-| Original | After voice deferral | Before backend renumbering | Before import split | Current | Activity |
-| ---: | ---: | ---: | ---: | ---: | --- |
-| 1 | 1 | 1 | 1 | 1 | Establish the emulator feedback loop |
-| 2 | 2 | 2 | 2 | 2 | Display a sample working day |
-| 3 | 3 | 3 | 3 | 3 | Edit allocations directly |
-| 3a | 4 | 4 | 4 | 4 | Zoom the daily timeline |
-| 4 | 5 | 5 | 5 | 5 | Speed up retrospective corrections |
-| 6 | 6 | 6 | 6 | 6 | Save and navigate days offline |
-| 7 | 7 | 7 | 7 | 7 | Manage the project palette |
-| 8 | 8 | 8 | 8 | 8 | Review monthly totals by client and project |
-| — | 8a | 9 | 9 | 9 | Maintain clients separately and require a client for every project |
-| 14 | 9 | 10 | 10 | 10 | Refine touch and accessibility |
-| — | 9.1 | 11 | 11 | 11 | Simplify the Android palette and activity editor |
-| — | 9a | 12 | 12 | 12 | Tag activities with ticket numbers |
-| 15 | 10 | 14 | 13 | 13 | Agree how mobile and web edits merge |
-| 16 | 11 | 15 | 14 | 14 | Prepare the monorepo for Apache Causeway |
-| — | — | 15a | 15 | 15 | Scaffold the Compose weekly preview |
-| — | — | 15b | 16 | 16 | Establish the timesheet domain in Causeway |
-| — | — | 15c | 17 | 17 | Refine owner booking rules |
-| 17 | 12 | 16 | 18 | 18 | Edit the timesheet on the web |
-| — | — | 16a | 19 | 19 | Import Seb's DSP spreadsheets |
-| — | — | 16a | 19 | 20 | Import Andi's ECP timesheets |
-| — | — | 16b | 20 | 21 | Reconcile activity tickets before export |
-| — | — | 16c | 21 | 22 | Move tickets between activities in a working day |
-| 18 | 13 | 17 | 22a–22e | 23a–23e | Synchronize mobile and web edits |
-| — | 13a | 17a | 23 | 24 | Download an Excel PivotChart for ECP |
-| — | 13b | 17b | 24 | 25 | Generate a timesheet approval email cover note for DSP |
-| 5 | 14 | 18 | 25 | 26 | Test live voice independently |
-| 9 | 15 | 19 | 26 | 27 | Review estimates on the timeline |
-| 10 | 16 | 20 | 27 | 28 | Share timesheet operations with voice |
-| 11 | 17 | 21 | 28 | 29 | Reconstruct yesterday in conversation |
-| 12 | 18 | 22 | 29 | 30 | Continue a conversation on a walk |
-| 13 | 19 | 23 | 30 | 31 | Recover interrupted reconstructions |
+| Original | After voice deferral | Before backend renumbering | Before import split | Before invoicing periods | Current | Activity |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 1 | 1 | 1 | 1 | 1 | Establish the emulator feedback loop |
+| 2 | 2 | 2 | 2 | 2 | 2 | Display a sample working day |
+| 3 | 3 | 3 | 3 | 3 | 3 | Edit allocations directly |
+| 3a | 4 | 4 | 4 | 4 | 4 | Zoom the daily timeline |
+| 4 | 5 | 5 | 5 | 5 | 5 | Speed up retrospective corrections |
+| 6 | 6 | 6 | 6 | 6 | 6 | Save and navigate days offline |
+| 7 | 7 | 7 | 7 | 7 | 7 | Manage the project palette |
+| 8 | 8 | 8 | 8 | 8 | 8 | Review monthly totals by client and project |
+| — | 8a | 9 | 9 | 9 | 9 | Maintain clients separately and require a client for every project |
+| 14 | 9 | 10 | 10 | 10 | 10 | Refine touch and accessibility |
+| — | 9.1 | 11 | 11 | 11 | 11 | Simplify the Android palette and activity editor |
+| — | 9a | 12 | 12 | 12 | 12 | Tag activities with ticket numbers |
+| 15 | 10 | 14 | 13 | 13 | 13 | Agree how mobile and web edits merge |
+| 16 | 11 | 15 | 14 | 14 | 14 | Prepare the monorepo for Apache Causeway |
+| — | — | 15a | 15 | 15 | 15 | Scaffold the Compose weekly preview |
+| — | — | 15b | 16 | 16 | 16 | Establish the timesheet domain in Causeway |
+| — | — | 15c | 17 | 17 | 17 | Refine owner booking rules |
+| 17 | 12 | 16 | 18 | 18 | 18 | Edit the timesheet on the web |
+| — | — | 16a | 19 | 19 | 19 | Import Seb's DSP spreadsheets |
+| — | — | — | — | — | 20 | Introduce client invoicing periods |
+| — | — | 16a | 19 | 20 | 21 | Import Andi's ECP timesheets |
+| — | — | 16b | 20 | 21 | 22 | Reconcile activity tickets before export |
+| — | — | 16c | 21 | 22 | 23 | Move tickets between activities in a working day |
+| 18 | 13 | 17 | 22a–22e | 23a–23e | 24a–24e | Synchronize mobile and web edits |
+| — | 13a | 17a | 23 | 24 | 25 | Download an Excel PivotChart for ECP |
+| — | 13b | 17b | 24 | 25 | 26 | Generate a timesheet approval email cover note for DSP |
+| 5 | 14 | 18 | 25 | 26 | 27 | Test live voice independently |
+| 9 | 15 | 19 | 26 | 27 | 28 | Review estimates on the timeline |
+| 10 | 16 | 20 | 27 | 28 | 29 | Share timesheet operations with voice |
+| 11 | 17 | 21 | 28 | 29 | 30 | Reconstruct yesterday in conversation |
+| 12 | 18 | 22 | 29 | 30 | 31 | Continue a conversation on a walk |
+| 13 | 19 | 23 | 30 | 31 | 32 | Recover interrupted reconstructions |

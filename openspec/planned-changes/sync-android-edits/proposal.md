@@ -1,17 +1,17 @@
 # Upload edits and synchronise incremental changes
 
-[Activity 23d on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Outline proposal
+[Activity 24d on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Outline proposal
 
 ## Scope
 
-Build manual two-way sync on the 23b queue and confirmed 23c identity mappings.
+Build manual two-way sync on the 24b queue and confirmed 24c identity mappings.
 Agree first-sync treatment of existing work, then exchange clients, projects, tickets, links, activities and deletion markers in dependency order.
 Extend backend operations where the weekly API lacks incremental reads or catalogue writes.
 Commit pages with their cursors and support snapshot recovery.
 Use revision checks and durable operation receipts to retry safely, including atomic boundary changes.
 Preserve backend allocations and distinguish omitted links from removing the last ticket.
-Show blocked operations and keep incompatible edits pending for explicit resolution in 23e.
-Leave background scheduling to 23e.
+Show blocked operations and keep incompatible edits pending for explicit resolution in 24e.
+Leave background scheduling to 24e.
 
 ## Demonstration
 

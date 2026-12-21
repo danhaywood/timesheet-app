@@ -1,6 +1,6 @@
 # Resolve conflicts and synchronise in the background
 
-[Activity 23e on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Outline proposal
+[Activity 24e on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Outline proposal
 
 ## Scope
 

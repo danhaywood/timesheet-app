@@ -1,0 +1,59 @@
+## ADDED Requirements
+
+### Requirement: Manage client invoicing periods
+The backend SHALL allow authenticated operators to create, list, inspect and amend persistent invoicing periods in Causeway.
+Each period SHALL have a stable UUID, one fixed client, a nonblank label and inclusive start and end dates.
+Creation SHALL default to the current calendar month and allow custom dates.
+The end date SHALL be on or after the start date.
+
+#### Scenario: Default to the current month
+- **WHEN** the operator starts creating a period on 10 February 2028
+- **THEN** the proposed dates are 1 and 29 February 2028
+
+#### Scenario: Amend a custom period
+- **WHEN** an operator creates a DSP period for 1–10 December 2026 and changes its label and end date to cover 1–11 December
+- **THEN** reopening it shows the new label and dates with the same UUID and client
+
+#### Scenario: Reject invalid ranges
+- **WHEN** the operator submits a missing client, blank label, missing date or an end date before the start
+- **THEN** the period is not saved and the invalid input is identified
+
+#### Scenario: Require authentication
+- **WHEN** an anonymous caller requests period administration
+- **THEN** no period data is returned and no changes are applied
+
+### Requirement: Prevent overlapping periods for one client
+The backend SHALL reject any creation or amendment that would cause two periods for one client to share a working date.
+It SHALL identify the conflicting period and dates and preserve the existing periods.
+It SHALL allow adjacent ranges, gaps, single-day ranges and overlapping ranges for distinct clients.
+
+#### Scenario: Split December
+- **WHEN** DSP has a period from 1 to 11 December 2026 and an operator adds 12 to 31 December for DSP and 1 to 31 December for ECP
+- **THEN** all three periods are saved
+
+#### Scenario: Reject shared endpoints and containment
+- **WHEN** DSP has a period from 1 to 11 December and the operator attempts 11–31, 3–5, 1–11 or 1–31 December for DSP
+- **THEN** each attempt is rejected with the original DSP period and its range identified
+
+#### Scenario: Check both ends of an amendment
+- **WHEN** DSP has 1–11 and 12–31 December and the operator extends the first to 12 December or moves the second start to 11 December
+- **THEN** each amendment fails and both original ranges remain intact
+- **AND** a label-only change succeeds without conflicting with its own record
+
+#### Scenario: Concurrent creation
+- **WHEN** two operators concurrently submit overlapping periods for the same client with no previous periods
+- **THEN** at most one is committed and the other operator receives a conflict message
+
+### Requirement: Select work by client and working date
+A period SHALL show each activity for its client within its inclusive working dates once across owners, projects and input methods.
+Membership SHALL follow the current boundaries independently of invoice issue date.
+Creating or changing periods SHALL leave activities, allocations and working days unchanged.
+
+#### Scenario: Work invoiced in January
+- **WHEN** the operator reviews DSP 12–31 December in January with manual work by Dan on the 12th and imported work by Seb on the 31st
+- **THEN** both activities appear once even if one has multiple tickets
+- **AND** ECP work on those dates, DSP work on 11 December and January bookings are excluded
+
+#### Scenario: Change the coverage of existing work
+- **WHEN** the operator shortens a December period to 11 December with previously recorded work on the 14th
+- **THEN** the activity disappears from that period and retains its original working day, identity and allocations
