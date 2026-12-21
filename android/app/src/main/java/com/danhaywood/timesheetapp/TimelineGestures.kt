@@ -244,6 +244,12 @@ internal fun Modifier.gridZoom(gestures: TimelineGestures, zoom: TimelineZoom) =
         }
     }
 
+private data class PaletteTap(val project: Project, val range: TimeRange?, val releasedAt: Long) {
+    fun assignIfCurrent(gestures: TimelineGestures) {
+        if (range != null && range == gestures.range && gestures.canManage) gestures.assign(project)
+    }
+}
+
 internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: TimelineZoom) =
     onGloballyPositioned { gestures.origin = it.positionInRoot() }
     .pointerInput(gestures) {
@@ -261,14 +267,28 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
         }
     }
     .pointerInput(gestures, zoom.scroll) {
+        var pendingTap: PaletteTap? = null
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            // Reuse the next down for normal gesture handling if it isn't a second tap.
+            val first = pendingTap
+            pendingTap = null
+            val down = if (first == null) awaitFirstDown(false, PointerEventPass.Initial)
+            else withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis) {
+                awaitFirstDown(false, PointerEventPass.Initial)
+            } ?: run {
+                first.assignIfCurrent(gestures)
+                return@awaitEachGesture
+            }
             val axis = zoom.axis
             val choiceRadius = if (axis.slotPx < 24.dp.toPx()) 24.dp.toPx() else 0f
             val scroll = zoom.scroll
             val start = gestures.origin + down.position
             val lane = gestures.lane
             val project = gestures.projects.entries.firstOrNull { start in it.value }?.key
+            val secondTap = first != null && project == first.project && gestures.range == first.range &&
+                down.uptimeMillis - first.releasedAt in
+                    viewConfiguration.doubleTapMinTimeMillis..viewConfiguration.doubleTapTimeoutMillis
+            if (!secondTap) first?.assignIfCurrent(gestures)
             val shared = gestures.selected?.let { entry ->
                 gestures.neighbours(entry).firstOrNull { gestures.sharedHandles[it]?.contains(start) == true }
             }
@@ -286,26 +306,24 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                 // Motion along the strip scrolls it, motion towards the grid starts a drop.
                 gestures.pressedProject = project
                 val palette = gestures.paletteScroll
-                // Stop timing as soon as motion commits to a scroll or drag.
-                val timeout = viewConfiguration.longPressTimeoutMillis
                 var tap = true
                 do {
-                    val next = if (tap && gestures.canManage) {
-                        val remaining = timeout - (change.uptimeMillis - down.uptimeMillis)
-                        try {
-                            withTimeout(remaining) { nextChange(down.id) }
-                        } catch (_: PointerEventTimeoutCancellationException) {
-                            gestures.editProject(project)
-                            return@awaitEachGesture
-                        }
-                    } else nextChange(down.id)
-                    change = next ?: return@awaitEachGesture
+                    change = nextChange(down.id) ?: return@awaitEachGesture
                     val delta = change.position - down.position
-                    if (delta.getDistance() > slop) tap = false
+                    if (tap && delta.getDistance() > slop) {
+                        tap = false
+                        // A second stroke that scrolls or drags leaves the first tap valid.
+                        if (secondTap) first?.assignIfCurrent(gestures)
+                    }
                     if (!change.pressed) {
-                        if (tap && gestures.canManage && change.uptimeMillis - down.uptimeMillis >= timeout) {
-                            gestures.editProject(project)
-                        } else if (tap) gestures.assign(project)
+                        if (!tap) return@awaitEachGesture
+                        when {
+                            !gestures.canManage -> gestures.assign(project)
+                            change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis ->
+                                if (secondTap) first?.assignIfCurrent(gestures)
+                            secondTap -> gestures.editProject(project)
+                            else -> pendingTap = PaletteTap(project, gestures.range, change.uptimeMillis)
+                        }
                         return@awaitEachGesture
                     }
                     val towards = -delta.x

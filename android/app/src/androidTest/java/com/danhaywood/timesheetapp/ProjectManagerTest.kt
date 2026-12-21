@@ -27,11 +27,13 @@ class ProjectManagerTest {
     private val acme = Client(name = "Acme")
     private var projects = Project.entries
     private var entries = emptyList<Allocation>()
+    private var activityWrites = 0
     private var fail = false
     private var attempts = mutableListOf<UUID>()
     private val store = object : DayStore, ProjectStore {
         override fun observe(date: LocalDate) = flowOf(DaySnapshot(date, projects, entries, listOf(acme)))
         override suspend fun save(before: DaySnapshot, next: List<Allocation>) {
+            activityWrites++
             entries = next
         }
         override suspend fun saveProject(before: Project?, next: Project) {
@@ -71,12 +73,12 @@ class ProjectManagerTest {
         assertTrue(entries.isEmpty())
     }
 
-    @Test fun paletteHoldOpensExactProjectWithoutAssigningPendingTime() {
+    @Test fun paletteDoubleTapOpensExactProjectWithoutAssigningPendingTime() {
         projects = listOf("TDA1", "TDA2").map { Project.Alpha.copy(id = UUID.randomUUID(), name = it, client = acme) }
         start()
         val target = Offset(centre(tag("timeGrid")).x, centre(text("07:00")).y + 25)
         compose.onRoot().performTouchInput { click(target) }
-        text("TDA2").performTouchInput { longClick() }
+        text("TDA2").performTouchInput { doubleClick() }
         tag("projectName").assertTextContains("TDA2")
         tag("projectDescription").performScrollTo().performTextReplacement("Cancelled")
         dialog("Cancel").performClick()
@@ -90,6 +92,67 @@ class ProjectManagerTest {
         assertEquals("Saved", projects.last().description)
         assertNull(projects.first().description)
         assertTrue(entries.isEmpty())
+        assertEquals(0, activityWrites)
+    }
+
+    @Test fun holdingDoesNothingThenOneTapAssignsOnce() {
+        start()
+        val target = Offset(centre(tag("timeGrid")).x, centre(text("07:00")).y + 25)
+        compose.onRoot().performTouchInput { click(target) }
+        text("Alpha").performTouchInput { longClick() }
+        tag("projectName").assertDoesNotExist()
+        assertEquals(0, activityWrites)
+        text("Alpha").performTouchInput { click() }
+        compose.waitUntil(3000) { activityWrites > 0 }
+        compose.runOnIdle {
+            assertEquals(1, activityWrites)
+            assertEquals(Project.Alpha, entries.single().project)
+        }
+    }
+
+    @Test fun onlyTheCompletedTapBeforeAPaletteScrollAssignsTime() {
+        projects = List(30) { Project.Alpha.copy(id = UUID.randomUUID(), name = "P$it", client = acme) }
+        start()
+        val target = Offset(centre(tag("timeGrid")).x, centre(text("07:00")).y + 25)
+        compose.onRoot().performTouchInput { click(target) }
+        val tile = centre(text("P2"))
+        compose.onRoot().performTouchInput {
+            down(tile)
+            moveBy(Offset(0f, 100f))
+            up()
+        }
+        assertEquals(0, activityWrites)
+        compose.onRoot().performTouchInput {
+            click(tile)
+            advanceEventTime(100)
+            down(tile)
+            moveBy(Offset(0f, -100f))
+            up()
+        }
+        compose.waitUntil(3000) { activityWrites > 0 }
+        tag("projectName").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(1, activityWrites)
+            assertEquals(projects[2], entries.single().project)
+        }
+    }
+
+    @Test fun differentProjectsDoNotMakeADoubleTap() {
+        start()
+        val alpha = centre(text("Alpha"))
+        val beta = centre(text("Beta"))
+        compose.onRoot().performTouchInput {
+            click(alpha)
+            advanceEventTime(100)
+            click(beta)
+        }
+        tag("projectName").assertDoesNotExist()
+        text("Beta").performTouchInput {
+            advanceEventTime(500)
+            doubleClick()
+        }
+        tag("projectName").assertTextContains("Beta")
+        assertEquals(0, activityWrites)
     }
 
     @Test fun descriptionSearchShowsBothDescriptionAndClient() {
@@ -218,6 +281,7 @@ class ProjectManagerTest {
         val target = Offset(centre(grid).x, centre(text("07:00")).y + 25)
         compose.onRoot().performTouchInput { click(target) }
         last.performTouchInput { click() }
+        compose.waitUntil(3000) { entries.isNotEmpty() }
         assertEquals(projects.last(), entries.single().project)
         compose.onNodeWithContentDescription("Undo").performClick()
         last.performScrollTo().assertIsDisplayed()
