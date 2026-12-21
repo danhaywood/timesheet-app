@@ -43,6 +43,9 @@ class ConnectedWeek(val data: JsonObject) {
     }
 }
 
+fun initialMonday(date: String, today: LocalDate): LocalDate =
+    (if (date.isBlank()) today else runCatching { LocalDate.parse(date) }.getOrDefault(today)).monday()
+
 data class Selection(val monday: LocalDate, val owner: String?) {
     fun request() = buildJsonObject {
         put("monday", monday.toString())

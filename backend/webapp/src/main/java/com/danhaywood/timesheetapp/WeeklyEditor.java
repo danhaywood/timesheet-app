@@ -10,6 +10,8 @@ import jakarta.persistence.PersistenceContext;
 
 import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.services.user.UserService;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
 @Named("timesheet.WeeklyEditor")
@@ -39,8 +41,11 @@ public class WeeklyEditor {
 
     @Action(semantics = SemanticsOf.SAFE)
     public java.net.URL weeklyTimesheet() throws java.net.MalformedURLException {
-        return org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentContextPath()
-                .path("/timesheet/index.html").build().toUri().toURL();
+        return editorLink().build().toUri().toURL();
+    }
+
+    static UriComponentsBuilder editorLink() {
+        return ServletUriComponentsBuilder.fromCurrentContextPath().path("/timesheet/index.html");
     }
 
     public boolean hideWeeklyTimesheet() {

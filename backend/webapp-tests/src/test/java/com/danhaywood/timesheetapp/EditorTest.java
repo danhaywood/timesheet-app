@@ -5,7 +5,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.regex.Pattern;
+import org.apache.causeway.applib.clock.VirtualClock;
 
 import tools.jackson.databind.JsonNode;
 import java.util.Map;
@@ -267,6 +269,30 @@ class EditorTest {
         return factory.mixin(InvoicingPeriod_importSeb.class, selected);
     }
     @Autowired BookmarkService bookmarks;
+
+    @Test void weeklyLinkOpensTodayOrTheFirstDayOfTheSelectedPeriod() {
+        var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"))
+                .withClock(VirtualClock.frozenAt(Instant.parse("2026-12-21T12:00:00Z")))
+                .withTimeZone(java.time.ZoneOffset.UTC);
+        var previous = RequestContextHolder.getRequestAttributes();
+        var request = new MockHttpServletRequest();
+        request.setContextPath("/app");
+        try {
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+            interactions.run(operator, () -> {
+                for (var period : periods.invoicingPeriods()) {
+                    var action = factory.mixin(InvoicingPeriod_weeklyTimesheet.class, period);
+                    assertThat(action.hideAct()).isEqualTo(!ApplicationPages.editorAvailable());
+                    var date = period.getLabel().equals("December 2026 Part 1") ? "2026-12-01" : "2026-12-21";
+                    assertThatCode(() -> assertThat(action.act().toString())
+                            .isEqualTo("http://localhost/app/timesheet/index.html?date=" + date))
+                            .doesNotThrowAnyException();
+                }
+            });
+        } finally {
+            RequestContextHolder.setRequestAttributes(previous);
+        }
+    }
 
     @Test void privateImportViewSurvivesBookmarkAndUpdatesTheWeeklyEditor() throws Exception {
         var operator = InteractionContext.ofUserWithSystemDefaults(UserMemento.ofName("owner"));

@@ -1,9 +1,17 @@
 package timesheet
 
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
 import kotlin.test.*
 
 class ConnectedWeekTest {
+    @Test fun periodLinkSelectsTheWeekContainingItsDate() {
+        val today = LocalDate(2026, 12, 23)
+        assertEquals(LocalDate(2026, 11, 30), initialMonday("2026-12-01", today))
+        assertEquals(LocalDate(2026, 12, 21), initialMonday("", today))
+        assertEquals(LocalDate(2026, 12, 21), initialMonday("2026-02-31", today))
+    }
+
     private fun sample(step: Int, timed: Boolean, vararg seconds: Int): ConnectedWeek {
         val rows = seconds.mapIndexed { i, s ->
             """{"id":"$i","project":"p","seconds":$s,"start":${if (timed) 21300 else null},"links":[]}"""
