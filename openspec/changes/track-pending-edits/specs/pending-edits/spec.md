@@ -1,0 +1,32 @@
+## ADDED Requirements
+
+### Requirement: Atomic local operations
+Android SHALL persist each successful logical edit with its effects, UUID, ordered dependencies and affected values, including deletions, catalogue details, tickets and links.
+Existing records, drafts, failed writes and duplicate retries SHALL create no operations.
+
+#### Scenario: Save offline
+- **WHEN** a boundary moves and a tagged activity is saved on another date
+- **THEN** two ordered operations survive restart with both sides of the boundary together and the activity and tags together
+
+#### Scenario: Edit catalogue
+- **WHEN** a client, its project and a standalone ticket are saved
+- **THEN** their operations retain client references, project colour and description and ticket identity in save order
+
+### Requirement: Reversible pending work
+Android SHALL coalesce consecutive compatible unsent replacements, cancel inverse changes and preserve dispatched operations through Undo and Redo.
+
+#### Scenario: Undo and redo
+- **WHEN** repeated unsent changes to one entry are undone to baseline and then redone
+- **THEN** the operation disappears at baseline and returns with the redone values
+
+#### Scenario: Undo after dispatch
+- **WHEN** a dispatched edit is undone
+- **THEN** a separate compensation waits behind its immutable original
+
+### Requirement: Pending feedback and simulated delivery
+Android SHALL show an accessible count across dates separately from local save status without implying connectivity.
+Only a matching complete simulated acknowledgement SHALL clear dispatched work and unresolved conflicts SHALL remain counted.
+
+#### Scenario: Retry and resolve
+- **WHEN** a boundary and a deletion survive restart and the first acknowledgement arrives twice
+- **THEN** one edit remains through a simulated conflict until its replacement is dispatched and acknowledged
