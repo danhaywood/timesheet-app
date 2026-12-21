@@ -7,7 +7,7 @@ Start the disposable application with `TIMESHEET_PASSWORD=local-demo java -jar w
 Open [Wicket](http://127.0.0.1:8080/wicket/) and sign in as `owner` with `local-demo`.
 Restart for a fresh in-memory database before each scenario.
 Open periods via **Invoicing Periods → Invoicing Periods**.
-Use **Working Days → Import Seb → Preview**, paste the cells and choose **OK**.
+Use **Import Seb → Preview**, paste the cells and choose **OK**.
 Where the example is requested, copy Sheet1 A1:F35 including the header from [Seb's workbook](../archive/2026-12-21-import-seb-dsp-timesheets/seb-dec-2026-part-1.xlsx).
 Expectations marked *unverified* have automated coverage or inspection only.
 
@@ -110,8 +110,8 @@ Result:
 **Given** the fresh demo, open DSP December 2026 Part 2.
 **Then** the right-hand tab group opens on Working Days in Calendar view.
 Navigate to December 2026 if necessary and check that Dan and Seb each have one activity on 14 December.
-Import Seb appears on Working Days in both Calendar and Table views.
-**When** you select Activities, the flat list appears.
+Import Seb appears at the top of the period above both tab groups.
+**When** you select Activities, the flat list appears and Import Seb stays visible.
 **Then** returning to Working Days displays both calendar events again.
 **When** you click Seb's event, his Working Day opens for 14 December.
 
@@ -124,5 +124,5 @@ Import Seb appears on Working Days in both Calendar and Table views.
 ## MT-11 — Open the weekly editor from a period
 
 **Given** a demo built with `-Pdemo,editor`, open DSP December Part 1 on a date outside that period.
-**When** you choose **Working Days → Weekly Timesheet**, the editor opens the week starting Monday 30 November 2026 for the usual owner.
+**When** you choose **Show Timesheet**, the editor opens the week starting Monday 30 November 2026 for the usual owner.
 **Then** the full week is available, including dates outside the period.
