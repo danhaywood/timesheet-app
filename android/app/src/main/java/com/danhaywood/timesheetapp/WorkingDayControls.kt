@@ -66,8 +66,17 @@ internal fun StorageBar(screen: WorkingTimeline, actions: Boolean = false, enabl
             else "Day changed · Reloaded from this device"
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(message, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelMedium,
-            color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f)) {
+            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.labelMedium,
+                color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (actions) screen.pendingCount?.let { count ->
+                Text(if (count == 1) "1 edit pending sync" else "$count edits pending sync",
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (count == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+            }
+        }
         if (actions && screen.editable) {
             TextButton(enabled = enabled && screen.canReport, onClick = screen::openTotals) { Text("Totals") }
             TextButton(enabled = enabled && screen.canManage, onClick = screen::openProjects) { Text("Projects") }

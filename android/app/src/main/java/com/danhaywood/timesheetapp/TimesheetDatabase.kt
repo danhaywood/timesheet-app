@@ -75,6 +75,7 @@ internal data class DaySnapshot(
 }
 
 internal interface DayStore {
+    val pendingCount: Flow<Int>? get() = null
     fun observe(date: LocalDate): Flow<DaySnapshot>
     suspend fun save(before: DaySnapshot, next: List<Allocation>)
     suspend fun saveWithTickets(before: DaySnapshot, next: List<Allocation>, changes: List<Ticket>) {
@@ -85,6 +86,8 @@ internal interface DayStore {
 }
 
 internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore, ClientStore, TicketStore {
+    override val pendingCount = db.pending().count()
+
     override suspend fun changeTicket(project: Project, ticket: Ticket, remove: Boolean, protectedIds: Set<UUID>) {
         db.withTransaction {
             val owner = ticket.clientId.toString()

@@ -42,6 +42,9 @@ internal class WorkingTimeline(
     val canManage get() = editable && canNavigate && store is ProjectStore
 
     private var pending by mutableStateOf<Edit?>(null)
+    var pendingCount by mutableStateOf<Int?>(null)
+        private set
+    private var countObservation: Job? = null
     private var observation: Job? = null
     private var active = false
 
@@ -49,14 +52,30 @@ internal class WorkingTimeline(
         today = LocalDate.now(clock())
     }
 
+    private fun observeCount() {
+        val counts = store.pendingCount ?: return
+        if (countObservation?.isActive == true) return
+        countObservation = scope.launch {
+            try {
+                counts.collect { pendingCount = it }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                pendingCount = null
+            }
+        }
+    }
+
     fun start() {
         active = true
+        observeCount()
         refreshToday()
         if (pending == null && manager?.saving != true && status != StorageStatus.ReadFailed) observe()
     }
 
     fun stop() {
         active = false
+        countObservation?.cancel()
         observation?.cancel()
     }
 
@@ -300,6 +319,7 @@ internal class WorkingTimeline(
     }
 
     fun retry() {
+        if (active) observeCount()
         val edit = pending
         when (status) {
             StorageStatus.SaveFailed -> write(checkNotNull(edit))

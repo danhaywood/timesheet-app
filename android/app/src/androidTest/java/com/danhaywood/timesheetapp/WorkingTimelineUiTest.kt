@@ -16,6 +16,28 @@ import org.junit.Test
 class WorkingTimelineUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun pendingCountIsSeparateFromSavingAndFollowsTheStoreAcrossDates() {
+        val counts = kotlinx.coroutines.flow.MutableStateFlow(0)
+        val store = object : DayStore {
+            override val pendingCount = counts
+            override fun observe(date: LocalDate) = flowOf(DaySnapshot(date, Project.entries, emptyList()))
+            override suspend fun save(before: DaySnapshot, next: List<Allocation>) = error("Unexpected write")
+        }
+        val screen = WorkingTimeline(store, CoroutineScope(Dispatchers.Main.immediate))
+        compose.runOnUiThread { screen.start() }
+        compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
+        compose.onNodeWithText("0 edits pending sync").assertIsDisplayed()
+        compose.runOnIdle { counts.value = 1 }
+        compose.onNodeWithContentDescription("Next day").performClick()
+        compose.onNodeWithText("1 edit pending sync").assertIsDisplayed()
+        compose.onNodeWithText("Saved on this device only").assertIsDisplayed()
+        compose.runOnIdle { screen.stop() }
+        counts.value = 2
+        compose.runOnIdle { screen.start() }
+        compose.onNodeWithText("2 edits pending sync").assertIsDisplayed()
+        compose.runOnIdle { screen.stop() }
+    }
+
     @Test fun recoverSaveAndKeepViewAcrossDates() {
         val blocked = CompletableDeferred<Unit>()
         var writes = 0
