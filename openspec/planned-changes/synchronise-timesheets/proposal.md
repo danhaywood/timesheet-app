@@ -13,7 +13,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 
 - 24a — [Align Android catalogue rules with Causeway](../../changes/archive/2026-12-21-align-android-catalogue/proposal.md) (completed 2026-12-21)
   - Before 24b — [Refine Android project and ticket editing](../../changes/archive/2026-12-21-refine-android-catalogue/proposal.md) (completed 2026-12-21)
-- 24b — [Track pending edits and show the count](../track-pending-edits/proposal.md)
+- 24b — [Track pending edits and show the count](../../changes/archive/2026-12-21-track-pending-edits/proposal.md) (completed 2026-12-21)
 - 24c — [Connect Android and download a read-only week](../connect-android-read-only/proposal.md)
 - 24d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)
 - 24e — [Resolve conflicts and synchronise in the background](../resolve-sync-conflicts/proposal.md)
