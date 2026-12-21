@@ -30,6 +30,8 @@ public class SebImport {
         Revision(RecordBase record) { this(record.getUuid(), record.version()); }
     }
 
+    public enum Resolution { REPLACE, APPEND, SKIP }
+
     enum Status { NEW, MATCHED, DIFFERENT }
 
     record Existing(String project, String tickets, String notes, BigDecimal hours,
@@ -46,11 +48,9 @@ public class SebImport {
     record WorkItem(Revision revision, String summary, BigDecimal hours) {}
     record Preview(Revision owner, Revision client, Revision project, List<SebSheet.Row> rows,
                    Map<LocalDate, Day> days, Map<String, WorkItem> tickets, List<String> errors) {
-        List<SebSheet.Row> additions() {
-            return rows.stream().filter(row -> days.get(row.date()).status == Status.NEW).toList();
+        List<LocalDate> conflicts() {
+            return days.keySet().stream().filter(date -> days.get(date).status == Status.DIFFERENT).sorted().toList();
         }
-
-        long newTickets() { return tickets.values().stream().filter(t -> t.revision == null).count(); }
 
         Map<LocalDate, BigDecimal> totals() {
             return rows.stream().collect(groupingBy(SebSheet.Row::date, TreeMap::new,
@@ -58,11 +58,54 @@ public class SebImport {
         }
     }
 
-    record Review(Access access, Instant expires, String source, Preview preview) {
-        boolean canConfirm() {
-            return preview.errors().isEmpty() && !preview.additions().isEmpty();
+    record Review(Access access, Instant expires, String source, Preview preview, Map<LocalDate, Resolution> decisions) {
+        Review {
+            decisions = Map.copyOf(decisions);
+            if (!preview.conflicts().containsAll(decisions.keySet()))
+                throw new IllegalArgumentException("Choose a conflicting DSP date");
+        }
+
+        Review resolve(LocalDate date, Resolution resolution) {
+            var updated = new HashMap<>(decisions);
+            updated.put(date, Objects.requireNonNull(resolution));
+            return new Review(access, expires, source, preview, updated);
+        }
+
+        List<LocalDate> unresolved() {
+            return preview.conflicts().stream().filter(date -> !decisions.containsKey(date)).toList();
+        }
+
+        List<SebSheet.Row> additions() {
+            return preview.rows.stream().filter(row -> {
+                var decision = decisions.get(row.date());
+                return preview.days.get(row.date()).status == Status.NEW
+                        || decision == Resolution.REPLACE || decision == Resolution.APPEND;
+            }).toList();
+        }
+
+        Map<String, WorkItem> plannedTickets() {
+            var items = new TreeMap<String, WorkItem>();
+            additions().stream().collect(groupingBy(SebSheet.Row::number)).forEach((number, rows) -> {
+                var ticket = preview.tickets.get(number);
+                if (ticket != null) items.put(number, new WorkItem(ticket.revision, ticket.summary, hours(rows)));
+            });
+            return items;
+        }
+
+        long newTickets() {
+            return plannedTickets().values().stream().filter(t -> t.revision == null).count();
+        }
+
+        String blockedReason() {
+            if (!preview.errors.isEmpty()) return "Correct the input errors and preview again.";
+            var pending = unresolved();
+            if (!pending.isEmpty()) return "Choose Resolve Conflict for " + pending.getFirst()
+                    + (pending.size() == 1 ? "." : " and " + (pending.size() - 1) + " more days.");
+            if (additions().isEmpty()) return "All dates already match or were skipped. Nothing to save.";
+            return null;
         }
     }
+
     record Result(int added, int skipped, long tickets, BigDecimal hours) {}
 
     static BigDecimal hours(List<SebSheet.Row> rows) {
@@ -73,27 +116,34 @@ public class SebImport {
         Objects.requireNonNull(access);
         try (var em = factory.createEntityManager()) {
             var plan = new Batch(em, source, false).plan();
-            return new Review(access, Instant.now().plusSeconds(900), source, plan);
+            return new Review(access, Instant.now().plusSeconds(900), source, plan, Map.of());
         }
     }
 
     Result confirm(Access access, Review review, String source) {
         if (!review.access.equals(access)) throw new SecurityException("Preview unavailable");
         if (!review.expires.isAfter(Instant.now()) || !review.source.equals(source)
-                || !review.preview.errors.isEmpty()) throw stale();
+                || review.blockedReason() != null) throw stale();
         try (var em = factory.createEntityManager()) {
             var tx = em.getTransaction();
             tx.begin();
             try {
                 var batch = new Batch(em, source, true);
                 var current = batch.plan();
-                if (!current.errors.isEmpty()) throw stale();
-                var additions = current.additions();
-                if (!additions.isEmpty() && !current.equals(review.preview)) throw stale();
+                if (!current.equals(review.preview)) {
+                    // A retry after a successful import may find every row already recorded.
+                    if (current.errors.isEmpty() && current.days.values().stream().allMatch(d -> d.status == Status.MATCHED))
+                        return new Result(0, current.rows.size(), 0, BigDecimal.ZERO);
+                    throw stale();
+                }
+                var additions = review.additions();
+                review.decisions.forEach((date, decision) -> {
+                    if (decision == Resolution.REPLACE) batch.dspActivities(date).forEach(Activity::remove);
+                });
                 for (var row : additions) batch.record(row);
                 tx.commit();
                 return new Result(additions.size(), current.rows.size() - additions.size(),
-                        current.newTickets(), hours(additions));
+                        review.newTickets(), hours(additions));
             } finally {
                 if (tx.isActive()) tx.rollback();
             }
@@ -142,6 +192,12 @@ public class SebImport {
                     .setParameter("client", client).getResultStream().collect(groupingBy(Ticket::getNumber));
         }
 
+        List<Activity> dspActivities(LocalDate date) {
+            var day = days.get(date);
+            return day == null ? List.of() : day.getActivities().stream()
+                    .filter(a -> a.getProject().getClient().getUuid().equals(client.getUuid())).toList();
+        }
+
         Preview plan() {
             var items = new TreeMap<String, WorkItem>();
             sheet.rows().stream().collect(groupingBy(SebSheet.Row::number)).forEach((number, rows) -> {
@@ -162,12 +218,12 @@ public class SebImport {
             var results = new TreeMap<LocalDate, Day>();
             sheet.rows().stream().collect(groupingBy(SebSheet.Row::date)).forEach((date, rows) -> {
                 var day = days.get(date);
-                var existing = day == null ? List.<Activity>of() : day.getActivities().stream()
-                        .filter(a -> a.getProject().getClient().getUuid().equals(client.getUuid())).toList();
+                var existing = dspActivities(date);
                 Status status = existing.isEmpty() ? Status.NEW : matches(existing, rows) ? Status.MATCHED : Status.DIFFERENT;
-                if (status == Status.DIFFERENT) errors.add(date + " differs from Seb's existing DSP work");
-                results.put(date, new Day(day == null ? null : new Revision(day), status,
-                        existing.stream().map(Existing::new).toList()));
+                // Unscheduled activities can reload in any order under a write lock.
+                var snapshot = existing.stream().sorted(Comparator.comparing(Activity::getUuid))
+                        .map(Existing::new).toList();
+                results.put(date, new Day(day == null ? null : new Revision(day), status, snapshot));
             });
             return new Preview(new Revision(owner), new Revision(client), new Revision(project),
                     sheet.rows(), Map.copyOf(results), Map.copyOf(items), List.copyOf(errors));

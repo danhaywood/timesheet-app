@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.*;
+import static com.danhaywood.timesheetapp.SebImport.Resolution.*;
 
 @ActiveProfiles("default")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -65,7 +66,7 @@ class SebImportTest {
         assertThat(importer.confirm(access, review, source))
                 .isEqualTo(new SebImport.Result(34, 0, 10, new BigDecimal("68.00")));
         assertThat(importer.confirm(access, review, source).added()).isZero();
-        assertThat(importer.preview(access, String.join("\n", lines.reversed())).preview().additions()).isEmpty();
+        assertThat(importer.preview(access, String.join("\n", lines.reversed())).additions()).isEmpty();
         try (var em = factory.createEntityManager()) {
             var day = em.createQuery("select d from WorkingDay d where d.date=:day", WorkingDay.class)
                     .setParameter("day", LocalDate.of(2026, 12, 7)).getSingleResult();
@@ -86,12 +87,12 @@ class SebImportTest {
         var row = "01/01/2027\t001\tTitle\t1.5";
         var source = row + "\n" + row + "\n01/01/2027\t002\tChanged\t1";
         var review = importer.preview(access, source);
-        assertThat(review.preview().newTickets()).isOne();
+        assertThat(review.newTickets()).isOne();
         assertThat(review.preview().tickets().get("002").summary()).isEqualTo("Keep");
-        assertThat(review.preview().additions()).hasSize(3);
+        assertThat(review.additions()).hasSize(3);
         assertThat(importer.preview(access, source).preview()).isEqualTo(review.preview());
         assertThat(importer.confirm(access, review, source).added()).isEqualTo(3);
-        assertThat(importer.preview(access, row).preview().errors()).isNotEmpty();
+        assertThat(importer.preview(access, row).unresolved()).isNotEmpty();
         try (var em = factory.createEntityManager()) {
             em.getTransaction().begin();
             var links = em.createQuery("select l from ActivityTicket l where l.ticket.number='001'", ActivityTicket.class)
@@ -100,7 +101,22 @@ class SebImportTest {
             links.getFirst().allocate(BigDecimal.ONE);
             em.getTransaction().commit();
         }
-        assertThat(importer.preview(access, source).preview().errors()).isNotEmpty();
+        assertThat(importer.preview(access, source).unresolved()).isNotEmpty();
+        var date = LocalDate.of(2027, 1, 1);
+        var replace = importer.preview(access, row).resolve(date, REPLACE);
+        importer.confirm(access, replace, row);
+        try (var em = factory.createEntityManager()) {
+            var days = em.createQuery("select d from WorkingDay d where d.date=:date", WorkingDay.class)
+                    .setParameter("date", date).getResultList();
+            assertThat(days).hasSize(2);
+            for (var day : days) {
+                var notes = day.getActivities().stream().map(Activity::getNotes).toList();
+                if (day.getOwner().getName().equals("Dan")) assertThat(notes).containsExactly("Dan");
+                else assertThat(notes).containsExactlyInAnyOrder("ECP", "Title");
+            }
+            assertThat(em.createQuery("select l from ActivityTicket l where l.activity.day.date=:date", ActivityTicket.class)
+                    .setParameter("date", date).getResultList()).hasSize(1);
+        }
     }
 
     @Test void rejectsChangedTicketsSessionsExpiryAndDifferentInput() {
@@ -109,14 +125,14 @@ class SebImportTest {
         assertThatThrownBy(() -> importer.confirm(new SebImport.Access("owner", "second"), review, source))
                 .isInstanceOf(SecurityException.class);
         assertThatThrownBy(() -> importer.confirm(access, review, source + "0")).isInstanceOf(IllegalArgumentException.class);
-        var expired = new SebImport.Review(access, Instant.EPOCH, source, review.preview());
+        var expired = new SebImport.Review(access, Instant.EPOCH, source, review.preview(), Map.of());
         assertThatThrownBy(() -> importer.confirm(access, expired, source)).isInstanceOf(IllegalArgumentException.class);
         String other = source.replace("02/", "03/");
         assertThat(importer.preview(access, source + "\n" + other.replace("New", "Different"))
                 .preview().errors()).isNotEmpty();
         importer.confirm(access, importer.preview(access, other), other);
         assertThatThrownBy(() -> importer.confirm(access, review, source)).isInstanceOf(IllegalArgumentException.class);
-        assertThat(importer.preview(access, source).preview().additions()).hasSize(1);
+        assertThat(importer.preview(access, source).additions()).hasSize(1);
     }
 
     @Test void simultaneousImportsOnlyApplyOnce() throws Exception {
@@ -140,9 +156,49 @@ class SebImportTest {
             em.createNativeQuery("ALTER TABLE ACTIVITY ADD CONSTRAINT reject_notes CHECK (NOTES <> 'Fail')").executeUpdate();
             em.getTransaction().commit();
         }
+        var original = "05/01/2027\tKEEP\tOriginal\t2";
+        importer.confirm(access, importer.preview(access, original), original);
         var source = "05/01/2027\tNEW1\tTitle\t1\n06/01/2027\tNEW2\tFail\t1";
-        var review = importer.preview(access, source);
+        var review = importer.preview(access, source).resolve(LocalDate.of(2027, 1, 5), REPLACE);
         assertThatThrownBy(() -> importer.confirm(access, review, source)).isInstanceOf(PersistenceException.class);
         assertThat(importer.preview(access, source).preview()).isEqualTo(review.preview());
+    }
+
+    @Test void mixesDecisionsAndRechecksEveryDayBeforeSaving() {
+        var old = "01/02/2027\tOLD\tOriginal\t1\n02/02/2027\tOLD\tOriginal\t1\n03/02/2027\tOLD\tOriginal\t1";
+        importer.confirm(access, importer.preview(access, old), old);
+        var source = "01/02/2027\tR\tReplacement\t2\n02/02/2027\tA\tAddition\t3\n03/02/2027\tS\tSkipped\t4\n04/02/2027\tN\tNew\t5";
+        var first = LocalDate.of(2027, 2, 1);
+        var review = importer.preview(access, source);
+        assertThat(review.unresolved()).hasSize(3);
+        assertThatIllegalArgumentException().isThrownBy(() -> review.resolve(first.plusDays(3), REPLACE));
+        var partial = review.resolve(first, APPEND).resolve(first.plusDays(1), APPEND);
+        assertThatIllegalArgumentException().isThrownBy(() -> importer.confirm(access, partial, source));
+        var ready = partial.resolve(first, REPLACE).resolve(first.plusDays(2), SKIP);
+        assertThat(ready.expires()).isEqualTo(review.expires());
+        assertThat(ready.blockedReason()).isNull();
+        assertThat(ready.plannedTickets()).containsOnlyKeys("R", "A", "N");
+        assertThat(importer.confirm(access, ready, source))
+                .isEqualTo(new SebImport.Result(3, 1, 3, new BigDecimal("10.00")));
+        assertThatIllegalArgumentException().isThrownBy(() -> importer.confirm(access, ready, source));
+        var after = importer.preview(access, source).preview();
+        assertThat(after.tickets().get("S").revision()).isNull();
+        assertThat(after.days().get(first).existing()).extracting(SebImport.Existing::notes).containsExactly("Replacement");
+        assertThat(after.days().get(first.plusDays(1)).existing()).extracting(SebImport.Existing::notes)
+                .containsExactlyInAnyOrder("Original", "Addition");
+        assertThat(after.days().get(first.plusDays(2)).existing()).extracting(SebImport.Existing::notes).containsExactly("Original");
+        assertThat(after.days().get(first.plusDays(3)).status()).isEqualTo(SebImport.Status.MATCHED);
+    }
+
+    @Test void staleReplacementCannotEraseAnInterveningAppend() {
+        var date = LocalDate.of(2027, 3, 1);
+        String old = "01/03/2027\tBASE\tExisting\t1";
+        importer.confirm(access, importer.preview(access, old), old);
+        String source = "01/03/2027\tCORR\tCorrected\t2";
+        var review = importer.preview(access, source);
+        var replace = review.resolve(date, REPLACE);
+        importer.confirm(access, review.resolve(date, APPEND), source);
+        assertThatIllegalArgumentException().isThrownBy(() -> importer.confirm(access, replace, source));
+        assertThat(importer.preview(access, source).preview().days().get(date).existing()).hasSize(2);
     }
 }

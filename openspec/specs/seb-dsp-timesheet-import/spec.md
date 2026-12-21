@@ -80,7 +80,19 @@ The backend SHALL automatically create each missing DSP ticket once on confirmat
 
 ### Requirement: Review existing DSP days
 The import SHALL compare complete DSP days for Seb, retaining row multiplicity independently of order.
-It SHALL distinguish new, already matching and differing days, skip exact matches and block confirmation when any supplied day differs from existing DSP work.
+It SHALL distinguish new, already matching and differing days, skip exact matches and require an explicit Replace, Append or Skip decision for each differing date.
+Confirm SHALL remain visible and disabled with a reason until the preview is valid, every difference has a decision and there is work to save.
+The operator SHALL be able to revise decisions before confirmation, and a fresh paste SHALL clear them.
+
+#### Scenario: Resolve several differences independently
+- **WHEN** the operator selects Replace, Append and Skip on three different conflicting dates
+- **THEN** the preview shows the decisions, resulting hours and tickets to apply without writing changes
+- **AND** confirmation replaces only Seb's DSP activities on the first date, adds every pasted row alongside existing activities on the second and leaves the third unchanged
+- **AND** the import creates no tickets used only on skipped dates and preserves shared tickets and other clients' work
+
+#### Scenario: Unresolved or skipped differences
+- **WHEN** an unresolved date remains or all input rows match or have been skipped
+- **THEN** Confirm stays disabled with a reason and no changes are applied
 
 #### Scenario: Repeat a paste in a different order
 - **WHEN** the same rows are pasted again in reverse order alongside a new date
@@ -102,4 +114,4 @@ It SHALL prevent duplicate effects from repeated or concurrent confirmations and
 
 #### Scenario: Retry after a lost response
 - **WHEN** two sessions confirm the same batch concurrently or the operator repeats an import after losing its successful reply
-- **THEN** each supplied occurrence exists only once and a new preview reports zero additional hours
+- **THEN** the same confirmation never creates duplicates and a fresh preview never automatically appends rows to an existing day

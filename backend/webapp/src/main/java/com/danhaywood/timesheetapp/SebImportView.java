@@ -1,5 +1,8 @@
 package com.danhaywood.timesheetapp;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 import java.util.TreeMap;
 
@@ -41,11 +44,33 @@ public class SebImportView implements ViewModel {
     }
 
     @Action
+    @ActionLayout(promptStyle = PromptStyle.DIALOG_MODAL)
+    public SebImportView resolveConflict(String date,
+            @ParameterLayout(describedAs = "Replace removes Seb's DSP work that day. Append keeps it and adds every pasted row. Skip leaves it unchanged.")
+            SebImport.Resolution resolution) {
+        return imports.resolve(id, LocalDate.parse(date), resolution);
+    }
+
+    public List<String> choices0ResolveConflict() {
+        var review = review();
+        return review == null ? List.of() : review.preview().conflicts().stream().map(LocalDate::toString).toList();
+    }
+
+    public String default0ResolveConflict() {
+        var review = review();
+        if (review == null) return null;
+        return review.unresolved().stream().findFirst().or(() -> review.preview().conflicts().stream().findFirst())
+                .map(LocalDate::toString).orElse(null);
+    }
+
+    public boolean hideResolveConflict() { return choices0ResolveConflict().isEmpty(); }
+
+    @Action
     public SebImportView confirm() { return imports.confirm(id); }
 
-    public boolean hideConfirm() {
+    public String disableConfirm() {
         var review = review();
-        return review == null || !review.canConfirm();
+        return review == null ? "Preview the spreadsheet cells before confirming." : review.blockedReason();
     }
 
     @Action
@@ -58,7 +83,7 @@ public class SebImportView implements ViewModel {
         return state == null ? null : state.review();
     }
 
-    @PropertyLayout(multiLine = 4)
+    @PropertyLayout(multiLine = 5)
     public String getSummary() {
         var state = imports.lookup(id);
         if (state == null) return "start".equals(id)
@@ -66,16 +91,50 @@ public class SebImportView implements ViewModel {
                 + "Copy Date, Work Item ID, WI Description and Hours. Include Days and Description for activity notes."
                 : "This preview has expired or been replaced. Choose Preview again.";
         if (state.message() != null) return state.message();
-        var plan = state.review().preview();
-        var additions = plan.additions();
+        var review = state.review();
+        var plan = review.preview();
+        var additions = review.additions();
         long matched = plan.rows().stream()
                 .filter(row -> plan.days().get(row.date()).status() == SebImport.Status.MATCHED).count();
-        return plan.rows().size() + " valid rows · " + SebImport.hours(plan.rows())
+        long skipped = plan.rows().stream()
+                .filter(row -> review.decisions().get(row.date()) == SebImport.Resolution.SKIP).count();
+        var reason = review.blockedReason();
+        var tickets = review.plannedTickets();
+        long created = tickets.values().stream().filter(item -> item.revision() == null).count();
+        return (reason == null ? "" : "Confirm disabled. " + reason + "\n")
+                + plan.rows().size() + " valid rows · " + SebImport.hours(plan.rows())
                 + " h supplied · " + additions.size() + " to add (" + SebImport.hours(additions)
-                + " h) · " + matched + " already recorded\n"
-                + plan.newTickets() + " new tickets · " + (plan.tickets().size() - plan.newTickets()) + " existing tickets\n"
-                + String.join("\n", plan.errors());
+                + " h) · " + matched + " already recorded · " + skipped + " skipped\n"
+                + created + " new tickets · " + (tickets.size() - created)
+                + " existing tickets\n" + String.join("\n", plan.errors());
     }
+
+    @PropertyLayout(multiLine = 4)
+    public String getConflicts() {
+        var review = review();
+        if (review == null) return null;
+        var totals = review.preview().totals();
+        var text = new StringBuilder();
+        for (var date : review.preview().conflicts()) {
+            var existing = review.preview().days().get(date).existing();
+            var hours = existing.stream().map(SebImport.Existing::hours)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            var pasted = totals.get(date);
+            var choice = review.decisions().get(date);
+            text.append(date).append(" · ").append(hours).append(" h recorded · ").append(pasted).append(" h pasted · ");
+            if (choice == null) text.append("Choose Replace, Append or Skip");
+            else text.append(switch (choice) {
+                case REPLACE -> "Replace · remove " + existing.size()
+                        + (existing.size() == 1 ? " DSP activity" : " DSP activities") + " and record " + pasted + " h";
+                case APPEND -> "Append · keep existing work and add all rows for " + hours.add(pasted) + " h total";
+                case SKIP -> "Skip · keep " + hours + " h unchanged";
+            });
+            text.append('\n');
+        }
+        return text.toString();
+    }
+
+    public boolean hideConflicts() { return hideResolveConflict(); }
 
     @PropertyLayout(multiLine = 12)
     public String getProposedActivities() {
@@ -84,7 +143,9 @@ public class SebImportView implements ViewModel {
         var plan = review.preview();
         var left = new StringBuilder();
         plan.totals().forEach((date, total) -> {
-            left.append(date).append(" · ").append(total).append(" h · ").append(plan.days().get(date).status()).append('\n');
+            var decision = review.decisions().get(date);
+            left.append(date).append(" · ").append(total).append(" h · ")
+                    .append(decision == null ? plan.days().get(date).status().name() : decision.name()).append('\n');
             for (var row : plan.rows()) {
                 if (date.equals(row.date())) left.append("Line ").append(row.line()).append(" · ")
                         .append(row.number()).append(" · ").append(row.hours()).append(" h · ")
@@ -121,10 +182,10 @@ public class SebImportView implements ViewModel {
         var review = review();
         if (review == null) return null;
         var items = new StringBuilder();
-        new TreeMap<>(review.preview().tickets()).forEach((number, item) -> items
+        review.plannedTickets().forEach((number, item) -> items
                 .append(item.revision() == null ? "Create " : "Reuse ").append(number).append(" · ")
                 .append(item.hours()).append(" h · ").append(Objects.toString(item.summary(), "")).append('\n'));
-        return items.toString();
+        return items.isEmpty() ? "No tickets to apply." : items.toString();
     }
 
     public boolean hideTickets() { return review() == null; }

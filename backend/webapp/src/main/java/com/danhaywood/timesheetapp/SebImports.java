@@ -1,6 +1,7 @@
 package com.danhaywood.timesheetapp;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.inject.Named;
@@ -81,15 +82,21 @@ public class SebImports {
         }
     }
 
+    SebImportView resolve(String id, LocalDate date, SebImport.Resolution resolution) {
+        var state = lookup(id);
+        if (state == null || state.review() == null) return new SebImportView(id, this);
+        return show(state.review().resolve(date, resolution), null);
+    }
+
     SebImportView confirm(String id) {
         var state = lookup(id);
-        if (state == null || state.review() == null || !state.review().canConfirm())
+        if (state == null || state.review() == null || state.review().blockedReason() != null)
             return new SebImportView(id, this);
         var review = state.review();
         try {
             var result = importer.confirm(access(), review, review.source());
             return show(null, "Saved " + result.added() + " activities (" + result.hours()
-                    + " h). Created " + result.tickets() + " tickets. Skipped " + result.skipped() + " matching activities.");
+                    + " h). Created " + result.tickets() + " tickets. Skipped " + result.skipped() + " input rows.");
         } catch (IllegalArgumentException invalid) {
             return show(null, invalid.getMessage());
         } catch (PersistenceException failure) {

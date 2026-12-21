@@ -103,13 +103,19 @@ Choose **OK** and check the days, totals and proposed tickets alongside any exis
 Each row creates a separate unscheduled activity with all its hours allocated to that ticket.
 The import creates missing DSP tickets from WI Description on confirmation and leaves existing tickets unchanged.
 Matching days are skipped, including when rows are reordered.
-Any difference on a supplied DSP day blocks the whole paste.
-Check the existing activities alongside the proposed ones, correct the source or the working day and preview again.
-For example, the demo already contains Seb's DEMO-102 activity on 14 December 2026.
-To try the December sheet without changing demo records, omit that entire date.
+**Confirm** stays visible and the summary explains what blocks it.
+For each differing date, choose **Resolve Conflict**, select a date and choose how to handle Seb's DSP work.
 
-Choose **Confirm** within 15 minutes in the same session.
-Confirm appears only when the preview is valid and there are new activities to save.
+- **Replace** removes all of Seb's DSP activities on that date, including other DSP projects, and records the supplied rows under TDA2.
+- **Append** keeps the existing activities and adds every supplied row, including any overlap.
+- **Skip** ignores the supplied rows for that date and creates no tickets solely for them.
+
+For example, the demo has 1.50 hours on DEMO-102 on 14 December 2026.
+If the paste has 4 hours for that date, Replace gives 4 hours, Append gives 5.50 hours and Skip keeps 1.50 hours.
+Use **Resolve Conflict** again to revise a decision.
+The choices take effect together only when you choose **Confirm**.
+Confirm within 15 minutes of preview in the same session.
+A fresh preview clears all decisions.
 To correct the paste, choose **Preview** again, edit the cells and choose **OK**.
 Each submitted preview replaces the previous one in that session.
 **Cancel** in the dialog leaves the previous preview intact.

@@ -274,23 +274,34 @@ class EditorTest {
                     .isInstanceOf(SecurityException.class);
             var bookmark = interactions.call(operator, () -> {
                 var start = imports.importSebTimesheet();
-                assertThat(start.hideConfirm()).isTrue();
+                assertThat(start.disableConfirm()).isNotNull();
                 var conflict = start.preview(cells.replace("07/", "14/"));
-                assertThat(conflict.getSummary()).contains("differs");
+                assertThat(conflict.getSummary()).contains("Resolve Conflict", "2026-12-14");
+                assertThat(conflict.choices0ResolveConflict()).containsExactly("2026-12-14");
+                assertThat(conflict.getConflicts()).contains("1.50 h recorded", "8.00 h pasted");
                 assertThat(conflict.getExistingWork()).contains("DEMO-102");
-                assertThat(conflict.hideConfirm()).isTrue();
-                var preview = conflict.preview(cells.trim());
+                assertThat(conflict.disableConfirm()).isNotNull();
+                var skipped = conflict.resolveConflict("2026-12-14", SebImport.Resolution.SKIP);
+                assertThat(skipped.disableConfirm()).contains("Nothing to save");
+                var appended = skipped.resolveConflict("2026-12-14", SebImport.Resolution.APPEND);
+                assertThat(appended.getConflicts()).contains("9.50 h total");
+                assertThat(appended.disableConfirm()).isNull();
+                var replaced = appended.resolveConflict("2026-12-14", SebImport.Resolution.REPLACE);
+                assertThat(replaced.getConflicts()).contains("Replace");
+                assertThat(replaced.disableConfirm()).isNull();
+                assertThat(appended.disableConfirm()).isNotNull();
+                var preview = replaced.preview(cells.trim());
                 assertThat(preview.getSummary()).contains("8.00 h");
                 assertThat(preview.getTickets()).contains("Create NEW-1");
                 assertThat(preview.getProposedActivities()).contains("<Planning>", "6.00 h · Title");
                 assertThat(preview.viewModelMemento()).doesNotContain("Planning", "NEW-1");
-                assertThat(preview.hideConfirm()).isFalse();
+                assertThat(preview.disableConfirm()).isNull();
                 return bookmarks.bookmarkForElseFail(preview);
             });
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
             interactions.run(operator, () -> {
                 var other = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
-                assertThat(other.hideConfirm()).isTrue();
+                assertThat(other.disableConfirm()).isNotNull();
                 assertThat(other.default0Preview()).isNull();
                 assertThat(other.confirm().getSummary()).doesNotContain("Saved", "Planning");
             });
@@ -299,7 +310,7 @@ class EditorTest {
                 var restored = bookmarks.lookup(bookmark, SebImportView.class).orElseThrow();
                 assertThat(restored.default0Preview()).isEqualTo(cells.replace("\r\n", "\n"));
                 assertThat(restored.cancel().getSummary()).contains("Cancelled");
-                assertThat(restored.hideConfirm()).isTrue();
+                assertThat(restored.disableConfirm()).isNotNull();
             });
             String monday = "2026-12-07";
             var seb = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Seb")).findFirst().orElseThrow();
@@ -313,7 +324,7 @@ class EditorTest {
                 assertThat(saved.default0Preview()).isNull();
                 var repeat = saved.preview(cells.replace("Planning", "Edited"));
                 assertThat(repeat.getSummary()).contains("0 to add");
-                assertThat(repeat.hideConfirm()).isTrue();
+                assertThat(repeat.disableConfirm()).isNotNull();
             });
             var view = week(client, seb.id(), monday);
             assertThat(view.days().getFirst().entries()).extracting(WeekView.Entry::seconds)
