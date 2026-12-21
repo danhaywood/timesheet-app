@@ -70,3 +70,24 @@ Selecting the day link or calendar event SHALL open the underlying working day.
 - **WHEN** Dan records two DSP activities and one ECP activity and Seb records one DSP activity on the same date
 - **THEN** the DSP period shows Dan with two activities and Seb with one on that date in both views
 - **AND** the flat list still shows all three DSP activities
+
+### Requirement: Navigate invoicing periods and clients
+Previous Period and Next Period SHALL open the adjacent existing period for the same client in chronological order.
+Change Period SHALL offer only that client's periods.
+Previous Client and Next Client SHALL follow client names in case-insensitive alphabetical order, skipping clients without periods.
+Change Client SHALL offer only clients with periods.
+Client navigation SHALL open the period covering the original start date or the nearest date range, preferring the earlier period for equal distances.
+At either end of a list the unavailable direction SHALL be disabled.
+Navigation SHALL leave stored data unchanged.
+
+#### Scenario: Move between split and monthly periods
+- **WHEN** an operator opens DSP Part 1 and selects Next Period
+- **THEN** DSP Part 2 opens
+- **WHEN** the operator switches to ECP with a single December period
+- **THEN** ECP December opens
+- **AND** switching back to DSP opens Part 1 because the ECP period starts on 1 December
+
+#### Scenario: Skip gaps and empty clients
+- **WHEN** a client with no periods sorts between two clients with periods
+- **THEN** Next Client skips the empty client
+- **AND** if the starting date is equally distant from two destination periods the earlier period opens

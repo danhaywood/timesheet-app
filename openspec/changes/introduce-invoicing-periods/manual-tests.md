@@ -126,3 +126,12 @@ Import Seb appears at the top of the period above both tab groups.
 **Given** a demo built with `-Pdemo,editor`, open DSP December Part 1 on a date outside that period.
 **When** you choose **Show Timesheet**, the editor opens the week starting Monday 30 November 2026 for the usual owner.
 **Then** the full week is available, including dates outside the period.
+
+## MT-12 — Navigate periods and clients
+
+**Given** DSP December 2026 Part 1, use Next Period to open Part 2.
+**When** you choose Next Client, ECP December opens without Import Seb.
+**Then** Previous Client returns to DSP Part 1 because ECP December starts on the 1st.
+Use Change Period to select DSP Part 2 and confirm with OK.
+Use Previous Period to return to Part 1.
+Use Change Client to select ECP and confirm that ECP December opens.
