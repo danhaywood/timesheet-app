@@ -173,6 +173,40 @@ class EditorTest {
         }
     }
 
+    @Test void ticketScopeAndAtomicRejection() throws Exception {
+        try (var client = login()) {
+            var monday = "2027-03-01";
+            var dan = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
+            var view = week(client, dan.id(), monday);
+            var ecp = view.tickets().stream().filter(t -> t.number().equals("DEMO-103")).findFirst().orElseThrow();
+            var bad = edit(view, 0, "create", null, """
+                    {"seconds":3600,"tickets":[{"number":"NeverSaved"},%s]}
+                    """.formatted(WeeklyEditor.JSON.writeValueAsString(ecp)));
+            var response = send(client, bad);
+            assertThat(response.required("status").asString()).isEqualTo("conflict");
+            var unchanged = week(client, dan.id(), monday);
+            assertThat(unchanged.days().getFirst().id()).isNull();
+            assertThat(unchanged.tickets()).extracting(WeekView.WorkItem::number).doesNotContain("NeverSaved");
+            var good = edit(view, 0, "create", null, """
+                    {"seconds":3600,"tickets":[{"number":" demo-101 "},{"number":"DSP-NEW"}]}
+                    """);
+            assertThat(call(client, EditorAccess.SAVE, WeeklyEditor.JSON.writeValueAsString(good),
+                    "https://elsewhere.invalid").statusCode()).isEqualTo(403);
+            assertThat(week(client, dan.id(), monday).days().getFirst().id()).isNull();
+            assertThat(send(client, good).required("status").asString()).isEqualTo("accepted");
+            var saved = week(client, dan.id(), monday);
+            var old = view.tickets().stream().filter(t -> t.number().equals("DEMO-101")).findFirst().orElseThrow();
+            var links = saved.days().getFirst().entries().getFirst().links();
+            assertThat(links).hasSize(2).extracting(WeekView.Link::ticket).contains(old.id());
+            assertThat(links).allMatch(link -> link.seconds() == null);
+            assertThat(send(client, bad)).isEqualTo(response);
+            var denied = new DayEdits.Command(good.operation(), "unknown", good.kind(), good.base(),
+                    good.project(), null, null, null, good.patch());
+            var rejected = call(client, EditorAccess.SAVE, WeeklyEditor.JSON.writeValueAsString(denied), root());
+            assertThat(rejected.body()).doesNotContain("accepted", "DSP-NEW", "DEMO-101");
+        }
+    }
+
     @Test void logoutEndsEditorAccess() throws Exception {
         try (var client = login()) {
             var logout = HttpRequest.newBuilder(URI.create(root() + "/timesheet/logout"))
