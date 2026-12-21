@@ -80,6 +80,38 @@ class ConnectedWeekTest {
         assertEquals("60", refreshed.row!!.list("links").last().text("seconds"))
     }
 
+    @Test fun changingPrefixCannotRewriteOrLoseStagedNumbersOnRefresh() {
+        val week = sample(900, false, 2700)
+        val project = JsonObject(week.projects.getValue("p") + ("ticketPrefix" to JsonPrimitive("WI#")))
+        val fresh = ConnectedWeek(JsonObject(week.data + ("projects" to JsonArray(listOf(project)))))
+        val draft = Draft.open(week, week.days.single(), week.entries.single())
+        for (number in listOf("001", "1".repeat(253))) {
+            val staged = draft.copy(number = number).addNumber(week)
+            val refreshed = staged.refreshed(fresh, fresh.days.single())!!
+            assertEquals(listOf(number), refreshed.newNumbers)
+            assertFailsWith<IllegalArgumentException> { refreshed.command(fresh, "retry") }
+        }
+    }
+
+    @Test fun prefixLookupCreationAndClientSwitch() {
+        val original = sample(900, false, 2700)
+        val week = ConnectedWeek(JsonObject(original.data + Json.parseToJsonElement("""
+            {"tickets":[{"id":"t","number":"WI#001","client":"a"},{"id":"old","number":"001","client":"a"}],
+             "projects":[{"id":"p","client":"a","ticketPrefix":"WI#"},{"id":"q","client":"b"}]}
+        """).jsonObject))
+        val draft = Draft.open(week, week.days.single(), week.entries.single())
+        val found = draft.copy(number = " 001 ").addNumber(week)
+        assertEquals(setOf("t"), found.tickets)
+        assertEquals(found, draft.copy(number = "wi#001").addNumber(week))
+        val staged = found.copy(number = "002").addNumber(week)
+        assertEquals(listOf("WI#002"), staged.newNumbers)
+        assertEquals(staged, staged.copy(number = "wi#002").addNumber(week))
+        assertEquals("001", staged.selectProject(week, "q").copy(number = "001").enteredNumber(week))
+        val patch = draft.copy(number = "003").command(week, "op").getValue("patch").jsonObject
+        assertEquals("WI#003", patch.list("tickets").single().text("number"))
+        assertFails { draft.copy(number = "1".repeat(253)).command(week, "op") }
+    }
+
     @Test fun stageMultipleLabelsAndSubmitOnce() {
         val original = sample(900, false, 2700)
         val week = ConnectedWeek(JsonObject(original.data + Json.parseToJsonElement("""

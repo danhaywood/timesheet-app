@@ -74,8 +74,17 @@ data class Draft(
             row?.text("notes").orEmpty(), row?.list("links")?.map { it.text("ticket")!! }?.toSet().orEmpty())
     }
 
-    fun addNumber(week: ConnectedWeek): Draft {
-        val trimmed = number.trim().uppercase()
+    fun enteredNumber(week: ConnectedWeek, input: String = number): String {
+        val code = input.trim().uppercase()
+        val prefix = week.projects[project]?.text("ticketPrefix") ?: return code
+        return if (code.isNotEmpty() && code.all { it in '0'..'9' } && !code.startsWith(prefix))
+            prefix + code else code
+    }
+
+    fun addNumber(week: ConnectedWeek) = stage(week, enteredNumber(week))
+
+    private fun stage(week: ConnectedWeek, trimmed: String): Draft {
+        if (trimmed.length > 255) return this
         if (trimmed.isEmpty() || newNumbers.any { it.equals(trimmed, ignoreCase = true) })
             return copy(number = "")
         val existing = week.eligible(project).singleOrNull {
@@ -105,7 +114,7 @@ data class Draft(
             amount = if (amount == original.amount) latest.amount else amount)
         // A staged number may have been created and allocated in Wicket meanwhile.
         return newNumbers.fold(merged) { draft, staged ->
-            draft.copy(number = staged).addNumber(week)
+            draft.stage(week, staged.trim().uppercase())
         }.copy(number = number)
     }
 
@@ -145,6 +154,10 @@ data class Draft(
                 put("seconds", seconds)
                 if (notes != row?.text("notes").orEmpty()) put("notes", notes.ifEmpty { null })
                 val prior = row?.list("links")?.map { it.text("ticket")!! }?.toSet().orEmpty()
+                require(newNumbers.none { enteredNumber(week, it) != it }) {
+                    "The client prefix changed. Remove and re-enter the affected numeric tickets before saving."
+                }
+                require(enteredNumber(week).length <= 255) { "Use at most 255 characters including the ticket prefix" }
                 val selected = addNumber(week)
                 if (selected.tickets != prior || selected.newNumbers.isNotEmpty()) putJsonArray("tickets") {
                     selected.tickets.sorted().forEach { add(week.tickets.getValue(it)) }

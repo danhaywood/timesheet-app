@@ -196,7 +196,7 @@ fun Editor() {
                         submit = {
                             if (conflict != null) {
                                 busy = true
-                                load(selection, current)
+                                load(selection, current.addNumber(view))
                             } else try { save(pending ?: current.command(view, uuid())) }
                             catch (e: IllegalArgumentException) { notice = e.message.orEmpty() }
                         })
@@ -427,13 +427,19 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val tooLong = draft.enteredNumber(week).length > 255
                         OutlinedTextField(draft.number, { change(draft.copy(number = it.uppercase())) }, Modifier.weight(1f),
-                            label = { Text("New ticket number") }, singleLine = true,
+                            label = { Text("New ticket number") }, singleLine = true, isError = tooLong,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { change(draft.addNumber(week)) }))
-                        OutlinedButton({ change(draft.addNumber(week)) }, enabled = draft.number.isNotBlank()) {
+                        OutlinedButton({ change(draft.addNumber(week)) }, enabled = draft.number.isNotBlank() && !tooLong) {
                             Text("+ Add ticket")
                         }
+                    }
+                    if (draft.enteredNumber(week).length > 255) {
+                        Text("Use at most 255 characters including the ticket prefix", color = MaterialTheme.colorScheme.error)
+                    } else project?.text("ticketPrefix")?.let { prefix ->
+                        Text("Default prefix $prefix · Enter 001 for ${draft.enteredNumber(week, "001")}", color = muted, fontSize = 12.sp)
                     }
                     if (row != null) Row {
                         TextButton({ change(draft.copy(deleting = true)) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
