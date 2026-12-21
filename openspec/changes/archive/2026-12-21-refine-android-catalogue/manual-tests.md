@@ -1,5 +1,11 @@
 # Android project and ticket refinements
 
+## Pixel trial
+
+The user reported that the refinements worked well on a Pixel 6 Pro on 2026-12-21.
+The final trial build was version 1.0 (1), debug, APK ID `e0cca4695bef`.
+Individual manual case results were not reported.
+
 ## Setup
 
 Open `android/` in Android Studio and run the debug app on a Pixel or phone emulator running Android 17 (API 37).

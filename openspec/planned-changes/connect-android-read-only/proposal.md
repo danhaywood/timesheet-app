@@ -10,7 +10,7 @@ Fetch Dan’s selected week and catalogue into an isolated read-only preview, pr
 Keep subcontractor time out of the preview.
 Map stable identities, reconcile starter UUIDs and identify ambiguous matches or unsupported records before enabling uploads.
 Review existing local records separately from the edits tracked since 22b to prevent duplicate uploads.
-Before first connection, agree how Causeway and the shared contract will exchange [project descriptions and protected ticket deletions](../../changes/refine-android-catalogue/proposal.md).
+Before first connection, agree how Causeway and the shared contract will exchange [project descriptions and protected ticket deletions](../../changes/archive/2026-12-21-refine-android-catalogue/proposal.md).
 Align ticket identity examples in the shared contract with Causeway’s uppercase rules.
 
 ## Demonstration

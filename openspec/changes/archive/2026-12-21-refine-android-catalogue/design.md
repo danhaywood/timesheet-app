@@ -1,8 +1,8 @@
 ## Context
 
-The [project editor](../archive/2026-12-20-manage-projects/design.md) edits aliases and six fixed colours.
-[Ticket identity](../archive/2026-12-20-tag-activities-with-tickets/design.md) belongs to a client, while activities own links.
-[22a](../archive/2026-12-21-align-android-catalogue/design.md) fixed the project client and upgraded Room to version 7.
+The [project editor](../2026-12-20-manage-projects/design.md) edits aliases and six fixed colours.
+[Ticket identity](../2026-12-20-tag-activities-with-tickets/design.md) belongs to a client, while activities own links.
+[22a](../2026-12-21-align-android-catalogue/design.md) fixed the project client and upgraded Room to version 7.
 
 ## Goals / Non-Goals
 

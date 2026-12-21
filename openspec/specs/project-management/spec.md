@@ -5,49 +5,52 @@
 Manage the project palette offline and find projects by familiar names while preserving earlier work.
 ## Requirements
 ### Requirement: Manage projects offline
+
 The working timeline SHALL provide access to a flat list of active and inactive projects in airplane mode.
-The user SHALL be able to choose a client when creating a project and edit its name, colour and aliases after creation.
-The form SHALL display uppercase project names while typing or pasting and bring validation into view beside the name, client or affected alias.
-The form SHALL indicate the selected colour independently of colour perception and support cancellation without changes.
+The user SHALL be able to select a client at creation and edit a project's code, colour and optional description.
+The editor SHALL replace alias controls with a description that preserves case, punctuation and line breaks and treats blank input as absent.
+It SHALL display uppercase codes during typing and paste and bring errors into view beside the affected controls.
+Cancelling SHALL discard project changes without publishing them.
+
+A stationary long press on a working palette project or the corresponding accessibility action SHALL open its editor directly.
+A tap, scroll, drag or interrupted press SHALL retain its existing behaviour.
+
+#### Scenario: Edit from the palette
+- **WHEN** a time range is pending and the user long-presses TDA2
+- **THEN** the TDA2 form opens without assigning any time
+- **AND** saving or cancelling returns directly to the timeline with activity history intact
 
 #### Scenario: Create a project
-- **WHEN** the user saves Borealis for HAL with a labelled green swatch and the aliases North and Aurora
-- **THEN** BOREALIS appears once at the end of the active list with the selected colour and both aliases
-- **AND** existing projects retain their relative positions
+- **WHEN** the user saves borealis for HAL with colour #4772E8 and description “North, Aurora”
+- **THEN** BOREALIS appears once at the end of the active list and reopens with the exact description and colour
+- **AND** existing projects retain their order and no alias fields appear
 
 #### Scenario: Cancel a correction
-- **WHEN** the user changes Alpha’s name and colour, adds an alias and cancels
-- **THEN** the list, search results and saved entries remain unchanged
+- **WHEN** the user changes a description, code and colour and cancels the project
+- **THEN** the palette, saved entries and project details retain the previous values
+
+#### Scenario: Clear a description
+- **WHEN** the user saves a whitespace-only description on an existing project
+- **THEN** the project reopens with an empty description and existing activity notes are unchanged
 
 ### Requirement: Find a project by a familiar name
-The manager SHALL ignore case and surrounding or repeated whitespace when comparing names and aliases.
-The form SHALL reject blank or duplicate project names across both lists and blank aliases, repeated aliases or aliases equal to the same project’s name.
-Search SHALL match portions of names and aliases, list each match once with its display name and status and require the user to select the intended project.
-The manager SHALL allow different projects to share aliases.
 
-Project codes SHALL be stored and displayed in locale-independent uppercase and SHALL be globally unique after locale-independent uppercasing, whitespace cleaning and lowercasing.
-The editor SHALL limit the cleaned uppercase code and each cleaned alias to 100 UTF-16 units, reject commas within an alias and limit the comma-space joined aliases to 1000 units.
-Aliases SHALL be compared against the canonical code and each other ignoring case.
+Project codes SHALL remain nonblank, globally unique across active and inactive projects after whitespace cleaning, locale-independent uppercasing and lowercase key comparison, and limited to 100 UTF-16 units after conversion.
+Search SHALL match portions of codes and descriptions ignoring case and surrounding or repeated whitespace.
+Descriptions SHALL be allowed to repeat.
+The manager SHALL show each match once with its status, require explicit selection and exclude hidden aliases from search and validation.
+
+#### Scenario: Find two similarly described projects
+- **WHEN** active TDA1 and inactive TDA2 both have the description “DSP support” and the user searches for “ dsp  SUPPORT ”
+- **THEN** each appears once with its status and neither is automatically selected
 
 #### Scenario: Reject a duplicate
-- **WHEN** an inactive project is named North Star and the user submits “ north  STAR ” as a new project
-- **THEN** the form explains the conflict and preserves the draft for correction
+- **WHEN** inactive STRASSE exists and the user submits “ Straße ” for another client
+- **THEN** the duplicate warning appears by the project code and the draft is retained
 
-#### Scenario: Resolve a shared nickname
-- **WHEN** active Borealis has aliases North and Northern and inactive Atlas has alias North and the user searches for NORTH
-- **THEN** both names appear once with their statuses and neither is automatically chosen
-
-#### Scenario: Detect a server-side collision
-- **WHEN** an inactive project named Straße exists and the user tries to save STRASSE under a different client
-- **THEN** saving fails with a duplicate code explanation and the draft is retained
-
-#### Scenario: Preserve alias spelling
-- **WHEN** the user saves BA-CM (maint) with a valid mixed-case alias and later searches for MAINT
-- **THEN** the project appears once as BA-CM (MAINT) with its mixed-case alias
-
-#### Scenario: Validate aliases before save
-- **WHEN** the user enters one alias containing a comma or a list whose formatted length exceeds 1000
-- **THEN** the editor identifies the problem and leaves the stored aliases unchanged
+#### Scenario: Ignore hidden aliases
+- **WHEN** a retained alias is the only occurrence of “Northern” and the user searches for Northern
+- **THEN** the hidden alias creates no match and does not prevent renaming its project to NORTHERN
 
 ### Requirement: Retire and restore a project
 The user SHALL be able to deactivate and reactivate any project while retaining its identity, aliases and palette position.
@@ -78,7 +81,7 @@ Cancelling or failing a save SHALL preserve the previous assignment.
 - **AND** selecting DSP allows TDA3 to be saved and reopened offline with DSP selected
 
 #### Scenario: Add a client inline
-- **WHEN** the user enters a project name, colour and aliases, then adds and saves Acme in the picker
+- **WHEN** the user enters a project name, colour and description, then adds and saves Acme in the picker
 - **THEN** the draft retains those fields and selects Acme
 - **AND** cancelling the project leaves Acme available with no project created
 
@@ -103,3 +106,21 @@ Retained active projects SHALL remain usable on the timeline during setup.
 - **WHEN** the user assigns Home to Chores and restarts while inactive Admin remains unresolved
 - **THEN** only Admin remains in Needs client and its earlier time is available By project
 - **AND** assigning Admin to HAL removes it from that list without reactivating it
+
+### Requirement: Choose and preview a project colour
+
+The user SHALL be able to select hue and saturation on a wheel, adjust brightness and enter the same opaque colour as #RRGGBB without dragging.
+The picker SHALL show a non-colour selection indicator and preview the project's code using the palette's contrasting text.
+Invalid input SHALL show an inline error and prevent acceptance.
+
+#### Scenario: Choose without dragging
+- **WHEN** the user enters #123ABC and accepts the colour
+- **THEN** the wheel, brightness and preview reflect that value and saving the project retains it after restart
+
+#### Scenario: Discard a colour
+- **WHEN** the user tries a wheel position, adjusts brightness and cancels the picker
+- **THEN** the prior draft colour and unsaved description remain intact
+
+#### Scenario: Correct invalid RGB
+- **WHEN** the user enters #GG0000
+- **THEN** the field explains the required format and the current colour stays unchanged

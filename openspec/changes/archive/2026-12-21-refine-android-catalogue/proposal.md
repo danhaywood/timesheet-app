@@ -1,6 +1,6 @@
 # Refine Android project and ticket editing
 
-[Roadmap before 22b](../../planned-changes/README.md) · [Activity 22a](../archive/2026-12-21-align-android-catalogue/proposal.md)
+[Roadmap before 22b](../../../planned-changes/README.md) · [Activity 22a](../2026-12-21-align-android-catalogue/proposal.md)
 
 ## Why
 
@@ -38,6 +38,6 @@ None.
 ## Impact
 
 Android only, including Compose, Room, upgrade tests and a Pixel trial.
-[22b](../../planned-changes/track-pending-edits/proposal.md) will track these committed edits.
+[22b](../../../planned-changes/track-pending-edits/proposal.md) will track these committed edits.
 Before 22c, align Causeway and the shared contract on descriptions and safe ticket deletion.
 This change leaves the backend, network transport and pending edit count untouched.
