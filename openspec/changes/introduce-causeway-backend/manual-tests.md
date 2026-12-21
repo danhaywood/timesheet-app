@@ -1,0 +1,164 @@
+# Manual tests for introduce-causeway-backend
+
+## Setup
+
+Use Java 21, a WebAssembly GC capable browser and the Maven and Gradle prerequisites in the backend and web READMEs.
+From the worktree root run the following commands.
+
+```sh
+cd backend
+mvn -Pdemo,editor clean verify
+TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar --spring.profiles.active=demo
+```
+
+Restart this disposable in-memory demo between scenarios.
+Sign in at http://127.0.0.1:8080/wicket/ as owner with local-demo and select Europe/London.
+Open the weekly timesheet or http://127.0.0.1:8080/timesheet/index.html and navigate to Monday 14 December 2026.
+Use Wicket List Days to locate seeded records by date and owner.
+Use browser developer tools to inspect POST /graphql, decoding variables.input and the week or submit result as JSON.
+Use only disposable sessions for request replay and discard any copied credentials afterwards.
+The examples use fixed demo fixtures checked on 21 December 2026.
+Blank results are for the next tester.
+
+## MT-1 — Scoped weekly reads and connected weekly view
+
+**Given** the demo week, note the Wicket day count.
+
+**When** switching between Dan, Seb and Andi, inspect each week response and refresh Wicket.
+
+**Then** each response has seven dates and one booked day with revision, activity UUID, project, ticket and allocation.
+Dan has TDA1 from 09:00 to 09:45, Seb has 1.50 hours of unscheduled TDA2 and Andi has BA-CM (maint) from 05:55 to 09:30.
+The count stays unchanged.
+
+Result:
+
+## MT-2 — Edit a working day through both views
+
+**Given** Andi's Monday booking, use Wicket Correct Minutes to change the notes to WicketCheck.
+
+**When** refreshing Compose, check the notes, try an invalid start of 25, then restore 05:55 and save notes of ComposeCheck.
+
+**Then** the invalid input remains editable and Wicket shows ComposeCheck on the same activity with 215 minutes and DEMO-103 unchanged.
+
+Result:
+
+## MT-3 — Edit a working day with owner rules
+
+**Given** Seb's Monday booking, use the keyboard to open the booking and replace 1.50 with 1.25.
+
+**When** attempting to save, check the half-hour validation message and cancel.
+
+**Then** the draft retained 1.25 until cancellation and refresh shows 1.50 hours without a start time.
+
+Result:
+
+## MT-4 — Create and delete on an empty day
+
+**Given** Dan's empty Tuesday, add TDA1 from 23:45 to 24:00.
+
+**When** reloading, cancel a correction, check both views, then delete and confirm.
+
+**Then** the quarter hour counts on Tuesday until deletion and the week returns to 0.75 hours.
+
+Result:
+
+## MT-5 — Atomic day commands
+
+**Given** two adjacent Andi bookings on Tuesday at 09:01–09:29 and 09:29–09:53, open the first shared boundary.
+
+**When** attempting 09:54 and then 09:30, compare the day after each attempt.
+
+**Then** the first attempt changes nothing and the second advances the revision once with 29 and 23 minutes respectively.
+
+Result:
+
+## MT-6 — Client ticket capture
+
+**Given** Dan's empty Tuesday, create an hour of TDA2 and select DEMO-101 plus a new DSP number DEMO-201.
+
+**When** saving, inspect both links and readiness, change only notes, then explicitly clear all links and save.
+
+**Then** ECP tickets were unavailable, both links survived the notes edit and missing allocations were flagged.
+Clearing both leaves one hour with missing work item status.
+
+Result:
+
+## MT-7 — Durable operation receipts
+
+**Given** Andi's Monday entry, use a browser interception tool to forward the next save and add a top-level errors array containing one object with message "partial" to the successful JSON response.
+
+**When** saving notes of ReceiptCheck, remove the interception after the first reply and choose Retry in the same tab.
+
+**Then** no success appears on the partial response, both requests have identical input and the accepted operation and revision are identical.
+Refresh shows ReceiptCheck once.
+
+Result:
+
+## MT-8 — Conflict recovery and concurrent first bookings
+
+**Given** Dan's empty Tuesday in two tabs, draft TDA1 at 10:30–11:30 in one and save 10:00–11:00 in the other.
+
+**When** submitting the stale draft, compare the two intervals, refresh the draft and save 11:00–11:30.
+
+**Then** the conflict preserves the draft and the correction uses a new operation ID.
+Wicket shows one Tuesday with two bookings totalling 1.50 hours.
+
+Result:
+
+## MT-9 — Protected hosting and scoped reads
+
+**Given** a signed-in demo tab, copy a booking POST in developer tools.
+
+**When** replaying it with a different Origin, then signing out and reopening the editor and replaying the original POST with the expired session, inspect the responses.
+
+**Then** neither replay returns booking data or changes time and the browser requires sign-in.
+
+Result:
+
+## MT-10 — Protected hosting and durable receipts after restart
+
+**Given** the isolated HTTPS rehearsal in backend/README.md with fresh file storage, check that demo owners are absent and create an owner, client and project in Wicket.
+
+**When** saving a booking, retain the operation input, restart with the same data directory, sign in again and resend that input with the new session.
+
+**Then** the original receipt returns and the single booking and revision survive.
+Check the secure session cookie and verify that a fresh browser requires sign-in.
+
+Result:
+
+## MT-11 — Independent preview
+
+**Given** the backend is stopped, run `cd web && ./gradlew wasmJsBrowserDevelopmentRun` from the worktree root.
+
+**When** opening the development URL, inspect the network panel.
+
+**Then** the sample week shows 26 hours without a GraphQL request.
+
+Result:
+
+## MT-12 — Viewer comparison
+
+**Given** Java 21 and a stopped demo, run `mvn -f backend/pom.xml -Pviewer-trial -pl viewer-trial -am -Dtest=ViewerTest -Dsurefire.failIfNoSpecifiedTests=false test` from the worktree root.
+
+**When** the loopback comparison completes, inspect the Maven summary.
+
+**Then** ViewerTest passes for the three original viewer modes and the normal application still requires a session as in MT-9.
+
+Result:
+
+## Coverage
+
+| Requirement or behaviour commit | Scenarios |
+| --- | --- |
+| Scoped weekly reads | MT-1, MT-9 |
+| Atomic day commands | MT-2, MT-5, MT-6, MT-8 |
+| Durable operation receipts | MT-7, MT-8, MT-10 |
+| Protected hosting | MT-9, MT-10 |
+| Connected weekly view | MT-1, MT-11 |
+| Edit a working day | MT-2 to MT-5, MT-8 |
+| Client ticket capture | MT-6 |
+| 3bb7cce connects Compose | MT-1 to MT-8, MT-11 |
+| 407af39 hosts the editor | MT-9, MT-10 |
+| d133541 isolates the comparison | MT-12 |
+
+MT-1 to MT-3, MT-11 and MT-12 also check existing fixtures, Wicket, precision rules, standalone preview and viewer comparison behaviour.
