@@ -72,6 +72,36 @@ class ConnectedWeekTest {
         assertEquals("60", refreshed.row!!.list("links").last().text("seconds"))
     }
 
+    @Test fun stageMultipleLabelsAndSubmitOnce() {
+        val original = sample(900, false, 2700)
+        val week = ConnectedWeek(JsonObject(original.data + Json.parseToJsonElement("""
+            {"tickets":[{"id":"t","number":"DEMO-1","client":"a"}],
+             "projects":[{"id":"p","client":"a"},{"id":"q","client":"a"},{"id":"r","client":"b"}]}
+        """).jsonObject))
+        val start = Draft.open(week, week.days.single(), week.entries.single())
+        val staged = start.copy(number = " demo-1 ").addNumber(week)
+            .copy(number = "T2").addNumber(week).copy(number = "t2").addNumber(week)
+            .copy(number = "T3").addNumber(week)
+        assertEquals(setOf("t"), staged.tickets)
+        assertEquals(listOf("T2", "T3"), staged.newNumbers)
+        assertEquals(staged.newNumbers, staged.selectProject(week, "q").newNumbers)
+        assertTrue(staged.selectProject(week, "r").newNumbers.isEmpty())
+        assertTrue(staged.selectProject(week, "r").tickets.isEmpty())
+        val patch = staged.copy(number = "T4").command(week, "save").getValue("patch").jsonObject
+        assertEquals(listOf("DEMO-1", "T2", "T3", "T4"), patch.list("tickets").map { it.text("number") })
+        val current = JsonObject(start.day + ("entries" to JsonArray(listOf(JsonObject(start.row!! +
+            ("links" to Json.parseToJsonElement("""[{"ticket":"t","seconds":900}]""")))))))
+        val pending = start.copy(newNumbers = listOf("demo-1", "T2"), number = "T3")
+        val refreshed = pending.refreshed(week, current)!!
+        assertEquals(setOf("t"), refreshed.tickets)
+        assertEquals(listOf("T2"), refreshed.newNumbers)
+        assertEquals("T3", refreshed.number)
+        val links = refreshed.command(week, "next").getValue("patch").jsonObject.list("tickets")
+        assertEquals(listOf("DEMO-1", "T2", "T3"), links.map { it.text("number") })
+        assertTrue(start.tickets.isEmpty())
+        assertTrue(start.newNumbers.isEmpty())
+    }
+
     @Test fun lateAndPartialResponses() {
         val gate = LoadGate()
         val first = gate.begin()

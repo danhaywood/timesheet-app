@@ -5,14 +5,23 @@ package timesheet
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
 import kotlin.coroutines.resume
@@ -89,7 +98,7 @@ fun Editor() {
                     val day = fresh.days.first { it.text("date") == rebase.day.text("date") }
                     val refreshed = rebase.refreshed(fresh, day)
                     if (refreshed == null) {
-                        notice = "This booking was removed. Cancel to return to the current week."
+                        notice = "This activity was removed. Cancel to return to the current week."
                         return@launch
                     }
                     draft = refreshed
@@ -164,6 +173,9 @@ fun Editor() {
                 if (problem.isBlank()) CircularProgressIndicator() else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(problem)
                     Button({ load(selection) }) { Text("Retry") }
+                    if (selection.owner != null) TextButton({ load(selection.copy(owner = null)) }) {
+                        Text("Load default owner")
+                    }
                 }
             } else {
                 LiveGrid(view) { day, row ->
@@ -171,7 +183,7 @@ fun Editor() {
                     draft = Draft.open(view, day, row)
                 }
                 draft?.let { current ->
-                    BookingForm(view, current, busy, pending != null, conflict, notice,
+                    ActivityForm(view, current, busy, pending != null, conflict, notice,
                         change = { draft = it; notice = "" },
                         cancel = {
                             draft = null
@@ -224,9 +236,17 @@ private fun LiveGrid(week: ConnectedWeek, edit: (JsonObject, JsonObject?) -> Uni
         Row(Modifier.horizontalScroll(rememberScrollState()).width(width).fillMaxHeight()) {
             Column(Modifier.width(225.dp).fillMaxHeight().background(mist).verticalScroll(rememberScrollState())
                 .padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = { edit(week.days.find { it.text("date") == today().toString() } ?: week.days.first(), null) },
+                    enabled = week.owner.text("active") == "true",
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = accent),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text("+ Record Activity", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
                 Text("Week total", color = muted)
                 Text("${hours(week.total)} h", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = ink)
-                if (week.entries.isEmpty()) Text("No bookings yet. Choose a day to add one.", color = muted)
+                if (week.entries.isEmpty()) Text("No activities recorded this week.", color = muted)
                 week.projects.values.filter { week.projectTotal(it.id) > 0 }.forEach { p ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.size(10.dp).background(p.colour(), RoundedCornerShape(3.dp)))
@@ -235,7 +255,7 @@ private fun LiveGrid(week: ConnectedWeek, edit: (JsonObject, JsonObject?) -> Uni
                     }
                 }
                 HorizontalDivider()
-                Text("Bookings", fontWeight = FontWeight.Bold)
+                Text("Activities", fontWeight = FontWeight.Bold)
                 week.days.forEachIndexed { index, day ->
                     day.list("entries").forEach { row ->
                         val title = week.projects.getValue(row.text("project")!!).text("name")!!
@@ -243,6 +263,7 @@ private fun LiveGrid(week: ConnectedWeek, edit: (JsonObject, JsonObject?) -> Uni
                             Text("${weekdays[index]}  " + (row.start?.let { wallTime(it) + "–" + wallTime(row.end!!) }
                                 ?: "${hours(row.seconds)} h"), color = accent, fontSize = 13.sp)
                             Text(title, fontSize = 14.sp)
+                            TicketLabels(week, row)
                             if (row.text("status") != "Ready") Text(row.text("status")!!, color = Color(0xff984800), fontSize = 12.sp)
                         }
                     }
@@ -255,7 +276,7 @@ private fun LiveGrid(week: ConnectedWeek, edit: (JsonObject, JsonObject?) -> Uni
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("${weekdays[index]}  ${day.text("date")!!.takeLast(2)}", fontWeight = FontWeight.Bold,
                                 color = if (day.text("date") == today().toString()) accent else ink)
-                            TextButton({ edit(day, null) }, enabled = week.owner.text("active") == "true") { Text("+ Add") }
+                            TextButton({ edit(day, null) }, enabled = week.owner.text("active") == "true") { Text("Record") }
                         }
                     }
                 }
@@ -283,6 +304,7 @@ private fun LiveGrid(week: ConnectedWeek, edit: (JsonObject, JsonObject?) -> Uni
                                         Column(Modifier.padding(horizontal = 5.dp)) {
                                             Text(project.text("name")!!, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                             Text("${wallTime(start)}–${wallTime(row.end!!)}", fontSize = 11.sp)
+                                            TicketLabels(week, row)
                                             Text(row.text("notes").orEmpty(), fontSize = 12.sp)
                                         }
                                     }
@@ -319,18 +341,27 @@ private fun LiveGrid(week: ConnectedWeek, edit: (JsonObject, JsonObject?) -> Uni
 }
 
 @Composable
-private fun BookingForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry: Boolean,
+private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry: Boolean,
                         conflict: JsonObject?, notice: String, change: (Draft) -> Unit,
                         cancel: () -> Unit, submit: () -> Unit) {
     val row = draft.row
     val project = week.projects[draft.project]
     val title = when {
-        draft.deleting -> "Delete booking?"
+        draft.deleting -> "Delete activity?"
         draft.boundary -> "Adjust boundary"
-        row == null -> "New booking"
-        else -> "Edit booking"
+        row == null -> "Record Activity"
+        else -> "Edit Activity"
     }
-    AlertDialog(onDismissRequest = {}, title = { Text("$title · " + draft.day.text("date"), fontSize = 20.sp) },
+    AlertDialog(
+        properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = !busy && !retry),
+        onDismissRequest = { if (!busy && !retry) cancel() },
+        modifier = Modifier.onPreviewKeyEvent {
+            if (!busy && !retry && it.key == Key.Escape && it.type == KeyEventType.KeyDown) {
+                cancel()
+                true
+            } else false
+        },
+        title = { Text("$title · " + draft.day.text("date"), fontSize = 20.sp) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -340,19 +371,26 @@ private fun BookingForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry:
                     val duration = if (draft.from.isNotBlank()) "${draft.from}–${draft.until}"
                         else draft.amount + if (week.minuteRule) " min" else " h"
                     val numbers = draft.tickets.map { week.tickets[it]?.text("number") ?: it } +
-                        listOfNotNull(draft.number.takeIf { it.isNotBlank() })
+                        draft.newNumbers + listOfNotNull(draft.number.takeIf { it.isNotBlank() })
                     Text("Your draft · $duration ${draft.notes} " + numbers.joinToString())
                 } else if (busy) LinearProgressIndicator()
                 else if (retry) Text("Retry uses the original operation ID. Check the refreshed day if you cancel.")
-                else if (draft.deleting) Text("Remove this booking and its ticket links from " + project?.text("name") + "?")
+                else if (draft.deleting) Text("Remove this activity and its ticket links from " + project?.text("name") + "?")
                 else if (draft.boundary) {
                     OutlinedTextField(draft.until, { change(draft.copy(until = it)) }, label = { Text("Shared time") })
                 } else {
                     if (row == null) {
+                        val dateChoices = week.days.mapIndexed { index, day ->
+                            val date = day.text("date")!!
+                            date to "${weekdays[index]} $date"
+                        }.toMap()
+                        Choice(dateChoices.getValue(draft.day.text("date")!!), dateChoices) { date ->
+                            change(draft.copy(day = week.days.first { it.text("date") == date }))
+                        }
                         Choice(project?.text("name") ?: "Choose a project", week.projects.values.filter {
                             it.text("active") == "true"
                         }.associate { it.id to (it.text("clientName") + " / " + it.text("name")) }) {
-                            change(draft.copy(project = it, tickets = emptySet(), number = ""))
+                            change(draft.selectProject(week, it))
                         }
                     } else {
                         Text(project?.text("name") + " · " + row.text("status"), fontWeight = FontWeight.Bold)
@@ -370,21 +408,31 @@ private fun BookingForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry:
                     }
                     Text("Leave start blank for unscheduled work.", color = muted, fontSize = 12.sp)
                     OutlinedTextField(draft.notes, { change(draft.copy(notes = it)) }, Modifier.fillMaxWidth(),
-                        label = { Text("Notes") }, maxLines = 4)
+                        label = { Text("Notes") }, minLines = 3, maxLines = 6)
                     Text("Tickets · " + project?.text("clientName").orEmpty(), fontWeight = FontWeight.Bold)
-                    week.eligible(draft.project).forEach { ticket ->
-                        val selected = ticket.id in draft.tickets
-                        val seconds = row?.list("links")?.find { it.text("ticket") == ticket.id }?.text("seconds")?.toLong()
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(selected, { checked ->
-                                change(draft.copy(tickets = if (checked) draft.tickets + ticket.id else draft.tickets - ticket.id))
-                            })
-                            Text(ticket.text("number") + " " + ticket.text("summary").orEmpty() +
-                                    (seconds?.let { " · ${hours(it)} h" } ?: ""))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        week.eligible(draft.project).forEach { ticket ->
+                            val selected = ticket.id in draft.tickets
+                            val seconds = row?.list("links")?.find { it.text("ticket") == ticket.id }?.text("seconds")?.toLong()
+                            val label = listOfNotNull(ticket.text("number"), ticket.text("summary"),
+                                seconds?.let { "${hours(it)} h" }).joinToString(" · ")
+                            TicketChip(label, selected) {
+                                change(draft.copy(tickets = if (selected) draft.tickets - ticket.id else draft.tickets + ticket.id))
+                            }
+                        }
+                        draft.newNumbers.forEach { number ->
+                            TicketChip(number, true) { change(draft.copy(newNumbers = draft.newNumbers - number)) }
                         }
                     }
-                    OutlinedTextField(draft.number, { change(draft.copy(number = it)) },
-                        label = { Text("New ticket number") }, singleLine = true)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(draft.number, { change(draft.copy(number = it)) }, Modifier.weight(1f),
+                            label = { Text("New ticket number") }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { change(draft.addNumber(week)) }))
+                        OutlinedButton({ change(draft.addNumber(week)) }, enabled = draft.number.isNotBlank()) {
+                            Text("+ Add ticket")
+                        }
+                    }
                     if (row != null) Row {
                         TextButton({ change(draft.copy(deleting = true)) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                         if (week.adjacent(draft.day, row) != null) TextButton(
@@ -395,13 +443,37 @@ private fun BookingForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry:
                 }
             }
         },
-        dismissButton = { TextButton(cancel, enabled = !busy) { Text("Cancel") } },
+        dismissButton = {
+            OutlinedButton(onClick = cancel, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Cancel")
+            }
+        },
         confirmButton = { Button(submit, enabled = !busy) {
             Text(when {
                 conflict != null -> "Refresh draft"
                 retry -> "Retry"
                 draft.deleting -> "Confirm delete"
+                row == null -> "Record"
                 else -> "Save"
             })
         } })
+}
+
+
+@Composable
+private fun TicketChip(label: String, selected: Boolean, toggle: () -> Unit) {
+    FilterChip(selected = selected, onClick = toggle, shape = RoundedCornerShape(16.dp),
+        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = accent, selectedLabelColor = Color.White),
+        label = { Text(if (selected) "$label  ×" else "+  $label") })
+}
+
+@Composable
+private fun TicketLabels(week: ConnectedWeek, row: JsonObject) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        row.list("links").forEach { link ->
+            val number = week.tickets[link.text("ticket")]?.text("number") ?: return@forEach
+            Text(number, Modifier.background(Color(0xffdee9ff), RoundedCornerShape(8.dp))
+                .padding(horizontal = 6.dp, vertical = 1.dp), color = Color(0xff214da1), fontSize = 11.sp)
+        }
+    }
 }

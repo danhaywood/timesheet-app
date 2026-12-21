@@ -60,6 +60,7 @@ data class Draft(
     val day: JsonObject, val row: JsonObject?, val project: String,
     val from: String, val until: String, val amount: String,
     val notes: String, val tickets: Set<String>, val number: String = "",
+    val newNumbers: List<String> = emptyList(),
     val deleting: Boolean = false, val boundary: Boolean = false
 ) {
     companion object {
@@ -70,6 +71,21 @@ data class Draft(
             row?.text("notes").orEmpty(), row?.list("links")?.map { it.text("ticket")!! }?.toSet().orEmpty())
     }
 
+    fun addNumber(week: ConnectedWeek): Draft {
+        val trimmed = number.trim()
+        if (trimmed.isEmpty() || newNumbers.any { it.equals(trimmed, ignoreCase = true) })
+            return copy(number = "")
+        val existing = week.eligible(project).singleOrNull {
+            it.text("number")?.equals(trimmed, ignoreCase = true) == true
+        }
+        return if (existing == null) copy(number = "", newNumbers = newNumbers + trimmed)
+            else copy(number = "", tickets = tickets + existing.id)
+    }
+
+    fun selectProject(week: ConnectedWeek, id: String) =
+        if (week.projects[project]?.text("client") == week.projects[id]?.text("client")) copy(project = id)
+        else copy(project = id, tickets = emptySet(), number = "", newNumbers = emptyList())
+
     fun canMoveBoundary(week: ConnectedWeek) =
         week.adjacent(day, row) != null && this == open(week, day, row)
 
@@ -78,12 +94,16 @@ data class Draft(
         if (row != null && entry == null) return null
         val original = open(week, day, row)
         val latest = open(week, current, entry)
-        return copy(day = current, row = entry,
+        val merged = copy(day = current, row = entry, newNumbers = emptyList(),
             notes = if (notes == original.notes) latest.notes else notes,
             tickets = (latest.tickets - (original.tickets - tickets)) + (tickets - original.tickets),
             from = if (from == original.from) latest.from else from,
             until = if (until == original.until) latest.until else until,
             amount = if (amount == original.amount) latest.amount else amount)
+        // A staged number may have been created and allocated in Wicket meanwhile.
+        return newNumbers.fold(merged) { draft, staged ->
+            draft.copy(number = staged).addNumber(week)
+        }.copy(number = number)
     }
 
     fun command(week: ConnectedWeek, operation: String): JsonObject = buildJsonObject {
@@ -100,7 +120,7 @@ data class Draft(
         put("project", requireNotNull(week.projects[project]) { "Choose a project" })
         row?.let { put("activity", it.id) }
         if (boundary) {
-            put("right", requireNotNull(week.adjacent(day, row)) { "No adjacent booking" }.id)
+            put("right", requireNotNull(week.adjacent(day, row)) { "No adjacent activity" }.id)
             put("boundary", parseTime(until))
         } else if (!deleting) {
             val start = from.takeIf { it.isNotBlank() }?.let(::parseTime)
@@ -122,9 +142,10 @@ data class Draft(
                 put("seconds", seconds)
                 if (notes != row?.text("notes").orEmpty()) put("notes", notes.ifEmpty { null })
                 val prior = row?.list("links")?.map { it.text("ticket")!! }?.toSet().orEmpty()
-                if (tickets != prior || number.isNotBlank()) putJsonArray("tickets") {
-                    tickets.sorted().forEach { add(week.tickets.getValue(it)) }
-                    if (number.isNotBlank()) addJsonObject { put("number", number.trim()) }
+                val selected = addNumber(week)
+                if (selected.tickets != prior || selected.newNumbers.isNotEmpty()) putJsonArray("tickets") {
+                    selected.tickets.sorted().forEach { add(week.tickets.getValue(it)) }
+                    selected.newNumbers.forEach { number -> addJsonObject { put("number", number) } }
                 }
             }
         }

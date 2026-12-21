@@ -38,7 +38,7 @@ class ApplicationPages {
         return page("index").replace("EDITOR_LINK", editorAvailable()
                 ? "href=\"/timesheet/index.html\"" : "aria-disabled=\"true\"")
                 .replace("EDITOR_DETAIL", editorAvailable()
-                        ? "Book time, adjust intervals and link tickets."
+                        ? "Record activities, adjust times and link tickets."
                         : "Build with -Peditor to include the weekly view.");
     }
 

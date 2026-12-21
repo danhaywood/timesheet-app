@@ -26,7 +26,7 @@ Use **Projects → List All** to check the saved project.
 Open **Timesheets → List Days** to see three examples for 14 December 2026.
 The [demo scenario](webapp/src/main/java/com/danhaywood/timesheetapp/TimesheetDemo.java) composes [Causeway persona builders](module-timesheet/src/main/java/com/danhaywood/timesheetapp/fixture) for three owners, four clients, thirteen projects and the following activities.
 
-| Owner | Project | Ticket | Booking |
+| Owner | Project | Ticket | Activity |
 | --- | --- | --- | --- |
 | Dan | TDA1 | DEMO-101 | 09:00–09:45 |
 | Seb | TDA2 | DEMO-102 | 1.50 h without start or end |
@@ -38,10 +38,17 @@ Either `prod` or `production` disables seeding even if `demo` is also active.
 ## Record and review a working day
 
 Use **Owners → Create Owner** for decimal hour increments or **Create Minute Owner** for whole minutes.
+Owner names must be unique across both kinds after trimming, collapsing whitespace and ignoring case.
+Use **Assign Login** beside Login to set the default owner for a login or clear the field to release the mapping.
+The demo maps `owner` to Dan.
+Both the weekly editor and Open Day prefer the linked active owner and allow switching to another owner.
+Without an active mapping the first active owner in name order is selected when available.
+This preference does not change access rights.
+
 Select **Timesheets → Open Day** with an owner and date to open or create the day.
 
 - Dan uses **Record** with a 0.25 h increment.
-  Enter 0.75 h starting at 09:00 for a booking ending at 09:45.
+  Enter 0.75 h starting at 09:00 for an activity ending at 09:45.
 - Seb uses **Record** with a 0.50 h increment.
   Enter 1.50 h and leave the start blank for a duration-only DSP row.
   Keep separate rows even when they share a date and ticket.
@@ -61,8 +68,21 @@ Create work items under **Tickets → Create Ticket** and use **Add Ticket** on 
 Use **Allocate** on a link to set or clear an amount.
 For minute owners use **Add Ticket Minutes** and **Allocate Minutes** with whole minutes, such as 215 for Andi's example.
 The export status highlights missing or mismatched amounts for itemised clients such as DSP.
-Correcting a booking preserves the existing breakdown.
+Correcting an activity preserves the existing breakdown.
 Moving a ticket within the same day transfers its amount and leaves both activity durations unchanged.
+
+## Manage related activities
+
+On the working day, use **Record** or **Record Minutes** on the Activities collection.
+The activity's Tickets collection offers **Add Ticket** or **Add Ticket Minutes**.
+Actions such as **Toggle Active** sit beside the property they change.
+
+Deleting a project or owner with children requires explicitly checking **Remove related data also?**.
+The option is hidden when there are no children.
+Removing an owner also removes their days, activities and ticket links.
+Removing a project removes its activities and links, preserving the working days and other projects.
+Both operations retain shared client tickets.
+Use **Toggle Active** to keep historical activities.
 
 ## Build and run from a terminal
 
@@ -110,7 +130,11 @@ The editor profile invokes the web Gradle wrapper before Maven packages the exec
 A normal build also copies an existing web distribution when available.
 Sign in through [Wicket](http://127.0.0.1:8080/wicket/) and choose **Timesheets → Weekly Timesheet** or open [the editor](http://127.0.0.1:8080/timesheet/).
 Choose the week of 14 December 2026 for the demo.
-Use **+ Add** or select a booking on the timeline or in the list.
+Choose **Record Activity** and pick the day and project, or use **Record** beneath a specific date.
+Select an activity on the timeline or in the list to edit it.
+Click ticket labels to toggle them and use **+ Add ticket** to stage as many new numbers as needed.
+Record or Save submits all changes together.
+Cancel discards staged labels and other draft changes.
 A blank start means unscheduled work.
 Use Wicket for catalogue changes and allocating amounts, then refresh the week.
 Keep the tab open after a lost reply and choose Retry to use the same operation ID.
@@ -130,6 +154,8 @@ The current single operator can administer every configured owner.
    Supply the database path without a file extension.
    EclipseLink creates missing tables on first start, including editor receipts.
    This is for a new database and does not migrate an older schema.
+   Before upgrading an existing database, back it up and migrate the owner table to include a nullable unique login and a non-null unique nameKey populated with the normalised name.
+   Resolve duplicate names before applying the unique constraint.
 3. Keep the listener on loopback and put a TLS reverse proxy on a dedicated hostname in front of it.
    Redirect HTTP to HTTPS and overwrite incoming forwarding headers at the trusted proxy.
    Forward the original host, HTTPS scheme and public port so same-origin POST checks see the public URL.
@@ -138,10 +164,10 @@ The current single operator can administer every configured owner.
    To expose the authenticated explorer, also allow /graphiql, /graphiql/, /graphiql/schema and the /webjars/ paths for graphiql, react and react-dom.
    Disable proxy caching for these routes and reject other application paths.
    Keep cross-origin access disabled.
-4. Check that anonymous requests cannot read days, then sign in, save a booking, restart and confirm its duration and links.
+4. Check that anonymous requests cannot read days, then sign in, record an activity, restart and confirm its duration and links.
    Test logout and rejection of requests from another origin.
    Rehearse these checks before exposing a live instance.
 5. Stop the service before copying the complete data directory to a protected backup alongside the corresponding artifact version.
-   Rehearse restoring the copy into an isolated directory and verify bookings and receipts before rollout.
+   Rehearse restoring the copy into an isolated directory and verify activities and receipts before rollout.
    For rollback, disable editor and GraphQL routes, stop writes, retain the current data and restore the matching database and application together.
    Account for edits made since the backup before reopening access.
