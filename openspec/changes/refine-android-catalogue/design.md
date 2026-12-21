@@ -13,6 +13,13 @@ Exclude bulk deletion, automatic removal of unlinked tickets, project reassignme
 
 ## Decisions
 
+### Identify trial builds
+
+Expose About via an information button next to Undo and Redo.
+Read version and variant from BuildConfig and format the package update time in the device timezone.
+Show the first 12 hexadecimal digits of the installed base APK’s SHA-256 so successive debug builds with identical version numbers can be compared with a local APK.
+Read the file off the main thread only on demand and keep the version visible even if the file is unavailable.
+
 ### Open the editor directly from the palette
 
 Let the existing timeline gesture handler distinguish a stationary hold from a tap, scroll or drag using Android’s long-press timeout and movement threshold.

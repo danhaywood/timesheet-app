@@ -10,6 +10,7 @@ Preparing or cleaning up a client's tickets currently requires opening a booking
 
 ## What Changes
 
+- Open About from the timeline to identify the installed Android build offline.
 - Long-press an active project in the working palette to edit it directly and return to the timeline.
 - Replace alias entry with an optional project description and search by code or description.
   Retain existing aliases privately during the upgrade.
@@ -29,6 +30,7 @@ None.
 
 ### Modified Capabilities
 
+- `daily-timeline` — show the installed app version and build details.
 - `project-management` — edit and find descriptions, choose accessible colours and open client tickets.
 - `activity-tickets` — manage shared tickets independently of activity tags and protect history.
 - `local-timesheet-storage` — migrate descriptions and save catalogue edits atomically offline.

@@ -27,3 +27,8 @@
 
 - [x] 5.1 Open the selected project editor on a stationary long press or accessible long-click and return directly to the timeline.
 - [x] 5.2 Verify editing, cancellation, range selection and existing palette gestures.
+
+## 6. Installed version
+
+- [ ] 6.1 Add an accessible About dialog with version, variant, installation time and an offline build identifier.
+- [ ] 6.2 Verify installed package details, dismissal and timeline state on Android.
