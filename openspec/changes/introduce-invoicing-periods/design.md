@@ -24,6 +24,8 @@ Display the client, label and range in the title, with an Identity and Metadata 
 Select work using the activity's project client and working day date.
 This includes manual bookings, avoids backfilling foreign keys and prevents a multi-client working day from acquiring one incorrect period.
 A boundary change affects the selection immediately and leaves the underlying bookings unchanged.
+For reverse navigation, show a single matching period in the working day's Identity fieldset or multiple matching periods beneath Time.
+The working day stays with its owner even when a period is amended or work for another client is recorded.
 Gaps are allowed because periods need not be prepared for every client before recording time.
 
 ### Enforce non-overlap on every write

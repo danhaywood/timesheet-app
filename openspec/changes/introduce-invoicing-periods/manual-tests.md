@@ -143,3 +143,11 @@ Check that clients, projects and tickets each have a section containing their li
 **When** you open **Activities**, the invoicing period section precedes the timesheet section.
 Select **Invoicing Periods**, open DSP December Part 1 and choose **Import Seb**.
 **Then** selecting the **Invoicing Period** property opens the same DSP period.
+
+## MT-14 — Follow a working day's period links
+
+**Given** the demo, open DSP December Part 2 and select Seb's calendar event on 14 December.
+**Then** Invoicing Period in Identity opens DSP December Part 2 again.
+**When** you add an hour of ECP work to Dan's existing 14 December day, inspect Dan's Working Day.
+**Then** Invoicing Periods under Time lists DSP Part 2 and ECP December once each.
+Select the ECP row's icon and check that ECP December opens.

@@ -91,3 +91,17 @@ Navigation SHALL leave stored data unchanged.
 - **WHEN** a client with no periods sorts between two clients with periods
 - **THEN** Next Client skips the empty client
 - **AND** if the starting date is equally distant from two destination periods the earlier period opens
+
+### Requirement: Navigate from a working day to its invoicing periods
+A working day SHALL link to each period covering its date for a client represented by its activities.
+The links SHALL reflect the current activities and period dates without changing ownership of the day.
+
+#### Scenario: One or more matching clients
+- **WHEN** two activities on the same day fall in DSP Part 2
+- **THEN** Identity shows a single Invoicing Period link to DSP Part 2
+- **WHEN** the owner records an ECP activity covered by ECP December on that day
+- **THEN** the Invoicing Periods collection replaces the single link and lists both periods once
+
+#### Scenario: No matching work
+- **WHEN** a working day is empty or none of its activities has a matching period
+- **THEN** neither the period link nor the collection is shown
