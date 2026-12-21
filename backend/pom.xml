@@ -23,7 +23,21 @@
 
     <properties>
         <java.version>21</java.version>
+        <timesheet.default-profile>default</timesheet.default-profile>
     </properties>
+
+    <profiles>
+        <profile>
+            <id>demo</id>
+            <properties>
+                <timesheet.default-profile>demo</timesheet.default-profile>
+            </properties>
+        </profile>
+        <profile>
+            <id>viewer-trial</id>
+            <modules><module>viewer-trial</module></modules>
+        </profile>
+    </profiles>
 
     <dependencyManagement>
         <dependencies>
@@ -36,10 +50,4 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
-    <profiles>
-        <profile>
-            <id>viewer-trial</id>
-            <modules><module>viewer-trial</module></modules>
-        </profile>
-    </profiles>
 </project>

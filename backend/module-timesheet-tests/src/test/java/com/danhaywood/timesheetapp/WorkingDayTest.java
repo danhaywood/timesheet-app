@@ -44,17 +44,22 @@ class WorkingDayTest {
     }
 
     @Test void decimalBookingsNeedNoPlacement() {
-        var seb = new WorkingDay(new TimesheetOwner("Seb", hours(".01")), date);
-        var andi = new WorkingDay(new TimesheetOwner("Andi", hours(".01")), date);
-        seb.record(one, hours("2.20"), null, null);
-        andi.record(other, hours("1.35"), null, null);
+        var seb = new WorkingDay(new TimesheetOwner("Seb", hours(".50")), date);
+        var decimal = new WorkingDay(new TimesheetOwner("Decimal", hours(".01")), date);
+        seb.record(one, hours("2.50"), null, null);
+        decimal.record(other, hours("1.35"), null, null);
         var work = seb.getActivities().getFirst();
         assertThat(work.getEndTime()).isNull();
         assertThat(work.getExportStatus()).isEqualTo("Missing work item");
-        work.addTicket(new Ticket(dsp, "WI#001"), hours("2.20"));
+        assertThatIllegalArgumentException().isThrownBy(() -> seb.record(one, hours("1.25"), null, null));
+        assertThatIllegalArgumentException().isThrownBy(() -> work.correct(hours("1.25"), null, null));
+        var ticket = new Ticket(dsp, "WI#001");
+        assertThatIllegalArgumentException().isThrownBy(() -> work.addTicket(ticket, hours("1.25")));
+        work.addTicket(ticket, hours("2.50"));
+        assertThatIllegalArgumentException().isThrownBy(() -> work.getTickets().getFirst().allocate(hours("1.25")));
         assertThat(work.getExportStatus()).isEqualTo("Ready");
-        assertThat(andi.getActivities().getFirst().getExportStatus()).isEqualTo("Ready");
-        assertThat(andi.getTotalHours()).isEqualByComparingTo("1.35");
+        assertThat(decimal.getActivities().getFirst().getExportStatus()).isEqualTo("Ready");
+        assertThat(decimal.getTotalHours()).isEqualByComparingTo("1.35");
         assertThatIllegalArgumentException().isThrownBy(() -> seb.record(one, hours(".011"), null, null));
     }
 
@@ -101,5 +106,66 @@ class WorkingDayTest {
         assertThatIllegalArgumentException().isThrownBy(() -> day.record(two, hours("1"), null, null));
         b.remove();
         assertThat(day.getTotalHours()).isEqualByComparingTo("2");
+    }
+
+    @Test void preservesExactIntervalsAndRejectsInvalidChangesAtomically() {
+        var minutes = new WorkingDay(TimesheetOwner.wholeMinutes("Andi"), date);
+        minutes.add(other, 28 * 60, LocalTime.of(9, 1), null);
+        minutes.add(other, 24 * 60, LocalTime.of(9, 29), null);
+        var left = minutes.getActivities().getFirst();
+        var right = minutes.getActivities().getLast();
+        left.adjustBoundary(LocalTime.of(9, 30));
+        assertThatIllegalArgumentException().isThrownBy(() -> left.adjustBoundary(LocalTime.of(9, 31, 1)));
+        assertThatIllegalArgumentException().isThrownBy(() -> minutes.correct(left, 30 * 60, left.getStartTime(), null));
+        assertThatIllegalArgumentException().isThrownBy(() -> minutes.add(other, 61, null, null));
+        assertThat(left.durationSeconds()).isEqualTo(29 * 60);
+        assertThat(right.durationSeconds()).isEqualTo(23 * 60);
+        assertThat(right.getStartTime()).isEqualTo(LocalTime.of(9, 30));
+        assertThat(right.getEndTime()).isEqualTo("09:53");
+        day.record(one, hours(".75"), LocalTime.of(9, 0), null);
+        var dan = day.getActivities().getFirst();
+        assertThatIllegalArgumentException().isThrownBy(() -> dan.correct(hours(".75"), LocalTime.of(9, 5), null));
+        assertThat(dan.getEndTime()).isEqualTo("09:45");
+    }
+
+    @Test void minuteActionsRejectMixedInputsAndPreserveExactTicketTransfers() {
+        var minutes = new WorkingDay(TimesheetOwner.wholeMinutes("Custom"), date);
+        var start = LocalTime.of(23, 59);
+        assertThat(minutes.validateRecordMinutes(other, start, LocalTime.MIDNIGHT, 1, null)).isNotNull();
+        assertThat(minutes.validateRecordMinutes(other, start, null, null, null)).isNotNull();
+        minutes.recordMinutes(other, start, LocalTime.MIDNIGHT, null, null);
+        minutes.recordMinutes(other, null, null, 215, null);
+        var a = minutes.getActivities().getFirst();
+        var b = minutes.getActivities().getLast();
+        assertThat(a.getEndTime()).isEqualTo("24:00");
+        assertThat(a.default1CorrectMinutes()).isEqualTo(LocalTime.MIDNIGHT);
+        assertThat(b.default2CorrectMinutes()).isEqualTo(215);
+        assertThatIllegalArgumentException().isThrownBy(() -> a.correctMinutes(start, null, null, null));
+        var workItem = new Ticket(ecp, "1");
+        assertThat(a.validateAddTicketMinutes(null, 1)).isNotNull();
+        assertThat(a.validateAddTicketMinutes(new Ticket(dsp, "1"), 1)).isNotNull();
+        assertThat(a.validateAddTicketMinutes(workItem, 0)).isNotNull();
+        assertThat(a.validateAddTicketMinutes(workItem, null)).isNull();
+        assertThat(a.validateAddTicketMinutes(workItem, 1)).isNull();
+        a.addTicketMinutes(workItem, null);
+        assertThat(a.validateAddTicketMinutes(workItem, 1)).isNotNull();
+        var ticket = a.getTickets().getFirst();
+        assertThatIllegalArgumentException().isThrownBy(() -> ticket.allocateMinutes(0));
+        ticket.allocateMinutes(1);
+        ticket.moveTo(b);
+        assertThat(b.getTickets().getFirst().default0AllocateMinutes()).isEqualTo(1);
+        assertThat(a.getTickets()).isEmpty();
+    }
+
+    @Test void roundsOnlyAfterSummingEachGroup() {
+        var minutes = new WorkingDay(TimesheetOwner.wholeMinutes("Andi"), LocalDate.of(2026, 4, 28));
+        minutes.add(other, 88 * 60, LocalTime.of(3, 42), null);
+        minutes.add(other, 81 * 60, LocalTime.of(5, 27), null);
+        minutes.add(other, 52 * 60, LocalTime.of(9, 5), null);
+        minutes.add(other, 28 * 60, LocalTime.of(9, 59), null);
+        assertThat(minutes.getActivities().getLast().getHours()).isEqualByComparingTo(".47");
+        assertThat(minutes.getTotalHours()).isEqualByComparingTo("4.15");
+        assertThat(minutes.projectHours(other)).isEqualByComparingTo("4.15");
+        assertThat(minutes.clientHours(ecp)).isEqualByComparingTo("4.15");
     }
 }

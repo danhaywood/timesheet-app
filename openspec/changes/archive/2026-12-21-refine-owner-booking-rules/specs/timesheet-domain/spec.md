@@ -1,0 +1,62 @@
+## MODIFIED Requirements
+
+### Requirement: Persistent working days
+The backend SHALL enforce one working day per owner and date, positive durations in whole owner increments, optional time placement and non-overlap for timed bookings.
+It SHALL count each activity once regardless of ticket count, keep archive status independent of retirement and advance the day version on child changes.
+
+#### Scenario: Book time independently
+- **WHEN** Dan records adjacent quarter-hour activities ending at 24:00 and Seb records 2.50 hours without a start on the same date
+- **THEN** their totals remain independent and Seb has no calculated start or end
+
+#### Scenario: Change a day atomically
+- **WHEN** a shared boundary changes or a ticket moves between activities
+- **THEN** both sides change together or neither changes
+- **AND** an overlap, invalid increment or stale concurrent edit cannot corrupt the day
+
+### Requirement: Deferred work item checks
+The backend SHALL allow incomplete ticket capture and require DSP work item amounts to be positive whole owner increments summing to booked hours before export.
+ECP, Home and HAL SHALL allow untagged activities.
+The backend SHALL preserve explicit allocations on correction and flag any discrepancy.
+
+#### Scenario: Reconcile Dan's DSP time
+- **WHEN** Dan books 0.50 hours with three DSP tickets
+- **THEN** the booking saves but needs at least 0.75 hours for those links
+- **AND** removing one link and allocating 0.25 hours to each remaining ticket makes it ready
+- **AND** increasing the booking to 1.00 hours leaves both amounts intact and flags the shortfall
+
+#### Scenario: Preserve decimal hours
+- **WHEN** Seb books 2.50 DSP hours and Andi records 05:55–09:30 for ECP without tickets
+- **THEN** Seb's 2.50 hours and Andi's 215 minutes are preserved and only Seb's booking needs itemisation
+
+## ADDED Requirements
+
+### Requirement: Owner booking precision
+The backend SHALL configure booking precision independently of reporting precision per owner and enforce it on creation, correction, boundary changes and explicit ticket amounts.
+Authenticated operators SHALL be able to record and correct these bookings in Wicket.
+
+#### Scenario: Keep Dan's quarter hours
+- **WHEN** Dan records 09:00–09:45 and attempts to move the start to 09:05
+- **THEN** the correction fails and the original 45 minutes remain intact
+
+#### Scenario: Preserve Seb's separate DSP rows
+- **WHEN** Seb records 2.00 h and 6.00 h without times for the same date and ticket
+- **THEN** both activities remain distinct with no invented times and total 8.00 h
+- **AND** a duration or ticket amount of 1.25 h is rejected because Seb uses 0.50 h increments
+
+#### Scenario: Retain Andi's clock times
+- **WHEN** Andi's 05:55–09:30 ECP booking is saved, reloaded and edited only to change the notes
+- **THEN** both endpoints and the exact 215-minute duration survive
+- **AND** its single ticket can carry the full duration without rounding
+
+#### Scenario: Adjust a minute boundary
+- **WHEN** the boundary between Andi's 09:01–09:29 and 09:29–09:53 entries moves to 09:30
+- **THEN** the durations become 29 and 23 minutes and the total stays 52 minutes
+- **AND** an overlapping correction or a boundary including partial minutes is rejected without changing either entry
+
+### Requirement: Exact totals before reporting
+The backend SHALL sum exact durations within each requested group before rounding Andi's reported hours to the nearest 0.01 h.
+
+#### Scenario: Sum the original minutes
+- **WHEN** Andi records 03:42–05:10, 05:27–06:48, 09:05–09:57 and 09:59–10:27 on 28 April 2026 for the same ECP project
+- **THEN** the day, project and client totals each report 249 minutes as 4.15 h
+- **AND** a report for the 28-minute entry alone shows 0.47 h without altering its recorded duration

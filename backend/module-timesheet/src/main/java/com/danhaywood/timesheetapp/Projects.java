@@ -50,6 +50,10 @@ public class Projects {
         return repository.persist(new Ticket(client, number));
     }
 
+    @Action public TimesheetOwner createMinuteOwner(String name) {
+        return repository.persist(TimesheetOwner.wholeMinutes(name));
+    }
+
     @Action public TimesheetOwner createOwner(String name, BigDecimal increment) {
         return repository.persist(new TimesheetOwner(name, increment));
     }

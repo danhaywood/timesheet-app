@@ -17,7 +17,8 @@ The voice experiment can inform later conversational changes when it resumes.
 - Keep Dan's timed activities on a non-overlapping 15-minute grid.
   Short breaks may remain blank.
   Longer chores can be recorded as Domestic.
-  Preserve subcontractors' decimal hours without inventing time slots.
+- Keep Seb's DSP bookings in half-hour increments without inventing time slots.
+- Preserve Andi's ECP start and end times to the minute and round only reporting totals to 0.01 h.
 - Archive a project by marking it inactive in [Projects](../specs/project-management/spec.md).
   This hides it from the palette while retaining recorded time and ticket links.
   Individual activities have no archive status in the sync contract.
@@ -69,10 +70,10 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 14. [Prepare the monorepo for Apache Causeway](../changes/archive/2026-12-19-prepare-monorepo/proposal.md) (completed 2026-12-19)
 15. [Scaffold the Compose weekly preview](../changes/archive/2026-12-20-scaffold-compose-web/proposal.md) (completed 2026-12-20)
 16. [Establish the timesheet domain in Causeway](../changes/archive/2026-12-20-establish-timesheet-domain/proposal.md) (completed 2026-12-20) with owners, working days, projects and client-scoped tickets
-17. [Allocate booked hours to tickets](allocate-ticket-hours/proposal.md) in whole owner increments
+17. [Refine owner booking rules](../changes/archive/2026-12-21-refine-owner-booking-rules/proposal.md) (completed 2026-12-21) for Dan, Seb and Andi
 18. [Edit the timesheet on the web](introduce-causeway-backend/proposal.md)
 19. [Import Seb's DSP and Andi's ECP spreadsheets](import-subcontractor-timesheets/proposal.md)
-20. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) with equal splits, numeric edits and a slider
+20. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) for Dan's DSP work with numeric edits and a slider
 21. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
 22. [Synchronize mobile and web edits](synchronise-timesheets/proposal.md) and show the number of edits awaiting sync
 
@@ -123,7 +124,7 @@ A dash means the activity had not yet been added.
 | 16 | 11 | 15 | 14 | Prepare the monorepo for Apache Causeway |
 | — | — | 15a | 15 | Scaffold the Compose weekly preview |
 | — | — | 15b | 16 | Establish the timesheet domain in Causeway |
-| — | — | 15c | 17 | Allocate booked hours to tickets |
+| — | — | 15c | 17 | Refine owner booking rules |
 | 17 | 12 | 16 | 18 | Edit the timesheet on the web |
 | — | — | 16a | 19 | Import Seb's DSP and Andi's ECP spreadsheets |
 | — | — | 16b | 20 | Reconcile activity tickets before export |

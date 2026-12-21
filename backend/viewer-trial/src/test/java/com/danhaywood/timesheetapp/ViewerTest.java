@@ -36,7 +36,7 @@ class ViewerTest {
             var style = mode.equals("simple") ? "SIMPLE_AND_RICH" : "RICH_AND_SIMPLE";
             var app = new SpringApplication(TimesheetApplication.class,
                     CausewayModuleViewerGraphqlViewer.class, CausewayModuleViewerRestfulObjectsViewer.class);
-            try (var ctx = app.run("--spring.profiles.active=demo","--server.port=0",
+            try (var ctx = app.run("--spring.profiles.active=default","--server.port=0",
                     "--timesheet.password=fixture-test","--eclipselink.session-name=" + mode,
                     "--spring.datasource.url=jdbc:h2:mem:" + mode + ";DATABASE_TO_UPPER=false",
                     "--server.address=127.0.0.1",
@@ -48,10 +48,12 @@ class ViewerTest {
                 var projects = ctx.getBean(Projects.class);
                 var days = ctx.getBean(WorkingDays.class);
                 tx.runAnonymous(() -> {
-                    var owner = projects.owners().stream().filter(o -> o.getName().equals("Dan")).findFirst().orElseThrow();
-                    var day = days.openDay(owner,DATE);
-                    var one = projects.listAll().stream().filter(p -> p.getName().equals("TDA1")).findFirst().orElseThrow();
-                    var two = projects.listAll().stream().filter(p -> p.getName().equals("TDA2")).findFirst().orElseThrow();
+                    // Keep this one-day comparison independent of the multi-owner demo.
+                    var owner = projects.createOwner("Dan", new BigDecimal("0.25"));
+                    var dsp = projects.createClient("DSP", true, Client.TicketPolicy.ITEMISED);
+                    var one = projects.create(dsp, "TDA1", "#4772E8", null);
+                    var two = projects.create(dsp, "TDA2", "#009579", null);
+                    var day = days.openDay(owner, DATE);
                     day.record(one,BigDecimal.ONE,LocalTime.of(10,0),"Design");
                     day.record(two,BigDecimal.ONE,LocalTime.of(11,0),"Build");
                     var ticket = projects.createTicket(one.getClient(),"WI#001");
