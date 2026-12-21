@@ -82,6 +82,17 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 23. [Download an Excel PivotChart for ECP](export-ecp-pivot-chart/proposal.md)
 24. [Generate a timesheet approval email cover note for DSP](draft-dsp-approval-note/proposal.md)
 
+### Deployment work before opening the VPS to users
+
+- **Choose production storage.**
+  PostgreSQL is the likely choice.
+  Test migrations from the initial database, backup and restore, and preservation of booking and receipt identities.
+- **Decide how to protect the backend.**
+  Compare the existing server session with OAuth 2.0 and OpenID Connect for browser and mobile access.
+  Decide whether JWTs are needed or whether a simpler session or opaque token fits, including logout, expiry and owner restrictions.
+- **Automate deployments with CI/CD.**
+  Build and test the web and backend together, publish a versioned artifact and rehearse migration, secret injection, smoke checks and rollback on staging before promoting to the VPS.
+
 ## E. Test standalone voice
 
 25. [Test live voice independently](explore-live-voice-session/proposal.md) (deferred)
