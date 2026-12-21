@@ -35,6 +35,15 @@ class ProjectsTest {
         assertNull(existing.problem(listOf(star)))
     }
 
+    @Test fun opaqueRgbRoundTrip() {
+        for (colour in listOf(0xff000000.toInt(), -1, 0xff123abc.toInt())) {
+            assertEquals(colour, colour.rgbHex().lowercase().rgbValue())
+        }
+        assertNull("#123".rgbValue())
+        assertNull("00ff1234".rgbValue())
+        assertNull("#GG0000".rgbValue())
+    }
+
     @Test fun uppercaseAndValidateBeforeCheckingLengths() {
         val old = java.util.Locale.getDefault()
         try {

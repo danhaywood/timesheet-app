@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -15,7 +13,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -102,9 +99,6 @@ private fun ProjectList(projects: List<Project>, manager: ProjectManager) {
     }
 }
 
-private val swatches = listOf("Blue", "Teal", "Amber", "Purple", "Rose", "Slate")
-    .zip(Project.entries.map { it.argb })
-
 @Composable
 private fun ProjectForm(project: Project, manager: ProjectManager) {
     val enabled = !manager.saving
@@ -138,24 +132,7 @@ private fun ProjectForm(project: Project, manager: ProjectManager) {
             Text("For another client, create a new project. You can deactivate this one.",
                 style = MaterialTheme.typography.bodySmall)
         }
-        Text("Colour", style = MaterialTheme.typography.titleMedium)
-        Column(Modifier.selectableGroup()) {
-            swatches.chunked(2).forEach { pair ->
-                Row {
-                    for ((name, argb) in pair) {
-                        val selected = project.argb == argb
-                        Row(Modifier.weight(1f).heightIn(min = 48.dp)
-                            .selectable(selected, enabled, Role.RadioButton) {
-                                manager.change(project.copy(argb = argb))
-                            }, verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(Modifier.size(20.dp).background(Color(argb), CircleShape))
-                            Text(name, Modifier.padding(start = 8.dp).weight(1f, fill = false))
-                            if (selected) Text("✓", Modifier.padding(horizontal = 8.dp))
-                        }
-                    }
-                }
-            }
-        }
+        ProjectColour(project, enabled) { manager.change(project.copy(argb = it)) }
         OutlinedTextField(project.description.orEmpty(), {
             manager.change(project.copy(description = it))
         }, label = { Text("Description (optional)") }, enabled = enabled, minLines = 2, maxLines = 5,

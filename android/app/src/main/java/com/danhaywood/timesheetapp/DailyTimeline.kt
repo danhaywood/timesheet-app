@@ -7,7 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -295,7 +294,7 @@ private fun Palette(gestures: TimelineGestures) {
 @Composable
 private fun PaletteItem(project: Project, gestures: TimelineGestures) {
     val fill = project.color.copy(alpha = 1f)
-    val ink = if (fill.luminance() > 0.179f) Color.Black else Color.White
+    val ink = fill.paletteInk()
     val shape = RoundedCornerShape(7.dp)
     Box(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)

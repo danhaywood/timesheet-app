@@ -104,7 +104,13 @@ class ProjectManagerTest {
         dialog("Choose or add a client").assertIsDisplayed()
         tag("projectClient").performClick()
         dialog("Acme").performClick()
-        dialog("Rose").performScrollTo().performClick().assertIsSelected()
+        dialog("Colour · #4772E8").performScrollTo().performClick()
+        tag("colourWheel").performTouchInput { click(center) }
+        tag("rgb").performScrollTo().performTextReplacement("#GG0000")
+        dialog("Use colour").assertIsNotEnabled()
+        tag("rgb").performTextReplacement("#da526c")
+        dialog("Use colour").performClick()
+        dialog("Colour · #DA526C").assertExists()
         tag("projectDescription").performScrollTo().performTextReplacement("North")
         fail = true
         dialog("Save").performClick()
