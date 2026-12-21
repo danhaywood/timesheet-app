@@ -113,3 +113,9 @@ The first column of both tables shows only the object icon.
 **When** you switch Working Days to Calendar and navigate to December 2026, both owners appear on the 14th.
 The flat Activities list and Import Seb remain available below the calendar.
 **When** you click Seb's event, his Working Day opens for 14 December.
+
+## MT-10 — Reopen a summary after amending a period (*unverified*)
+
+**Given** DSP December Part 2, open Seb's summary using the first-column icon in Working Days and bookmark it.
+**When** you amend the period to start on 15 December, the 14th disappears from both collections.
+**Then** reopening the saved summary shows zero matching activities and the original working day is unchanged.
