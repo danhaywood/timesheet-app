@@ -7,7 +7,7 @@ Start the disposable application with `TIMESHEET_PASSWORD=local-demo java -jar w
 Open [Wicket](http://127.0.0.1:8080/wicket/) and sign in as `owner` with `local-demo`.
 Restart for a fresh in-memory database before each scenario.
 Open periods via **Invoicing Periods → Invoicing Periods**.
-Use **Activities → Import Seb → Preview**, paste the cells and choose **OK**.
+Use **Working Days → Import Seb → Preview**, paste the cells and choose **OK**.
 Where the example is requested, copy Sheet1 A1:F35 including the header from [Seb's workbook](../archive/2026-12-21-import-seb-dsp-timesheets/seb-dec-2026-part-1.xlsx).
 Expectations marked *unverified* have automated coverage or inspection only.
 
@@ -110,7 +110,8 @@ Result:
 **Given** the fresh demo, open DSP December 2026 Part 2.
 **Then** the right-hand tab group opens on Working Days in Calendar view.
 Navigate to December 2026 if necessary and check that Dan and Seb each have one activity on 14 December.
-**When** you select Activities, the flat list and Import Seb appear.
+Import Seb appears on Working Days in both Calendar and Table views.
+**When** you select Activities, the flat list appears.
 **Then** returning to Working Days displays both calendar events again.
 **When** you click Seb's event, his Working Day opens for 14 December.
 
