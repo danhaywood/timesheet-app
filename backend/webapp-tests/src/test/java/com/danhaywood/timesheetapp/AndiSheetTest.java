@@ -58,8 +58,17 @@ class AndiSheetTest {
         assertThat(parse(wide + "  ID-1   text ").rows().getFirst().notes()).isEqualTo("ID-1   text");
         for (var text : new String[]{wide, ROW}) assertThat(parse(text).rows().getFirst().notes()).isNull();
         for (var text : new String[]{"", HEADER, wide + "x".repeat(2001), wide + "\"bad\n" + ROW,
-                wide + "extra\tcolumn", ROW + "\t", (ROW + "\n").repeat(501), "x".repeat(100001)})
+                ROW + "\t", (ROW + "\n").repeat(501), "x".repeat(100001)})
             assertThat(parse(text).errors()).isNotEmpty();
+    }
+
+    @Test void ignoresColumnsAfterActivityWithOrWithoutAHeader() throws IOException {
+        var original = april();
+        var wider = original.replace("\n", "\tignored\t\textra\n");
+        assertThat(parse(wider)).isEqualTo(parse(original));
+        var blankActivity = ROW + "\t".repeat(12);
+        assertThat(parse(blankActivity + "\tkeep out of notes")).isEqualTo(parse(blankActivity));
+        assertThat(parse(blankActivity + "Work\t\t")).isEqualTo(parse(blankActivity + "Work"));
     }
 
     @Test void comparesDurationBeforeAdjusting() {

@@ -43,7 +43,9 @@ record AndiSheet(List<Row> rows, List<Ignored> ignored, List<String> warnings, L
         for (int i = 0; i < lines.length; i++) {
             if (lines[i].isBlank()) continue;
             String prefix = "Line " + (i + 1) + " — ";
-            var cells = lines[i].split("\\t", -1);
+            // Keep empty cells through Activity (P) and discard the entire remaining suffix.
+            var cells = lines[i].split("\\t", 17);
+            if (cells.length > 16) cells = Arrays.copyOf(cells, 16);
             if (++count > MAX_ROWS) return invalid("Paste at most 500 rows, splitting between dates");
             if (lines[i].contains("\r") || !decodeCells(cells)) {
                 errors.add(prefix + "Remove embedded tabs, line breaks or unmatched quotes");

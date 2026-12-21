@@ -112,7 +112,8 @@ The import records timed activities on the active ECP project **BA-CM (MAINT)** 
 1. Copy the displayed Excel cells from **A through P** with or without the header.
    Columns A–D contain Date (YYYY-MM-DD), From, To and Duration (HH:mm).
    Column P becomes the activity notes, including any ticket references as plain text.
-   Columns E–O are ignored.
+   You can extend the selection past P.
+   The import ignores columns E–O and all columns after P.
    Copy only A–D to omit notes.
    Exclude subtotals and keep each paste within 500 data rows and 100,000 characters.
 2. Click **Spreadsheet cells**, paste and choose **OK** to review.

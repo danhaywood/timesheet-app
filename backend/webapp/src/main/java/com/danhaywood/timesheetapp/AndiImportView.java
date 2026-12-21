@@ -34,7 +34,7 @@ public class AndiImportView implements ViewModel {
         var state = imports.lookup(id);
         if (state == null) return null;
         return state.review() == null
-                ? "Click here to paste Excel columns A–P or A–D, with or without the header."
+                ? "Click here to paste Excel columns A–P or A–D, with or without the header. Columns after P are ignored."
                 : state.review().source();
     }
 
@@ -47,7 +47,7 @@ public class AndiImportView implements ViewModel {
     public AndiImportView preview(
             @Parameter(maxLength = SpreadsheetCells.MAX_CHARS)
             @ParameterLayout(multiLine = 8, named = "Spreadsheet cells",
-                    describedAs = "Paste Andi’s intervals from Excel, columns A–P or A–D, with or without the header.")
+                    describedAs = "Paste Andi’s intervals from Excel, columns A–P or A–D, with or without the header. Columns after P are ignored.")
             String cells) {
         return imports.preview(id, cells);
     }
