@@ -1,7 +1,7 @@
 ## Context
 
-[24c.1](../archive/2026-12-21-align-timesheet-domain-models/design.md) defines fixture semantics.
-The [trial](../../../contract/graphql-trial/README.md) proved typed transport but read fixture files, replaced the operation policy in a test and used a Java-generated bookmark for writes.
+[24c.1](../2026-12-21-align-timesheet-domain-models/design.md) defines fixture semantics.
+The [trial](../../../../contract/graphql-trial/README.md) proved typed transport but read fixture files, replaced the operation policy in a test and used a Java-generated bookmark for writes.
 Today's WeeklyEditor serialises WeekView as a string, embeds client data in projects and returns an owner selector.
 DayEdits uses that shape for conflict comparisons.
 

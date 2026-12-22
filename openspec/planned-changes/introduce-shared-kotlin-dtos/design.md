@@ -1,7 +1,7 @@
 ## Context
 
 The [trial results](../../../contract/graphql-trial/README.md) cover synthetic data, a test-only policy and a separate Android consumer.
-Use the application schema, named operation and response samples published in [24c.2](../../changes/align-causeway-timesheet-domain/proposal.md) for the shared library.
+Use the application schema, named operation and response samples published in [24c.2](../../changes/archive/2026-12-22-align-causeway-timesheet-domain/proposal.md) for the shared library.
 
 ## Goals / Non-Goals
 

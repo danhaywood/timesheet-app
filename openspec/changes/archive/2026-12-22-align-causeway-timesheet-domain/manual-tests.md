@@ -45,7 +45,7 @@ Result:
 
 **Given** the synthetic Dan, Seb and Andi bookings for the week of 14 December 2026 and no bookings for the following week, check typed weekly reads and catalogue identity.
 
-**When** you run the HTTP tests below, compare the [application samples](../../../contract/graphql/samples/) with the corresponding weeks in `contract/src/test/resources`.
+**When** you run the HTTP tests below, compare the [application samples](../../../../contract/graphql/samples/) with the corresponding weeks in `contract/src/test/resources`.
 
 ```sh
 mvn -B -f backend/pom.xml -pl webapp-tests -am -Dtest=PersistedWeekTest -Dsurefire.failIfNoSpecifiedTests=false test
@@ -97,9 +97,9 @@ Result:
 
 ## MT-7 Reproduce the generation inputs
 
-**Given** the [approved operation](../../../contract/graphql/TypedWeek.graphql) and the checked-in application snapshots, check reproducibility without a client.
+**Given** the [approved operation](../../../../contract/graphql/TypedWeek.graphql) and the checked-in application snapshots, check reproducibility without a client.
 
-**When** you follow the [refresh guide](../../../contract/graphql/README.md) through the three diff commands on an unchanged checkout, leave the checked-in files in place.
+**When** you follow the [refresh guide](../../../../contract/graphql/README.md) through the three diff commands on an unchanged checkout, leave the checked-in files in place.
 
 **Then** all three diffs are empty.
 The schema includes typedWeek and excludes trial_Weeks and the retired archive field.
