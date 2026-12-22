@@ -86,7 +86,6 @@ type Mutation {
   timesheet_Activity__correct(_target: rich__timesheet_Activity__gqlv_input, hours: String!, notes: String, startTime: String): rich__timesheet_Activity
   timesheet_Activity__correctMinutes(_target: rich__timesheet_Activity__gqlv_input, endTime: String, notes: String, startTime: String, unscheduledMinutes: Int): rich__timesheet_Activity
   timesheet_Activity__remove(_target: rich__timesheet_Activity__gqlv_input): rich__timesheet_WorkingDay
-  timesheet_Activity__toggleArchived(_target: rich__timesheet_Activity__gqlv_input): rich__timesheet_Activity
   timesheet_AndiImportView__cancel(_target: rich__timesheet_AndiImportView__gqlv_input): rich__timesheet_AndiImportView
   timesheet_AndiImportView__clearHints(_target: rich__timesheet_AndiImportView__gqlv_input): String
   timesheet_AndiImportView__confirm(_target: rich__timesheet_AndiImportView__gqlv_input): rich__timesheet_AndiImportView
@@ -107,6 +106,7 @@ type Mutation {
   timesheet_PeriodWorkingDay__clearHints(_target: rich__timesheet_PeriodWorkingDay__gqlv_input): String
   timesheet_Project__clearHints(_target: rich__timesheet_Project__gqlv_input): String
   timesheet_Project__delete(_target: rich__timesheet_Project__gqlv_input, removeRelatedDataAlso: Boolean!): String
+  timesheet_Project__describe(_target: rich__timesheet_Project__gqlv_input, description: String): rich__timesheet_Project
   timesheet_Project__edit(_target: rich__timesheet_Project__gqlv_input, aliases: String, colour: String!, name: String!): rich__timesheet_Project
   timesheet_Project__toggleActive(_target: rich__timesheet_Project__gqlv_input): rich__timesheet_Project
   timesheet_Projects__create(aliases: String, client: rich__timesheet_Client__gqlv_input!, colour: String!, name: String!): rich__timesheet_Project
@@ -2195,8 +2195,6 @@ type rich__timesheet_Activity {
   adjustBoundary: rich__timesheet_Activity__adjustBoundary__gqlv_action
   "Allocated Hours"
   allocatedHours: rich__timesheet_Activity__allocatedHours__gqlv_property
-  "Archived"
-  archived: rich__timesheet_Activity__archived__gqlv_property
   "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
   clearHints: rich__timesheet_Activity__clearHints__gqlv_action
   "Correct"
@@ -2225,8 +2223,6 @@ type rich__timesheet_Activity {
   startTime: rich__timesheet_Activity__startTime__gqlv_property
   "Tickets"
   tickets: rich__timesheet_Activity__tickets__gqlv_collection
-  "Toggle Archived"
-  toggleArchived: rich__timesheet_Activity__toggleArchived__gqlv_action
   "Uuid"
   uuid: rich__timesheet_Activity__uuid__gqlv_property
 }
@@ -2484,14 +2480,6 @@ type rich__timesheet_Activity__allocatedHours__gqlv_property {
   validate(allocatedHours: String): String
 }
 
-type rich__timesheet_Activity__archived__gqlv_property {
-  datatype: String
-  disabled: String
-  get: Boolean!
-  hidden: Boolean
-  validate(archived: Boolean): String
-}
-
 "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
 type rich__timesheet_Activity__clearHints__gqlv_action {
   disabled: String
@@ -2687,12 +2675,6 @@ type rich__timesheet_Activity__tickets__gqlv_collection {
   disabled: String
   get: [rich__timesheet_ActivityTicket]
   hidden: Boolean
-}
-
-type rich__timesheet_Activity__toggleArchived__gqlv_action {
-  disabled: String
-  hidden: Boolean
-  validate: String
 }
 
 type rich__timesheet_Activity__uuid__gqlv_property {
@@ -3583,6 +3565,10 @@ type rich__timesheet_Project {
   colourSwatch: rich__timesheet_Project__colourSwatch__gqlv_property
   "Delete"
   delete: rich__timesheet_Project__delete__gqlv_action
+  "Describe"
+  describe: rich__timesheet_Project__describe__gqlv_action
+  "Description"
+  description: rich__timesheet_Project__description__gqlv_property
   "Edit"
   edit: rich__timesheet_Project__edit__gqlv_action
   "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
@@ -3657,6 +3643,35 @@ type rich__timesheet_Project__delete__removeRelatedDataAlso__gqlv_action_paramet
   disabled(removeRelatedDataAlso: Boolean): String
   hidden: Boolean
   validity: String
+}
+
+type rich__timesheet_Project__describe__description__gqlv_action_parameter {
+  datatype: String
+  default: String
+  disabled(description: String): String
+  hidden: Boolean
+  validity: String
+}
+
+type rich__timesheet_Project__describe__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  "Parameters of this action"
+  params: rich__timesheet_Project__describe__gqlv_action_params
+  validate(description: String): String
+}
+
+type rich__timesheet_Project__describe__gqlv_action_params {
+  "Description"
+  description: rich__timesheet_Project__describe__description__gqlv_action_parameter
+}
+
+type rich__timesheet_Project__description__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(description: String): String
 }
 
 type rich__timesheet_Project__edit__aliases__gqlv_action_parameter {
@@ -6535,7 +6550,6 @@ type simple__timesheet_Activity {
   "Object metadata"
   _meta: simple__timesheet_Activity__gqlv_meta
   allocatedHours: String!
-  archived: Boolean!
   day: simple__timesheet_WorkingDay!
   endTime: String!
   exportStatus: String!
@@ -6697,6 +6711,7 @@ type simple__timesheet_Project {
   aliases: String
   client: simple__timesheet_Client!
   colourSwatch: String!
+  description: String
   logicalTypeName: String
   name: String!
   objectIdentifier: String

@@ -2,6 +2,8 @@ package com.danhaywood.timesheetapp;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.sql.DriverManager;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.apache.causeway.applib.services.iactn.InteractionService;
@@ -16,10 +18,11 @@ class EditorRestartTest {
     private ConfigurableApplicationContext start(Path dir) {
         return SpringApplication.run(TimesheetApplication.class, "--spring.profiles.active=production",
                 "--TIMESHEET_DATABASE=" + dir.resolve("bookings"), "--timesheet.password=fixture-restart",
-                "--server.port=0", "--eclipselink.session-name=" + UUID.randomUUID());
+                "--spring.datasource.username=sa", "--spring.datasource.password=", "--server.port=0", "--eclipselink.session-name=" + UUID.randomUUID());
     }
 
-    @Test void receiptAndDaySurviveRestart(@TempDir Path dir) {
+    @Test void receiptAndDaySurviveUpgradeAndRestart(@TempDir Path dir) throws Exception {
+        WeekView.Day before;
         DayEdits.Command command;
         String receipt;
         try (var app = start(dir)) {
@@ -29,7 +32,8 @@ class EditorRestartTest {
                 assertThat(projects.owners()).isEmpty();
                 projects.createOwner("Operator", new BigDecimal("0.25"));
                 var client = projects.createClient("Private", true, Client.TicketPolicy.OPTIONAL);
-                projects.create(client, "Work", "#112233", null);
+                projects.create(client, "Work", "#112233", "Legacy, Historic");
+                projects.createTicket(client, "001");
             });
             command = tx.callAnonymous(() -> {
                 var owner = projects.owners().getFirst();
@@ -40,14 +44,58 @@ class EditorRestartTest {
             });
             receipt = app.getBean(DayEdits.class).execute(command);
             assertThat(receipt).contains("accepted");
+            var days = app.getBean(WorkingDays.class);
+            tx.runAnonymous(() -> {
+                var activity = days.listDays().getFirst().getActivities().getFirst();
+                activity.addTicket(projects.tickets().getFirst(), new BigDecimal("0.25"));
+                activity.getProject().toggleActive();
+            });
+            before = tx.callAnonymous(() -> {
+                var day = days.listDays().getFirst();
+                return WeekView.Day.of(day.getDate(), day);
+            });
+        }
+
+        // Reconstruct the old columns on disk, including a flagged historical booking.
+        String url = "jdbc:h2:file:" + dir.resolve("bookings") + ";DATABASE_TO_UPPER=false;IFEXISTS=TRUE";
+        try (var db = DriverManager.getConnection(url, "sa", ""); var sql = db.createStatement()) {
+            sql.execute("ALTER TABLE PROJECT DROP COLUMN project_description");
+            sql.execute("ALTER TABLE ACTIVITY ADD ARCHIVED BOOLEAN DEFAULT FALSE");
+            assertThat(sql.executeUpdate("UPDATE ACTIVITY SET ARCHIVED = TRUE")).isOne();
+        }
+        var file = dir.resolve("bookings.mv.db");
+        var backup = Files.copy(file, dir.resolve("before.mv.db"));
+        try (var db = DriverManager.getConnection(url, "sa", ""); var sql = db.createStatement()) {
+            sql.execute(Files.readString(Path.of("../migrations/typed-week.sql")));
         }
         try (var app = start(dir)) {
             assertThat(app.getBean(DayEdits.class).execute(command)).isEqualTo(receipt);
             app.getBean(InteractionService.class).runAnonymous(() -> {
                 var days = app.getBean(WorkingDays.class).listDays();
                 assertThat(days).hasSize(1);
+                var day = days.getFirst();
+                assertThat(WeekView.Day.of(day.getDate(), day)).isEqualTo(before);
+                var project = day.getActivities().getFirst().getProject();
+                assertThat(project.isActive()).isFalse();
+                assertThat(project.getDescription()).isNull();
+                project.describe("Historic work");
                 assertThat(days.getFirst().getTotalHours()).isEqualByComparingTo("0.25");
             });
+        }
+        try (var app = start(dir)) {
+            app.getBean(InteractionService.class).runAnonymous(() -> {
+                var project = app.getBean(Projects.class).listAll().getFirst();
+                assertThat(project.getAliases()).isEqualTo("Legacy, Historic");
+                assertThat(project.getDescription()).isEqualTo("Historic work");
+                project.describe(null);
+            });
+        }
+        Files.copy(backup, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        try (var db = DriverManager.getConnection(url, "sa", ""); var sql = db.createStatement();
+             var rows = sql.executeQuery("SELECT ARCHIVED FROM ACTIVITY")) {
+            assertThat(rows.next()).isTrue();
+            assertThat(rows.getBoolean(1)).isTrue();
+            assertThat(db.getMetaData().getColumns(null, null, "PROJECT", "project_description").next()).isFalse();
         }
     }
 }

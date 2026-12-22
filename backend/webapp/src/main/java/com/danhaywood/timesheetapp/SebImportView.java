@@ -205,7 +205,7 @@ public class SebImportView implements ViewModel {
                 right.append(date).append(" · ").append(day.status()).append('\n');
                 for (var a : day.existing()) right.append(a.project()).append(" · ").append(a.tickets())
                         .append(" · ").append(a.hours()).append(" h ").append(a.start())
-                        .append(a.archived() ? " archived " : " ").append(a.notes()).append('\n');
+                        .append(' ').append(a.notes()).append('\n');
                 right.append('\n');
             }
         });

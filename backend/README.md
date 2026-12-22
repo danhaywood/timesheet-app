@@ -288,6 +288,21 @@ Keep the tab open after a lost reply and choose Retry to use the same operation 
 If an edit conflicts, compare the current day with the draft and refresh the draft before submitting a new operation.
 Cancel discards the local draft and cannot undo a committed command.
 
+## Upgrade an existing H2 database for typed weeks
+
+Stop the application and copy the closed `bookings.mv.db` file to a separate backup location.
+Rehearse on a copy first using the same H2 version, database credentials and `DATABASE_TO_UPPER=false` setting as the application.
+Open the existing database in an H2 SQL client with `jdbc:h2:file:/absolute/path/to/bookings;DATABASE_TO_UPPER=false;IFEXISTS=TRUE`.
+Run [typed-week.sql](migrations/typed-week.sql) before starting the new executable.
+New databases get the project description column directly from EclipseLink.
+
+The script adds a nullable project description and leaves legacy ARCHIVED values in place for rollback.
+The application ignores those values and includes historical bookings even on retired projects.
+In Wicket use **Describe** on a project to edit its description independently of aliases.
+Compare the pre-upgrade and post-upgrade day totals, activity IDs, allocations and receipt count before accepting writes.
+If verification fails, stop the instance and restore the closed backup alongside the previous executable before reopening access.
+Do not overwrite later writes with an earlier backup.
+
 ## Single-server rehearsal
 
 The initial storage choice for activity 18 is file-backed H2.

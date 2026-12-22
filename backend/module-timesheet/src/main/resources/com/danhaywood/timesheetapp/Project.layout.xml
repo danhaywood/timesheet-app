@@ -40,6 +40,9 @@
                 </cpt:property>
                 <cpt:property id="colourSwatch"/>
                 <cpt:property id="aliases"/>
+                <cpt:property id="description">
+                    <cpt:action id="describe" position="BELOW"/>
+                </cpt:property>
                 <cpt:property id="palettePosition"/>
             </cpt:fieldSet>
         </bs3:col>

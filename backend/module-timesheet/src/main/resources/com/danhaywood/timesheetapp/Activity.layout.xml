@@ -44,9 +44,6 @@
                 <cpt:property id="notes"/>
                 <cpt:property id="allocatedHours"/>
                 <cpt:property id="exportStatus"/>
-                <cpt:property id="archived">
-                    <cpt:action id="toggleArchived" position="BELOW"/>
-                </cpt:property>
             </cpt:fieldSet>
         </bs3:col>
     </bs3:row>
