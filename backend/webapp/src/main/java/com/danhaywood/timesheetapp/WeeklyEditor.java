@@ -51,6 +51,21 @@ public class WeeklyEditor {
 
     // Keep the editor operations available to GraphQL and out of Wicket menus.
     public boolean hideWeek() { return org.apache.wicket.request.cycle.RequestCycle.get() != null; }
+    public boolean hideOwnerChoices() { return hideWeek(); }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public String ownerChoices() {
+        var scope = permissions();
+        var allowed = projects.owners().stream().filter(scope::allows)
+                .sorted(Comparator.comparing(TimesheetOwner::getName)).toList();
+        var result = JSON.createObjectNode();
+        var choices = result.putArray("owners");
+        allowed.forEach(o -> choices.addObject().put("id", o.getUuid()).put("name", o.getName()));
+        if (!allowed.isEmpty())
+            result.put("preferred", TimesheetOwner.preferred(allowed, users.currentUserName().orElseThrow()).getUuid());
+        return result.toString();
+    }
+
     public boolean hideTypedWeek() { return hideWeek(); }
     public boolean hideSubmit() { return hideWeek(); }
 

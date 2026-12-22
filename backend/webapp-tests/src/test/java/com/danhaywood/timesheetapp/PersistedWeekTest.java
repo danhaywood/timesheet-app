@@ -109,6 +109,8 @@ class PersistedWeekTest {
         var request = request(scope.owners().iterator().next(), MONDAY);
         var response = post(client, request);
         var actual = week(response);
+        var apollo = JSON.readTree(EXPORT.resolve("samples/" + name + ".apollo.json").toFile());
+        assertThat(week(post(client, (ObjectNode) apollo))).isEqualTo(actual);
         var expected = JSON.readTree(CONTRACT.resolve("src/test/resources/" + name + ".json").toFile());
         for (var project : actual.required("projects")) {
             var rows = project.required("aliases");
@@ -159,6 +161,20 @@ class PersistedWeekTest {
             assertThat(result.at("/projects/0/name").asString()).isEqualTo("TDA1");
             assertThat(result.at("/days/6/activities").size()).isEqualTo(2);
             assertThat(result.toString()).doesNotContain("TDA2", "Build", "BA-CM", "ECP", id(36));
+        }
+    }
+
+    @Test void scopedChoices() throws Exception {
+        var body = JSON.createObjectNode().put("query", EditorAccess.OWNERS);
+        try (var browser = EditorTest.login(port)) {
+            grants.scope = DAN;
+            var path = "/data/simple/timesheet_WeeklyEditor/ownerChoices";
+            var choices = JSON.readTree(JSON.readTree(post(browser, body).body()).at(path).asString());
+            assertThat(choices.required("owners").size()).isOne();
+            assertThat(choices.at("/owners/0/id").asString()).isEqualTo(id(1));
+            assertThat(choices.required("preferred").asString()).isEqualTo(id(1));
+            grants.scope = new WeekGrants.Scope(false, Set.of(), Set.of(), Set.of(), Set.of());
+            assertThat(JSON.readTree(post(browser, body).body()).at(path).asString()).isEqualTo("{\"owners\":[]}");
         }
     }
 

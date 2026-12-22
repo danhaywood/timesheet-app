@@ -5402,12 +5402,26 @@ type rich__timesheet_WeekTicket__summary__gqlv_property {
 }
 
 type rich__timesheet_WeeklyEditor {
+  "Owner Choices"
+  ownerChoices: rich__timesheet_WeeklyEditor__ownerChoices__gqlv_action
   "Submit"
   submit: rich__timesheet_WeeklyEditor__submit__gqlv_action
   "Typed Week"
   typedWeek: rich__timesheet_WeeklyEditor__typedWeek__gqlv_action
   "Week"
   week: rich__timesheet_WeeklyEditor__week__gqlv_action
+}
+
+type rich__timesheet_WeeklyEditor__ownerChoices__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  invoke: rich__timesheet_WeeklyEditor__ownerChoices__gqlv_action_invoke
+  validate: String
+}
+
+type rich__timesheet_WeeklyEditor__ownerChoices__gqlv_action_invoke {
+  results: String
+  target: String
 }
 
 type rich__timesheet_WeeklyEditor__submit__command__gqlv_action_parameter {
@@ -7977,6 +7991,8 @@ type simple__timesheet_WeekTicket__gqlv_meta {
 }
 
 type simple__timesheet_WeeklyEditor {
+  "Owner Choices"
+  ownerChoices: String
   "Submit"
   submit(command: String!): String
   "Typed Week"
