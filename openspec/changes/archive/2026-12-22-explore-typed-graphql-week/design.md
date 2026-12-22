@@ -1,9 +1,9 @@
 ## Context
 
-The [web API](../../specs/timesheet-web-api/spec.md) already requires scoped reads and durable receipts.
+The [web API](../../../specs/timesheet-web-api/spec.md) already requires scoped reads and durable receipts.
 WeeklyEditor serialises WeekView, which includes an owner selector and embeds client data in projects.
 That loses clients without projects and gives Apollo only a string.
-The [24c.1 design](../archive/2026-12-21-align-timesheet-domain-models/design.md) provides independent reference examples.
+The [24c.1 design](../2026-12-21-align-timesheet-domain-models/design.md) provides independent reference examples.
 
 ## Goals / Non-Goals
 

@@ -2,13 +2,13 @@
 
 [Activity 24c.2 on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md)
 
-## Paused pending a typed GraphQL trial
+## Paused for revision after the typed GraphQL trial
 
 On 2026-12-22 we returned this proposal to planning before implementation.
 The design, tasks and draft requirements below preserve the hand-written DTO option for comparison.
-Revisit them after the [typed GraphQL and Kotlin generation trial](../../changes/explore-typed-graphql-week/proposal.md) on `backend`.
+Revisit them in light of the [typed GraphQL and Kotlin generation trial](../../changes/archive/2026-12-22-explore-typed-graphql-week/proposal.md) on `backend`.
 
-If the trial succeeds, plan the backend schema before client generation and revisit the 24c.3 dependency.
+The [trial results](../../../contract/graphql-trial/README.md) recommend generating read models from a backend schema and retaining explicit patch types for writes.
 Retain one weekly format and independent record revisions in either approach.
 
 ## Why

@@ -17,8 +17,8 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
   - Before 24c — [Set a default ticket prefix per client](../../changes/archive/2026-12-21-default-client-ticket-prefix/proposal.md) (completed 2026-12-21)
   - Before 24c — [Double-tap a palette project to edit it](../../changes/archive/2026-12-21-double-tap-project-edit/proposal.md) (completed 2026-12-21)
 - **24c.1** [Align the four timesheet domain models](../../changes/archive/2026-12-21-align-timesheet-domain-models/proposal.md) on `main` (completed 2026-12-21)
-- **Before 24c.2** [Explore a typed GraphQL week and generated Kotlin models](../../changes/explore-typed-graphql-week/proposal.md) on `backend` (active)
-- **24c.2** [Introduce shared Kotlin DTOs](../introduce-shared-kotlin-dtos/proposal.md) on `main` (paused pending the trial)
+- **Before 24c.2** [Explore a typed GraphQL week and generated Kotlin models](../../changes/archive/2026-12-22-explore-typed-graphql-week/proposal.md) on `backend` (completed 2026-12-22)
+- **24c.2** [Introduce shared Kotlin DTOs](../introduce-shared-kotlin-dtos/proposal.md) on `main` (paused for revision after the trial)
 - **24c.3** [Align Causeway and Compose Web with the shared week contract](../align-causeway-timesheet-domain/proposal.md) on `backend`
 - **24c.4** [Align Android storage and editing with the contract](../align-android-timesheet-domain/proposal.md) on `main`
 - **24c.5** [Introduce owner-scoped mobile authentication](../introduce-mobile-authentication/proposal.md) on `backend`
@@ -26,7 +26,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - 24d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)
 - 24e — [Resolve conflicts and synchronise in the background](../resolve-sync-conflicts/proposal.md)
 
-The order of 24c.2 and 24c.3 is provisional until the GraphQL trial determines which build supplies the schema.
+The [trial results](../../../contract/graphql-trial/README.md) recommend bringing the backend projection and schema export from 24c.3 forward before client generation in 24c.2.
 After 24c.2, Causeway and Compose Web alignment (24c.3) and Android alignment (24c.4) can proceed in parallel.
 Mobile authentication (24c.5) builds on the combined Causeway and Web change (24c.3).
 The first Android connection requires both 24c.4 and 24c.5.

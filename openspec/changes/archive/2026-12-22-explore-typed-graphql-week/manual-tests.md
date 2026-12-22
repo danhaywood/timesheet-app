@@ -4,7 +4,7 @@
 
 Use the worktree root, JDK 21, Maven and an Android SDK with platform 37.
 Set ANDROID_HOME to the SDK directory.
-Use [the trial guide](../../../contract/graphql-trial/README.md) for dependency versions, cache preparation and snapshot refresh.
+Use [the trial guide](../../../../contract/graphql-trial/README.md) for dependency versions, cache preparation and snapshot refresh.
 The Android check compiles the isolated library in `contract/graphql-trial/consumer`.
 No device or emulator is required.
 Use the synthetic fixtures in `contract/src/test/resources` and disposable H2 data seeded by the tests.
