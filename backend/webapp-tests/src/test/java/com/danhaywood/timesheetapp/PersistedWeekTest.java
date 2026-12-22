@@ -181,6 +181,10 @@ class PersistedWeekTest {
     @Test void rejectOutsideScope() throws Exception {
         grants.scope = DAN;
         try (var browser = EditorTest.login(port)) {
+            var save = JSON.createObjectNode().put("query", EditorAccess.SAVE);
+            save.putObject("variables").put("input", JSON.createObjectNode().put("owner", id(1))
+                    .put("operation", id(83)).toString());
+            assertThat(post(browser, save).body()).contains("errors").doesNotContain("accepted", "TDA1");
             var denied = post(browser, request(id(50), MONDAY));
             assertThat(denied.body()).contains("errors").doesNotContain("Seb", "TDA1", "WI#001");
             var legacy = JSON.createObjectNode().put("query", EditorAccess.WEEK);

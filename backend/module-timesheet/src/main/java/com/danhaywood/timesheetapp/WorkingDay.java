@@ -207,7 +207,6 @@ public class WorkingDay extends RecordBase {
             throw new IllegalArgumentException("Choose another activity on this day");
         target.checkTicket(link.getTicket());
         changed(source);
-        target.attach(link.getTicket(), link.allocatedSeconds());
-        source.detach(link);
+        link.reassign(target);
     }
 }

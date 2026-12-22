@@ -232,6 +232,60 @@ class EditorTest {
         }
     }
 
+    private DayEdits.Command correction(WeekView week, WeekView.Entry entry, WeekView.Palette target,
+                                        DayEdits.Transfer transfer, long revision) {
+        var source = week.projects().stream().filter(p -> p.id().equals(entry.project())).findFirst().orElseThrow();
+        return new DayEdits.Command(java.util.UUID.randomUUID().toString(), week.owner(), "correct",
+                week.days().getFirst(), source, entry.id(), null, null, WeeklyEditor.JSON.createObjectNode(),
+                target, transfer, Map.of(entry.links().getFirst().ticket(), revision));
+    }
+
+    @Test void correctAndTransfer() throws Exception {
+        try (var client = login()) {
+            String monday = "2027-04-05";
+            var initial = week(client, null, monday);
+            var second = initial.projects().stream().filter(p -> p.name().equals("TDA2")).findFirst().orElseThrow();
+            var foreign = initial.projects().stream().filter(p -> !p.client().equals(second.client())).findFirst().orElseThrow();
+            var first = edit(initial, 0, "create", null, """
+                    {"seconds":900,"start":36000,"tickets":[{"number":"DEMO-101"}]}
+                    """);
+            assertThat(send(client, first).required("status").asString()).isEqualTo("accepted");
+            var saved = week(client, initial.owner(), monday);
+            assertThat(send(client, edit(saved, 0, "create", null, """
+                    {"seconds":900,"start":36900}
+                    """)).required("status").asString()).isEqualTo("accepted");
+            var base = week(client, initial.owner(), monday);
+            var day = base.days().getFirst();
+            var entry = day.entries().getFirst();
+            var link = entry.links().getFirst();
+            long version = base.tickets().stream().filter(it -> it.id().equals(link.ticket())).findFirst().orElseThrow().version();
+            assertThat(send(client, correction(base, entry, foreign, null, version)).required("status").asString())
+                    .isEqualTo("invalid");
+            assertThat(send(client, correction(base, entry, second, null, version + 1)).required("status").asString())
+                    .isEqualTo("conflict");
+            assertThat(week(client, initial.owner(), monday)).isEqualTo(base);
+            var change = correction(base, entry, second, null, version);
+            var receipt = send(client, change);
+            assertThat(receipt.required("revision").asLong()).isEqualTo(day.revision() + 1);
+            var corrected = week(client, initial.owner(), monday);
+            var source = corrected.days().getFirst().entries().getFirst();
+            assertThat(source.project()).isEqualTo(second.id());
+            assertThat(source.id()).isEqualTo(entry.id());
+            assertThat(source.links()).containsExactly(link);
+            var transfer = new DayEdits.Transfer(link.id(), day.entries().getLast().id());
+            var move = correction(corrected, source, first.project(), transfer, version);
+            var moved = send(client, move);
+            assertThat(moved.required("revision").asLong()).isEqualTo(day.revision() + 2);
+            assertThat(send(client, move)).isEqualTo(moved);
+            assertThat(send(client, change)).isEqualTo(receipt);
+            assertThat(send(client, correction(corrected, source, first.project(), transfer, version))
+                    .required("status").asString()).isEqualTo("conflict");
+            var result = week(client, initial.owner(), monday).days().getFirst();
+            assertThat(result.entries().getFirst().links()).isEmpty();
+            assertThat(result.entries().getLast().links().getFirst().id()).isEqualTo(link.id());
+        }
+    }
+
     @Test void ticketScopeAndAtomicRejection() throws Exception {
         try (var client = login()) {
             var monday = "2027-03-01";

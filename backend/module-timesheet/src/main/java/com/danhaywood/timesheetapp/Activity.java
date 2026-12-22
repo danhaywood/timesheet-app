@@ -34,6 +34,8 @@ public class Activity extends RecordBase {
         replace(durationSeconds, start, notes);
     }
 
+    void reassign(Project target) { project = target; }
+
     void replace(long durationSeconds, LocalTime start, String notes) {
         this.durationSeconds = durationSeconds;
         this.startTime = start;
@@ -159,6 +161,7 @@ public class Activity extends RecordBase {
     }
 
     void attach(Ticket ticket, Long amount) { tickets.add(new ActivityTicket(this, ticket, amount)); }
+    void receive(ActivityTicket link) { tickets.add(link); }
     void detach(ActivityTicket link) { tickets.remove(link); }
 
     private long allocatedSeconds() {

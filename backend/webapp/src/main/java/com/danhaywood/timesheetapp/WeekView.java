@@ -32,6 +32,12 @@ record WeekView(List<Owner> owners, String owner, List<Palette> projects, List<W
     }
     record Entry(String id, long version, String project, Integer start, long seconds, String notes,
                  String status, List<Link> links) {
+        // Readiness is derived. The typed projection supplies a boolean, Wicket a detailed label.
+        boolean sameInputs(Entry other) {
+            return equals(new Entry(other.id, other.version, other.project, other.start,
+                    other.seconds, other.notes, status, other.links));
+        }
+
         Entry(Activity a) {
             this(a.getUuid(), a.version(), a.getProject().getUuid(),
                     a.getStartTime() == null ? null : a.getStartTime().toSecondOfDay(),

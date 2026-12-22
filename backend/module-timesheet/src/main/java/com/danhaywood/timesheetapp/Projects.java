@@ -12,6 +12,21 @@ import org.apache.causeway.applib.services.repository.RepositoryService;
 @DomainService
 public class Projects {
     private final RepositoryService repository;
+    @jakarta.persistence.PersistenceContext jakarta.persistence.EntityManager em;
+
+    public String validateDeleteTicket(Ticket ticket) {
+        return em.createQuery("select count(l) from ActivityTicket l where l.ticket = :ticket", Long.class)
+                .setParameter("ticket", ticket).getSingleResult() > 0 ? "This ticket is linked to a booking." : null;
+    }
+
+    @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)
+    public void deleteTicket(Ticket ticket) {
+        em.lock(ticket, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        String reason = validateDeleteTicket(ticket);
+        if (reason != null) throw new IllegalArgumentException(reason);
+        // The foreign key protects against concurrent attachment after the check.
+        repository.removeAndFlush(ticket);
+    }
 
     public Projects(RepositoryService repository) {
         this.repository = repository;

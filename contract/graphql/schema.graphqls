@@ -106,6 +106,7 @@ type Mutation {
   timesheet_Projects__createClient(includeInClientTotals: Boolean!, name: String!, policy: rich__com_danhaywood_timesheetapp_Client_TicketPolicy__gqlv_enum!): rich__timesheet_Client
   timesheet_Projects__createOwner(increment: String, name: String!): rich__timesheet_TimesheetOwner
   timesheet_Projects__createTicket(client: rich__timesheet_Client__gqlv_input!, defaultPrefix: String, number: String!): rich__timesheet_Ticket
+  timesheet_Projects__deleteTicket(ticket: rich__timesheet_Ticket__gqlv_input!): String
   timesheet_SebImportView__cancel(_target: rich__timesheet_SebImportView__gqlv_input): rich__timesheet_SebImportView
   timesheet_SebImportView__clearHints(_target: rich__timesheet_SebImportView__gqlv_input): String
   timesheet_SebImportView__confirm(_target: rich__timesheet_SebImportView__gqlv_input): rich__timesheet_SebImportView
@@ -3568,6 +3569,8 @@ type rich__timesheet_Projects {
   createOwner: rich__timesheet_Projects__createOwner__gqlv_action
   "Create Ticket"
   createTicket: rich__timesheet_Projects__createTicket__gqlv_action
+  "Delete Ticket"
+  deleteTicket: rich__timesheet_Projects__deleteTicket__gqlv_action
   "Projects"
   listAll: rich__timesheet_Projects__listAll__gqlv_action
   "Owners"
@@ -3744,6 +3747,27 @@ type rich__timesheet_Projects__create__name__gqlv_action_parameter {
   datatype: String
   disabled(client: rich__timesheet_Client__gqlv_input, name: String): String
   hidden(client: rich__timesheet_Client__gqlv_input): Boolean
+  validity: String
+}
+
+type rich__timesheet_Projects__deleteTicket__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  "Parameters of this action"
+  params: rich__timesheet_Projects__deleteTicket__gqlv_action_params
+  validate(ticket: rich__timesheet_Ticket__gqlv_input): String
+}
+
+type rich__timesheet_Projects__deleteTicket__gqlv_action_params {
+  "Ticket"
+  ticket: rich__timesheet_Projects__deleteTicket__ticket__gqlv_action_parameter
+}
+
+type rich__timesheet_Projects__deleteTicket__ticket__gqlv_action_parameter {
+  choices: [rich__timesheet_Ticket]
+  datatype: String
+  disabled(ticket: rich__timesheet_Ticket__gqlv_input): String
+  hidden: Boolean
   validity: String
 }
 
@@ -6309,6 +6333,8 @@ type simple__timesheet_Projects {
   createOwner(increment: String, name: String!): simple__timesheet_TimesheetOwner
   "Create Ticket"
   createTicket(client: simple__timesheet_Client__gqlv_input!, defaultPrefix: String, number: String!): simple__timesheet_Ticket
+  "Delete Ticket"
+  deleteTicket(ticket: simple__timesheet_Ticket__gqlv_input!): String
   "Projects"
   listAll: [simple__timesheet_Project]
   "Owners"
