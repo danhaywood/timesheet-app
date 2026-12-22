@@ -6,7 +6,7 @@ Start at the worktree root on JDK 21 with Maven and Android SDK 37 available.
 Open `android/` in Android Studio and `web/` separately in IntelliJ.
 These are library and local build checks with no device or server required.
 API 37 is suitable for an optional Android launch, which remains unverified.
-Use the [build commands](../../../shared/README.md) to warm caches and the [application samples](../../../contract/graphql/samples/) as captured inputs.
+Use the [build commands](../../../../shared/README.md) to warm caches and the [application samples](../../../../contract/graphql/samples/) as captured inputs.
 
 ## MT-1 Generate the authorised operation offline
 

@@ -108,7 +108,7 @@ The trial does not demonstrate native generated patch fields, a mobile memento c
 
 1. [24c.2](../../openspec/planned-changes/align-causeway-timesheet-domain/proposal.md) exposes the database-backed weekly projection and exports its schema.
    Publish a reviewed schema snapshot from a backend integration test and fail on drift.
-2. [24c.3](../../openspec/changes/introduce-shared-kotlin-dtos/proposal.md) generates shared operation models offline, maps aliases and validates required data and references.
+2. [24c.3](../../openspec/changes/archive/2026-12-22-introduce-shared-kotlin-dtos/proposal.md) generates shared operation models offline, maps aliases and validates required data and references.
    Keep explicit command, conflict and patch codecs that distinguish omission, null and empty lists.
 3. Use the same read models for [Compose Web adoption](../../openspec/planned-changes/adopt-shared-dtos-in-web/proposal.md) in 24c.4 and [Android alignment](../../openspec/planned-changes/align-android-timesheet-domain/proposal.md) in 24c.5.
    Keep Room rows, identity mappings, pending commands and retry state internal to Android.
