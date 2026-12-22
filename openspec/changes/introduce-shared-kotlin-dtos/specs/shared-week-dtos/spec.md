@@ -9,7 +9,7 @@ It SHALL decode GraphQL responses on JVM and WasmJS with identical semantics for
 
 - **WHEN** a clean build uses the checked-in schema and operation with cached dependencies
 - **THEN** both targets compile generated models and the emitted requests match the application-approved operation name, parsed document and typed variables for each owner
-- **AND** a changed selection or variable type fails verification even when the generated code compiles
+- **AND** a changed selection, extra variable, changed variable type or document exceeding 4096 characters fails verification even when the generated code compiles
 
 #### Scenario: Decode each owner
 
@@ -24,7 +24,7 @@ It SHALL decode GraphQL responses on JVM and WasmJS with identical semantics for
 
 #### Scenario: Reject partial reads
 
-- **WHEN** a response contains GraphQL errors alongside data, a missing required collection, a null row or an invalid duration
+- **WHEN** a response contains GraphQL errors alongside data, an omitted selected field, a missing required collection, a null row or an invalid duration
 - **THEN** validation returns no partial week
 
 ### Requirement: Common weekly validation
@@ -50,7 +50,7 @@ Validation SHALL run consistently across targets without application storage, ne
 
 ### Requirement: Explicit write representations
 
-The library SHALL provide explicit command, patch, conflict and receipt codecs that preserve operation identity and distinguish omission from clearing.
+The library SHALL provide explicit command, patch, conflict and receipt codecs compatible with the existing DayEdits Save exchange that preserve operation identity and distinguish omission from clearing.
 
 #### Scenario: Preserve editing intent
 
@@ -61,5 +61,6 @@ The library SHALL provide explicit command, patch, conflict and receipt codecs t
 #### Scenario: Verify an acknowledgement
 
 - **WHEN** a command is retried after losing the reply
-- **THEN** the original command and UUID are reused and only a matching complete success acknowledges it
+- **THEN** the original command and UUID are reused and only a complete accepted result with a matching operation UUID and nonnegative revision acknowledges it
 - **AND** a conflict preserves the attempted and current values for resolution
+- **AND** invalid results, partial replies and GraphQL errors leave the operation unacknowledged

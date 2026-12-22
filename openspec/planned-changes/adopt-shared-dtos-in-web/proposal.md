@@ -4,7 +4,7 @@
 
 ## Scope
 
-Use the [24c.3 Apollo library](../introduce-shared-kotlin-dtos/proposal.md) to consume the [24c.2 typed week](../../changes/archive/2026-12-22-align-causeway-timesheet-domain/proposal.md) in ConnectedWeek and the connected editor.
+Use the [24c.3 Apollo library](../../changes/introduce-shared-kotlin-dtos/proposal.md) to consume the [24c.2 typed week](../../changes/archive/2026-12-22-align-causeway-timesheet-domain/proposal.md) in ConnectedWeek and the connected editor.
 Preserve authorised owner selection separately from the selected week and keep the standalone sample independent.
 Replace the old string-based weekly read and update the operation policy, GraphiQL examples and schema checks together.
 Check the generated request against the real policy and pass response bytes directly to Apollo.
