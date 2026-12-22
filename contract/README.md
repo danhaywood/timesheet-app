@@ -1,6 +1,7 @@
 # Timesheet sync
 
 The [v2 weekly exchange](week-v2.md) defines the common representation for Android and Compose Web.
+The [typed GraphQL trial](graphql-trial/README.md) evaluates generated Kotlin reads and mutation receipts.
 
 ## Version 1 day and transport trials
 

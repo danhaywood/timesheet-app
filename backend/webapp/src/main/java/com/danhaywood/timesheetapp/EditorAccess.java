@@ -101,10 +101,14 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
         }
     }
 
+    boolean permittedOperation(WebGraphQlRequest graph) {
+        return supported(graph.getDocument())
+                && graph.getVariables().get("input") instanceof String input && input.length() <= 250000;
+    }
+
     @Override public Mono<WebGraphQlResponse> intercept(WebGraphQlRequest graph, Chain chain) {
         if (!signedIn(request) || !allowed(request)
-                || !supported(graph.getDocument())
-                || !(graph.getVariables().get("input") instanceof String input) || input.length() > 250000)
+                || !permittedOperation(graph))
             return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
         graph.configureExecutionInput((original, builder) -> builder.graphQLContext(ctx ->
                 ctx.put(OPERATOR, UserMemento.ofNameAndRoleNames("owner", "owner"))).build());

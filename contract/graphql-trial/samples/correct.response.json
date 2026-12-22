@@ -1,0 +1,15 @@
+{
+  "data" : {
+    "trial_Weeks__correct" : {
+      "operation" : {
+        "get" : "00000000-0000-4000-8000-000000000001"
+      },
+      "status" : {
+        "get" : "accepted"
+      },
+      "revision" : {
+        "get" : 3
+      }
+    }
+  }
+}

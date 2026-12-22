@@ -35,7 +35,9 @@ class EditorTest {
     @Autowired InteractionService interactions;
     private String root() { return "http://127.0.0.1:" + port; }
 
-    private HttpClient login() throws Exception {
+    private HttpClient login() throws Exception { return login(port); }
+
+    static HttpClient login(int port) throws Exception {
         var browser = HttpClient.newBuilder().cookieHandler(new CookieManager())
                 .followRedirects(HttpClient.Redirect.NORMAL).build();
         var page = browser.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/wicket/"))
@@ -100,6 +102,10 @@ class EditorTest {
         String input = "{\"monday\":\"2026-12-14\"}";
         try (var anonymous = HttpClient.newHttpClient(); var client = login()) {
             assertThat(call(anonymous, EditorAccess.WEEK, input, root()).statusCode()).isEqualTo(401);
+            for (String name : new String[]{"dan", "correct"}) {
+                var document = TypedWeekTest.request(name).required("query").asString();
+                assertThat(call(client, document, input, root()).statusCode()).isEqualTo(403);
+            }
             for (String other : new String[]{"{rich{__typename}}","{simple{timesheet_WorkingDays{listDays{date}}}}",
                     "{simple{timesheet_Activity(object:{id:\"x\"}){notes}}}"}) {
                 assertThat(call(client, other, input, root()).statusCode()).isEqualTo(403);
