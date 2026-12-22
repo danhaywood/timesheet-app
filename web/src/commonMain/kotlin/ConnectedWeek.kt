@@ -2,16 +2,33 @@ package timesheet
 
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.*
+import timesheet.shared.*
+import timesheet.shared.graphql.TypedWeekQuery.*
 
-const val WEEK_QUERY = "query Week(\$input:String!){simple{timesheet_WeeklyEditor{week(request:\$input)}}}"
-const val SAVE_QUERY = "mutation Save(\$input:String!){timesheet_WeeklyEditor__submit(command:\$input)}"
+const val OWNERS = """{"query":"query Owners{simple{timesheet_WeeklyEditor{ownerChoices}}}"}"""
 
-fun JsonObject.text(key: String) = get(key)?.jsonPrimitive?.contentOrNull
-fun JsonObject.list(key: String) = getValue(key).jsonArray.map { it.jsonObject }
-val JsonObject.id get() = getValue("id").jsonPrimitive.content
-val JsonObject.seconds get() = getValue("seconds").jsonPrimitive.long
-val JsonObject.start get() = text("start")?.toInt()
-val JsonObject.end get() = start?.let { it + seconds.toInt() }
+data class Choices(val names: Map<String, String>, val preferred: String?) {
+    fun select(previous: String?) = previous?.takeIf { it in names } ?: preferred ?: names.keys.firstOrNull()
+
+    companion object {
+        fun decode(bytes: ByteArray): Choices {
+            val root = Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject
+            require("errors" !in root)
+            val payload = root.getValue("data").jsonObject.getValue("simple").jsonObject
+                .getValue("timesheet_WeeklyEditor").jsonObject.getValue("ownerChoices").jsonPrimitive.content
+            val result = Json.parseToJsonElement(payload).jsonObject
+            val rows = result.getValue("owners").jsonArray
+            val names = rows.associate {
+                it.jsonObject.getValue("id").jsonPrimitive.content to it.jsonObject.getValue("name").jsonPrimitive.content
+            }
+            val preferred = result["preferred"]?.jsonPrimitive?.contentOrNull
+            require(names.size == rows.size && (preferred == null || preferred in names))
+            return Choices(names, preferred)
+        }
+    }
+}
+
+val EntryBase.end get() = start?.let { it + seconds.toInt() }
 fun hours(seconds: Long): String {
     val hundredths = (seconds + 18) / 36
     return "${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')}"
@@ -26,32 +43,43 @@ fun parseTime(value: String): Int {
     return parts[0] * 3600 + parts[1] * 60 + parts.getOrElse(2) { 0 }
 }
 
-class ConnectedWeek(val data: JsonObject) {
-    val owners = data.list("owners")
-    val owner = owners.first { it.id == data.text("owner") }
-    val minuteRule = owner.getValue("minutes").jsonPrimitive.boolean
-    val step = owner.getValue("step").jsonPrimitive.long
-    val projects = data.list("projects").associateBy { it.id }
-    val tickets = data.list("tickets").associateBy { it.id }
-    val days = data.list("days")
-    val entries = days.flatMap { it.list("entries") }
+private fun <T : Any> List<T?>?.rows() = requireNotNull(this).requireNoNulls()
+
+class ConnectedWeek(data: TypedWeek, val owners: Map<String, String>) {
+    val owner = data.owner
+    val minuteRule = owner.wholeMinutes
+    val step = owner.incrementSeconds
+    private val clients = data.clients.rows().associateBy { it.id }
+    val projects = data.projects.rows().associate { p ->
+        val c = clients.getValue(p.clientId)
+        p.id to ProjectBase(p.id, p.revision, p.name, c.id, c.name, c.revision, p.colour, p.active, c.ticketPrefix)
+    }
+    val tickets = data.tickets.rows().associateBy { it.id }
+    val days = data.days.rows().map { day ->
+        DayBase(day.date, day.id, day.revision, day.activities.rows().map { a ->
+            val links = a.links.rows().map { LinkBase(it.id, it.revision, it.ticketId, it.allocatedSeconds) }.sortedBy { it.id }
+            val status = when {
+                a.ready -> "Ready"
+                links.isEmpty() -> "Missing work item"
+                links.any { it.seconds == null } -> "Missing allocation"
+                else -> "Check allocation"
+            }
+            EntryBase(a.id, a.revision, a.projectId, a.startSecond, a.durationSeconds, a.notes, status, links)
+        })
+    }
+    val entries = days.flatMap { it.entries }
     val total = entries.sumOf { it.seconds }
-    fun projectTotal(id: String) = entries.filter { it.text("project") == id }.sumOf { it.seconds }
-    fun eligible(project: String) = tickets.values.filter { it.text("client") == projects[project]?.text("client") }
-    fun adjacent(day: JsonObject, row: JsonObject?) = row?.end?.let { end ->
-        day.list("entries").firstOrNull { it.start == end }
+    fun projectTotal(id: String) = entries.filter { it.project == id }.sumOf { it.seconds }
+    fun eligible(project: String) = tickets.values.filter { it.clientId == projects[project]?.client }
+    fun adjacent(day: DayBase, row: EntryBase?) = row?.end?.let { end ->
+        day.entries.firstOrNull { it.start == end }
     }
 }
 
 fun initialMonday(date: String, today: LocalDate): LocalDate =
     (if (date.isBlank()) today else runCatching { LocalDate.parse(date) }.getOrDefault(today)).monday()
 
-data class Selection(val monday: LocalDate, val owner: String?) {
-    fun request() = buildJsonObject {
-        put("monday", monday.toString())
-        owner?.let { put("owner", it) }
-    }
-}
+data class Selection(val monday: LocalDate, val owner: String?)
 
 class LoadGate {
     private var sequence = 0
@@ -60,23 +88,23 @@ class LoadGate {
 }
 
 data class Draft(
-    val day: JsonObject, val row: JsonObject?, val project: String,
+    val day: DayBase, val row: EntryBase?, val project: String,
     val from: String, val until: String, val amount: String,
     val notes: String, val tickets: Set<String>, val number: String = "",
     val newNumbers: List<String> = emptyList(),
-    val deleting: Boolean = false, val boundary: Boolean = false
+    val deleting: Boolean = false, val boundary: Boolean = false, val transfer: LinkTransfer? = null
 ) {
     companion object {
-        fun open(week: ConnectedWeek, day: JsonObject, row: JsonObject?) = Draft(day, row,
-            row?.text("project") ?: week.projects.values.firstOrNull { it.text("active") == "true" }?.id.orEmpty(),
+        fun open(week: ConnectedWeek, day: DayBase, row: EntryBase?) = Draft(day, row,
+            row?.project ?: week.projects.values.firstOrNull { it.active }?.id.orEmpty(),
             row?.start?.let(::wallTime).orEmpty(), row?.end?.let(::wallTime).orEmpty(),
             row?.let { if (week.minuteRule) (it.seconds / 60).toString() else hours(it.seconds) }.orEmpty(),
-            row?.text("notes").orEmpty(), row?.list("links")?.map { it.text("ticket")!! }?.toSet().orEmpty())
+            row?.notes.orEmpty(), row?.links?.map { it.ticket }?.toSet().orEmpty())
     }
 
     fun enteredNumber(week: ConnectedWeek, input: String = number): String {
         val code = input.trim().uppercase()
-        val prefix = week.projects[project]?.text("ticketPrefix") ?: return code
+        val prefix = week.projects[project]?.ticketPrefix ?: return code
         return if (code.isNotEmpty() && code.all { it in '0'..'9' } && !code.startsWith(prefix))
             prefix + code else code
     }
@@ -88,25 +116,37 @@ data class Draft(
         if (trimmed.isEmpty() || newNumbers.any { it.equals(trimmed, ignoreCase = true) })
             return copy(number = "")
         val existing = week.eligible(project).singleOrNull {
-            it.text("number")?.equals(trimmed, ignoreCase = true) == true
+            it.number.equals(trimmed, ignoreCase = true)
         }
         return if (existing == null) copy(number = "", newNumbers = newNumbers + trimmed)
             else copy(number = "", tickets = tickets + existing.id)
     }
 
     fun selectProject(week: ConnectedWeek, id: String) =
-        if (week.projects[project]?.text("client") == week.projects[id]?.text("client")) copy(project = id)
+        if (week.projects[project]?.client == week.projects[id]?.client) copy(project = id)
         else copy(project = id, tickets = emptySet(), number = "", newNumbers = emptyList())
+
+    fun incompatibleTickets(week: ConnectedWeek) =
+        tickets.filter { week.tickets[it]?.clientId != week.projects[project]?.client }
+
+    fun keepSavedMembership(): Draft {
+        val saved = requireNotNull(row)
+        return copy(project = saved.project, tickets = saved.links.map { it.ticket }.toSet(),
+            number = "", newNumbers = emptyList())
+    }
 
     fun canMoveBoundary(week: ConnectedWeek) =
         week.adjacent(day, row) != null && this == open(week, day, row)
 
-    fun refreshed(week: ConnectedWeek, current: JsonObject): Draft? {
-        val entry = current.list("entries").find { it.id == row?.id }
+    fun refreshed(week: ConnectedWeek, current: DayBase): Draft? {
+        val entry = current.entries.find { it.id == row?.id }
         if (row != null && entry == null) return null
+        if (transfer != null && (current.entries.none { it.id == transfer.destination } ||
+                entry?.links?.none { it.id == transfer.link } != false)) return null
         val original = open(week, day, row)
         val latest = open(week, current, entry)
         val merged = copy(day = current, row = entry, newNumbers = emptyList(),
+            project = if (project == original.project && entry != null) entry.project else project,
             notes = if (notes == original.notes) latest.notes else notes,
             tickets = (latest.tickets - (original.tickets - tickets)) + (tickets - original.tickets),
             from = if (from == original.from) latest.from else from,
@@ -118,72 +158,71 @@ data class Draft(
         }.copy(number = number)
     }
 
-    fun command(week: ConnectedWeek, operation: String): JsonObject = buildJsonObject {
+    fun command(week: ConnectedWeek, operation: String): DayCommand {
         val kind = when {
-            deleting -> "delete"
-            boundary -> "boundary"
-            row == null -> "create"
-            else -> "correct"
+            deleting -> EditKind.DELETE
+            boundary -> EditKind.BOUNDARY
+            row == null -> EditKind.CREATE
+            else -> EditKind.CORRECT
         }
-        put("owner", week.owner.id)
-        put("operation", operation)
-        put("kind", kind)
-        put("base", day)
-        put("project", requireNotNull(week.projects[project]) { "Choose a project" })
-        row?.let { put("activity", it.id) }
-        if (boundary) {
-            put("right", requireNotNull(week.adjacent(day, row)) { "No adjacent activity" }.id)
-            put("boundary", parseTime(until))
-        } else if (!deleting) {
-            val start = from.takeIf { it.isNotBlank() }?.let(::parseTime)
-            val seconds = if (start != null) {
-                (parseTime(until) - start).toLong()
-            } else if (week.minuteRule) {
-                requireNotNull(amount.toIntOrNull()) { "Enter whole minutes" } * 60L
-            } else {
-                require(Regex("\\d{1,10}(\\.\\d{1,2})?").matches(amount)) { "Enter decimal hours" }
-                amount.substringBefore('.').toLong() * 3600 + amount.substringAfter('.', "").padEnd(2, '0').toInt() * 36L
-            }
-            require(start != 86400) { "Only the end can be 24:00" }
-            require(seconds > 0 && seconds % week.step == 0L && (start ?: 0) % week.step == 0L) {
-                if (week.minuteRule) "Use positive whole minutes" else "Use increments of ${hours(week.step)} h"
-            }
-            require(notes.length <= 2000) { "Use at most 2000 characters" }
-            putJsonObject("patch") {
-                put("start", start?.let(::JsonPrimitive) ?: JsonNull)
-                put("seconds", seconds)
-                if (notes != row?.text("notes").orEmpty()) put("notes", notes.ifEmpty { null })
-                val prior = row?.list("links")?.map { it.text("ticket")!! }?.toSet().orEmpty()
-                require(newNumbers.none { enteredNumber(week, it) != it }) {
-                    "The client prefix changed. Remove and re-enter the affected numeric tickets before saving."
-                }
-                require(enteredNumber(week).length <= 255) { "Use at most 255 characters including the ticket prefix" }
-                val selected = addNumber(week)
-                if (selected.tickets != prior || selected.newNumbers.isNotEmpty()) putJsonArray("tickets") {
-                    selected.tickets.sorted().forEach { add(week.tickets.getValue(it)) }
-                    selected.newNumbers.forEach { number -> addJsonObject { put("number", number) } }
-                }
-            }
+        val original = requireNotNull(week.projects[row?.project ?: project]) { "Choose a project" }
+        val other = when {
+            boundary -> requireNotNull(week.adjacent(day, row)) { "No adjacent activity" }
+            transfer != null -> requireNotNull(day.entries.find { it.id == transfer.destination }) { "Destination removed" }
+            else -> null
         }
+        val target = when {
+            other != null -> week.projects.getValue(other.project)
+            kind == EditKind.CORRECT && project != original.id -> requireNotNull(week.projects[project])
+            else -> null
+        }
+        val dependencies = listOfNotNull(row, other).flatMap { it.links }.associate {
+            it.ticket to week.tickets.getValue(it.ticket).revision
+        }
+        val patch = when {
+            deleting || boundary -> null
+            transfer != null -> DayPatch()
+            else -> patch(week)
+        }
+        return DayCommand(operation, week.owner.id, kind, day, original, row?.id,
+            if (boundary) other?.id else null, if (boundary) parseTime(until) else null,
+            patch, target, transfer, dependencies)
     }
-}
 
-fun envelope(query: String, input: JsonObject) = buildJsonObject {
-    put("query", query)
-    putJsonObject("variables") { put("input", input.toString()) }
-}.toString()
-
-fun response(body: String, operation: String? = null): JsonObject {
-    val root = Json.parseToJsonElement(body).jsonObject
-    require(!root.contains("errors")) { "The server could not confirm the request" }
-    val data = root.getValue("data").jsonObject
-    val payload = if (operation == null) data.getValue("simple").jsonObject.getValue("timesheet_WeeklyEditor")
-        .jsonObject.getValue("week") else data.getValue("timesheet_WeeklyEditor__submit")
-    val result = Json.parseToJsonElement(payload.jsonPrimitive.content).jsonObject
-    if (operation != null) {
-        require(result.text("operation") == operation && result.text("status") in listOf("accepted", "conflict", "invalid"))
-        if (result.text("status") == "conflict") result.getValue("current").jsonObject.list("entries")
-        require(result.getValue("revision").jsonPrimitive.long >= 0 || result.text("status") == "invalid")
+    private fun patch(week: ConnectedWeek): DayPatch {
+        val start = from.takeIf { it.isNotBlank() }?.let(::parseTime)
+        val seconds = if (start != null) {
+            (parseTime(until) - start).toLong()
+        } else if (week.minuteRule) {
+            requireNotNull(amount.toIntOrNull()) { "Enter whole minutes" } * 60L
+        } else {
+            require(Regex("\\d{1,10}(\\.\\d{1,2})?").matches(amount)) { "Enter decimal hours" }
+            amount.substringBefore('.').toLong() * 3600 + amount.substringAfter('.', "").padEnd(2, '0').toInt() * 36L
+        }
+        require(start != 86400) { "Only the end can be 24:00" }
+        require(seconds > 0 && seconds % week.step == 0L && (start ?: 0) % week.step == 0L) {
+            if (week.minuteRule) "Use positive whole minutes" else "Use increments of ${hours(week.step)} h"
+        }
+        require(notes.length <= 2000) { "Use at most 2000 characters" }
+        val prior = row?.links?.map { it.ticket }?.toSet().orEmpty()
+        require(newNumbers.none { enteredNumber(week, it) != it }) {
+            "The client prefix changed. Remove and re-enter the affected numeric tickets before saving."
+        }
+        require(enteredNumber(week).length <= 255) { "Use at most 255 characters including the ticket prefix" }
+        val selected = addNumber(week)
+        require(selected.incompatibleTickets(week).isEmpty()) {
+            "Review tickets for the selected client"
+        }
+        val membership = if (selected.tickets == prior && selected.newNumbers.isEmpty()) Field.Unchanged else
+            Field.Set(selected.tickets.sorted().map {
+                val ticket = requireNotNull(week.tickets[it]) { "Ticket removed" }
+                TicketInput(ticket.number, ticket.id, ticket.revision)
+            } + selected.newNumbers.map { TicketInput(it) })
+        return DayPatch(
+            if (start == row?.start) Field.Unchanged else Field.Set(start),
+            if (seconds == row?.seconds) Field.Unchanged else Field.Set(seconds),
+            if (notes == row?.notes.orEmpty()) Field.Unchanged else Field.Set(notes.ifEmpty { null }),
+            membership
+        )
     }
-    return result
 }
