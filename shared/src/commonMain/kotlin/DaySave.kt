@@ -68,13 +68,20 @@ enum class EditKind {
 }
 
 @Serializable
+data class LinkTransfer(val link: String, val destination: String)
+
+@Serializable
 data class DayCommand(
     val operation: String, val owner: String, val kind: EditKind,
     val base: DayBase, val project: ProjectBase, val activity: String? = null,
-    val right: String? = null, val boundary: Int? = null, val patch: DayPatch? = null
+    val right: String? = null, val boundary: Int? = null, val patch: DayPatch? = null,
+    val target: ProjectBase? = null, val transfer: LinkTransfer? = null,
+    val ticketVersions: Map<String, Long>? = null
 ) {
     init {
         require(uuid.matches(operation) && uuid.matches(owner) && base.revision >= 0)
+        require(transfer == null || (kind == EditKind.CORRECT && target != null && patch == DayPatch()))
+        require(target == null || kind == EditKind.CORRECT || kind == EditKind.BOUNDARY)
         require((kind == EditKind.CREATE) == (activity == null))
         require((kind == EditKind.CREATE || kind == EditKind.CORRECT) == (patch != null))
         require((kind == EditKind.BOUNDARY) == (right != null))
