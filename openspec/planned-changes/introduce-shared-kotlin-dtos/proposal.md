@@ -6,19 +6,7 @@
 
 On 2026-12-22 we returned this proposal to planning before implementation.
 The design, tasks and draft requirements below preserve the hand-written DTO option for comparison.
-Revisit them before promotion.
-
-Investigate a read-only Causeway view model for a single authorised week with scalar parameters and typed nested records.
-Export the actual schema in a backend test and generate shared Apollo Kotlin models from it and one named week query.
-The current GraphiQL documentation exposes a String payload and cannot generate the nested types.
-The existing viewer trial needs its Spring configuration updated for InvoicingPeriods before it can refresh the schema.
-
-Prove one complete read through the application’s allowed operation, including owner checks, nullable fields, exact seconds and a revision above 2^53.
-Compile and parse the same response on JVM and WasmJS and verify Android consumption.
-Check the generated query against EditorAccess, including its variables and any generated selection fields.
-Evaluate write inputs separately because Causeway object arguments use identifiers or mementos.
-Keep atomic edits, retries and receipts intact.
-Android owns Room rows, local ID mappings, queued edits and retry state regardless of the transport choice.
+Revisit them after the [typed GraphQL and Kotlin generation trial](../explore-typed-graphql-week/proposal.md) on `backend`.
 
 If the trial succeeds, plan the backend schema before client generation and revisit the 24c.3 dependency.
 Retain one weekly format and independent record revisions in either approach.
