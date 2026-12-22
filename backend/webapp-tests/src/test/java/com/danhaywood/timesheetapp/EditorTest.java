@@ -35,7 +35,9 @@ class EditorTest {
     @Autowired InteractionService interactions;
     private String root() { return "http://127.0.0.1:" + port; }
 
-    private HttpClient login() throws Exception {
+    private HttpClient login() throws Exception { return login(port); }
+
+    static HttpClient login(int port) throws Exception {
         var browser = HttpClient.newBuilder().cookieHandler(new CookieManager())
                 .followRedirects(HttpClient.Redirect.NORMAL).build();
         var page = browser.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/wicket/"))
