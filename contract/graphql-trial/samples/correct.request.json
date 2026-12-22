@@ -1,0 +1,1 @@
+{"operationName":"Correct","variables":{"correction":{"id":"MEMENTO"}},"query":"mutation Correct($correction: rich__trial_Correction__gqlv_input!) { trial_Weeks__correct(correction: $correction) { operation { get } status { get } revision { get } } }"}

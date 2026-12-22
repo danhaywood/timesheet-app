@@ -102,6 +102,10 @@ class EditorTest {
         String input = "{\"monday\":\"2026-12-14\"}";
         try (var anonymous = HttpClient.newHttpClient(); var client = login()) {
             assertThat(call(anonymous, EditorAccess.WEEK, input, root()).statusCode()).isEqualTo(401);
+            for (String name : new String[]{"dan", "correct"}) {
+                var document = TypedWeekTest.request(name).required("query").asString();
+                assertThat(call(client, document, input, root()).statusCode()).isEqualTo(403);
+            }
             for (String other : new String[]{"{rich{__typename}}","{simple{timesheet_WorkingDays{listDays{date}}}}",
                     "{simple{timesheet_Activity(object:{id:\"x\"}){notes}}}"}) {
                 assertThat(call(client, other, input, root()).statusCode()).isEqualTo(403);

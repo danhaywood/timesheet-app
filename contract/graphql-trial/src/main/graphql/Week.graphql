@@ -1,0 +1,30 @@
+query TypedWeek($owner: String!, $monday: String!) {
+  simple {
+    trial_Weeks {
+      week(owner: $owner, monday: $monday) {
+        owner { id revision name active incrementSeconds wholeMinutes }
+        clients { id revision name included ticketPolicy ticketPrefix }
+        projects {
+          id revision clientId name description aliases { value }
+          colour palettePosition active
+        }
+        tickets { id revision clientId number summary description }
+        days {
+          date id revision
+          activities {
+            id revision projectId startSecond durationSeconds notes ready
+            links { id revision ticketId allocatedSeconds }
+          }
+        }
+      }
+    }
+  }
+}
+
+mutation Correct($correction: rich__trial_Correction__gqlv_input!) {
+  trial_Weeks__correct(correction: $correction) {
+    operation { get }
+    status { get }
+    revision { get }
+  }
+}
