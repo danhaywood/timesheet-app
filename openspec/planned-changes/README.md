@@ -87,7 +87,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
   - **Before 24c** [Double-tap a palette project to edit it](../changes/archive/2026-12-21-double-tap-project-edit/proposal.md) (completed 2026-12-21) on Android, replacing the long press
 - **24c.1** [Align the four timesheet domain models](../changes/archive/2026-12-21-align-timesheet-domain-models/proposal.md) on `main` (completed 2026-12-21)
 - **Before 24c.2** [Explore a typed GraphQL week and generated Kotlin models](../changes/archive/2026-12-22-explore-typed-graphql-week/proposal.md) on `backend` (completed 2026-12-22)
-- **24c.2** [Expose the typed Causeway week and export its schema](align-causeway-timesheet-domain/proposal.md) on `backend`
+- **24c.2** [Expose the typed Causeway week and export its schema](../changes/align-causeway-timesheet-domain/proposal.md) on `backend` (active)
 - **24c.3** [Generate shared Kotlin read models with Apollo](introduce-shared-kotlin-dtos/proposal.md) on `main`
 - **24c.4** [Adopt generated read models in Compose Web](adopt-shared-dtos-in-web/proposal.md) on `backend`
 - **24c.5** [Align Android storage and editing with the contract](align-android-timesheet-domain/proposal.md) on `main`

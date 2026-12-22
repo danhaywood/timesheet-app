@@ -12,7 +12,7 @@ Shared documentation, agent configuration and OpenSpec SHALL remain at the repos
 
 #### Scenario: Work without a server
 - **WHEN** a developer imports `android/` as a Gradle project with the Android prerequisites installed
-- **THEN** the existing `:app` builds and runs with its original application ID without Maven, a running service or generated contract files
+- **THEN** the existing `:app` builds and runs with its original application ID from the reviewed schema and query in the checkout without running Maven, starting a service or manually generating sources
 
 #### Scenario: Consume the shared library from both applications
 

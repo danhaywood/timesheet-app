@@ -5,7 +5,7 @@
 ## Why
 
 The [trial](../../../contract/graphql-trial/README.md) established that Apollo models decode a complete week on JVM and WasmJS and compile for Android.
-Generate both clients’ read models from the same reviewed [Causeway schema and named query](../align-causeway-timesheet-domain/proposal.md).
+Generate both clients’ read models from the same reviewed [Causeway schema and named query](../../changes/align-causeway-timesheet-domain/proposal.md).
 The mutation experiment exposed an opaque input, so patch and conflict semantics still need explicit Kotlin types.
 
 ## What Changes
