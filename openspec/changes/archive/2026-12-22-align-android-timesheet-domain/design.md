@@ -3,12 +3,12 @@
 Room version 10 persists local timeline intervals and ticket links.
 The editor saves a replacement day, while pending operations retain snapshots and compare them during coalescing and replay.
 A visible subset cannot safely stand in for the complete day.
-The [shared library](../../specs/shared-week-dtos/spec.md) already validates the wire representation.
+The [shared library](../../../specs/shared-week-dtos/spec.md) already validates the wire representation.
 
 ## Goals / Non-Goals
 
 Make a complete day survive Room, local editing and history without losing fields.
-Prove the mapping in repository tests using the [weekly samples](../../../contract/graphql/samples/).
+Prove the mapping in repository tests using the [weekly samples](../../../../contract/graphql/samples/).
 Leave the network, sign-in, preview screen, starter catalogue matching and acceptance of remote changes to later stages.
 This change adds no allocation editor or new timeline gestures.
 

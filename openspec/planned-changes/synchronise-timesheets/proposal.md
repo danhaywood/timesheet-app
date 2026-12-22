@@ -21,7 +21,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - **24c.2** [Expose the typed Causeway week and export its schema](../../changes/archive/2026-12-22-align-causeway-timesheet-domain/proposal.md) on `backend` (completed 2026-12-22)
 - **24c.3** [Generate shared Kotlin read models with Apollo](../../changes/archive/2026-12-22-introduce-shared-kotlin-dtos/proposal.md) on `main` (completed 2026-12-22)
 - **24c.4** [Adopt generated read models in Compose Web](../adopt-shared-dtos-in-web/proposal.md) on `backend`
-- **24c.5** [Align Android storage and editing with the contract](../../changes/align-android-timesheet-domain/proposal.md) on `main` (active proposal)
+- **24c.5** [Align Android storage and editing with the contract](../../changes/archive/2026-12-22-align-android-timesheet-domain/proposal.md) on `main` (completed 2026-12-22)
 - **24c.6** [Introduce owner-scoped mobile authentication](../introduce-mobile-authentication/proposal.md) on `backend`
 - **24c.7** [Connect Android and download a read-only week](../connect-android-read-only/proposal.md) on `main`
 - 24d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)

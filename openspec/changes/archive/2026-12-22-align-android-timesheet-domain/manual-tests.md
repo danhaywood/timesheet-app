@@ -3,9 +3,9 @@
 ## Setup
 
 Open `android/` in Android Studio with JDK 25 and the API 37 emulator.
-Follow the [target selection instructions](../../../docs/android-agent-workflow.md) before running device tests.
+Follow the [target selection instructions](../../../../docs/android-agent-workflow.md) before running device tests.
 Run the named test methods individually in Android Studio and use breakpoints at their assertions to inspect the values below.
-The tests use the [Dan response](../../../contract/graphql/samples/dan.response.json) and disposable Room databases.
+The tests use the [Dan response](../../../../contract/graphql/samples/dan.response.json) and disposable Room databases.
 There is no connection screen or upload step in this change.
 
 ## MT-1 — Isolated weekly mapping
