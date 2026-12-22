@@ -6,7 +6,7 @@
 
 On 2026-12-22 we returned this proposal to planning before implementation.
 The design, tasks and draft requirements below preserve the hand-written DTO option for comparison.
-Revisit them after the [typed GraphQL and Kotlin generation trial](../explore-typed-graphql-week/proposal.md) on `backend`.
+Revisit them after the [typed GraphQL and Kotlin generation trial](../../changes/explore-typed-graphql-week/proposal.md) on `backend`.
 
 If the trial succeeds, plan the backend schema before client generation and revisit the 24c.3 dependency.
 Retain one weekly format and independent record revisions in either approach.
