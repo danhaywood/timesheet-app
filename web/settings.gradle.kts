@@ -12,3 +12,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "timesheet-web"
+includeBuild("../shared")

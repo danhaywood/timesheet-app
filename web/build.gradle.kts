@@ -17,6 +17,7 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
+            implementation("com.danhaywood.timesheetapp:timesheet-shared:1.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
             implementation("org.jetbrains.compose.runtime:runtime:1.10.3")
             implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")

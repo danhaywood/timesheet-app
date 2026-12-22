@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Timesheet App"
 include(":app")
+includeBuild("../shared")

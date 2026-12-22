@@ -4,6 +4,11 @@ plugins {
     id("com.apollographql.apollo") version "4.3.3"
 }
 
+// Independent IDE builds must not share Kotlin incremental caches or generated files.
+gradle.parent?.let { parent ->
+    layout.buildDirectory.set(parent.rootProject.layout.projectDirectory.dir("build/timesheet-shared"))
+}
+
 group = "com.danhaywood.timesheetapp"
 version = "1.0"
 

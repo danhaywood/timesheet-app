@@ -20,6 +20,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    sourceSets.getByName("test").resources.srcDir("../../contract/graphql/samples")
     sourceSets.getByName("androidTest").assets.directories.add("schemas")
 
     buildTypes {
@@ -45,6 +46,7 @@ ksp {
 }
 
 dependencies {
+    implementation("com.danhaywood.timesheetapp:timesheet-shared:1.0")
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
