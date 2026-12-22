@@ -8,7 +8,8 @@ It SHALL decode GraphQL responses on JVM and WasmJS with identical semantics for
 #### Scenario: Generate without a running backend
 
 - **WHEN** a clean build uses the checked-in schema and operation with cached dependencies
-- **THEN** both targets compile generated models and the emitted request matches the approved document and variables
+- **THEN** both targets compile generated models and the emitted requests match the application-approved operation name, parsed document and typed variables for each owner
+- **AND** a changed selection or variable type fails verification even when the generated code compiles
 
 #### Scenario: Decode each owner
 

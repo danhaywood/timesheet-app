@@ -3,7 +3,6 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schemaVersion",
     "owner",
     "clients",
     "projects",
@@ -11,7 +10,6 @@
     "days"
   ],
   "properties": {
-    "schemaVersion": { "const": 2 },
     "owner": { "$ref": "#/$defs/owner" },
     "clients": {
       "type": "array",

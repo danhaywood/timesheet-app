@@ -1,6 +1,6 @@
-# Weekly exchange v2
+# Weekly exchange
 
-Use [the week schema](src/test/resources/week-v2.schema.json) with one authenticated owner per response.
+Use [the week schema](src/test/resources/week.schema.json) with one authenticated owner per response.
 [Dan](src/test/resources/dan.json) is the mobile scope.
 [Andi](src/test/resources/andi.json) and [Seb](src/test/resources/seb.json) exercise separate web selections.
 The server selects authorised clients and bookings before serialising, even when owners share a project.
@@ -9,18 +9,18 @@ Run `mvn -B clean verify` from this directory on JDK 21.
 
 ## Field mapping
 
-| Weekly JSON | Android / Room | Causeway | Connected Web | v1 |
-| --- | --- | --- | --- | --- |
-| owner | implicit Dan | TimesheetOwner | selected owner and step | owner UUID |
-| clients | Client, included and prefix | Client with ticket policy | embedded client fields | itemised flag in examples |
-| projects | ProjectRow, ARGB and AliasRow | Project with RGB and comma-separated aliases | Palette | position and active in examples |
-| tickets | title and description | summary and description | WorkItem summary | ticket details in catalogue |
-| days | rows grouped by date | WorkingDay | Day | dated activities |
-| activities | Allocation, description and minute bounds | Activity, notes and duration | Entry with seconds | start minute and decimal hours |
-| links | LinkRow without amount | ActivityTicket | Link | ticket UUID and decimal hours |
+| Weekly JSON | Android / Room | Causeway | Connected Web |
+| --- | --- | --- | --- |
+| owner | implicit Dan | TimesheetOwner | selected owner and step |
+| clients | Client, included and prefix | Client with ticket policy | embedded client fields |
+| projects | ProjectRow, ARGB and AliasRow | Project with RGB and comma-separated aliases | Palette |
+| tickets | title and description | summary and description | WorkItem summary |
+| days | rows grouped by date | WorkingDay | Day |
+| activities | Allocation, description and minute bounds | Activity, notes and duration | Entry with seconds |
+| links | LinkRow without amount | ActivityTicket | Link |
 
 All fields are required in a read, including nullable fields.
-Reject unknown schema versions and incomplete references.
+Reject schema version markers and incomplete references.
 Use canonical UUID strings and independent nonnegative revisions for persisted records.
 Each Monday through Sunday appears once.
 An absent day has null ID, zero revision and no activities.
@@ -33,10 +33,6 @@ Retain source data that a local row cannot express until the client supports it.
 Use integer wall-clock seconds since local midnight, null for unscheduled starts and positive durations in owner increments.
 An exclusive end of 86400 stays on that date.
 Whole-minute mode uses 60 seconds and decimal-hour mode uses the configured step.
-Convert Dan’s [v1 day](src/test/resources/example.json) starts by multiplying by 60 and exact decimal hours by 3600, including nullable link amounts.
-Reverse only exact conversions for Dan, preserving IDs, notes and revisions shared with v1.
-The v1 day has no day ID or activity revision, so an authoritative source must supply those for v2.
-Keep the v1 day schema and transport trials separate from the new weekly representation.
 
 Include authorised clients without projects and inactive projects with their original position and permanent client.
 Use opaque RGB hex, ordered alias strings and a separate nullable project description.

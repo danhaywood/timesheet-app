@@ -17,7 +17,7 @@ val ObjectNode.sunday get() = rows("days").row(6)
 val ObjectNode.activities get() = rows("activities")
 
 private val weekSchema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
-    .getSchema(resource("week-v2.schema"))
+    .getSchema(resource("week.schema"))
 
 fun numberKey(raw: String): String = raw.trim().uppercase(Locale.ROOT).also {
     require(it.length in 1..255)

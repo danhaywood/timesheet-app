@@ -51,7 +51,7 @@ class ApplicationPages {
                 .replace("SAVE_DOCUMENT", AstPrinter.printAst(Parser.parse(EditorAccess.SAVE)));
     }
 
-    // GraphiQL documentation describes only the two allowed operations.
+    // GraphiQL documents the two operations used by the current browser editor.
     // Never forward introspection requests to the generated Causeway schema.
     @GetMapping("/graphiql/schema")
     Map<String, Object> schema() {

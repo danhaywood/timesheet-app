@@ -8,6 +8,19 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 
 class WorkingDayTest {
+    @Test void descriptionIsIndependentOfAliases() {
+        var uuid = two.getUuid();
+        two.edit("TDA2", "#112233", "Old, Historic");
+        two.describe("Case, punctuation!\nNew line");
+        assertThat(two.default0Describe()).isEqualTo("Case, punctuation!\nNew line");
+        two.describe(" ");
+        assertThat(two.getDescription()).isNull();
+        assertThat(two.getAliases()).isEqualTo("Old, Historic");
+        assertThat(two.getPalettePosition()).isEqualTo(1);
+        assertThat(two.getClient()).isSameAs(dsp);
+        assertThat(two.getUuid()).isEqualTo(uuid);
+    }
+
     @Test void changeAndClearTheDefaultWithoutRenumbering() {
         dsp.changeTicketPrefix(" ab- ");
         var existing = new Ticket(dsp, dsp.enteredNumber("002"));
@@ -110,9 +123,9 @@ class WorkingDayTest {
         assertThat(a.getTickets()).isEmpty();
         assertThat(b.getExportStatus()).isEqualTo("Ready");
         assertThat(day.getTotalHours()).isEqualByComparingTo("3");
-        b.toggleArchived();
         two.toggleActive();
-        assertThat(b.isArchived()).isTrue();
+        assertThat(day.getActivities()).contains(b);
+        assertThat(day.getTotalHours()).isEqualByComparingTo("3");
         assertThatIllegalArgumentException().isThrownBy(() -> day.record(two, hours("1"), null, null));
         b.remove();
         assertThat(day.getTotalHours()).isEqualByComparingTo("2");

@@ -1,9 +1,8 @@
 import com.fasterxml.jackson.databind.node.ObjectNode
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.math.BigDecimal
 
-class WeekV2Test {
+class WeekTest {
     private fun reject(mutate: ObjectNode.() -> Unit) {
         val week = resource("dan").apply(mutate)
         assertThrows<IllegalArgumentException> { mobile.validate(week) }
@@ -18,7 +17,8 @@ class WeekV2Test {
         assertThrows<IllegalArgumentException> { mobile.validate(resource("seb")) }
         reject { sunday.activities.add(resource("seb").sunday.activities.row(0)) }
         reject { sunday.activities.remove(3) }
-        reject { put("schemaVersion", 3) }
+        reject { put("schemaVersion", 2) }
+        reject { put("version", 1) }
         reject { rows("days").remove(0) }
         reject { rows("days").row(1).put("date", "2026-12-14") }
         reject { rows("days").row(0).put("revision", 1) }
@@ -50,53 +50,15 @@ class WeekV2Test {
     }
 
     @Test fun roundTripDan() {
-        val original = resource("example")
         val week = resource("dan")
-        val day = week.sunday
-        val converted = original.deepCopy()
-        fun seconds(row: ObjectNode, field: String) {
-            val hours = row.remove("hours")
-            if (hours.isNull) row.putNull(field)
-            else row.put(field, hours.asText().toBigDecimal().multiply(BigDecimal(3600)).intValueExact())
-        }
-        fun hours(row: ObjectNode, field: String) {
-            val value = row.remove(field)
-            if (value.isNull) row.putNull("hours")
-            else row.put("hours", value.asText().toBigDecimal().divide(BigDecimal(3600)).setScale(2).toPlainString())
-        }
-        check(converted["owner"] == week["owner"]["id"] && converted["date"] == day["date"])
-        check(converted["revision"] == day["revision"])
-        converted.activities.forEach { node ->
-            val row = node as ObjectNode
-            val authority = day.activities.single { it.uuid == row.uuid }
-            row.put("revision", authority["revision"].asInt()).put("ready", authority["ready"].asBoolean())
-            row.put("projectId", row.remove("project").asText())
-            val start = row.remove("start")
-            if (start.isNull) row.putNull("startSecond") else row.put("startSecond", start.asInt() * 60)
-            seconds(row, "durationSeconds")
-            row.rows("links").forEach {
-                val link = it as ObjectNode
-                link.put("ticketId", link.remove("ticket").asText())
-                seconds(link, "allocatedSeconds")
-            }
-        }
-        check(converted.activities == day.activities)
-        mobile.validate(week)
-        converted.activities.forEach { node ->
-            val row = node as ObjectNode
-            row.remove(listOf("ready", "revision"))
-            row.put("project", row.remove("projectId").asText())
-            val start = row.remove("startSecond")
-            require(start.isNull || start.asInt() % 60 == 0)
-            if (start.isNull) row.putNull("start") else row.put("start", start.asInt() / 60)
-            hours(row, "durationSeconds")
-            row.rows("links").forEach {
-                val link = it as ObjectNode
-                link.put("ticket", link.remove("ticketId").asText())
-                hours(link, "allocatedSeconds")
-            }
-        }
-        check(converted == original)
+        val copy = json.readTree(json.writeValueAsBytes(week)) as ObjectNode
+        mobile.validate(copy)
+        check(copy == week)
+        val late = copy.sunday.activities.row(2)
+        check(late["startSecond"].asInt() == 85500 && late["durationSeconds"].asInt() == 900)
+        val unscheduled = copy.sunday.activities.row(3)
+        check(unscheduled["startSecond"].isNull && unscheduled["durationSeconds"].asInt() == 2700)
+        check(copy.sunday.activities.row(0).rows("links").row(0)["allocatedSeconds"].asInt() == 3600)
     }
 
     @Test fun catalogue() {

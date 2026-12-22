@@ -23,7 +23,6 @@ public class Activity extends RecordBase {
     private LocalTime startTime;
     @Column(length = 2000)
     private String notes;
-    private boolean archived;
     @OneToMany(mappedBy = "activity", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ActivityTicket> tickets = new ArrayList<>();
 
@@ -51,7 +50,6 @@ public class Activity extends RecordBase {
     public LocalTime getStartTime() { return startTime; }
     @PropertyLayout(multiLine = 4)
     public String getNotes() { return notes; }
-    public boolean isArchived() { return archived; }
     public List<ActivityTicket> getTickets() { return List.copyOf(tickets); }
 
     long endSecond() { return startTime.toSecondOfDay() + durationSeconds; }
@@ -99,12 +97,6 @@ public class Activity extends RecordBase {
     @Action public WorkingDay adjustBoundary(LocalTime boundary) {
         day.adjustBoundary(this, boundary);
         return day;
-    }
-
-    @Action public Activity toggleArchived() {
-        day.changed(this);
-        archived = !archived;
-        return this;
     }
 
     @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)

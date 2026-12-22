@@ -44,14 +44,15 @@ class Catalogue {
 
     fun canonical(uuid: String, client: String, number: String, title: String? = null): String {
         require(client in clients && number.isNotBlank())
-        val matches = tickets.filterValues { it.client == client && it.number.lowercase() == number.trim().lowercase() }
+        val code = numberKey(number)
+        val matches = tickets.filterValues { it.client == client && numberKey(it.number) == code }
         require(matches.size <= 1) { "Resolve ticket IDs " + matches.keys }
         matches.entries.singleOrNull()?.let { (k,t) ->
             require(title == null || title == t.summary)
             return k
         }
         require(uuid !in tickets)
-        tickets[uuid] = Ticket(client, number.trim(), title)
+        tickets[uuid] = Ticket(client, code, title)
         return uuid
     }
 

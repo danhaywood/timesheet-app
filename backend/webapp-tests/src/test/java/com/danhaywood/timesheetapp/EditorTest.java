@@ -118,6 +118,18 @@ class EditorTest {
             var dan = week.owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
             var andi = week.owners().stream().filter(o -> o.name().equals("Andi")).findFirst().orElseThrow();
             assertThat(week.owner()).isEqualTo(dan.id());
+            var typed = WeeklyEditor.JSON.createObjectNode().put("query", EditorAccess.TYPED_WEEK);
+            typed.putObject("variables").put("owner", dan.id()).put("monday", "2026-12-14");
+            var response = client.send(HttpRequest.newBuilder(URI.create(root() + "/graphql"))
+                    .header("Content-Type", "application/json").header("X-Timesheet", "1").header("Origin", root())
+                    .POST(HttpRequest.BodyPublishers.ofString(typed.toString())).build(), HttpResponse.BodyHandlers.ofString());
+            assertThat(response.statusCode()).isEqualTo(200);
+            var read = WeeklyEditor.JSON.readTree(response.body());
+            assertThat(read.has("errors")).as(response.body()).isFalse();
+            var weekData = read.at("/data/simple/timesheet_WeeklyEditor/typedWeek");
+            assertThat(weekData.at("/owner/id").asString()).isEqualTo(dan.id());
+            assertThat(weekData.has("owners")).isFalse();
+            assertThat(weekData.at("/days/0/activities/0/durationSeconds").asInt()).isEqualTo(2700);
             assertThat(view.at("/days/0/entries/0/seconds").asInt()).isEqualTo(45 * 60);
             assertThat(week(client, andi.id(), "2026-12-14").days().getFirst().entries().getFirst().seconds())
                     .isEqualTo(215 * 60);

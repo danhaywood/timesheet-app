@@ -1,7 +1,7 @@
 ## 1. Generate the shared read models
 
 - [ ] 1.1 Configure a standalone shared Kotlin Multiplatform library with JVM and WasmJS targets and compatible Apollo tooling.
-- [ ] 1.2 Generate the named week operation offline from the reviewed 24c.2 inputs and compare its document and variables with the backend request.
+- [ ] 1.2 Generate the named week operation offline from the reviewed 24c.2 inputs and compare its name, parsed document and typed variables with all three application requests under `contract/graphql/samples/`.
 - [ ] 1.3 Include the library from Android and Web and verify target selection, bytecode, Kotlin metadata and dependency resolution.
 
 ## 2. Decode and validate weeks

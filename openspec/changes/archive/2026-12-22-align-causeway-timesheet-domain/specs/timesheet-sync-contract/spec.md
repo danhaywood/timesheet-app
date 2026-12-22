@@ -29,6 +29,22 @@ The contract SHALL use the same weekly representation for both clients, omit sch
 - **WHEN** a week includes a schema version field, duplicates a date or references an unknown project
 - **THEN** contract checks reject it without silently dropping data
 
+### Requirement: Reviewed generation inputs
+
+The contract SHALL publish the application GraphQlSource schema, one named typed week query and reproducible HTTP request and response examples separately from the experimental viewer snapshots.
+The Maven checks SHALL detect unintended schema, operation and response drift without requiring Apollo or a running client.
+
+#### Scenario: Rebuild from persisted examples
+
+- **WHEN** the application integration tests export the schema and exercise the approved operation for Dan, Seb and Andi
+- **THEN** each saved request is accepted and its response matches the corresponding canonical week after unwrapping GraphQL data and mapping ordered alias rows to values
+- **AND** the export excludes trial-only services and can be used for offline client generation
+
+#### Scenario: Detect an incompatible change
+
+- **WHEN** a selected field changes type or optionality, a request changes its selections or a response loses a required value
+- **THEN** verification fails and the documented refresh procedure permits inspection before replacing snapshots
+
 ## MODIFIED Requirements
 
 ### Requirement: Exact weekly time values

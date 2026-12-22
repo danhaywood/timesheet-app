@@ -86,7 +86,6 @@ type Mutation {
   timesheet_Activity__correct(_target: rich__timesheet_Activity__gqlv_input, hours: String!, notes: String, startTime: String): rich__timesheet_Activity
   timesheet_Activity__correctMinutes(_target: rich__timesheet_Activity__gqlv_input, endTime: String, notes: String, startTime: String, unscheduledMinutes: Int): rich__timesheet_Activity
   timesheet_Activity__remove(_target: rich__timesheet_Activity__gqlv_input): rich__timesheet_WorkingDay
-  timesheet_Activity__toggleArchived(_target: rich__timesheet_Activity__gqlv_input): rich__timesheet_Activity
   timesheet_AndiImportView__cancel(_target: rich__timesheet_AndiImportView__gqlv_input): rich__timesheet_AndiImportView
   timesheet_AndiImportView__clearHints(_target: rich__timesheet_AndiImportView__gqlv_input): String
   timesheet_AndiImportView__confirm(_target: rich__timesheet_AndiImportView__gqlv_input): rich__timesheet_AndiImportView
@@ -107,6 +106,7 @@ type Mutation {
   timesheet_PeriodWorkingDay__clearHints(_target: rich__timesheet_PeriodWorkingDay__gqlv_input): String
   timesheet_Project__clearHints(_target: rich__timesheet_Project__gqlv_input): String
   timesheet_Project__delete(_target: rich__timesheet_Project__gqlv_input, removeRelatedDataAlso: Boolean!): String
+  timesheet_Project__describe(_target: rich__timesheet_Project__gqlv_input, description: String): rich__timesheet_Project
   timesheet_Project__edit(_target: rich__timesheet_Project__gqlv_input, aliases: String, colour: String!, name: String!): rich__timesheet_Project
   timesheet_Project__toggleActive(_target: rich__timesheet_Project__gqlv_input): rich__timesheet_Project
   timesheet_Projects__create(aliases: String, client: rich__timesheet_Client__gqlv_input!, colour: String!, name: String!): rich__timesheet_Project
@@ -124,6 +124,15 @@ type Mutation {
   timesheet_TimesheetOwner__clearHints(_target: rich__timesheet_TimesheetOwner__gqlv_input): String
   timesheet_TimesheetOwner__delete(_target: rich__timesheet_TimesheetOwner__gqlv_input, removeRelatedDataAlso: Boolean!): String
   timesheet_TimesheetOwner__toggleActive(_target: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
+  timesheet_TypedWeek__clearHints(_target: rich__timesheet_TypedWeek__gqlv_input): String
+  timesheet_WeekActivity__clearHints(_target: rich__timesheet_WeekActivity__gqlv_input): String
+  timesheet_WeekAlias__clearHints(_target: rich__timesheet_WeekAlias__gqlv_input): String
+  timesheet_WeekClient__clearHints(_target: rich__timesheet_WeekClient__gqlv_input): String
+  timesheet_WeekDay__clearHints(_target: rich__timesheet_WeekDay__gqlv_input): String
+  timesheet_WeekLink__clearHints(_target: rich__timesheet_WeekLink__gqlv_input): String
+  timesheet_WeekOwner__clearHints(_target: rich__timesheet_WeekOwner__gqlv_input): String
+  timesheet_WeekProject__clearHints(_target: rich__timesheet_WeekProject__gqlv_input): String
+  timesheet_WeekTicket__clearHints(_target: rich__timesheet_WeekTicket__gqlv_input): String
   timesheet_WeeklyEditor__submit(command: String!): String
   timesheet_WorkingDay__changeDay(_target: rich__timesheet_WorkingDay__gqlv_input, date: String!): rich__timesheet_WorkingDay
   timesheet_WorkingDay__changeOwner(_target: rich__timesheet_WorkingDay__gqlv_input, owner: rich__timesheet_TimesheetOwner__gqlv_input!): rich__timesheet_WorkingDay
@@ -188,6 +197,15 @@ type RICHSchema {
   timesheet_SebImportView(object: rich__timesheet_SebImportView__gqlv_input): rich__timesheet_SebImportView
   timesheet_Ticket(object: rich__timesheet_Ticket__gqlv_input): rich__timesheet_Ticket
   timesheet_TimesheetOwner(object: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
+  timesheet_TypedWeek(object: rich__timesheet_TypedWeek__gqlv_input): rich__timesheet_TypedWeek
+  timesheet_WeekActivity(object: rich__timesheet_WeekActivity__gqlv_input): rich__timesheet_WeekActivity
+  timesheet_WeekAlias(object: rich__timesheet_WeekAlias__gqlv_input): rich__timesheet_WeekAlias
+  timesheet_WeekClient(object: rich__timesheet_WeekClient__gqlv_input): rich__timesheet_WeekClient
+  timesheet_WeekDay(object: rich__timesheet_WeekDay__gqlv_input): rich__timesheet_WeekDay
+  timesheet_WeekLink(object: rich__timesheet_WeekLink__gqlv_input): rich__timesheet_WeekLink
+  timesheet_WeekOwner(object: rich__timesheet_WeekOwner__gqlv_input): rich__timesheet_WeekOwner
+  timesheet_WeekProject(object: rich__timesheet_WeekProject__gqlv_input): rich__timesheet_WeekProject
+  timesheet_WeekTicket(object: rich__timesheet_WeekTicket__gqlv_input): rich__timesheet_WeekTicket
   timesheet_WeeklyEditor: rich__timesheet_WeeklyEditor
   timesheet_WorkingDay(object: rich__timesheet_WorkingDay__gqlv_input): rich__timesheet_WorkingDay
   timesheet_WorkingDays: rich__timesheet_WorkingDays
@@ -246,6 +264,15 @@ type SIMPLESchema {
   timesheet_SebImportView(object: simple__timesheet_SebImportView__gqlv_input): simple__timesheet_SebImportView
   timesheet_Ticket(object: simple__timesheet_Ticket__gqlv_input): simple__timesheet_Ticket
   timesheet_TimesheetOwner(object: simple__timesheet_TimesheetOwner__gqlv_input): simple__timesheet_TimesheetOwner
+  timesheet_TypedWeek(object: simple__timesheet_TypedWeek__gqlv_input): simple__timesheet_TypedWeek
+  timesheet_WeekActivity(object: simple__timesheet_WeekActivity__gqlv_input): simple__timesheet_WeekActivity
+  timesheet_WeekAlias(object: simple__timesheet_WeekAlias__gqlv_input): simple__timesheet_WeekAlias
+  timesheet_WeekClient(object: simple__timesheet_WeekClient__gqlv_input): simple__timesheet_WeekClient
+  timesheet_WeekDay(object: simple__timesheet_WeekDay__gqlv_input): simple__timesheet_WeekDay
+  timesheet_WeekLink(object: simple__timesheet_WeekLink__gqlv_input): simple__timesheet_WeekLink
+  timesheet_WeekOwner(object: simple__timesheet_WeekOwner__gqlv_input): simple__timesheet_WeekOwner
+  timesheet_WeekProject(object: simple__timesheet_WeekProject__gqlv_input): simple__timesheet_WeekProject
+  timesheet_WeekTicket(object: simple__timesheet_WeekTicket__gqlv_input): simple__timesheet_WeekTicket
   timesheet_WeeklyEditor: simple__timesheet_WeeklyEditor
   timesheet_WorkingDay(object: simple__timesheet_WorkingDay__gqlv_input): simple__timesheet_WorkingDay
   timesheet_WorkingDays: simple__timesheet_WorkingDays
@@ -2195,8 +2222,6 @@ type rich__timesheet_Activity {
   adjustBoundary: rich__timesheet_Activity__adjustBoundary__gqlv_action
   "Allocated Hours"
   allocatedHours: rich__timesheet_Activity__allocatedHours__gqlv_property
-  "Archived"
-  archived: rich__timesheet_Activity__archived__gqlv_property
   "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
   clearHints: rich__timesheet_Activity__clearHints__gqlv_action
   "Correct"
@@ -2225,8 +2250,6 @@ type rich__timesheet_Activity {
   startTime: rich__timesheet_Activity__startTime__gqlv_property
   "Tickets"
   tickets: rich__timesheet_Activity__tickets__gqlv_collection
-  "Toggle Archived"
-  toggleArchived: rich__timesheet_Activity__toggleArchived__gqlv_action
   "Uuid"
   uuid: rich__timesheet_Activity__uuid__gqlv_property
 }
@@ -2484,14 +2507,6 @@ type rich__timesheet_Activity__allocatedHours__gqlv_property {
   validate(allocatedHours: String): String
 }
 
-type rich__timesheet_Activity__archived__gqlv_property {
-  datatype: String
-  disabled: String
-  get: Boolean!
-  hidden: Boolean
-  validate(archived: Boolean): String
-}
-
 "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
 type rich__timesheet_Activity__clearHints__gqlv_action {
   disabled: String
@@ -2687,12 +2702,6 @@ type rich__timesheet_Activity__tickets__gqlv_collection {
   disabled: String
   get: [rich__timesheet_ActivityTicket]
   hidden: Boolean
-}
-
-type rich__timesheet_Activity__toggleArchived__gqlv_action {
-  disabled: String
-  hidden: Boolean
-  validate: String
 }
 
 type rich__timesheet_Activity__uuid__gqlv_property {
@@ -3583,6 +3592,10 @@ type rich__timesheet_Project {
   colourSwatch: rich__timesheet_Project__colourSwatch__gqlv_property
   "Delete"
   delete: rich__timesheet_Project__delete__gqlv_action
+  "Describe"
+  describe: rich__timesheet_Project__describe__gqlv_action
+  "Description"
+  description: rich__timesheet_Project__description__gqlv_property
   "Edit"
   edit: rich__timesheet_Project__edit__gqlv_action
   "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
@@ -3657,6 +3670,35 @@ type rich__timesheet_Project__delete__removeRelatedDataAlso__gqlv_action_paramet
   disabled(removeRelatedDataAlso: Boolean): String
   hidden: Boolean
   validity: String
+}
+
+type rich__timesheet_Project__describe__description__gqlv_action_parameter {
+  datatype: String
+  default: String
+  disabled(description: String): String
+  hidden: Boolean
+  validity: String
+}
+
+type rich__timesheet_Project__describe__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  "Parameters of this action"
+  params: rich__timesheet_Project__describe__gqlv_action_params
+  validate(description: String): String
+}
+
+type rich__timesheet_Project__describe__gqlv_action_params {
+  "Description"
+  description: rich__timesheet_Project__describe__description__gqlv_action_parameter
+}
+
+type rich__timesheet_Project__description__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(description: String): String
 }
 
 type rich__timesheet_Project__edit__aliases__gqlv_action_parameter {
@@ -4471,9 +4513,899 @@ type rich__timesheet_TimesheetOwner__wholeMinutes__gqlv_property {
   validate(wholeMinutes: Boolean): String
 }
 
+type rich__timesheet_TypedWeek {
+  "Object metadata"
+  _meta: rich__timesheet_TypedWeek__gqlv_meta
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_TypedWeek__clearHints__gqlv_action
+  "Clients"
+  clients: rich__timesheet_TypedWeek__clients__gqlv_collection
+  "Days"
+  days: rich__timesheet_TypedWeek__days__gqlv_collection
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_TypedWeek__logicalTypeName__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_TypedWeek__objectIdentifier__gqlv_property
+  "Owner"
+  owner: rich__timesheet_TypedWeek__owner__gqlv_property
+  "Projects"
+  projects: rich__timesheet_TypedWeek__projects__gqlv_collection
+  "Tickets"
+  tickets: rich__timesheet_TypedWeek__tickets__gqlv_collection
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_TypedWeek__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_TypedWeek__clients__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_WeekClient]
+  hidden: Boolean
+}
+
+type rich__timesheet_TypedWeek__days__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_WeekDay]
+  hidden: Boolean
+}
+
+type rich__timesheet_TypedWeek__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_TypedWeek__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_TypedWeek__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_TypedWeek__owner__gqlv_property {
+  datatype: String
+  disabled: String
+  get: rich__timesheet_WeekOwner!
+  hidden: Boolean
+  validate(owner: rich__timesheet_WeekOwner__gqlv_input): String
+}
+
+type rich__timesheet_TypedWeek__projects__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_WeekProject]
+  hidden: Boolean
+}
+
+type rich__timesheet_TypedWeek__tickets__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_WeekTicket]
+  hidden: Boolean
+}
+
+type rich__timesheet_WeekActivity {
+  "Object metadata"
+  _meta: rich__timesheet_WeekActivity__gqlv_meta
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_WeekActivity__clearHints__gqlv_action
+  "Duration Seconds"
+  durationSeconds: rich__timesheet_WeekActivity__durationSeconds__gqlv_property
+  "Id"
+  id: rich__timesheet_WeekActivity__id__gqlv_property
+  "Links"
+  links: rich__timesheet_WeekActivity__links__gqlv_collection
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_WeekActivity__logicalTypeName__gqlv_property
+  "Notes"
+  notes: rich__timesheet_WeekActivity__notes__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_WeekActivity__objectIdentifier__gqlv_property
+  "Project Id"
+  projectId: rich__timesheet_WeekActivity__projectId__gqlv_property
+  "Ready"
+  ready: rich__timesheet_WeekActivity__ready__gqlv_property
+  "Revision"
+  revision: rich__timesheet_WeekActivity__revision__gqlv_property
+  "Start Second"
+  startSecond: rich__timesheet_WeekActivity__startSecond__gqlv_property
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_WeekActivity__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_WeekActivity__durationSeconds__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(durationSeconds: Long): String
+}
+
+type rich__timesheet_WeekActivity__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type rich__timesheet_WeekActivity__id__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(id: String): String
+}
+
+type rich__timesheet_WeekActivity__links__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_WeekLink]
+  hidden: Boolean
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_WeekActivity__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+type rich__timesheet_WeekActivity__notes__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(notes: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_WeekActivity__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_WeekActivity__projectId__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(projectId: String): String
+}
+
+type rich__timesheet_WeekActivity__ready__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(ready: Boolean): String
+}
+
+type rich__timesheet_WeekActivity__revision__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(revision: Long): String
+}
+
+type rich__timesheet_WeekActivity__startSecond__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Int
+  hidden: Boolean
+  validate(startSecond: Int): String
+}
+
+type rich__timesheet_WeekAlias {
+  "Object metadata"
+  _meta: rich__timesheet_WeekAlias__gqlv_meta
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_WeekAlias__clearHints__gqlv_action
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_WeekAlias__logicalTypeName__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_WeekAlias__objectIdentifier__gqlv_property
+  "Value"
+  value: rich__timesheet_WeekAlias__value__gqlv_property
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_WeekAlias__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_WeekAlias__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_WeekAlias__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_WeekAlias__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_WeekAlias__value__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(value: String): String
+}
+
+type rich__timesheet_WeekClient {
+  "Object metadata"
+  _meta: rich__timesheet_WeekClient__gqlv_meta
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_WeekClient__clearHints__gqlv_action
+  "Id"
+  id: rich__timesheet_WeekClient__id__gqlv_property
+  "Included"
+  included: rich__timesheet_WeekClient__included__gqlv_property
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_WeekClient__logicalTypeName__gqlv_property
+  "Name"
+  name: rich__timesheet_WeekClient__name__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_WeekClient__objectIdentifier__gqlv_property
+  "Revision"
+  revision: rich__timesheet_WeekClient__revision__gqlv_property
+  "Ticket Policy"
+  ticketPolicy: rich__timesheet_WeekClient__ticketPolicy__gqlv_property
+  "Ticket Prefix"
+  ticketPrefix: rich__timesheet_WeekClient__ticketPrefix__gqlv_property
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_WeekClient__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_WeekClient__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type rich__timesheet_WeekClient__id__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(id: String): String
+}
+
+type rich__timesheet_WeekClient__included__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(included: Boolean): String
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_WeekClient__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+type rich__timesheet_WeekClient__name__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(name: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_WeekClient__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_WeekClient__revision__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(revision: Long): String
+}
+
+type rich__timesheet_WeekClient__ticketPolicy__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(ticketPolicy: String): String
+}
+
+type rich__timesheet_WeekClient__ticketPrefix__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(ticketPrefix: String): String
+}
+
+type rich__timesheet_WeekDay {
+  "Object metadata"
+  _meta: rich__timesheet_WeekDay__gqlv_meta
+  "Activities"
+  activities: rich__timesheet_WeekDay__activities__gqlv_collection
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_WeekDay__clearHints__gqlv_action
+  "Date"
+  date: rich__timesheet_WeekDay__date__gqlv_property
+  "Id"
+  id: rich__timesheet_WeekDay__id__gqlv_property
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_WeekDay__logicalTypeName__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_WeekDay__objectIdentifier__gqlv_property
+  "Revision"
+  revision: rich__timesheet_WeekDay__revision__gqlv_property
+}
+
+type rich__timesheet_WeekDay__activities__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_WeekActivity]
+  hidden: Boolean
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_WeekDay__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_WeekDay__date__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(date: String): String
+}
+
+type rich__timesheet_WeekDay__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type rich__timesheet_WeekDay__id__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(id: String): String
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_WeekDay__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_WeekDay__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_WeekDay__revision__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(revision: Long): String
+}
+
+type rich__timesheet_WeekLink {
+  "Object metadata"
+  _meta: rich__timesheet_WeekLink__gqlv_meta
+  "Allocated Seconds"
+  allocatedSeconds: rich__timesheet_WeekLink__allocatedSeconds__gqlv_property
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_WeekLink__clearHints__gqlv_action
+  "Id"
+  id: rich__timesheet_WeekLink__id__gqlv_property
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_WeekLink__logicalTypeName__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_WeekLink__objectIdentifier__gqlv_property
+  "Revision"
+  revision: rich__timesheet_WeekLink__revision__gqlv_property
+  "Ticket Id"
+  ticketId: rich__timesheet_WeekLink__ticketId__gqlv_property
+}
+
+type rich__timesheet_WeekLink__allocatedSeconds__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long
+  hidden: Boolean
+  validate(allocatedSeconds: Long): String
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_WeekLink__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_WeekLink__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type rich__timesheet_WeekLink__id__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(id: String): String
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_WeekLink__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_WeekLink__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_WeekLink__revision__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(revision: Long): String
+}
+
+type rich__timesheet_WeekLink__ticketId__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(ticketId: String): String
+}
+
+type rich__timesheet_WeekOwner {
+  "Object metadata"
+  _meta: rich__timesheet_WeekOwner__gqlv_meta
+  "Active"
+  active: rich__timesheet_WeekOwner__active__gqlv_property
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_WeekOwner__clearHints__gqlv_action
+  "Id"
+  id: rich__timesheet_WeekOwner__id__gqlv_property
+  "Increment Seconds"
+  incrementSeconds: rich__timesheet_WeekOwner__incrementSeconds__gqlv_property
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_WeekOwner__logicalTypeName__gqlv_property
+  "Name"
+  name: rich__timesheet_WeekOwner__name__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_WeekOwner__objectIdentifier__gqlv_property
+  "Revision"
+  revision: rich__timesheet_WeekOwner__revision__gqlv_property
+  "Whole Minutes"
+  wholeMinutes: rich__timesheet_WeekOwner__wholeMinutes__gqlv_property
+}
+
+type rich__timesheet_WeekOwner__active__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(active: Boolean): String
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_WeekOwner__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_WeekOwner__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type rich__timesheet_WeekOwner__id__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(id: String): String
+}
+
+type rich__timesheet_WeekOwner__incrementSeconds__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(incrementSeconds: Long): String
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_WeekOwner__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+type rich__timesheet_WeekOwner__name__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(name: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_WeekOwner__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_WeekOwner__revision__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(revision: Long): String
+}
+
+type rich__timesheet_WeekOwner__wholeMinutes__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(wholeMinutes: Boolean): String
+}
+
+type rich__timesheet_WeekProject {
+  "Object metadata"
+  _meta: rich__timesheet_WeekProject__gqlv_meta
+  "Active"
+  active: rich__timesheet_WeekProject__active__gqlv_property
+  "Aliases"
+  aliases: rich__timesheet_WeekProject__aliases__gqlv_collection
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_WeekProject__clearHints__gqlv_action
+  "Client Id"
+  clientId: rich__timesheet_WeekProject__clientId__gqlv_property
+  "Colour"
+  colour: rich__timesheet_WeekProject__colour__gqlv_property
+  "Description"
+  description: rich__timesheet_WeekProject__description__gqlv_property
+  "Id"
+  id: rich__timesheet_WeekProject__id__gqlv_property
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_WeekProject__logicalTypeName__gqlv_property
+  "Name"
+  name: rich__timesheet_WeekProject__name__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_WeekProject__objectIdentifier__gqlv_property
+  "Palette Position"
+  palettePosition: rich__timesheet_WeekProject__palettePosition__gqlv_property
+  "Revision"
+  revision: rich__timesheet_WeekProject__revision__gqlv_property
+}
+
+type rich__timesheet_WeekProject__active__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(active: Boolean): String
+}
+
+type rich__timesheet_WeekProject__aliases__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_WeekAlias]
+  hidden: Boolean
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_WeekProject__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_WeekProject__clientId__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(clientId: String): String
+}
+
+type rich__timesheet_WeekProject__colour__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(colour: String): String
+}
+
+type rich__timesheet_WeekProject__description__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(description: String): String
+}
+
+type rich__timesheet_WeekProject__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type rich__timesheet_WeekProject__id__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(id: String): String
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_WeekProject__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+type rich__timesheet_WeekProject__name__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(name: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_WeekProject__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_WeekProject__palettePosition__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Int!
+  hidden: Boolean
+  validate(palettePosition: Int): String
+}
+
+type rich__timesheet_WeekProject__revision__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(revision: Long): String
+}
+
+type rich__timesheet_WeekTicket {
+  "Object metadata"
+  _meta: rich__timesheet_WeekTicket__gqlv_meta
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_WeekTicket__clearHints__gqlv_action
+  "Client Id"
+  clientId: rich__timesheet_WeekTicket__clientId__gqlv_property
+  "Description"
+  description: rich__timesheet_WeekTicket__description__gqlv_property
+  "Id"
+  id: rich__timesheet_WeekTicket__id__gqlv_property
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_WeekTicket__logicalTypeName__gqlv_property
+  "Number"
+  number: rich__timesheet_WeekTicket__number__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_WeekTicket__objectIdentifier__gqlv_property
+  "Revision"
+  revision: rich__timesheet_WeekTicket__revision__gqlv_property
+  "Summary"
+  summary: rich__timesheet_WeekTicket__summary__gqlv_property
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_WeekTicket__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_WeekTicket__clientId__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(clientId: String): String
+}
+
+type rich__timesheet_WeekTicket__description__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(description: String): String
+}
+
+type rich__timesheet_WeekTicket__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type rich__timesheet_WeekTicket__id__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(id: String): String
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_WeekTicket__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+type rich__timesheet_WeekTicket__number__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(number: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_WeekTicket__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_WeekTicket__revision__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(revision: Long): String
+}
+
+type rich__timesheet_WeekTicket__summary__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(summary: String): String
+}
+
 type rich__timesheet_WeeklyEditor {
   "Submit"
   submit: rich__timesheet_WeeklyEditor__submit__gqlv_action
+  "Typed Week"
+  typedWeek: rich__timesheet_WeeklyEditor__typedWeek__gqlv_action
   "Week"
   week: rich__timesheet_WeeklyEditor__week__gqlv_action
 }
@@ -4496,6 +5428,48 @@ type rich__timesheet_WeeklyEditor__submit__gqlv_action {
 type rich__timesheet_WeeklyEditor__submit__gqlv_action_params {
   "Command"
   command: rich__timesheet_WeeklyEditor__submit__command__gqlv_action_parameter
+}
+
+type rich__timesheet_WeeklyEditor__typedWeek__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  invoke(monday: String!, owner: String!): rich__timesheet_WeeklyEditor__typedWeek__gqlv_action_invoke
+  "Parameters of this action"
+  params: rich__timesheet_WeeklyEditor__typedWeek__gqlv_action_params
+  validate(monday: String, owner: String): String
+}
+
+type rich__timesheet_WeeklyEditor__typedWeek__gqlv_action_args {
+  monday: String
+  owner: String
+}
+
+type rich__timesheet_WeeklyEditor__typedWeek__gqlv_action_invoke {
+  "Arguments used to invoke this action"
+  args: rich__timesheet_WeeklyEditor__typedWeek__gqlv_action_args
+  results: rich__timesheet_TypedWeek
+  target: String
+}
+
+type rich__timesheet_WeeklyEditor__typedWeek__gqlv_action_params {
+  "Monday"
+  monday: rich__timesheet_WeeklyEditor__typedWeek__monday__gqlv_action_parameter
+  "Owner"
+  owner: rich__timesheet_WeeklyEditor__typedWeek__owner__gqlv_action_parameter
+}
+
+type rich__timesheet_WeeklyEditor__typedWeek__monday__gqlv_action_parameter {
+  datatype: String
+  disabled(monday: String, owner: String): String
+  hidden(owner: String): Boolean
+  validity: String
+}
+
+type rich__timesheet_WeeklyEditor__typedWeek__owner__gqlv_action_parameter {
+  datatype: String
+  disabled(owner: String): String
+  hidden: Boolean
+  validity: String
 }
 
 type rich__timesheet_WeeklyEditor__week__gqlv_action {
@@ -6535,7 +7509,6 @@ type simple__timesheet_Activity {
   "Object metadata"
   _meta: simple__timesheet_Activity__gqlv_meta
   allocatedHours: String!
-  archived: Boolean!
   day: simple__timesheet_WorkingDay!
   endTime: String!
   exportStatus: String!
@@ -6697,6 +7670,7 @@ type simple__timesheet_Project {
   aliases: String
   client: simple__timesheet_Client!
   colourSwatch: String!
+  description: String
   logicalTypeName: String
   name: String!
   objectIdentifier: String
@@ -6802,9 +7776,211 @@ type simple__timesheet_TimesheetOwner__gqlv_meta {
   version: String
 }
 
+type simple__timesheet_TypedWeek {
+  "Object metadata"
+  _meta: simple__timesheet_TypedWeek__gqlv_meta
+  "Clients"
+  clients: [simple__timesheet_WeekClient]
+  "Days"
+  days: [simple__timesheet_WeekDay]
+  logicalTypeName: String
+  objectIdentifier: String
+  owner: simple__timesheet_WeekOwner!
+  "Projects"
+  projects: [simple__timesheet_WeekProject]
+  "Tickets"
+  tickets: [simple__timesheet_WeekTicket]
+}
+
+type simple__timesheet_TypedWeek__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_WeekActivity {
+  "Object metadata"
+  _meta: simple__timesheet_WeekActivity__gqlv_meta
+  durationSeconds: Long!
+  id: String!
+  "Links"
+  links: [simple__timesheet_WeekLink]
+  logicalTypeName: String
+  notes: String
+  objectIdentifier: String
+  projectId: String!
+  ready: Boolean!
+  revision: Long!
+  startSecond: Int
+}
+
+type simple__timesheet_WeekActivity__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_WeekAlias {
+  "Object metadata"
+  _meta: simple__timesheet_WeekAlias__gqlv_meta
+  logicalTypeName: String
+  objectIdentifier: String
+  value: String!
+}
+
+type simple__timesheet_WeekAlias__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_WeekClient {
+  "Object metadata"
+  _meta: simple__timesheet_WeekClient__gqlv_meta
+  id: String!
+  included: Boolean!
+  logicalTypeName: String
+  name: String!
+  objectIdentifier: String
+  revision: Long!
+  ticketPolicy: String!
+  ticketPrefix: String
+}
+
+type simple__timesheet_WeekClient__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_WeekDay {
+  "Object metadata"
+  _meta: simple__timesheet_WeekDay__gqlv_meta
+  "Activities"
+  activities: [simple__timesheet_WeekActivity]
+  date: String!
+  id: String
+  logicalTypeName: String
+  objectIdentifier: String
+  revision: Long!
+}
+
+type simple__timesheet_WeekDay__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_WeekLink {
+  "Object metadata"
+  _meta: simple__timesheet_WeekLink__gqlv_meta
+  allocatedSeconds: Long
+  id: String!
+  logicalTypeName: String
+  objectIdentifier: String
+  revision: Long!
+  ticketId: String!
+}
+
+type simple__timesheet_WeekLink__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_WeekOwner {
+  "Object metadata"
+  _meta: simple__timesheet_WeekOwner__gqlv_meta
+  active: Boolean!
+  id: String!
+  incrementSeconds: Long!
+  logicalTypeName: String
+  name: String!
+  objectIdentifier: String
+  revision: Long!
+  wholeMinutes: Boolean!
+}
+
+type simple__timesheet_WeekOwner__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_WeekProject {
+  "Object metadata"
+  _meta: simple__timesheet_WeekProject__gqlv_meta
+  active: Boolean!
+  "Aliases"
+  aliases: [simple__timesheet_WeekAlias]
+  clientId: String!
+  colour: String!
+  description: String
+  id: String!
+  logicalTypeName: String
+  name: String!
+  objectIdentifier: String
+  palettePosition: Int!
+  revision: Long!
+}
+
+type simple__timesheet_WeekProject__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_WeekTicket {
+  "Object metadata"
+  _meta: simple__timesheet_WeekTicket__gqlv_meta
+  clientId: String!
+  description: String
+  id: String!
+  logicalTypeName: String
+  number: String!
+  objectIdentifier: String
+  revision: Long!
+  summary: String
+}
+
+type simple__timesheet_WeekTicket__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
 type simple__timesheet_WeeklyEditor {
   "Submit"
   submit(command: String!): String
+  "Typed Week"
+  typedWeek(monday: String!, owner: String!): simple__timesheet_TypedWeek
   "Week"
   week(request: String!): String
 }
@@ -7146,6 +8322,24 @@ enum logicalTypeNames__gqlv_enum {
   timesheet_Ticket
   "timesheet.TimesheetOwner"
   timesheet_TimesheetOwner
+  "timesheet.TypedWeek"
+  timesheet_TypedWeek
+  "timesheet.WeekActivity"
+  timesheet_WeekActivity
+  "timesheet.WeekAlias"
+  timesheet_WeekAlias
+  "timesheet.WeekClient"
+  timesheet_WeekClient
+  "timesheet.WeekDay"
+  timesheet_WeekDay
+  "timesheet.WeekLink"
+  timesheet_WeekLink
+  "timesheet.WeekOwner"
+  timesheet_WeekOwner
+  "timesheet.WeekProject"
+  timesheet_WeekProject
+  "timesheet.WeekTicket"
+  timesheet_WeekTicket
   "timesheet.WorkingDay"
   timesheet_WorkingDay
   "trial.Alias"
@@ -7508,6 +8702,87 @@ input rich__timesheet_Ticket__gqlv_input {
 }
 
 input rich__timesheet_TimesheetOwner__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_TypedWeek__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_WeekActivity__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_WeekAlias__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_WeekClient__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_WeekDay__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_WeekLink__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_WeekOwner__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_WeekProject__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_WeekTicket__gqlv_input {
   "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
   id: ID
   "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
@@ -7931,6 +9206,87 @@ input simple__timesheet_Ticket__gqlv_input {
 }
 
 input simple__timesheet_TimesheetOwner__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_TypedWeek__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_WeekActivity__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_WeekAlias__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_WeekClient__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_WeekDay__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_WeekLink__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_WeekOwner__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_WeekProject__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_WeekTicket__gqlv_input {
   "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
   id: ID
   "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"

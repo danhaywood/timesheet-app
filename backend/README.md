@@ -255,7 +255,9 @@ The Save template writes to the active database when supplied with a valid edito
 Inspect a save in the weekly editor's network panel for the command structure.
 
 GraphiQL uses the Wicket session and supplies the required header for same-origin POST requests to `/graphql`.
-Its documentation at `/graphiql/schema` describes the permitted Week and Save operations.
+Its documentation at `/graphiql/schema` covers the current browser editor's Week and Save templates.
+The [TypedWeek operation](../contract/graphql/README.md) also accepts an explicit owner UUID and Monday and returns typed fields for one persisted week.
+Use the documented request shape and an owner from the current database when testing it.
 The API checks their names, variables and selections even when reformatted.
 The full generated Causeway schema remains private.
 The backend serves GraphiQL and React from packaged WebJars.
@@ -287,6 +289,21 @@ Use Wicket for catalogue changes and allocating amounts, then refresh the week.
 Keep the tab open after a lost reply and choose Retry to use the same operation ID.
 If an edit conflicts, compare the current day with the draft and refresh the draft before submitting a new operation.
 Cancel discards the local draft and cannot undo a committed command.
+
+## Upgrade an existing H2 database for typed weeks
+
+Stop the application and copy the closed `bookings.mv.db` file to a separate backup location.
+Rehearse on a copy first using the same H2 version, database credentials and `DATABASE_TO_UPPER=false` setting as the application.
+Open the existing database in an H2 SQL client with `jdbc:h2:file:/absolute/path/to/bookings;DATABASE_TO_UPPER=false;IFEXISTS=TRUE`.
+Run [typed-week.sql](migrations/typed-week.sql) before starting the new executable.
+New databases get the project description column directly from EclipseLink.
+
+The script adds a nullable project description and leaves legacy ARCHIVED values in place for rollback.
+The application ignores those values and includes historical bookings even on retired projects.
+In Wicket use **Describe** on a project to edit its description independently of aliases.
+Compare the pre-upgrade and post-upgrade day totals, activity IDs, allocations and receipt count before accepting writes.
+If verification fails, stop the instance and restore the closed backup alongside the previous executable before reopening access.
+Do not overwrite later writes with an earlier backup.
 
 ## Single-server rehearsal
 

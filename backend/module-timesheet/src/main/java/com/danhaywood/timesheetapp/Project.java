@@ -28,6 +28,8 @@ public class Project extends RecordBase {
     private String colour;
     @Column(length = 1000)
     private String aliases;
+    @Column(name = "project_description", length = 2000)
+    private String description;
     private boolean active = true;
     private int palettePosition;
 
@@ -52,6 +54,19 @@ public class Project extends RecordBase {
                 + "border:1px solid #888;border-radius:3px;background-color:" + colour + "'></span> " + colour);
     }
     public String getAliases() { return aliases; }
+    @PropertyLayout(multiLine = 4)
+    public String getDescription() { return description; }
+
+    @Action
+    public Project describe(@Parameter(optionality = Optionality.OPTIONAL, maxLength = 2000)
+                            @ParameterLayout(multiLine = 4) String description) {
+        if (description != null && description.length() > 2000)
+            throw new IllegalArgumentException("Description exceeds 2000 characters");
+        this.description = description == null || description.isBlank() ? null : description;
+        return this;
+    }
+    public String default0Describe() { return description; }
+
     public int getPalettePosition() { return palettePosition; }
     public boolean isActive() { return active; }
 

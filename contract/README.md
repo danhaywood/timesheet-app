@@ -1,15 +1,16 @@
 # Timesheet sync
 
-The [v2 weekly exchange](week-v2.md) defines the common representation for Android and Compose Web.
+The [weekly exchange](week.md) defines the common representation for Android and Compose Web.
+The [application query and schema](graphql/README.md) provide the reviewed inputs for generated read models.
 The [typed GraphQL trial](graphql-trial/README.md) evaluates generated Kotlin reads and mutation receipts.
 
-## Version 1 day and transport trials
+## Weekly reference checks and transport trials
 
 Run `mvn -B clean verify` here with Maven and JDK 21.
 The test suite uses synthetic data and temporary loopback HTTP servers.
 It needs neither a phone nor a running backend.
-Inspect [a sample day](src/test/resources/example.json), its [JSON Schema](src/test/resources/day.schema.json), the [GraphQL schema](src/test/resources/trial.graphqls) and the [trial results](trial.md).
-The tests regenerate the day and both HTTP traces in target/.
+Inspect [a sample week](src/test/resources/dan.json), its [JSON Schema](src/test/resources/week.schema.json), the [GraphQL schema](src/test/resources/trial.graphqls) and the [trial results](trial.md).
+The tests regenerate both HTTP traces in target/.
 
 ## Transport decision
 
@@ -26,9 +27,9 @@ Expose only authorised catalogue data.
 Keep one day per owner and ISO local date, even for competing first writes.
 Use UUIDs for all record, link and operation IDs and nonnegative optimistic revisions starting at zero for an empty day.
 Keep versions of clients, projects, tickets and links independent of the day revision.
-Carry exact positive decimal hours as strings with two fractional digits.
+Use integer seconds for weekly starts, durations and allocated time.
 Dan books multiples of 0.25 and starts on quarter-hour wall-clock minutes, or null for unscheduled work.
-An exclusive end of 1440 belongs to the recorded day.
+An exclusive end of 86400 belongs to the recorded day.
 Preserve unscheduled and off-screen entries and never convert through UTC.
 Omit the legacy backend activity archive flag and retain the booking.
 
@@ -39,14 +40,14 @@ Omit the legacy backend activity archive flag and retain the booking.
 | Snapshot | Return the complete authorised base and a cursor from the same consistent read. |
 | Changes | Take the opaque session cursor and page size and return ordered upserts and deletion markers with a successor cursor. |
 | Save client | Supply UUID, base revision, name, nullable ticketPrefix and totals preference and preserve identity through renames. |
-| Save project | Supply UUID, revision, permanent client UUID, name, aliases, colour, palette position and active flag. |
+| Save project | Supply UUID, revision, permanent client UUID, name, aliases, description, colour, palette position and active flag. |
 | Save ticket | Supply UUID, revision, client, textual number, optional title and description. |
 | Edit day | Supply operation UUID, date, base day revision and affected activity IDs with patches or explicit deletions. |
-| Boundary | Supply operation UUID, date, base revision, adjacent left and right IDs and new boundary minute. |
+| Boundary | Supply operation UUID, date, base revision, adjacent left and right IDs and new boundary in local seconds. |
 | Transfer | Supply operation UUID, date, base revision, link UUID, source and destination activity IDs. |
 
 Send every write with a fresh operation UUID and expected revisions of affected dependencies.
-Include `ticketPrefix` on versioned client reads and changes, including the first Android catalogue download in 24c.
+Include `ticketPrefix` on client reads and changes, including the first Android catalogue download in 24c.
 Omission on a patch preserves the setting, explicit null clears it and nonblank prefixes use trimmed uppercase text up to 254 characters.
 DSP starts with `WI#`.
 Expand unprefixed ASCII digits at interactive entry before lookup and submission, preserving leading zeros and enforcing 255 characters after expansion.
@@ -58,7 +59,7 @@ Check permanent client identity before binding a project.
 Block ambiguous matches and incompatible attributes for explicit resolution.
 Retiring a project hides it from the palette and preserves its position, links and totals.
 Reject client replacement even for unused projects.
-Match ticket numbers by canonical client and trimmed locale-independent lowercase text, preserving leading zeros, punctuation and first spelling.
+Match ticket numbers by canonical client and trimmed locale-independent uppercase text, preserving leading zeros and punctuation.
 Return the canonical UUID on compatible concurrent creation and report conflicting details or multiple existing matches.
 Map title to Causeway summary independently of notes.
 Omitted patch fields preserve values, explicit null clears a nullable field and a supplied links array replaces membership.

@@ -6,9 +6,9 @@ Define how Android and Causeway exchange saved edits, preserve concurrent work a
 
 ## Requirements
 
-### Requirement: Versioned mobile scope
+### Requirement: Authorised mobile scope
 
-The contract SHALL provide executable, versioned examples of authorised exchanges for Dan’s saved activities and reference data.
+The contract SHALL provide executable examples of authorised exchanges for Dan’s saved activities and reference data.
 It SHALL preserve local dates, quarter-hour timed boundaries, exact booked hours and nullable start times.
 It SHALL exclude other owners’ bookings and uncommitted proposals.
 
@@ -157,11 +157,11 @@ The server SHALL enforce owner scope, revision checks and operation receipts ind
 - **WHEN** Android retries a committed GraphQL boundary mutation with its original operation UUID after the web changes the boundary again
 - **THEN** the server returns the original receipt and preserves the later web edit
 
-### Requirement: Versioned weekly exchange
+### Requirement: Canonical weekly exchange
 
-The contract SHALL provide a machine-checkable v2 week schema, executable examples and a mapping across Android, Causeway, connected Compose Web and v1.
+The contract SHALL provide one machine-checkable week schema, executable examples and a mapping across Android, Causeway and connected Compose Web.
 Each week SHALL carry one authorised owner, booking rules, scoped catalogue and seven consecutive local dates from Monday with stable UUIDs and independent revisions for persisted records.
-The contract SHALL retain v1 day examples and distinguish unknown versions from valid empty data.
+The contract SHALL use the same weekly representation for both clients, omit schema version fields and represent days within weeks.
 
 #### Scenario: Read a sparse mobile week
 
@@ -171,19 +171,19 @@ The contract SHALL retain v1 day examples and distinguish unknown versions from 
 
 #### Scenario: Reject incompatible inputs
 
-- **WHEN** a week declares an unsupported schema version, duplicates a date or references an unknown project
-- **THEN** contract checks reject it without silently dropping data or interpreting it as v1
+- **WHEN** a week includes a schema version field, duplicates a date or references an unknown project
+- **THEN** contract checks reject it without silently dropping data
 
 ### Requirement: Exact weekly time values
 
-The v2 contract SHALL use integer local start seconds, positive duration seconds and nullable allocated seconds, preserving owner increments, unscheduled work, link identities and export readiness.
+The contract SHALL use integer local start seconds, positive duration seconds and nullable allocated seconds, preserving owner increments, unscheduled work, link identities and export readiness.
 It SHALL reject overlapping timed bookings and invalid boundaries independently of export readiness.
 
-#### Scenario: Convert a v1 day for Dan
+#### Scenario: Preserve Dan’s weekly bookings
 
-- **WHEN** a v1 day includes a 23:45 booking of 0.25 hours and an unscheduled booking of 0.75 hours
+- **WHEN** Dan’s week includes a 23:45 booking of 0.25 hours and an unscheduled booking of 0.75 hours
 - **THEN** the first starts at 85500 and ends at 86400 and the second retains a null start and 2700 seconds
-- **AND** converting back preserves the original time values, notes, link IDs and amounts
+- **AND** a weekly JSON round trip preserves the original time values, notes, link IDs and amounts
 
 #### Scenario: Preserve other owners in separate web fixtures
 
@@ -193,7 +193,7 @@ It SHALL reject overlapping timed bookings and invalid boundaries independently 
 
 ### Requirement: Complete weekly catalogue
 
-The v2 contract SHALL represent clients independently of projects, including totals preference, ticket policy and nullable prefix.
+The contract SHALL represent clients independently of projects, including totals preference, ticket policy and nullable prefix.
 It SHALL preserve permanent project ownership, RGB colour, palette position, active state, ordered aliases and nullable description.
 It SHALL keep ticket summary and description separate from notes and canonicalise ticket identity within a client by trimming and locale-independent uppercasing.
 
@@ -228,3 +228,19 @@ The contract SHALL demonstrate atomic project corrections and link transfers, di
 
 - **WHEN** a ticket appears unused in the week but another day references it or a local draft or undo history protects it
 - **THEN** the applicable server or local check prevents deletion and preserves the reference
+
+### Requirement: Reviewed generation inputs
+
+The contract SHALL publish the application GraphQlSource schema, one named typed week query and reproducible HTTP request and response examples separately from the experimental viewer snapshots.
+The Maven checks SHALL detect unintended schema, operation and response drift without requiring Apollo or a running client.
+
+#### Scenario: Rebuild from persisted examples
+
+- **WHEN** the application integration tests export the schema and exercise the approved operation for Dan, Seb and Andi
+- **THEN** each saved request is accepted and its response matches the corresponding canonical week after unwrapping GraphQL data and mapping ordered alias rows to values
+- **AND** the export excludes trial-only services and can be used for offline client generation
+
+#### Scenario: Detect an incompatible change
+
+- **WHEN** a selected field changes type or optionality, a request changes its selections or a response loses a required value
+- **THEN** verification fails and the documented refresh procedure permits inspection before replacing snapshots

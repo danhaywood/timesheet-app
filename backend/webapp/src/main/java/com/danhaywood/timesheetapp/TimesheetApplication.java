@@ -65,6 +65,14 @@ public class TimesheetApplication {
     }
 
     @Bean
+    WeekGrants weekGrants() {
+        return login -> {
+            if (!"owner".equals(login)) throw new SecurityException("Sign in");
+            return WeekGrants.Scope.OPERATOR;
+        };
+    }
+
+    @Bean
     CalendarableDereferencingService workingDayLinks() {
         return item -> item instanceof PeriodWorkingDay row ? row.getDay() : item;
     }

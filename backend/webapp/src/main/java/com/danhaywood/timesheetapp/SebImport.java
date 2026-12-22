@@ -26,12 +26,12 @@ public class SebImport {
     enum Status { NEW, MATCHED, DIFFERENT }
 
     record Existing(String project, String tickets, String notes, BigDecimal hours,
-                    String start, boolean archived) {
+                    String start) {
         Existing(Activity a) {
             this(a.getProject().getName(), a.getTickets().stream()
                     .map(t -> t.getTicket().getNumber() + " (" + Objects.toString(t.getAllocatedHours(), "unallocated") + ")")
                     .sorted().collect(joining(", ")), Objects.toString(a.getNotes(), "").strip(),
-                    a.getHours(), Objects.toString(a.getStartTime(), ""), a.isArchived());
+                    a.getHours(), Objects.toString(a.getStartTime(), ""));
         }
     }
 
@@ -237,7 +237,7 @@ public class SebImport {
             var counts = rows.stream().map(r -> new Entry(r.number(), r.notes(), r.hours()))
                     .collect(groupingBy(Function.identity(), counting()));
             for (var a : activities) {
-                if (!a.getProject().getUuid().equals(project.getUuid()) || a.isArchived()
+                if (!a.getProject().getUuid().equals(project.getUuid())
                         || a.getStartTime() != null || a.getTickets().size() != 1) return false;
                 var link = a.getTickets().getFirst();
                 if (!Objects.equals(link.allocatedSeconds(), a.durationSeconds())) return false;
