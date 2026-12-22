@@ -10,7 +10,9 @@ internal data class Ticket(
     val number: String,
     val title: String = "",
     val description: String = "",
-    val id: UUID = UUID.randomUUID()
+    val id: UUID = UUID.randomUUID(),
+    val nullTitle: Boolean = false,
+    val nullDescription: Boolean = false
 ) {
     init { require(number.isNotBlank() && number == number.trim()) }
     val key get() = number.ticketNumber().lowercase()
@@ -18,7 +20,8 @@ internal data class Ticket(
     fun canonical(): Ticket = copy(number = number.ticketNumber()).also { require(it.number.length <= 255) }
 }
 
-internal data class TicketLink(val ticketId: UUID, val id: UUID = UUID.randomUUID())
+internal data class TicketLink(val ticketId: UUID, val id: UUID = UUID.randomUUID(),
+    val allocatedSeconds: Long? = null)
 
 // Keep the displayed day out of the stored ranking so that Undo can expose an earlier use.
 internal data class TicketBook(

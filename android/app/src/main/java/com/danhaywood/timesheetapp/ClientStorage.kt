@@ -12,9 +12,10 @@ internal data class ClientRow(
     val name: String,
     val nameKey: String,
     val included: Boolean,
-    val ticketPrefix: String?
+    val ticketPrefix: String?,
+    val ticketPolicy: String? = null
 ) {
-    fun client() = Client(UUID.fromString(id), name, included, ticketPrefix)
+    fun client() = Client(UUID.fromString(id), name, included, ticketPrefix, ticketPolicy)
 }
 
 internal val prefixMigration = object : Migration(9, 10) {
@@ -88,7 +89,7 @@ internal suspend fun ProjectDao.writeClient(before: Client?, draft: Client): Pen
     if (current == next) return null
     require(current == before && (before == null || before.id == next.id))
     require(next.problem(all) == null)
-    val row = ClientRow(next.id.toString(), next.name, next.name.nameKey(), next.included, next.ticketPrefix)
+    val row = ClientRow(next.id.toString(), next.name, next.name.nameKey(), next.included, next.ticketPrefix, next.ticketPolicy)
     if (before == null) insert(row) else update(row)
     return PendingEdit(before?.snapshot().orEmpty(), next.snapshot())
 }

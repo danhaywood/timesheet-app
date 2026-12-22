@@ -19,7 +19,10 @@ internal data class AllocationRow(
     val date: String,
     val start: Int,
     val end: Int,
-    val description: String
+    val description: String,
+    // Timed endpoints are exact minutes. Unscheduled work has no endpoints.
+    val unscheduledSeconds: Long? = null,
+    @ColumnInfo(defaultValue = "0") val nullNotes: Boolean = false
 )
 
 @Dao
@@ -43,8 +46,9 @@ internal interface TimesheetDao {
 }
 
 @Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
-    TicketRow::class, LinkRow::class, PendingRow::class], version = 10, exportSchema = true)
+    TicketRow::class, LinkRow::class, PendingRow::class, ServerReference::class, WeekOwner::class], version = 11, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
+    abstract fun identities(): IdentityDao
     abstract fun pending(): PendingDao
     abstract fun tickets(): TicketDao
     abstract fun projects(): ProjectDao
@@ -53,7 +57,7 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration, ticketMigration, catalogueMigration, descriptionMigration, pendingMigration, prefixMigration)
+                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration, ticketMigration, catalogueMigration, descriptionMigration, pendingMigration, prefixMigration, alignmentMigration)
                 .addCallback(starterCallback)
                 .build()
     }

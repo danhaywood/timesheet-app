@@ -64,6 +64,52 @@ class ProjectStorageTest {
         }
     }
 
+    @Test fun upgradeTenPreservesLinksAndQueue() = runBlocking {
+        val entry = Allocation(Project.Alpha, 540, 600, "Review")
+        seed(listOf(entry), 10)
+        val client = UUID.randomUUID().toString()
+        val ticket = UUID.randomUUID().toString()
+        val link = UUID.randomUUID()
+        val payload = """{"entry/${entry.id}":{"date":"$date","projectId":"${Project.Alpha.id}","start":540,"end":600,"description":"Review","links":[{"id":"$link","ticketId":"$ticket"}]}}"""
+        context.openOrCreateDatabase(name, 0, null).use { db ->
+            db.execSQL("INSERT INTO clients VALUES (?, 'DSP', 'dsp', 1, 'WI#')", arrayOf(client))
+            db.execSQL("UPDATE projects SET clientId=?, description='Edited' WHERE id=?",
+                arrayOf(client, Project.Alpha.id.toString()))
+            db.execSQL("INSERT INTO tickets VALUES (?, ?, '001', '001', '', '')", arrayOf(ticket, client))
+            db.execSQL("INSERT INTO activity_tickets VALUES (?, ?, ?)", arrayOf(link.toString(), entry.id.toString(), ticket))
+            for (state in Delivery.entries) {
+                db.execSQL("INSERT INTO pending_edits(operation,delivery,original,replacement,reapply) VALUES (?,?,'{}',?,?)",
+                    arrayOf(state.name, state.name, payload, "guard"))
+            }
+        }
+        repeat(2) {
+            open { store, db ->
+                val day = store.observe(date).first()
+                val actual = day.entries.single()
+                assertEquals(entry.copy(project = actual.project, links = setOf(TicketLink(UUID.fromString(ticket), link))), actual)
+                assertEquals("Edited", actual.project.description)
+                assertNull(actual.project.client!!.ticketPolicy)
+                assertTrue(db.identities().owners().isEmpty())
+                db.openHelper.readableDatabase.query("SELECT * FROM pending_edits ORDER BY sequence").use { rows ->
+                    assertEquals(3, rows.count)
+                    for (state in Delivery.entries) {
+                        assertTrue(rows.moveToNext())
+                        for ((field, value) in mapOf("operation" to state.name, "delivery" to state.name,
+                            "original" to "{}", "replacement" to payload, "reapply" to "guard"))
+                            assertEquals(value, rows.getString(rows.getColumnIndexOrThrow(field)))
+                    }
+                }
+            }
+        }
+        open { store, db ->
+            val before = store.observe(date).first()
+            db.openHelper.writableDatabase.execSQL("DELETE FROM pending_edits WHERE delivery != 'Waiting'")
+            db.openHelper.writableDatabase.execSQL("UPDATE pending_edits SET reapply=NULL")
+            store.restore(before, emptyList())
+            assertNull(db.pending().head())
+        }
+    }
+
     @Test fun upgradeNineSeedsOnceAndQueuesExplicitClear() = runBlocking {
         seed(emptyList(), 9)
         val id = UUID.randomUUID()

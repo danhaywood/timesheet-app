@@ -6,7 +6,8 @@ internal data class Client(
     val id: UUID = UUID.randomUUID(),
     val name: String = "",
     val included: Boolean = true,
-    val ticketPrefix: String? = defaultTicketPrefix(name)
+    val ticketPrefix: String? = defaultTicketPrefix(name),
+    val ticketPolicy: String? = null
 ) {
     fun normalised() = copy(name = name.displayName(), ticketPrefix = ticketPrefix?.ticketNumber()?.ifEmpty { null })
 

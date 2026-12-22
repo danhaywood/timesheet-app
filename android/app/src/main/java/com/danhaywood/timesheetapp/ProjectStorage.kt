@@ -74,6 +74,7 @@ internal interface ProjectDao {
     suspend fun aliases(): List<AliasRow>
 
     @Insert suspend fun insert(row: ProjectRow)
+    @Insert suspend fun insert(row: AliasRow)
     @Update suspend fun update(row: ProjectRow)
 
 }

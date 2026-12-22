@@ -14,9 +14,11 @@ internal data class TicketRow(
     val number: String,
     val numberKey: String,
     val title: String,
-    val description: String
+    val description: String,
+    @ColumnInfo(defaultValue = "0") val nullTitle: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val nullDescription: Boolean = false
 ) {
-    fun ticket() = Ticket(UUID.fromString(clientId), number, title, description, UUID.fromString(id))
+    fun ticket() = Ticket(UUID.fromString(clientId), number, title, description, UUID.fromString(id), nullTitle, nullDescription)
 }
 
 @Entity(tableName = "activity_tickets",
@@ -24,8 +26,9 @@ internal data class TicketRow(
         ForeignKey(AllocationRow::class, ["id"], ["allocationId"], onDelete = ForeignKey.CASCADE),
         ForeignKey(TicketRow::class, ["id"], ["ticketId"])
     ], indices = [Index("allocationId", "ticketId", unique = true), Index("ticketId")])
-internal data class LinkRow(@PrimaryKey val id: String, val allocationId: String, val ticketId: String) {
-    fun link() = TicketLink(UUID.fromString(ticketId), UUID.fromString(id))
+internal data class LinkRow(@PrimaryKey val id: String, val allocationId: String, val ticketId: String,
+    val allocatedSeconds: Long? = null) {
+    fun link() = TicketLink(UUID.fromString(ticketId), UUID.fromString(id), allocatedSeconds)
 }
 
 internal val ticketMigration = object : Migration(5, 6) {
@@ -79,7 +82,7 @@ internal suspend fun TicketDao.book(date: String) = TicketBook(
 internal suspend fun TicketDao.writeTickets(before: TicketBook, changes: Collection<Ticket>) {
     for (ticket in changes) {
         val row = TicketRow(ticket.id.toString(), ticket.clientId.toString(), ticket.number, ticket.key,
-            ticket.title, ticket.description)
+            ticket.title, ticket.description, ticket.nullTitle, ticket.nullDescription)
         if (ticket.id in before.tickets) update(row) else insert(row)
     }
 }
@@ -88,6 +91,6 @@ internal suspend fun TicketDao.writeLinks(old: Allocation?, entry: Allocation) {
     val previous = old?.links.orEmpty()
     for (removed in previous - entry.links) unlink(removed.id.toString())
     for (added in entry.links - previous) {
-        link(LinkRow(added.id.toString(), entry.id.toString(), added.ticketId.toString()))
+        link(LinkRow(added.id.toString(), entry.id.toString(), added.ticketId.toString(), added.allocatedSeconds))
     }
 }
