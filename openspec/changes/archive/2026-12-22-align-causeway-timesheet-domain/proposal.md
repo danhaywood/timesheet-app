@@ -31,5 +31,5 @@ None.
 
 Change the Maven contract checks, Causeway domain and persistence, import comparisons, GraphQL access policy and integration tests.
 Keep the application export separate from the trial snapshots.
-Leave Apollo generation and explicit command codecs to 24c.3, [browser adoption](../../../planned-changes/adopt-shared-dtos-in-web/proposal.md) to 24c.4 and mobile authentication to 24c.6.
+Leave Apollo generation and explicit command codecs to 24c.3, [browser adoption](../../adopt-shared-dtos-in-web/proposal.md) to 24c.4 and mobile authentication to 24c.6.
 No Android storage changes or live mobile requests are included.

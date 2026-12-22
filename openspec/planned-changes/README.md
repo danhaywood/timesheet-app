@@ -89,7 +89,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **Before 24c.2** [Explore a typed GraphQL week and generated Kotlin models](../changes/archive/2026-12-22-explore-typed-graphql-week/proposal.md) on `backend` (completed 2026-12-22)
 - **24c.2** [Expose the typed Causeway week and export its schema](../changes/archive/2026-12-22-align-causeway-timesheet-domain/proposal.md) on `backend` (completed 2026-12-22)
 - **24c.3** [Generate shared Kotlin read models with Apollo](../changes/archive/2026-12-22-introduce-shared-kotlin-dtos/proposal.md) on `main` (completed 2026-12-22)
-- **24c.4** [Adopt generated read models in Compose Web](adopt-shared-dtos-in-web/proposal.md) on `backend`
+- **24c.4** [Adopt generated read models in Compose Web](../changes/adopt-shared-dtos-in-web/proposal.md) on `backend`
 - **24c.5** [Align Android storage and editing with the contract](align-android-timesheet-domain/proposal.md) on `main`
 - **24c.6** [Introduce owner-scoped mobile authentication](introduce-mobile-authentication/proposal.md) on `backend`
 - **24c.7** [Connect Android and download a read-only week](connect-android-read-only/proposal.md) on `main`
