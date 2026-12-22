@@ -79,7 +79,7 @@ class ProjectStorageTest {
             db.execSQL("INSERT INTO activity_tickets VALUES (?, ?, ?)", arrayOf(link.toString(), entry.id.toString(), ticket))
             for (state in Delivery.entries) {
                 db.execSQL("INSERT INTO pending_edits(operation,delivery,original,replacement,reapply) VALUES (?,?,'{}',?,?)",
-                    arrayOf(state.name, state.name, payload, "guard"))
+                    arrayOf(state.name, state.name, payload, if (state == Delivery.Waiting) null else "guard"))
             }
         }
         repeat(2) {
@@ -95,16 +95,18 @@ class ProjectStorageTest {
                     for (state in Delivery.entries) {
                         assertTrue(rows.moveToNext())
                         for ((field, value) in mapOf("operation" to state.name, "delivery" to state.name,
-                            "original" to "{}", "replacement" to payload, "reapply" to "guard"))
+                            "original" to "{}", "replacement" to payload, "reapply" to if (state == Delivery.Waiting) null else "guard"))
                             assertEquals(value, rows.getString(rows.getColumnIndexOrThrow(field)))
                     }
                 }
             }
         }
         open { store, db ->
+            // An unrelated mapped day must not alter legacy signatures on this date.
+            db.identities().insert(WeekOwner(client, 1, "Dan", true, 900, false))
+            db.identities().insert(listOf(ServerReference(client, "day/2026-12-21", UUID.randomUUID().toString(), 1)))
             val before = store.observe(date).first()
             db.openHelper.writableDatabase.execSQL("DELETE FROM pending_edits WHERE delivery != 'Waiting'")
-            db.openHelper.writableDatabase.execSQL("UPDATE pending_edits SET reapply=NULL")
             store.restore(before, emptyList())
             assertNull(db.pending().head())
         }

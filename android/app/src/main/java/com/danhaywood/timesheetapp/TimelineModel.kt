@@ -29,8 +29,12 @@ internal data class Allocation(
     val end: Int,
     val description: String = "",
     val id: UUID = UUID.randomUUID(),
-    val links: Set<TicketLink> = emptySet()
+    val links: Set<TicketLink> = emptySet(),
+    val nullNotes: Boolean = false
 ) {
+    val ready: Boolean?
+        get() = exportReady(project.client?.ticketPolicy, (end - start) * 60L, links.map { it.allocatedSeconds })
+
     val timeRange get() = "${time(start)}–${time(end)}"
 }
 
@@ -51,4 +55,15 @@ internal object GridHours {
     const val coreEnd = 19 * 60
     const val end = 24 * 60
     const val interval = 15
+}
+
+internal fun exportReady(policy: String?, duration: Long, amounts: List<Long?>): Boolean? {
+    if (policy == "OPTIONAL") return true
+    if (policy != "ITEMISED") return null
+    var remaining = duration
+    for (amount in amounts) {
+        if (amount == null || amount <= 0 || amount > remaining) return false
+        remaining -= amount
+    }
+    return remaining == 0L
 }

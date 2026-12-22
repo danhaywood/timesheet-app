@@ -167,10 +167,10 @@ private fun TicketDetails(draft: AllocationDraft, client: Client, ticket: Ticket
                     Text("Review your draft below. Apply replaces the shared details on Save.")
                 }
                 Text("Shared across ${client.name} activities when you save this activity.")
-                OutlinedTextField(ticket.title, { draft.details = ticket.copy(title = it) },
+                OutlinedTextField(ticket.title, { draft.details = ticket.copy(title = it, nullTitle = false) },
                     label = { Text("Ticket title") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("ticketTitle"))
-                OutlinedTextField(ticket.description, { draft.details = ticket.copy(description = it) },
+                OutlinedTextField(ticket.description, { draft.details = ticket.copy(description = it, nullDescription = false) },
                     label = { Text("Ticket description") }, maxLines = 4,
                     modifier = Modifier.fillMaxWidth().testTag("ticketDescription"))
             }

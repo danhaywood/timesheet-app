@@ -5,7 +5,8 @@ import java.util.UUID
 import timesheet.shared.WeekRequest
 import timesheet.shared.aliasValues
 
-internal data class AndroidDay(val date: String, val entries: List<AllocationRow>, val links: List<LinkRow>)
+internal data class AndroidDay(val date: String, val entries: List<AllocationRow>, val links: List<LinkRow>,
+    val ready: Map<String, Boolean>)
 
 internal data class AndroidWeek(
     val owner: WeekOwner,
@@ -52,8 +53,10 @@ internal fun previewWeek(dan: UUID, monday: LocalDate, bytes: ByteArray): Androi
     val days = week.days!!.requireNoNulls().map { day ->
         day.id?.let { refs += ServerReference(owner.id, "day/${day.date}", it, day.revision) }
         val links = mutableListOf<LinkRow>()
+        val ready = mutableMapOf<String, Boolean>()
         val entries = day.activities!!.requireNoNulls().map { activity ->
             val key = local("entry", activity.id, activity.revision)
+            ready[key] = activity.ready
             for (link in activity.links!!.requireNoNulls()) {
                 links += LinkRow(local("link", link.id, link.revision), key,
                     keys.getValue(link.ticketId), link.allocatedSeconds)
@@ -64,7 +67,7 @@ internal fun previewWeek(dan: UUID, monday: LocalDate, bytes: ByteArray): Androi
                 if (start == null) 0 else ((start + activity.durationSeconds) / 60).toInt(),
                 activity.notes.orEmpty(), activity.durationSeconds.takeIf { start == null }, activity.notes == null)
         }
-        AndroidDay(day.date, entries, links)
+        AndroidDay(day.date, entries, links, ready)
     }
     return AndroidWeek(owner, clients, projects, aliases, tickets, days, refs)
 }

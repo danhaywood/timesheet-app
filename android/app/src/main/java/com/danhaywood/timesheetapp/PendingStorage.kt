@@ -138,7 +138,7 @@ internal abstract class PendingDao {
 }
 
 internal fun Client.snapshot() = mapOf("client/$id" to JSONObject()
-    .put("name", name).put("included", included).put("ticketPrefix", ticketPrefix ?: JSONObject.NULL).toString())
+    .put("name", name).put("included", included).put("ticketPolicy", ticketPolicy).put("ticketPrefix", ticketPrefix ?: JSONObject.NULL).toString())
 
 internal fun Project.snapshot(position: Int) = mapOf("project/$id" to JSONObject()
     .put("name", name).put("clientId", client?.id?.toString()).put("argb", argb)
@@ -147,7 +147,8 @@ internal fun Project.snapshot(position: Int) = mapOf("project/$id" to JSONObject
 
 internal fun Ticket.snapshot() = mapOf("ticket/$id" to JSONObject()
     .put("clientId", clientId.toString()).put("number", number)
-    .put("title", title).put("description", description).toString())
+    .put("title", if (nullTitle && title.isEmpty()) JSONObject.NULL else title)
+    .put("description", if (nullDescription && description.isEmpty()) JSONObject.NULL else description).toString())
 
 internal fun dayRecords(date: String, entries: List<Allocation>, tickets: List<Ticket>) =
     buildMap {
@@ -155,10 +156,43 @@ internal fun dayRecords(date: String, entries: List<Allocation>, tickets: List<T
         for (entry in entries) {
             val links = JSONArray()
             for (link in entry.links.sortedBy { it.id }) {
-                links.put(JSONObject().put("id", link.id.toString()).put("ticketId", link.ticketId.toString()))
+                links.put(JSONObject().put("id", link.id.toString()).put("ticketId", link.ticketId.toString())
+                    // Omit unknown amounts on local tags to retain the legacy replay signature.
+                    .put("allocatedSeconds", link.allocatedSeconds))
             }
             put("entry/${entry.id}", JSONObject().put("date", date)
                 .put("projectId", entry.project.id.toString()).put("start", entry.start)
-                .put("end", entry.end).put("description", entry.description).put("links", links).toString())
+                .put("end", entry.end)
+                .put("description", if (entry.nullNotes && entry.description.isEmpty()) JSONObject.NULL else entry.description)
+                .put("links", links).put("ready", entry.ready).toString())
         }
     }
+
+// Freeze the last observed server base alongside each affected local value.
+// Unmapped records retain their original JSON shape for legacy coalescing and Redo.
+internal suspend fun TimesheetDatabase.record(change: PendingEdit, restoring: Boolean = false,
+    references: Map<String, ServerReference>? = null) {
+    val base = references ?: identities().base()
+    if (base.isEmpty()) return pending().record(change, restoring)
+    fun JSONObject.attach(key: String, field: String = "base") {
+        val ref = base[key] ?: return
+        put(field, JSONObject().put("owner", ref.owner).put("id", ref.serverId).put("revision", ref.revision))
+    }
+    fun enrich(records: Map<String, String>) = records.mapValues { (key, text) ->
+        val value = JSONObject(text)
+        value.attach(key)
+        if (key.startsWith("entry/")) {
+            value.attach("day/" + value.getString("date"), "dayBase")
+            val links = value.getJSONArray("links")
+            for (i in 0 until links.length()) {
+                val link = links.getJSONObject(i)
+                link.attach("link/" + link.getString("id"))
+                if ((value.has("base") || link.has("base")) && !link.has("allocatedSeconds")) {
+                    link.put("allocatedSeconds", JSONObject.NULL)
+                }
+            }
+        }
+        value.toString()
+    }
+    pending().record(PendingEdit(enrich(change.before), enrich(change.after)), restoring)
+}

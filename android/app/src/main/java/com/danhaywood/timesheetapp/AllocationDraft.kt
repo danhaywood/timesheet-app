@@ -106,7 +106,8 @@ internal class AllocationDraft(val original: Allocation, entries: List<Allocatio
                     if (it.ticketId == ticket.id) it.copy(ticketId = existing.id) else it
                 }.toSet())
                 if (details?.id == ticket.id) draft.details = null
-                val local = existing.copy(title = ticket.title, description = ticket.description)
+                val local = existing.copy(title = ticket.title, description = ticket.description,
+                    nullTitle = ticket.nullTitle, nullDescription = ticket.nullDescription)
                 if (local != existing && (ticket.id in old.tickets || ticket.title.isNotEmpty() ||
                         ticket.description.isNotEmpty())) {
                     draft.review = draft.review + (existing.id to local)

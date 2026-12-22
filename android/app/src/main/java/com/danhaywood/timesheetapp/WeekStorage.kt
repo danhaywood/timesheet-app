@@ -26,6 +26,13 @@ internal interface IdentityDao {
     suspend fun references(owner: String): List<ServerReference>
 }
 
+// Android currently has one local timeline and one trusted owner.
+internal suspend fun IdentityDao.base(): Map<String, ServerReference> {
+    val owners = owners()
+    if (owners.isEmpty()) return emptyMap()
+    return references(owners.single().id).associateBy { it.record }
+}
+
 internal val alignmentMigration = object : Migration(10, 11) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE clients ADD COLUMN ticketPolicy TEXT")

@@ -231,7 +231,7 @@ internal class WorkingTimeline(
         observe()
     }
 
-    private fun snapshot() = day?.let { DaySnapshot(date, it.projects, it.entries, clients, it.book) }
+    private fun snapshot() = day?.let { DaySnapshot(date, it.projects, it.entries, clients, it.book, it.context) }
 
     private fun observe() {
         observation?.cancel()
@@ -265,7 +265,7 @@ internal class WorkingTimeline(
         }
         editorConflict = day?.editor != null
         status = if (day == null) StorageStatus.Ready else StorageStatus.Refreshed
-        day = TimelineDay(result.entries, result.projects, ::submit, result.book)
+        day = TimelineDay(result.entries, result.projects, ::submit, result.book, result.context)
     }
 
     private fun submit(source: TimelineDay, next: List<Allocation>, kind: EditKind, changes: List<Ticket>): Boolean {

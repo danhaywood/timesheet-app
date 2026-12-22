@@ -31,7 +31,7 @@ internal interface TimesheetDao {
     suspend fun entries(date: String): List<AllocationRow>
 
     @Query("""
-        SELECT p.id, p.name, c.name AS client, p.clientId, c.included, p.active, p.argb, SUM(a.`end` - a.start) AS minutes
+        SELECT p.id, p.name, c.name AS client, p.clientId, c.included, p.active, p.argb, SUM(COALESCE(a.unscheduledSeconds / 60, a.`end` - a.start)) AS minutes
         FROM allocations a JOIN projects p ON p.id = a.projectId
         LEFT JOIN clients c ON c.id = p.clientId
         WHERE a.date >= :first AND a.date < :until
@@ -63,19 +63,29 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
     }
 }
 
+// Kept outside the editable list so a replacement day cannot delete unseen work.
+internal data class DayContext(
+    val hidden: List<AllocationRow> = emptyList(),
+    val hiddenLinks: List<LinkRow> = emptyList(),
+    val references: Map<String, ServerReference> = emptyMap()
+) {
+    val firstFree = hidden.maxOfOrNull { it.end }?.coerceAtLeast(GridHours.start) ?: GridHours.start
+}
+
 internal data class DaySnapshot(
     val date: LocalDate,
     val projects: List<Project>,
     val entries: List<Allocation>,
     val clients: List<Client> = emptyList(),
-    val book: TicketBook = TicketBook()
+    val book: TicketBook = TicketBook(),
+    val context: DayContext = DayContext()
 ) {
     // Other days can change recent suggestions without invalidating this edit.
     fun sameRecords(other: DaySnapshot) =
         book.tickets == other.book.tickets && copy(book = other.book) == other
 
     fun confirms(before: DaySnapshot, next: List<Allocation>, changes: List<Ticket>) =
-        date == before.date && entries == next && changes.all { book.tickets[it.id] == it.copy(number = it.number.ticketNumber()) }
+        date == before.date && context == before.context && entries == next && changes.all { book.tickets[it.id] == it.copy(number = it.number.ticketNumber()) }
 }
 
 internal interface DayStore {
@@ -110,13 +120,13 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
                 if (current == null) tickets.writeTickets(TicketBook(), listOf(canonical))
                 else check(current == canonical)
             }
-            db.pending().record(PendingEdit(current?.snapshot().orEmpty(),
+            db.record(PendingEdit(current?.snapshot().orEmpty(),
                 if (remove) emptyMap() else ticket.canonical().snapshot()))
         }
     }
 
     override suspend fun saveClient(before: Client?, next: Client) {
-        db.withTransaction { db.projects().writeClient(before, next)?.let { db.pending().record(it) } }
+        db.withTransaction { db.projects().writeClient(before, next)?.let { db.record(it) } }
     }
 
     override suspend fun removeClient(client: Client) {
@@ -124,14 +134,14 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             val dao = db.projects()
             val current = dao.clients().find { it.id == client.id.toString() } ?: return@withTransaction
             check(current.client() == client && dao.deleteUnused(current.id) == 1)
-            db.pending().record(PendingEdit(client.snapshot(), emptyMap()))
+            db.record(PendingEdit(client.snapshot(), emptyMap()))
         }
     }
 
     private val dao = db.timesheet()
 
     override suspend fun saveProject(before: Project?, next: Project) {
-        db.withTransaction { db.projects().write(before, next)?.let { db.pending().record(it) } }
+        db.withTransaction { db.projects().write(before, next)?.let { db.record(it) } }
     }
 
     override fun totals(month: YearMonth) =
@@ -139,7 +149,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
 
     override fun observe(date: LocalDate) =
         db.invalidationTracker.createFlow("clients", "projects", "project_aliases", "allocations",
-            "tickets", "activity_tickets").map {
+            "tickets", "activity_tickets", "server_references", "week_owners").map {
             db.withTransaction { read(date) }
         }
 
@@ -149,12 +159,17 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
         val byId = projects.associateBy { it.id.toString() }
         val book = db.tickets().book(date.toString())
         val links = db.tickets().links(date.toString()).groupBy { it.allocationId }
-        val entries = dao.entries(date.toString()).map {
-            Allocation(byId.getValue(it.projectId), it.start, it.end, it.description, UUID.fromString(it.id),
-                links[it.id].orEmpty().map { row -> row.link() }.toSet())
+        val (hidden, visible) = dao.entries(date.toString()).partition {
+            it.unscheduledSeconds != null || it.start < GridHours.start
         }
+        val context = DayContext(hidden, hidden.flatMap { links[it.id].orEmpty() }, db.identities().base())
+        val entries = visible.map {
+            Allocation(byId.getValue(it.projectId), it.start, it.end, it.description, UUID.fromString(it.id),
+                links[it.id].orEmpty().map { row -> row.link() }.toSet(), it.nullNotes)
+        }
+        check(entries.all { it.start >= context.firstFree })
         check(validationProblem(entries) == null && entries.all(book::accepts))
-        return DaySnapshot(date, projects, entries, clients, book)
+        return DaySnapshot(date, projects, entries, clients, book, context)
     }
 
     override suspend fun save(before: DaySnapshot, next: List<Allocation>) =
@@ -177,6 +192,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             // A retry can follow a successful transaction whose acknowledgement was lost.
             if (current.confirms(before, next, changes)) return@withTransaction
             check(current.sameRecords(before)) { "Day has changed" }
+            require(next.all { it.start >= current.context.firstFree })
             require(validationProblem(next) == null && next.all { it.project in current.projects })
             val date = before.date.toString()
             val original = current.entries.associateBy { it.id }
@@ -188,14 +204,14 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
                 val old = original[entry.id]
                 if (old == entry) continue
                 val row = AllocationRow(entry.id.toString(), entry.project.id.toString(), date,
-                    entry.start, entry.end, entry.description)
+                    entry.start, entry.end, entry.description, nullNotes = entry.nullNotes)
                 if (old == null) dao.insert(row) else dao.update(row)
                 db.tickets().writeLinks(old, entry)
             }
-            db.pending().record(PendingEdit(
+            db.record(PendingEdit(
                 dayRecords(date, current.entries, changes.mapNotNull { current.book.tickets[it.id] }),
                 dayRecords(date, next, changes.map { book.tickets.getValue(it.id) })
-            ), restoring = restoring)
+            ), restoring = restoring, references = current.context.references)
         }
     }
 }

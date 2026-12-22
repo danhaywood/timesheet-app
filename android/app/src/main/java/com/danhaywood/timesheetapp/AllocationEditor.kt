@@ -43,7 +43,7 @@ internal fun AllocationEditor(draft: AllocationDraft, day: TimelineDay, screen: 
                     TicketField(draft, day, screen?.date ?: SampleDay.date, enabled)
                     OutlinedTextField(
                         value = value.description,
-                        onValueChange = { draft.change(value.copy(description = it)) },
+                        onValueChange = { draft.change(value.copy(description = it, nullNotes = false)) },
                         modifier = Modifier.fillMaxWidth().testTag("description").padding(bottom = 8.dp),
                         enabled = enabled, label = { Text("Description") }, maxLines = 3
                     )

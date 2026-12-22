@@ -36,7 +36,8 @@ internal class TimelineDay(
     initial: List<Allocation> = SampleDay.entries,
     val projects: List<Project> = Project.entries,
     private val submit: ((TimelineDay, List<Allocation>, EditKind, List<Ticket>) -> Boolean)? = null,
-    initialBook: TicketBook = TicketBook()
+    initialBook: TicketBook = TicketBook(),
+    val context: DayContext = DayContext()
 ) {
     var book by mutableStateOf(initialBook)
         private set
@@ -60,7 +61,8 @@ internal class TimelineDay(
     }
 
     fun deletionProblem(ticket: Ticket): String? = when {
-        ticket.id in book.otherUses || entries.any { entry -> entry.links.any { it.ticketId == ticket.id } } ->
+        context.hiddenLinks.any { it.ticketId == ticket.id.toString() } ||
+            ticket.id in book.otherUses || entries.any { entry -> entry.links.any { it.ticketId == ticket.id } } ->
             "An activity uses this ticket."
         ticket.id in protectedTickets() -> "A draft, Undo or Redo still needs this ticket."
         else -> null
@@ -72,8 +74,8 @@ internal class TimelineDay(
         fun rebind(items: List<Allocation>) = items.map {
             it.copy(project = byId.getValue(it.project.id))
         }
-        if (rebind(entries) != snapshot.entries) return null
-        return TimelineDay(snapshot.entries, snapshot.projects, submit, snapshot.book).also {
+        if (snapshot.context != context || rebind(entries) != snapshot.entries) return null
+        return TimelineDay(snapshot.entries, snapshot.projects, submit, snapshot.book, snapshot.context).also {
             val past = history.map(::rebind)
             val upcoming = future.map(::rebind)
             if ((past + upcoming).all { step -> step.all(snapshot.book::accepts) }) {
@@ -98,10 +100,10 @@ internal class TimelineDay(
         return TimeRange(start, end).takeIf { problem(it) == null }
     }
 
-    fun problem(range: TimeRange): String? = problem(range, entries)
+    fun problem(range: TimeRange): String? = problem(range, entries, context.firstFree)
 
     fun problem(candidate: Allocation) = problem(TimeRange(candidate.start, candidate.end),
-        entries.filterNot { it.id == candidate.id })
+        entries.filterNot { it.id == candidate.id }, context.firstFree)
 
     fun problem(move: Handover): String? {
         if (move.before.end != move.after.start || move.before !in entries || move.after !in entries)
@@ -169,9 +171,10 @@ internal class TimelineDay(
     }
 }
 
-private fun problem(range: TimeRange, others: List<Allocation>): String? {
+private fun problem(range: TimeRange, others: List<Allocation>, firstFree: Int = GridHours.start): String? {
     val (start, end) = range
     if (start < GridHours.start || end > GridHours.end) return "Outside ${time(GridHours.start)}–${time(GridHours.end)}"
+    if (start < firstFree) return "Overlaps earlier work"
     if (end - start < GridHours.interval) return "Minimum 15 minutes"
     if (start % GridHours.interval != 0 || end % GridHours.interval != 0) return "Use quarter-hours"
     val conflict = others.firstOrNull { it.start < end && start < it.end }
