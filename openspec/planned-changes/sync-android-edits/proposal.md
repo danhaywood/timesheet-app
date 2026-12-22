@@ -4,7 +4,8 @@
 
 ## Scope
 
-Build manual two-way sync on the 24b queue and confirmed 24c.6 identity mappings.
+Build manual two-way sync on the 24b queue and confirmed 24c.7 identity mappings.
+Use the explicit command, patch and conflict codecs from 24c.3 and retain the original operation UUID on retries.
 Agree first-sync treatment of existing work, then exchange clients, projects, tickets, links, activities and deletion markers in dependency order.
 Extend backend operations where the weekly API lacks incremental reads or catalogue writes.
 Commit pages with their cursors and support snapshot recovery.

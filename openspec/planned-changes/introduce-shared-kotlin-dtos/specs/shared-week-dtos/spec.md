@@ -2,25 +2,29 @@
 
 ### Requirement: Typed weekly exchange
 
-The shared Kotlin API SHALL represent all weekly records with immutable properties and expose a common JSON codec on JVM and WasmJS.
-The codec SHALL preserve required nullable fields, list order, canonical identities, ticket numbers and exact integer values.
-It SHALL reject unknown fields, missing fields and incompatible types without returning partial weeks.
+The shared library SHALL generate Apollo Kotlin models offline from the reviewed application schema and named week query.
+It SHALL decode GraphQL responses on JVM and WasmJS with identical semantics for nullable values, ordering, identities, ticket numbers and exact integers.
 
-#### Scenario: Round-trip each owner
+#### Scenario: Generate without a running backend
 
-- **WHEN** both runtimes decode and re-encode the checked-in Dan, Seb and Andi weeks
-- **THEN** each result omits schema version markers, is structurally equal to its source JSON and decodes to an equal typed week
+- **WHEN** a clean build uses the checked-in schema and operation with cached dependencies
+- **THEN** both targets compile generated models and the emitted request matches the approved document and variables
+
+#### Scenario: Decode each owner
+
+- **WHEN** both runtimes decode the checked-in Dan, Seb and Andi responses
+- **THEN** the resulting weeks agree with the canonical fixtures including ordered project alias values
 - **AND** bare "001" stays distinct from "WI#001" and null starts and amounts remain explicit
 
 #### Scenario: Preserve precision
 
-- **WHEN** a valid fixture carries a revision of 9007199254740993
-- **THEN** both runtimes return and encode exactly that revision
+- **WHEN** a valid response carries a revision of 9007199254740993
+- **THEN** both runtimes decode exactly that revision from the original bytes
 
-#### Scenario: Reject malformed reads
+#### Scenario: Reject partial reads
 
-- **WHEN** a response includes an unexpected `schemaVersion` field, omits a nullable ticket prefix, adds an activity archive flag or supplies a fractional duration
-- **THEN** decoding identifies the invalid field or record and returns no week
+- **WHEN** a response contains GraphQL errors alongside data, a missing required collection, a null row or an invalid duration
+- **THEN** validation returns no partial week
 
 ### Requirement: Common weekly validation
 
@@ -42,3 +46,19 @@ Validation SHALL run consistently across targets without application storage, ne
 - **WHEN** Dan’s final interval ends at 86400, Andi has 1680 seconds of timed work or Seb has an unscheduled half hour with an unallocated itemised ticket
 - **THEN** the respective weeks remain valid and Seb’s activity remains incomplete for export
 - **AND** an overlap, midnight overflow, invalid increment or inconsistent readiness flag fails validation
+
+### Requirement: Explicit write representations
+
+The library SHALL provide explicit command, patch, conflict and receipt codecs that preserve operation identity and distinguish omission from clearing.
+
+#### Scenario: Preserve editing intent
+
+- **WHEN** the client clears notes with null and omits ticket membership
+- **THEN** the command retains the base revisions and leaves membership untouched
+- **AND** explicitly sending an empty list requests removal of all links
+
+#### Scenario: Verify an acknowledgement
+
+- **WHEN** a command is retried after losing the reply
+- **THEN** the original command and UUID are reused and only a matching complete success acknowledges it
+- **AND** a conflict preserves the attempted and current values for resolution

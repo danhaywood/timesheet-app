@@ -87,11 +87,12 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
   - **Before 24c** [Double-tap a palette project to edit it](../changes/archive/2026-12-21-double-tap-project-edit/proposal.md) (completed 2026-12-21) on Android, replacing the long press
 - **24c.1** [Align the four timesheet domain models](../changes/archive/2026-12-21-align-timesheet-domain-models/proposal.md) on `main` (completed 2026-12-21)
 - **Before 24c.2** [Explore a typed GraphQL week and generated Kotlin models](../changes/archive/2026-12-22-explore-typed-graphql-week/proposal.md) on `backend` (completed 2026-12-22)
-- **24c.2** [Introduce shared Kotlin DTOs](introduce-shared-kotlin-dtos/proposal.md) on `main` (paused for revision after the trial)
-- **24c.3** [Align Causeway and Compose Web with the shared week contract](align-causeway-timesheet-domain/proposal.md) on `backend`
-- **24c.4** [Align Android storage and editing with the contract](align-android-timesheet-domain/proposal.md) on `main`
-- **24c.5** [Introduce owner-scoped mobile authentication](introduce-mobile-authentication/proposal.md) on `backend`
-- **24c.6** [Connect Android and download a read-only week](connect-android-read-only/proposal.md) on `main`
+- **24c.2** [Expose the typed Causeway week and export its schema](align-causeway-timesheet-domain/proposal.md) on `backend`
+- **24c.3** [Generate shared Kotlin read models with Apollo](introduce-shared-kotlin-dtos/proposal.md) on `main`
+- **24c.4** [Adopt generated read models in Compose Web](adopt-shared-dtos-in-web/proposal.md) on `backend`
+- **24c.5** [Align Android storage and editing with the contract](align-android-timesheet-domain/proposal.md) on `main`
+- **24c.6** [Introduce owner-scoped mobile authentication](introduce-mobile-authentication/proposal.md) on `backend`
+- **24c.7** [Connect Android and download a read-only week](connect-android-read-only/proposal.md) on `main`
 - **24d** [Upload edits and synchronise incremental changes](sync-android-edits/proposal.md)
 - **24e** [Resolve conflicts and synchronise in the background](resolve-sync-conflicts/proposal.md)
 
@@ -128,8 +129,9 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ## Previous activity numbers
 
-The combined Causeway and Compose Web change is 24c.3 (formerly 24c.3 and 24c.4).
-Android alignment, mobile authentication and the read-only preview moved from 24c.5–24c.7 to 24c.4–24c.6 respectively.
+After the typed GraphQL trial, the combined Causeway and Web stage split into schema export (24c.2) and Web adoption (24c.4).
+Shared Kotlin generation moved from 24c.2 to 24c.3 so it can use the exported schema.
+Android alignment, authentication and preview moved from 24c.4–24c.6 to 24c.5–24c.7 respectively.
 
 Use this table to match archived proposals, discussions and commits to the current roadmap.
 The first renumbering moved voice work to the end.

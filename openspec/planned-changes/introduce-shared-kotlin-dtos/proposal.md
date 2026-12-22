@@ -1,44 +1,32 @@
-# Introduce shared Kotlin DTOs
+# Generate shared Kotlin read models with Apollo
 
-[Activity 24c.2 on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md)
-
-## Paused for revision after the typed GraphQL trial
-
-On 2026-12-22 we returned this proposal to planning before implementation.
-The design, tasks and draft requirements below preserve the hand-written DTO option for comparison.
-Revisit them in light of the [typed GraphQL and Kotlin generation trial](../../changes/archive/2026-12-22-explore-typed-graphql-week/proposal.md) on `backend`.
-
-The [trial results](../../../contract/graphql-trial/README.md) recommend generating read models from a backend schema and retaining explicit patch types for writes.
-Retain one weekly format and independent record revisions in either approach.
+[Activity 24c.3 on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Planned on `main` after 24c.2
 
 ## Why
 
-No deployed client depends on the earlier day format.
-Android and Compose Web can share one weekly exchange defined in [contract/](../../../contract/).
-Sharing the Kotlin data transfer objects (DTOs), JSON codec and validation lets both applications test the format before connecting to the live weekly endpoint.
+The [trial](../../../contract/graphql-trial/README.md) established that Apollo models decode a complete week on JVM and WasmJS and compile for Android.
+Generate both clients’ read models from the same reviewed [Causeway schema and named query](../align-causeway-timesheet-domain/proposal.md).
+The mutation experiment exposed an opaque input, so patch and conflict semantics still need explicit Kotlin types.
 
 ## What Changes
 
-- **BREAKING** Replace the versioned day and week examples with one weekly schema and fixture set, removing schema markers and conversion code while retaining record revisions.
-- Add a standalone Kotlin Multiplatform library in `shared/` with JVM and WasmJS targets.
-- Consume the library from both existing Gradle builds and prove compatibility with an Android unit test and a Web consumer test.
-- Decode and encode complete weeks with typed, immutable records and validate references, time, catalogue and readiness rules.
-- Run the same positive and negative cases on JVM and WasmJS using the checked-in Dan, Seb and Andi fixtures.
+- Build a shared Kotlin Multiplatform library under `shared/` and generate Apollo operation models offline using the 24c.2 inputs.
+- Validate complete weekly responses, map ordered alias rows and preserve exact values across both targets.
+- Define explicit command, patch, conflict and receipt codecs and exercise them against representative saves and retries.
+- Verify Android and Compose Web consumption from their independent builds.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `shared-week-dtos` defines the common Kotlin representation and its compatibility checks.
+- `shared-week-dtos` provides generated weekly read models, common validation and explicit write representations.
 
 ### Modified Capabilities
 
-- `timesheet-sync-contract` defines one unversioned weekly format with exact seconds and independent entity revisions.
 - `monorepo-workflow` allows both applications to consume the shared library while keeping independent build entry points.
 
 ## Impact
 
-Update contract documentation, schemas, examples and Maven tests alongside the shared library and both Gradle builds.
-Keep the [24c.1 archive](../../changes/archive/2026-12-21-align-timesheet-domain-models/proposal.md) intact and the Maven reference suite independent of the Kotlin library.
-24c.3 updates Causeway’s WeekView and its Compose Web consumer together.
-Android storage, mobile authentication and connection follow in 24c.4–24c.6.
+Keep Maven contract checks independent of the Gradle build.
+Leave live integration to [Compose Web](../adopt-shared-dtos-in-web/proposal.md) and [Android](../align-android-timesheet-domain/proposal.md), which can proceed in parallel.
+Keep local storage, identity mappings and delivery state in Android.
