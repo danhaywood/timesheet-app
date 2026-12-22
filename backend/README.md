@@ -255,7 +255,9 @@ The Save template writes to the active database when supplied with a valid edito
 Inspect a save in the weekly editor's network panel for the command structure.
 
 GraphiQL uses the Wicket session and supplies the required header for same-origin POST requests to `/graphql`.
-Its documentation at `/graphiql/schema` describes the permitted Week and Save operations.
+Its documentation at `/graphiql/schema` covers the current browser editor's Week and Save templates.
+The [TypedWeek operation](../contract/graphql/README.md) also accepts an explicit owner UUID and Monday and returns typed fields for one persisted week.
+Use the documented request shape and an owner from the current database when testing it.
 The API checks their names, variables and selections even when reformatted.
 The full generated Causeway schema remains private.
 The backend serves GraphiQL and React from packaged WebJars.

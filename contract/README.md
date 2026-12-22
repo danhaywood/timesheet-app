@@ -1,6 +1,7 @@
 # Timesheet sync
 
 The [weekly exchange](week.md) defines the common representation for Android and Compose Web.
+The [application query and schema](graphql/README.md) provide the reviewed inputs for generated read models.
 The [typed GraphQL trial](graphql-trial/README.md) evaluates generated Kotlin reads and mutation receipts.
 
 ## Weekly reference checks and transport trials
@@ -46,7 +47,7 @@ Omit the legacy backend activity archive flag and retain the booking.
 | Transfer | Supply operation UUID, date, base revision, link UUID, source and destination activity IDs. |
 
 Send every write with a fresh operation UUID and expected revisions of affected dependencies.
-Include `ticketPrefix` on versioned client reads and changes, including the first Android catalogue download in 24c.
+Include `ticketPrefix` on client reads and changes, including the first Android catalogue download in 24c.
 Omission on a patch preserves the setting, explicit null clears it and nonblank prefixes use trimmed uppercase text up to 254 characters.
 DSP starts with `WI#`.
 Expand unprefixed ASCII digits at interactive entry before lookup and submission, preserving leading zeros and enforcing 255 characters after expansion.

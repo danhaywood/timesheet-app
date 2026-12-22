@@ -1,7 +1,12 @@
 package com.danhaywood.timesheetapp;
 
 import java.io.IOException;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Collections;
+import java.util.Set;
+import java.util.UUID;
 
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
@@ -15,12 +20,37 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.graphql.server.*;
 import reactor.core.publisher.Mono;
 
-/** Only the two fixed documents cross the browser boundary. All inputs are variables. */
+/** Only the fixed documents cross the browser boundary. All inputs are variables. */
 @Component
 @Order(10)
 public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInterceptor {
     static final String WEEK = "query Week($input:String!){simple{timesheet_WeeklyEditor{week(request:$input)}}}";
     static final String SAVE = "mutation Save($input:String!){timesheet_WeeklyEditor__submit(command:$input)}";
+    static final String TYPED_WEEK = """
+            query TypedWeek($owner: String!, $monday: String!) {
+              simple {
+                timesheet_WeeklyEditor {
+                  typedWeek(owner: $owner, monday: $monday) {
+                    owner { id revision name active incrementSeconds wholeMinutes }
+                    clients { id revision name included ticketPolicy ticketPrefix }
+                    projects {
+                      id revision clientId name description aliases { value }
+                      colour palettePosition active
+                    }
+                    tickets { id revision clientId number summary description }
+                    days {
+                      date id revision
+                      activities {
+                        id revision projectId startSecond durationSeconds notes ready
+                        links { id revision ticketId allocatedSeconds }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            """;
+    private static final String TYPED_DOCUMENT = compact(TYPED_WEEK);
     static final String OPERATOR = EditorAccess.class.getName();
     private final HttpServletRequest request;
 
@@ -90,20 +120,30 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
     }
 
     // Allow comments and formatting from GraphiQL without accepting other selections or actions.
-    private static boolean supported(String document) {
-        if (WEEK.equals(document) || SAVE.equals(document)) return true;
-        if (document.length() > 4096) return false;
-        try {
-            var compact = graphql.language.AstPrinter.printAstCompact(graphql.parser.Parser.parse(document));
-            return WEEK.equals(compact) || SAVE.equals(compact);
-        } catch (graphql.parser.InvalidSyntaxException invalid) {
-            return false;
-        }
+    private static String compact(String document) {
+        return graphql.language.AstPrinter.printAstCompact(graphql.parser.Parser.parse(document));
     }
 
     boolean permittedOperation(WebGraphQlRequest graph) {
-        return supported(graph.getDocument())
-                && graph.getVariables().get("input") instanceof String input && input.length() <= 250000;
+        var document = graph.getDocument();
+        if (document.length() > 4096) return false;
+        var vars = graph.getVariables();
+        try {
+            var operation = compact(document);
+            if (WEEK.equals(operation) || SAVE.equals(operation))
+                return vars.get("input") instanceof String input && input.length() <= 250000;
+
+            if (!TYPED_DOCUMENT.equals(operation)
+                    || graph.getOperationName() != null && !"TypedWeek".equals(graph.getOperationName())
+                    || !vars.keySet().equals(Set.of("owner", "monday"))
+                    || !(vars.get("owner") instanceof String owner) || owner.length() != 36
+                    || !(vars.get("monday") instanceof String monday) || monday.length() != 10)
+                return false;
+            return UUID.fromString(owner).toString().equals(owner)
+                    && LocalDate.parse(monday).getDayOfWeek() == DayOfWeek.MONDAY;
+        } catch (graphql.parser.InvalidSyntaxException | IllegalArgumentException | DateTimeParseException invalid) {
+            return false;
+        }
     }
 
     @Override public Mono<WebGraphQlResponse> intercept(WebGraphQlRequest graph, Chain chain) {

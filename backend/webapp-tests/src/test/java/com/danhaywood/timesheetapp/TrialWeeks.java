@@ -81,6 +81,7 @@ public class TrialWeeks {
         }
     }
 
+    @Profile("typed-week")
     @Named("trial.Week")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class Week extends Row {
@@ -93,6 +94,7 @@ public class TrialWeeks {
         public List<Day> getDays() { return rows("days", Day::new); }
     }
 
+    @Profile("typed-week")
     @Named("trial.Owner")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class Owner extends Row {
@@ -106,6 +108,7 @@ public class TrialWeeks {
         public boolean getWholeMinutes() { return data.required("wholeMinutes").booleanValue(); }
     }
 
+    @Profile("typed-week")
     @Named("trial.ClientRow")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class ClientRow extends Row {
@@ -120,6 +123,7 @@ public class TrialWeeks {
         public String getTicketPrefix() { return text("ticketPrefix"); }
     }
 
+    @Profile("typed-week")
     @Named("trial.ProjectRow")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class ProjectRow extends Row {
@@ -137,6 +141,7 @@ public class TrialWeeks {
         public boolean getActive() { return data.required("active").booleanValue(); }
     }
 
+    @Profile("typed-week")
     @Named("trial.Alias")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class Alias extends Row {
@@ -145,6 +150,7 @@ public class TrialWeeks {
         public String getValue() { return data.asString(); }
     }
 
+    @Profile("typed-week")
     @Named("trial.TicketRow")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class TicketRow extends Row {
@@ -159,6 +165,7 @@ public class TrialWeeks {
         public String getDescription() { return text("description"); }
     }
 
+    @Profile("typed-week")
     @Named("trial.Day")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class Day extends Row {
@@ -171,6 +178,7 @@ public class TrialWeeks {
         public List<Booking> getActivities() { return rows("activities", Booking::new); }
     }
 
+    @Profile("typed-week")
     @Named("trial.Booking")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class Booking extends Row {
@@ -188,6 +196,7 @@ public class TrialWeeks {
         public List<Link> getLinks() { return rows("links", Link::new); }
     }
 
+    @Profile("typed-week")
     @Named("trial.Link")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class Link extends Row {
@@ -200,6 +209,7 @@ public class TrialWeeks {
         public Integer getAllocatedSeconds() { return integer("allocatedSeconds"); }
     }
 
+    @Profile("typed-week")
     @Named("trial.Correction")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class Correction extends Row {
@@ -209,6 +219,7 @@ public class TrialWeeks {
         public String getOperation() { return text("operation"); }
     }
 
+    @Profile("typed-week")
     @Named("trial.Receipt")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public static class Receipt extends Row {

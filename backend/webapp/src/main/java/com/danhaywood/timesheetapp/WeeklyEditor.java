@@ -21,16 +21,22 @@ public class WeeklyEditor {
     private final DayEdits edits;
     private final Projects projects;
     private final UserService users;
+    private final WeekGrants grants;
     @PersistenceContext EntityManager em;
 
-    public WeeklyEditor(Projects projects, UserService users, DayEdits edits) {
+    public WeeklyEditor(Projects projects, UserService users, DayEdits edits, WeekGrants grants) {
+        this.grants = grants;
         this.edits = edits;
         this.projects = projects;
         this.users = users;
     }
 
+    private WeekGrants.Scope permissions() {
+        return grants.forUser(users.currentUserName().orElseThrow(() -> new SecurityException("Sign in")));
+    }
+
     private List<TimesheetOwner> scope() {
-        if (users.currentUserName().filter("owner"::equals).isEmpty()) throw new SecurityException("Sign in");
+        if (!permissions().administrator()) throw new SecurityException("Administrator required");
         return projects.owners().stream().sorted(Comparator.comparing(TimesheetOwner::getName)).toList();
     }
 
@@ -43,8 +49,9 @@ public class WeeklyEditor {
         return ServletUriComponentsBuilder.fromCurrentContextPath().path("/timesheet/index.html");
     }
 
-    // Keep the JSON operations available to GraphQL and out of Wicket menus.
+    // Keep the editor operations available to GraphQL and out of Wicket menus.
     public boolean hideWeek() { return org.apache.wicket.request.cycle.RequestCycle.get() != null; }
+    public boolean hideTypedWeek() { return hideWeek(); }
     public boolean hideSubmit() { return hideWeek(); }
 
     @Action(semantics = SemanticsOf.SAFE)
@@ -56,10 +63,23 @@ public class WeeklyEditor {
                 : TimesheetOwner.preferred(owners, users.currentUserName().orElseThrow());
         var monday = LocalDate.parse(query.required("monday").asString());
         if (monday.getDayOfWeek() != DayOfWeek.MONDAY) throw new IllegalArgumentException("Choose Monday");
-        var days = em.createQuery("select d from WorkingDay d where d.owner = :owner and d.date between :a and :b",
+        return JSON.writeValueAsString(WeekView.read(owners, owner, monday, projects, days(owner, monday)));
+    }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public TypedWeek typedWeek(String owner, String monday) {
+        var scope = permissions();
+        var selected = projects.owners().stream().filter(scope::allows).filter(o -> o.getUuid().equals(owner))
+                .findFirst().orElseThrow(() -> new SecurityException("Owner unavailable"));
+        var date = LocalDate.parse(monday);
+        if (date.getDayOfWeek() != DayOfWeek.MONDAY) throw new IllegalArgumentException("Choose Monday");
+        return TypedWeek.read(scope, selected, date, projects, days(selected, date));
+    }
+
+    private List<WorkingDay> days(TimesheetOwner owner, LocalDate monday) {
+        return em.createQuery("select d from WorkingDay d where d.owner = :owner and d.date between :a and :b",
                 WorkingDay.class).setParameter("owner", owner).setParameter("a", monday)
                 .setParameter("b", monday.plusDays(6)).getResultList();
-        return JSON.writeValueAsString(WeekView.read(owners, owner, monday, projects, days));
     }
 
     @Action
