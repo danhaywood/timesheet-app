@@ -1,8 +1,8 @@
 ## Context
 
-The [typed operation](../../../contract/graphql/TypedWeek.graphql) returns one owner.
+The [typed operation](../../../../contract/graphql/TypedWeek.graphql) returns one owner.
 The old Week string also supplies owner choices, embeds clients in projects and supplies WeekView records for DayEdits comparisons.
-The [shared library](../../../shared/src/commonMain/kotlin/) already handles validation, exact integers and delivery outcomes.
+The [shared library](../../../../shared/src/commonMain/kotlin/) already handles validation, exact integers and delivery outcomes.
 
 ## Goals / Non-Goals
 

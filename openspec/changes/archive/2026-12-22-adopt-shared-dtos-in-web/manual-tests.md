@@ -4,7 +4,7 @@
 
 From the worktree root use JDK 21, Maven, the Web Gradle wrapper and a desktop browser with WasmGC.
 Use the disposable H2 demo only.
-Restart the application before each browser scenario to restore the [demo bookings](../../../backend/README.md).
+Restart the application before each browser scenario to restore the [demo bookings](../../../../backend/README.md).
 The examples below use the demo fixtures checked on 22 December 2026.
 
 ```sh

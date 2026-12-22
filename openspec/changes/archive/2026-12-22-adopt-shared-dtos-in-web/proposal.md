@@ -1,11 +1,11 @@
 # Adopt generated read models in Compose Web
 
-[Activity 24c.4](../../planned-changes/README.md) · [Mobile sync plan](../../planned-changes/synchronise-timesheets/proposal.md) · Active on `backend`
+[Activity 24c.4](../../../planned-changes/README.md) · [Mobile sync plan](../../../planned-changes/synchronise-timesheets/proposal.md) · Completed on `backend`
 
 ## Why
 
 The connected browser still extracts a JSON string containing both owner choices and a week of bookings.
-[24c.3](../archive/2026-12-22-introduce-shared-kotlin-dtos/proposal.md) now provides validated Apollo reads and explicit Save codecs that can preserve exact revisions from display through conflict resolution.
+[24c.3](../2026-12-22-introduce-shared-kotlin-dtos/proposal.md) now provides validated Apollo reads and explicit Save codecs that can preserve exact revisions from display through conflict resolution.
 
 ## What Changes
 
