@@ -24,7 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @EntityScan
 @PropertySource(CausewayPresets.NoTranslations)
 @Import({
-        Projects.class, WorkingDays.class,
+        Projects.class, WorkingDays.class, InvoicingPeriods.class,
         CausewayModuleApplibMixins.class,
         CausewayModuleCoreRuntimeServices.class,
         CausewayModulePersistenceJpaEclipselink.class,
