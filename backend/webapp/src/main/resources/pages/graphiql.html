@@ -16,7 +16,7 @@ nav code { margin-left:auto }
 </head>
 <body>
 <nav><a href="/">← Timesheet</a><a href="/wicket/">Wicket</a>
-<a href="/graphiql">Week query</a><a href="/graphiql?save">Save template</a>
+<a href="/graphiql">Owners</a><a href="/graphiql?week">Week query</a><a href="/graphiql?save">Save template</a>
 <label><input id="expand" type="checkbox" checked> Expand JSON on run</label><code>POST /graphql</code></nav>
 <div id="graphiql">Loading GraphiQL…</div>
 <script src="/webjars/react/18.3.1/umd/react.production.min.js"></script>
@@ -24,11 +24,12 @@ nav code { margin-left:auto }
 <script src="/webjars/graphiql/3.9.0/graphiql.min.js"></script>
 <script>
 const save = new URLSearchParams(location.search).has("save");
+const week = new URLSearchParams(location.search).has("week");
 const query = save ? `# Writes to the current database. Supply a complete command in Variables.
-SAVE_DOCUMENT` : `# Edit monday or add an owner UUID in Variables. Run with Ctrl/Cmd + Enter.
-# Use the supplied selections for the browser editor’s Week and Save operations.
-WEEK_DOCUMENT`;
-const variables = JSON.stringify({input: save ? "" : JSON.stringify({monday:"START_MONDAY"})}, null, 2);
+SAVE_DOCUMENT` : week ? `# Copy an owner ID from Owners and set monday in Variables.
+WEEK_DOCUMENT` : `# Run this first, then open Week query.
+OWNERS_DOCUMENT`;
+const variables = JSON.stringify(save ? {input:""} : week ? {owner:"", monday:"START_MONDAY"} : {}, null, 2);
 async function fetcher(params) {
     const response = params.operationName === "IntrospectionQuery"
         ? await fetch("/graphiql/schema")
@@ -38,12 +39,12 @@ async function fetcher(params) {
         location.replace("/wicket/");
         throw new Error("Sign in again through Wicket.");
     }
-    if (response.status === 403) throw new Error("Use the Week query or Save template from the toolbar.");
+    if (response.status === 403) throw new Error("Use Owners, Week query or Save template from the toolbar.");
     if (!response.ok) throw new Error("Request failed (" + response.status + ")");
     const result = await response.json();
     if (document.getElementById("expand").checked) {
         const editor = result.data?.simple?.timesheet_WeeklyEditor;
-        if (editor?.week) editor.week = JSON.parse(editor.week);
+        if (editor?.ownerChoices) editor.ownerChoices = JSON.parse(editor.ownerChoices);
         if (result.data?.timesheet_WeeklyEditor__submit) {
             result.data.timesheet_WeeklyEditor__submit = JSON.parse(result.data.timesheet_WeeklyEditor__submit);
         }

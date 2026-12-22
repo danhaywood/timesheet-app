@@ -71,7 +71,7 @@ class PersistedWeekTest {
 
     @Test void applicationSchema(@Autowired GraphQlSource source) throws Exception {
         var schema = new SchemaPrinter().print(source.schema());
-        assertThat(schema).contains("typedWeek(monday: String!, owner: String!)").doesNotContain("trial_");
+        assertThat(schema).contains("typedWeek(monday: String!, owner: String!)").doesNotContain("trial_", "week(request: String!");
         snapshot("schema.graphqls", schema);
         snapshot("TypedWeek.graphql", EditorAccess.TYPED_WEEK);
     }
@@ -187,9 +187,9 @@ class PersistedWeekTest {
             assertThat(post(browser, save).body()).contains("errors").doesNotContain("accepted", "TDA1");
             var denied = post(browser, request(id(50), MONDAY));
             assertThat(denied.body()).contains("errors").doesNotContain("Seb", "TDA1", "WI#001");
-            var legacy = JSON.createObjectNode().put("query", EditorAccess.WEEK);
+            var legacy = JSON.createObjectNode().put("query", EditorTest.WEEK);
             legacy.putObject("variables").put("input", "{\"monday\":\"2026-12-14\"}");
-            assertThat(post(browser, legacy).body()).contains("errors").doesNotContain("Seb", "TDA1");
+            assertThat(post(browser, legacy).statusCode()).isEqualTo(403);
             grants.scope = new WeekGrants.Scope(false, DAN.owners(), DAN.clients(), DAN.projects(), Set.of());
             assertThat(post(browser, request(id(1), MONDAY)).body()).contains("errors").doesNotContain("Design", "TDA1");
         }

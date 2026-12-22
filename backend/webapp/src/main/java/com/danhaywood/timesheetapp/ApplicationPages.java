@@ -47,11 +47,12 @@ class ApplicationPages {
         var monday = environment.matchesProfiles("demo & !prod & !production")
                 ? "2026-12-14" : LocalDate.now().with(DayOfWeek.MONDAY).toString();
         return page("graphiql").replace("START_MONDAY", monday)
-                .replace("WEEK_DOCUMENT", AstPrinter.printAst(Parser.parse(EditorAccess.WEEK)))
+                .replace("OWNERS_DOCUMENT", AstPrinter.printAst(Parser.parse(EditorAccess.OWNERS)))
+                .replace("WEEK_DOCUMENT", AstPrinter.printAst(Parser.parse(EditorAccess.TYPED_WEEK)))
                 .replace("SAVE_DOCUMENT", AstPrinter.printAst(Parser.parse(EditorAccess.SAVE)));
     }
 
-    // GraphiQL documents the two operations used by the current browser editor.
+    // GraphiQL documents the operations used by the current browser editor.
     // Never forward introspection requests to the generated Causeway schema.
     @GetMapping("/graphiql/schema")
     Map<String, Object> schema() {
@@ -64,9 +65,24 @@ class ApplicationPages {
                     type Query { simple: Simple }
                     type Simple { timesheet_WeeklyEditor: WeeklyEditor }
                     type WeeklyEditor {
-                      "Run Week with a JSON string containing monday (YYYY-MM-DD) and an optional owner UUID."
-                      week(request: String!): String
+                      ownerChoices: String
+                      typedWeek(owner: String!, monday: String!): Week
                     }
+                    scalar Long
+                    type Week { owner: Owner! clients: [Client] projects: [Project] tickets: [Ticket] days: [Day] }
+                    type Owner { id: String! revision: Long! name: String! active: Boolean!
+                      incrementSeconds: Long! wholeMinutes: Boolean! }
+                    type Client { id: String! revision: Long! name: String! included: Boolean!
+                      ticketPolicy: String! ticketPrefix: String }
+                    type Project { id: String! revision: Long! clientId: String! name: String! description: String
+                      aliases: [Alias] colour: String! palettePosition: Int! active: Boolean! }
+                    type Alias { value: String! }
+                    type Ticket { id: String! revision: Long! clientId: String! number: String!
+                      summary: String description: String }
+                    type Day { date: String! id: String revision: Long! activities: [Activity] }
+                    type Activity { id: String! revision: Long! projectId: String! startSecond: Int
+                      durationSeconds: Long! notes: String ready: Boolean! links: [Link] }
+                    type Link { id: String! revision: Long! ticketId: String! allocatedSeconds: Long }
                     type Mutation {
                       "Run Save with the editor command as a JSON string. This writes to the current database."
                       timesheet_WeeklyEditor__submit(command: String!): String

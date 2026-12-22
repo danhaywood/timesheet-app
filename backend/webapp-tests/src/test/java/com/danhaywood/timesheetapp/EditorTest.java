@@ -30,6 +30,7 @@ import static org.assertj.core.api.Assertions.*;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"eclipselink.session-name=demo-test", "timesheet.password=fixture-test", "spring.datasource.url=jdbc:h2:mem:demo;DATABASE_TO_UPPER=false"})
 class EditorTest {
+    static final String WEEK = "query Week($input:String!){simple{timesheet_WeeklyEditor{week(request:$input)}}}";
     @Value("${local.server.port}") int port;
     @Autowired WorkingDays days;
     @Autowired InteractionService interactions;
@@ -69,8 +70,7 @@ class EditorTest {
         var result = WeeklyEditor.JSON.readTree(response.body());
         assertThat(result.has("errors")).as(response.body()).isFalse();
         var data = result.required("data");
-        return WeeklyEditor.JSON.readTree((query.equals(EditorAccess.WEEK)
-                ? data.at("/simple/timesheet_WeeklyEditor/week") : data.required("timesheet_WeeklyEditor__submit")).asString());
+        return WeeklyEditor.JSON.readTree(data.required("timesheet_WeeklyEditor__submit").asString());
     }
 
     private HttpResponse<String> get(HttpClient browser, String path) throws Exception {
@@ -87,13 +87,10 @@ class EditorTest {
             assertThat(get(anonymous, "/graphiql").statusCode()).isEqualTo(302);
             assertThat(get(anonymous, "/graphiql/schema").statusCode()).isEqualTo(401);
             var page = get(client, "/graphiql");
-            assertThat(page.body()).contains("query Week", "mutation Save", "2026-12-14");
+            assertThat(page.body()).contains("query Owners", "query TypedWeek", "mutation Save", "2026-12-14");
             assertThat(get(client, "/graphiql/schema").body()).contains("__schema", "timesheet_WeeklyEditor__submit")
                     .doesNotContain("timesheet_WorkingDays", "timesheet_Activity");
-            var formatted = "# GraphiQL\n" + graphql.language.AstPrinter.printAst(graphql.parser.Parser.parse(EditorAccess.WEEK));
-            var result = call(client, formatted, "{\"monday\":\"2026-12-14\"}", root());
-            assertThat(result.statusCode()).isEqualTo(200);
-            assertThat(result.body()).contains("DEMO-103");
+            assertThat(call(client, WEEK, "{}", root()).statusCode()).isEqualTo(403);
             assertThat(call(client, "{ __schema { types { name } } }", "{}", root()).statusCode()).isEqualTo(403);
         }
     }
@@ -101,7 +98,7 @@ class EditorTest {
     @Test void authenticatedWeek() throws Exception {
         String input = "{\"monday\":\"2026-12-14\"}";
         try (var anonymous = HttpClient.newHttpClient(); var client = login()) {
-            assertThat(call(anonymous, EditorAccess.WEEK, input, root()).statusCode()).isEqualTo(401);
+            assertThat(call(anonymous, WEEK, input, root()).statusCode()).isEqualTo(401);
             for (String name : new String[]{"dan", "correct"}) {
                 var document = TypedWeekTest.request(name).required("query").asString();
                 assertThat(call(client, document, input, root()).statusCode()).isEqualTo(403);
@@ -110,11 +107,11 @@ class EditorTest {
                     "{simple{timesheet_Activity(object:{id:\"x\"}){notes}}}"}) {
                 assertThat(call(client, other, input, root()).statusCode()).isEqualTo(403);
             }
-            assertThat(call(client, EditorAccess.WEEK, input, "https://elsewhere.invalid").statusCode()).isEqualTo(403);
+            assertThat(call(client, WEEK, input, "https://elsewhere.invalid").statusCode()).isEqualTo(403);
             var count = interactions.callAnonymous(() -> days.listDays().size());
-            var view = graph(client, EditorAccess.WEEK, input);
-            assertThat(view.required("days").size()).isEqualTo(7);
-            var week = WeeklyEditor.JSON.treeToValue(view, WeekView.class);
+            var week = week(client, null, "2026-12-14");
+            var view = WeeklyEditor.JSON.readTree(WeeklyEditor.JSON.writeValueAsString(week));
+            assertThat(week.days()).hasSize(7);
             var dan = week.owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
             var andi = week.owners().stream().filter(o -> o.name().equals("Andi")).findFirst().orElseThrow();
             assertThat(week.owner()).isEqualTo(dan.id());
@@ -136,15 +133,49 @@ class EditorTest {
             assertThat(view.at("/days/1/id").isNull()).isTrue();
             assertThat(view.toString()).doesNotContain("archived");
             assertThat(interactions.callAnonymous(() -> days.listDays().size())).isEqualTo(count);
-            var denied = call(client, EditorAccess.WEEK, "{\"owner\":\"unknown\",\"monday\":\"2026-12-14\"}", root());
+            var denied = call(client, WEEK, "{\"owner\":\"unknown\",\"monday\":\"2026-12-14\"}", root());
             assertThat(denied.body()).doesNotContain("Dan", "Andi", "Seb");
         }
     }
 
     private WeekView week(HttpClient browser, String owner, String monday) throws Exception {
-        var input = WeeklyEditor.JSON.createObjectNode().put("monday", monday);
-        if (owner != null) input.put("owner", owner);
-        return WeeklyEditor.JSON.treeToValue(graph(browser, EditorAccess.WEEK, input.toString()), WeekView.class);
+        return read(browser, root(), owner, monday);
+    }
+
+    private static JsonNode query(HttpClient browser, String root, String document, Map<String, String> variables)
+            throws Exception {
+        var json = WeeklyEditor.JSON;
+        var body = json.writeValueAsString(Map.of("query", document, "variables", variables));
+        var response = browser.send(HttpRequest.newBuilder(URI.create(root + "/graphql"))
+                .header("Content-Type", "application/json").header("X-Timesheet", "1").header("Origin", root)
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        var result = json.readTree(response.body());
+        assertThat(result.has("errors")).as(response.body()).isFalse();
+        return result.at("/data/simple/timesheet_WeeklyEditor");
+    }
+
+    static WeekView read(HttpClient browser, String root, String owner, String monday) throws Exception {
+        var json = WeeklyEditor.JSON;
+        var choices = json.readTree(query(browser, root, EditorAccess.OWNERS, Map.of()).required("ownerChoices").asString());
+        var selected = owner == null ? choices.required("preferred").asString() : owner;
+        var result = query(browser, root, EditorAccess.TYPED_WEEK, Map.of("owner", selected, "monday", monday));
+        var week = json.treeToValue(result.required("typedWeek"), TypedWeek.class);
+        assertThat(week.owner().id()).isEqualTo(selected);
+        var owners = json.treeToValue(choices.required("owners"), WeekView.Owner[].class);
+        var projects = week.projects().stream().map(p -> {
+            var c = week.clients().stream().filter(it -> it.id().equals(p.clientId())).findFirst().orElseThrow();
+            return new WeekView.Palette(p.id(), p.revision(), p.name(), c.id(), c.name(), c.revision(),
+                    p.colour(), p.active(), c.ticketPrefix());
+        }).toList();
+        var tickets = week.tickets().stream().map(it -> new WeekView.WorkItem(it.id(), it.revision(),
+                it.clientId(), it.number(), it.summary())).toList();
+        var days = week.days().stream().map(d -> new WeekView.Day(d.date(), d.id(), d.revision(),
+                d.activities().stream().map(a -> new WeekView.Entry(a.id(), a.revision(), a.projectId(),
+                        a.startSecond(), a.durationSeconds(), a.notes(), a.ready() ? "Ready" : "Incomplete",
+                        a.links().stream().map(l -> new WeekView.Link(l.id(), l.revision(),
+                                l.ticketId(), l.allocatedSeconds())).toList())).toList())).toList();
+        return new WeekView(java.util.List.of(owners), selected, projects, tickets, days);
     }
 
     static DayEdits.Command edit(WeekView view, int index, String kind, String id, String patch) {

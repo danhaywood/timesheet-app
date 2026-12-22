@@ -5432,8 +5432,6 @@ type rich__timesheet_WeeklyEditor {
   submit: rich__timesheet_WeeklyEditor__submit__gqlv_action
   "Typed Week"
   typedWeek: rich__timesheet_WeeklyEditor__typedWeek__gqlv_action
-  "Week"
-  week: rich__timesheet_WeeklyEditor__week__gqlv_action
 }
 
 type rich__timesheet_WeeklyEditor__ownerChoices__gqlv_action {
@@ -5506,38 +5504,6 @@ type rich__timesheet_WeeklyEditor__typedWeek__monday__gqlv_action_parameter {
 type rich__timesheet_WeeklyEditor__typedWeek__owner__gqlv_action_parameter {
   datatype: String
   disabled(owner: String): String
-  hidden: Boolean
-  validity: String
-}
-
-type rich__timesheet_WeeklyEditor__week__gqlv_action {
-  disabled: String
-  hidden: Boolean
-  invoke(request: String!): rich__timesheet_WeeklyEditor__week__gqlv_action_invoke
-  "Parameters of this action"
-  params: rich__timesheet_WeeklyEditor__week__gqlv_action_params
-  validate(request: String): String
-}
-
-type rich__timesheet_WeeklyEditor__week__gqlv_action_args {
-  request: String
-}
-
-type rich__timesheet_WeeklyEditor__week__gqlv_action_invoke {
-  "Arguments used to invoke this action"
-  args: rich__timesheet_WeeklyEditor__week__gqlv_action_args
-  results: String
-  target: String
-}
-
-type rich__timesheet_WeeklyEditor__week__gqlv_action_params {
-  "Request"
-  request: rich__timesheet_WeeklyEditor__week__request__gqlv_action_parameter
-}
-
-type rich__timesheet_WeeklyEditor__week__request__gqlv_action_parameter {
-  datatype: String
-  disabled(request: String): String
   hidden: Boolean
   validity: String
 }
@@ -8023,8 +7989,6 @@ type simple__timesheet_WeeklyEditor {
   submit(command: String!): String
   "Typed Week"
   typedWeek(monday: String!, owner: String!): simple__timesheet_TypedWeek
-  "Week"
-  week(request: String!): String
 }
 
 type simple__timesheet_WorkingDay {

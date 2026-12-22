@@ -32,7 +32,11 @@ Decode the original response bytes with the Long adapter before JavaScript can r
 Reject errors, missing collections, null elements and incomplete references.
 Extract `data.simple.timesheet_WeeklyEditor.typedWeek` and map each project's ordered alias rows to their value strings before comparing with the [canonical week](../week.md).
 Preserve nullable fields including null IDs for absent dates and independent revisions.
-Keep the browser's original Week and Save commands until its migration.
+Run `query Owners { simple { timesheet_WeeklyEditor { ownerChoices } } }` with no variables for the separate browser selector.
+The browser uses TypedWeek and the explicit Save command.
+The string Week operation is disabled.
+The JVM test compares Apollo output with `samples/*.apollo.json` and PersistedWeekTest posts each captured request through EditorAccess.
+Review any change to these bodies alongside the approved operation before updating the captures.
 The generated input types in this schema do not supply a structured patch codec.
 
 ## Verify and refresh

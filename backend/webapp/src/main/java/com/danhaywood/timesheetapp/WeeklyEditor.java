@@ -50,8 +50,7 @@ public class WeeklyEditor {
     }
 
     // Keep the editor operations available to GraphQL and out of Wicket menus.
-    public boolean hideWeek() { return org.apache.wicket.request.cycle.RequestCycle.get() != null; }
-    public boolean hideOwnerChoices() { return hideWeek(); }
+    public boolean hideOwnerChoices() { return org.apache.wicket.request.cycle.RequestCycle.get() != null; }
 
     @Action(semantics = SemanticsOf.SAFE)
     public String ownerChoices() {
@@ -66,20 +65,8 @@ public class WeeklyEditor {
         return result.toString();
     }
 
-    public boolean hideTypedWeek() { return hideWeek(); }
-    public boolean hideSubmit() { return hideWeek(); }
-
-    @Action(semantics = SemanticsOf.SAFE)
-    public String week(@Parameter(maxLength = 250000) String request) {
-        var query = JSON.readTree(request);
-        var owners = scope();
-        if (owners.isEmpty()) return "{\"owners\":[]}";
-        var owner = query.hasNonNull("owner") ? resolve(owners, query.get("owner").asString())
-                : TimesheetOwner.preferred(owners, users.currentUserName().orElseThrow());
-        var monday = LocalDate.parse(query.required("monday").asString());
-        if (monday.getDayOfWeek() != DayOfWeek.MONDAY) throw new IllegalArgumentException("Choose Monday");
-        return JSON.writeValueAsString(WeekView.read(owners, owner, monday, projects, days(owner, monday)));
-    }
+    public boolean hideTypedWeek() { return hideOwnerChoices(); }
+    public boolean hideSubmit() { return hideOwnerChoices(); }
 
     @Action(semantics = SemanticsOf.SAFE)
     public TypedWeek typedWeek(String owner, String monday) {

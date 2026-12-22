@@ -65,7 +65,8 @@ class TypedWeekTest {
                 return vars.size() == 1 && vars.get("correction") instanceof Map<?,?> input
                         && input.size() == 1 && input.get("id") instanceof String id && id.length() <= 250000;
             }
-            return allowControlRead && EditorAccess.WEEK.equals(graph.getDocument()) && (boolean) call.callRealMethod();
+            return allowControlRead && Set.of(EditorAccess.OWNERS, EditorAccess.TYPED_WEEK).contains(graph.getDocument())
+                    && (boolean) call.callRealMethod();
         }).when(access).permittedOperation(any());
     }
 
@@ -143,10 +144,7 @@ class TypedWeekTest {
     }
 
     private WeekView current(HttpClient client) throws Exception {
-        var body = JSON.createObjectNode().put("query", EditorAccess.WEEK);
-        body.putObject("variables").put("input", "{\"monday\":\"2026-12-14\"}");
-        var json = execute(client, body).at("/data/simple/timesheet_WeeklyEditor/week").asString();
-        return JSON.readValue(json, WeekView.class);
+        return EditorTest.read(client, origin(), null, "2026-12-14");
     }
 
     private JsonNode correct(HttpClient client, DayEdits.Command command, String status) throws Exception {

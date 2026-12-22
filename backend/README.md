@@ -246,16 +246,15 @@ The [shared contract](../contract/) will define synchronization independently of
 ## Explore the editor API
 
 Open the [home page](http://127.0.0.1:8080/) and sign in through Wicket using the same hostname.
-Choose [GraphiQL](http://127.0.0.1:8080/graphiql) and run the preloaded Week query with Ctrl+Enter or Cmd+Enter.
+Choose [GraphiQL](http://127.0.0.1:8080/graphiql) and run Owners with Ctrl+Enter or Cmd+Enter.
+Copy an authorised ID into the Week query's `owner` variable and set `monday` to a local Monday.
 The demo opens on 14 December 2026 and other profiles use the current Monday.
-Edit the JSON string in Variables to change `monday` or add the `owner` UUID returned by a previous query.
-Clear **Expand JSON on run** before execution to see the original string payload.
-Week and Submit are GraphQL operations for reading a week and saving an activity edit.
+Clear **Expand JSON on run** to inspect the original selector or Save string.
 The Save template writes to the active database when supplied with a valid editor command.
 Inspect a save in the weekly editor's network panel for the command structure.
 
 GraphiQL uses the Wicket session and supplies the required header for same-origin POST requests to `/graphql`.
-Its documentation at `/graphiql/schema` covers the current browser editor's Week and Save templates.
+Its documentation at `/graphiql/schema` covers the current browser editor's Owners, TypedWeek and Save templates.
 The [TypedWeek operation](../contract/graphql/README.md) also accepts an explicit owner UUID and Monday and returns typed fields for one persisted week.
 Use the documented request shape and an owner from the current database when testing it.
 The API checks their names, variables and selections even when reformatted.
@@ -270,6 +269,9 @@ From backend/ with JAVA_HOME pointing to JDK 21, build and start the application
 mvn -Pdemo,editor clean verify
 TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
 ```
+
+Deploy the new bundle and backend together and refresh cached tabs because the string Week operation is disabled.
+For rollback restore the matching previous pair and keep the database including operation receipts.
 
 The editor profile invokes the web Gradle wrapper before Maven packages the executable.
 Deploy the connected editor at the site root with the editor under `/timesheet/`, Wicket under `/wicket/` and GraphQL at `/graphql`.
@@ -286,6 +288,12 @@ Record or Save submits all changes together.
 Cancel discards staged labels and other draft changes.
 A blank start means unscheduled work.
 Use Wicket for catalogue changes and allocating amounts, then refresh the week.
+To correct a project, select another active project in the form.
+Remove incompatible ticket links explicitly before switching clients.
+Open an unchanged activity with a linked ticket and choose **Move … to** for a compatible destination on the same day.
+Use **Delete Ticket** in Wicket only for unreferenced tickets.
+The database checks references across all weeks and owners.
+
 Keep the tab open after a lost reply and choose Retry to use the same operation ID.
 If an edit conflicts, compare the current day with the draft and refresh the draft before submitting a new operation.
 Cancel discards the local draft and cannot undo a committed command.
