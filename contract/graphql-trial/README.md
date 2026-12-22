@@ -61,7 +61,7 @@ The generated document, variables and response are checked independently for dri
 
 | Check | Observed result |
 | --- | --- |
-| Single-owner projection | Dan, Seb and Andi each matched their [weekly fixture](../week-v2.md) in one POST, including catalogue, UUIDs, revisions and readiness. |
+| Single-owner projection | Dan, Seb and Andi each matched their [weekly fixture](../week.md) in one POST, including catalogue, UUIDs, revisions and readiness. |
 | Shape differences | The schema marker is excluded and ordered project aliases become rows with a single value field. |
 | Isolation | Dan's scope rejected Seb despite shared project IDs, and a permitted read left the persisted day count unchanged. |
 | Request checks | Missing login, bad origin, missing header, GET, malformed variables, added selections and direct actions were blocked. |

@@ -102,7 +102,7 @@ class TypedWeekTest {
                 weeks.precisionProbe = name.equals("precision");
                 var fixture = weeks.precisionProbe ? "dan" : name;
                 var expected = (ObjectNode) TrialWeeks.fixture(fixture);
-                expected.remove("schemaVersion");
+                assertThat(expected.has("schemaVersion")).isFalse();
                 weeks.permit(expected.at("/owner/id").asString());
                 if (weeks.precisionProbe)
                     ((ObjectNode) expected.required("owner")).put("revision", 9007199254740993L);

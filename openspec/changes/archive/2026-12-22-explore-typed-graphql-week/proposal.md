@@ -11,7 +11,7 @@ Before committing to [hand-written shared Kotlin DTOs](../../../planned-changes/
 
 - Restore the isolated [viewer comparison](../../../../contract/causeway-trial.md) and exercise a typed single-owner week through the application's access checks.
 - Export the runtime schema and generate models offline from a named operation.
-- Compare generated JVM and WasmJS results with the [weekly fixtures](../../../../contract/week-v2.md) and compile an Android consumer.
+- Compare generated JVM and WasmJS results with the [weekly fixtures](../../../../contract/week.md) and compile an Android consumer.
 - Test a multi-link correction, conflict and replay separately to learn which inputs and receipts the viewer can express.
 - Publish reproducible evidence and recommend how to sequence shared Kotlin work and [Causeway and Web alignment](../../../planned-changes/align-causeway-timesheet-domain/proposal.md).
 

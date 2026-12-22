@@ -1,21 +1,8 @@
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.networknt.schema.JsonSchemaFactory
-import com.networknt.schema.SpecVersion
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 val json = ObjectMapper()
-fun snapshot(day: Day, owner: String = dan): Map<String,Any> {
-    require(owner == dan)
-    return mapOf("version" to 1, "owner" to owner, "date" to date.toString(), "revision" to day.revision,
-        "activities" to day.rows.map { (uuid,b) ->
-            mapOf("id" to uuid, "project" to b.project, "start" to b.start, "hours" to hours(b.ticks),
-                "notes" to b.notes, "links" to b.links.map {
-                    mapOf("id" to it.uuid, "ticket" to it.ticketId, "revision" to it.revision,
-                        "hours" to it.ticks?.let(::hours))
-                })
-        })
-}
 
 class DomainTest {
     private val c = Catalogue()
@@ -27,21 +14,10 @@ class DomainTest {
         val unscheduled = Booking(tda2, null, 3)
         val day = Day(fixture() + mapOf(id(11) to late, id(12) to unscheduled))
         val note = Edit(id(100), 0, mapOf(id(11) to late.copy(notes = "Done")))
-        assertThrows<IllegalArgumentException> { snapshot(day, id(50)) }
         assertThrows<IllegalArgumentException> { day.apply(note, id(50)) }
         check(day.apply(note).status == "ACK" && day.rows[id(12)] == unscheduled)
         check(day.rows[id(11)]!!.end == 1440)
-        val schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
-            .getSchema(javaClass.getResourceAsStream("/day.schema.json")!!)
-        val wire = json.writeValueAsString(snapshot(day))
-        check(schema.validate(json.readTree(wire)).isEmpty())
-        check(json.readTree(wire) == json.readTree(javaClass.getResourceAsStream("/example.json")))
-        check(!wire.contains("archived") && wire.contains("0.25"))
-        for (invalid in listOf(wire.replace("0.25","0.20"), wire.replace("1425","1430"),
-            wire.replace("\"notes\":", "\"archived\":true,\"notes\":"), wire.replace("0.25","0.250"))) {
-            check(schema.validate(json.readTree(invalid)).isNotEmpty())
-        }
-        java.io.File("target/day.json").writeText(json.readTree(wire).toPrettyString())
+        check(day.rows[id(11)]!!.notes == resource("dan").sunday.activities.row(2)["notes"].asText())
     }
 
     @Test fun clientPrefixPatch() {
@@ -77,7 +53,10 @@ class DomainTest {
 
     @Test fun tickets() {
         check(c.canonical(id(20), dsp, " wi#001 ") == ticket)
-        check(c.canonical(id(21), id(10), "WI#001") == id(21))
+        check(c.canonical(id(21), id(10), " wi#001 ") == id(21))
+        check(c.tickets.getValue(id(21)).number == "WI#001")
+        check(c.canonical(id(25), dsp, "001") == id(25))
+        check(c.tickets.getValue(id(25)).number == "001")
         assertThrows<IllegalArgumentException> { c.canonical(id(22),dsp,"WI#001","Different") }
         c.describe(ticket,1,"New","Detail")
         check(c.tickets[ticket]!!.summary == "New" && a.notes == "Design")

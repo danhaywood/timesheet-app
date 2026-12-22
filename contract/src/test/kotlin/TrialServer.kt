@@ -10,9 +10,14 @@ typealias Fields = Map<String,Any?>
 
 // Isolated one-day fixture. The session is always Dan's.
 class TrialServer : AutoCloseable {
-    val day = Day()
+    // Compare the same adjacent pair using the original custom adapters' units.
+    val day = Day(resource("dan").sunday.activities.filter { it.uuid in setOf(first, second) }.associate { row ->
+        row.uuid to Booking(row["projectId"].asText(), row["startSecond"].asInt() / 60,
+            row["durationSeconds"].asInt() / 900, row["notes"].asText(),
+            row.rows("links").map { Link(it.uuid, it["ticketId"].asText(), it["allocatedSeconds"].asInt() / 900) })
+    })
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1",0),0)
-    val root get() = "http://127.0.0.1:" + server.address.port + "/v1"
+    val root get() = "http://127.0.0.1:" + server.address.port + "/trial"
 
     private fun clients() = day.catalogue.clients.map { (id, client) ->
         mapOf("id" to id, "name" to client.name, "revision" to client.revision, "ticketPrefix" to client.ticketPrefix)
@@ -57,20 +62,20 @@ class TrialServer : AutoCloseable {
 
     @Suppress("UNCHECKED_CAST")
     private fun handle(path: String, query: String?, body: Fields): Any = when {
-        path == "/v1/graphql" -> graph.execute(ExecutionInput.newExecutionInput()
+        path == "/trial/graphql" -> graph.execute(ExecutionInput.newExecutionInput()
             .query(body["query"] as String)
             .variables(body["variables"] as? Map<String,Any> ?: emptyMap()).build()).toSpecification()
-        path == "/v1/clients" -> clients()
-        path == "/v1/boundary" -> move(body)
-        path.startsWith("/v1/tickets/") -> detail(path.substringAfterLast('/'))
-        path.startsWith("/v1/days/") -> bookings(path.substringAfterLast('/')).map {
+        path == "/trial/clients" -> clients()
+        path == "/trial/boundary" -> move(body)
+        path.startsWith("/trial/tickets/") -> detail(path.substringAfterLast('/'))
+        path.startsWith("/trial/days/") -> bookings(path.substringAfterLast('/')).map {
             if (query == "include=notes") it else it - "notes"
         }
         else -> error("Unknown route")
     }
 
     init {
-        server.createContext("/v1/") { exchange ->
+        server.createContext("/trial/") { exchange ->
             exchange.use {
                 val body = if (it.requestMethod == "POST")
                     json.readValue(it.requestBody,object : com.fasterxml.jackson.core.type.TypeReference<Fields>() {})
