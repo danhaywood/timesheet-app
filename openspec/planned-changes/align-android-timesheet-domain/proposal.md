@@ -1,6 +1,6 @@
 # Align Android storage and editing with the contract
 
-[Activity 24c.5 on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Outline proposal
+[Activity 24c.4 on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Outline proposal
 
 ## Scope
 

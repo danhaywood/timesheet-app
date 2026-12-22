@@ -18,17 +18,16 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
   - Before 24c — [Double-tap a palette project to edit it](../../changes/archive/2026-12-21-double-tap-project-edit/proposal.md) (completed 2026-12-21)
 - **24c.1** [Align the four timesheet domain models](../../changes/archive/2026-12-21-align-timesheet-domain-models/proposal.md) on `main` (completed 2026-12-21)
 - **24c.2** [Introduce shared Kotlin DTOs](../../changes/introduce-shared-kotlin-dtos/proposal.md) on `main` (active proposal)
-- **24c.3** [Align Causeway and expose the versioned week](../align-causeway-timesheet-domain/proposal.md) on `backend`
-- **24c.4** [Adopt shared DTOs in Compose Web](../adopt-shared-dtos-in-web/proposal.md) on `backend`
-- **24c.5** [Align Android storage and editing with the contract](../align-android-timesheet-domain/proposal.md) on `main`
-- **24c.6** [Introduce owner-scoped mobile authentication](../introduce-mobile-authentication/proposal.md) on `backend`
-- **24c.7** [Connect Android and download a read-only week](../connect-android-read-only/proposal.md) on `main`
+- **24c.3** [Align Causeway and Compose Web with the shared week contract](../align-causeway-timesheet-domain/proposal.md) on `backend`
+- **24c.4** [Align Android storage and editing with the contract](../align-android-timesheet-domain/proposal.md) on `main`
+- **24c.5** [Introduce owner-scoped mobile authentication](../introduce-mobile-authentication/proposal.md) on `backend`
+- **24c.6** [Connect Android and download a read-only week](../connect-android-read-only/proposal.md) on `main`
 - 24d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)
 - 24e — [Resolve conflicts and synchronise in the background](../resolve-sync-conflicts/proposal.md)
 
-After 24c.2, Causeway alignment (24c.3) and Android alignment (24c.5) can proceed in parallel.
-The web migration and mobile authentication use the 24c.3 projection.
-The first Android connection requires both 24c.5 and 24c.6.
+After 24c.2, Causeway and Compose Web alignment (24c.3) and Android alignment (24c.4) can proceed in parallel.
+Mobile authentication (24c.5) builds on the combined Causeway and Web change (24c.3).
+The first Android connection requires both 24c.4 and 24c.5.
 
 ## End-to-end scope
 

@@ -2,14 +2,14 @@
 
 ### Requirement: Typed weekly exchange
 
-The shared Kotlin API SHALL represent all v2 weekly records with immutable properties and expose a common JSON codec on JVM and WasmJS.
+The shared Kotlin API SHALL represent all weekly records with immutable properties and expose a common JSON codec on JVM and WasmJS.
 The codec SHALL preserve required nullable fields, list order, canonical identities, ticket numbers and exact integer values.
-It SHALL reject unknown schema versions, unknown fields, missing fields and incompatible types without returning partial weeks.
+It SHALL reject unknown fields, missing fields and incompatible types without returning partial weeks.
 
 #### Scenario: Round-trip each owner
 
-- **WHEN** both runtimes decode and re-encode the checked-in Dan, Seb and Andi v2 weeks
-- **THEN** each result is structurally equal to its source JSON and decodes to an equal typed week
+- **WHEN** both runtimes decode and re-encode the checked-in Dan, Seb and Andi weeks
+- **THEN** each result omits schema version markers, is structurally equal to its source JSON and decodes to an equal typed week
 - **AND** bare "001" stays distinct from "WI#001" and null starts and amounts remain explicit
 
 #### Scenario: Preserve precision
@@ -19,12 +19,12 @@ It SHALL reject unknown schema versions, unknown fields, missing fields and inco
 
 #### Scenario: Reject malformed reads
 
-- **WHEN** a response declares version 3, omits a nullable ticket prefix, adds an activity archive flag or supplies a fractional duration
+- **WHEN** a response includes an unexpected `schemaVersion` field, omits a nullable ticket prefix, adds an activity archive flag or supplies a fractional duration
 - **THEN** decoding identifies the invalid field or record and returns no week
 
 ### Requirement: Common weekly validation
 
-The library SHALL check a requested owner and Monday, seven consecutive local dates, absent day rules, catalogue identities, references, compatible clients, revisions, time placement and readiness against the v2 contract.
+The library SHALL check a requested owner and Monday, seven consecutive local dates, absent day rules, catalogue identities, references, compatible clients, revisions, time placement and readiness against the weekly contract.
 Validation SHALL run consistently across targets without application storage, network access or hard-coded fixture identities.
 
 #### Scenario: Reject a mismatched week
