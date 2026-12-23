@@ -81,7 +81,8 @@ Copy the selected SDKMAN JDK once into a root-owned directory and point the serv
 Maven stays in your SSH account.
 
 ```bash
-JDK_DIR=$(readlink -f "$SDKMAN_DIR/candidates/java/current")
+JAVA_BIN=$(readlink -f "$(command -v java)")
+JDK_DIR=${JAVA_BIN%/bin/java}
 printf 'Selected JDK: %s\n' "$JDK_DIR"
 ```
 
@@ -97,8 +98,10 @@ if [[ ! -d "$RUNTIME" ]]; then
 fi
 "$RUNTIME/bin/java" -version
 sudo ln -sfnT "$RUNTIME" /opt/timesheet/java
+sudo -u nobody /opt/timesheet/java/bin/java -version
 ```
 
+The last command should report Java 21 for an unprivileged account.
 Repeat this runtime step when you update Java through SDKMAN.
 Restart an existing service during a maintenance window to pick up the new JDK.
 Application upgrades reuse this runtime.
@@ -108,7 +111,7 @@ On a replacement host, prepare it again before restoring a backup.
 
 Clone as your SSH user so Git uses your existing credentials.
 
-If `~/repos/github/danhaywood/timesheet-app` is already your deployment clone, skip the clone command and use the [upgrade commands](#11-upgrade-or-roll-back) to bring it up to date.
+If `~/repos/github/danhaywood/timesheet-app` is already your deployment clone, skip the clone command and run `git pull --ff-only` in the clean checkout before the first installation.
 Keep this checkout dedicated to deployment.
 
 ```bash
@@ -253,12 +256,10 @@ If the name is empty, check MagicDNS and enrolment before continuing.
 ## 4. Build and stage the release
 
 **Mini** — run the [build script](deploy/build.sh) as your SSH user so it uses SDKMAN.
-Keep this shell open for the next step or the upgrade switch.
 
 ```bash
 SRC="$HOME/repos/github/danhaywood/timesheet-app"
 cd "$SRC"
-REV=$(git rev-parse HEAD)
 git log -1 --oneline
 backend/deploy/build.sh
 ```
@@ -266,32 +267,48 @@ backend/deploy/build.sh
 The script checks for a clean `main` at the local `origin/main` revision before and after running `mvn -B -f backend/pom.xml -Peditor clean verify`.
 The first build downloads dependencies, including Gradle through the web wrapper.
 The Kotlin build can use up to 3 GiB of heap.
-After the tests pass, the script checks the executable JAR and embedded editor, then uses sudo to stage and compare the copy under `/opt/timesheet/releases/$REV`.
+After the tests pass, the script checks the executable JAR and embedded editor, then uses sudo to stage and compare the copy under `/opt/timesheet/releases/<commit>`.
 Wait for the checksum and the `Staged` message.
 An existing release directory is never overwritten.
 If staging was interrupted, inspect the release directory for a partial copy before retrying.
 
-For an upgrade, return to [step 11](#11-upgrade-or-roll-back) now.
+For later upgrades, use [step 11](#11-upgrade-or-roll-back) instead of running the build separately.
 
 ## 5. Install the service and set its password
 
-**Mini, first installation only** — check the private origin from step 3 and the commit staged in step 4.
-If the shell has changed, repeat the origin lookup and set `SRC` and `REV` to the same checkout and staged revision.
+**Mini, first installation only** — use the same checkout you built in step 4.
+The installer reads the current Git commit itself and selects its staged JAR.
+If you opened another SSH session, repeat the [private origin lookup in step 3](#3-restrict-who-can-connect).
 
 ```bash
-cd "$SRC"
-printf 'Origin %s\nRelease %s\n' "$ORIGIN" "$REV"
+cd "$HOME/repos/github/danhaywood/timesheet-app"
+printf 'Origin %s\n' "$ORIGIN"
 ```
 
 Run the [installer](deploy/install-service.sh) once.
 
 ```bash
-sudo backend/deploy/install-service.sh "$REV" "$ORIGIN"
-sudo journalctl -u timesheet.service -n 40 -f
+sudo backend/deploy/install-service.sh "$ORIGIN" &&
+    sudo journalctl -u timesheet.service -n 40 -f
 ```
 
-Wait for `Started TimesheetApplication` and use Ctrl+C to leave the log view.
-The service remains running.
+Once the installer prints `Startup requested`, wait for `Started TimesheetApplication` and use Ctrl+C to leave the log view.
+To check progress from another SSH session, run `sudo systemctl status timesheet.service --no-pager` and `sudo journalctl -u timesheet.service -n 40 --no-pager`.
+Closing the log view leaves the service running.
+
+If `/opt/timesheet/java/bin/java` is missing or inaccessible, repeat [Prepare the service runtime](#prepare-the-service-runtime) and retry step 5.
+This check runs before account creation and does not require a rebuild.
+
+If the installer reports a missing JAR or deployment file, check the checkout and staged releases.
+
+```bash
+git rev-parse HEAD
+ls -lh "/opt/timesheet/releases/$(git rev-parse HEAD)/timesheet.jar" backend/deploy/{backup.sh,timesheet.service}
+ls -l /opt/timesheet/releases/
+```
+
+If the checkout has advanced since the build, stage the new commit using step 4.
+If you have only a Maven build under `backend/webapp/target`, complete step 4 to stage the intended release.
 If installation stops partway through, inspect the reported path or account before retrying.
 The installer refuses to overwrite an existing installation, service account, database directory or credentials.
 
@@ -471,7 +488,8 @@ Keep Serve and the private origin for browser access.
 The [backup helper](deploy/backup.sh) requires a running service and the verified directory layout.
 It stops the service, copies the entire closed H2 directory, release, unit and settings, then starts the service again.
 It leaves the password and Tailscale credentials out.
-Run it before each upgrade and regularly while recording real work.
+Schedule or run it regularly while recording real work.
+The [upgrade script](deploy/upgrade.sh) takes its own verified snapshot before switching releases.
 
 ```bash
 sudo /usr/local/sbin/timesheet-backup
@@ -609,59 +627,78 @@ For recovery after restarting, follow the full restore procedure in step 11.
 
 ## 11. Upgrade or roll back
 
-**Mini** — keep the existing SSH session and a maintenance window until checks pass.
+**Mini** — use the [upgrade script](deploy/upgrade.sh) for releases that can share the same H2 database and service configuration.
+Review schema and configuration changes before proceeding.
+If either release needs a migration or cannot read the other release’s data, stop and prepare a tested migration and recovery plan.
+The script can switch back to the previous JAR but cannot undo database changes.
 
-Check the deployment clone before pulling.
+Run as your SSH user from the deployment clone on `main`.
+If the script is missing on an older checkout, check `git status -sb` and run `git pull --ff-only` once to obtain it after the change reaches GitHub.
 
 ```bash
 cd "$HOME/repos/github/danhaywood/timesheet-app"
-git status -sb
-git remote get-url origin
+backend/deploy/upgrade.sh
 ```
 
-Expect a clean `main` tracking `origin/main` from `git@github.com:danhaywood/timesheet-app.git`.
-Stop if you see local changes, local commits or a different branch.
+1. The script checks for a clean `main` tracking GitHub’s `origin/main`, runs `git pull --ff-only` and exits early if the release is already selected.
+   If the pull fails, inspect the local branch and upstream before retrying.
+2. It calls the [build script](deploy/build.sh) while the old service runs, or checks and reuses a previously staged JAR for the same commit.
+   It uses sudo for staging and activation.
+3. At the prompt, check the current and new release IDs, close editor tabs and pause writes.
+   Press Enter to cancel without switching or answer `y` to proceed.
+   Rerun the same command to resume after cancellation.
+4. The script checks the installed unit, takes a cold backup under the maintenance lock, verifies the checksum and revision, then switches `/opt/timesheet/current` and starts the new release.
+   Keep the printed backup path for recovery.
+5. It waits up to two minutes for the editor link and HTTP 401 on anonymous GraphQL requests.
+   A backup failure prevents the switch.
+   If the new release fails to start or pass those checks, the script attempts to restart and check the previous release and exits with an error.
+
+Inspect the service after any error.
+If automatic rollback fails, keep writes paused and use the recovery instructions below.
 
 ```bash
-git pull --ff-only
-git log -1 --oneline
 readlink -f /opt/timesheet/current
+sudo systemctl status timesheet.service --no-pager
+sudo journalctl -u timesheet.service -n 60 --no-pager
 ```
 
-If Git refuses to fast-forward, stop and investigate the divergence before deploying.
-The running service still uses the previously installed JAR.
-If the current release directory already ends in the full ID from `git rev-parse HEAD`, that commit is already deployed.
+Before resuming writes, check the loopback binding and private HTTPS route in steps 6 and 7.
+Refresh cached editor tabs, sign in and verify an existing week and the expected mobile permissions.
+Leave the existing Serve route and owner bindings in place.
 
-1. Build and stage the updated checkout using [step 4](#4-build-and-stage-the-release).
-   Leave the old service running during the build.
-2. Review schema changes, the unit, the backup helper and the configuration before switching.
-   If the installed unit still uses `/usr/bin/java`, complete the [SDKMAN prerequisites](#prerequisites-on-the-mini) and [service runtime setup](#prepare-the-service-runtime) before switching.
-   After taking the backup in step 3 below, install the reviewed unit with `sudo install -m 0644 "$SRC/backend/deploy/timesheet.service" /etc/systemd/system/timesheet.service` and run `sudo systemctl daemon-reload`.
-   Update an older backup helper so backups and H2 resets share a maintenance lock.
-   Run `sudo install -m 0755 "$SRC/backend/deploy/backup.sh" /usr/local/sbin/timesheet-backup` after reviewing the script.
-   The following switch assumes a compatible database and a working service configuration.
-   Table creation does not migrate old columns.
-   Stop here if a release requires a migration without a tested migration and recovery plan.
-3. Pause writes, take and verify a cold backup as in step 10 and set `SNAP` to its directory.
-   Run the switch only when `REV` identifies the staged release.
+### Updating older installations
+
+If the installed unit differs, the script stops before taking the service down.
+Review the differences and take a [manual backup](#10-back-up-and-prove-you-can-recover) before changing service files.
+For a unit using `/usr/bin/java`, first complete the [SDKMAN prerequisites](#prerequisites-on-the-mini) and [service runtime setup](#prepare-the-service-runtime).
+If the repository unit matches your installation requirements, install it and the current backup helper, then retry the upgrade.
+The standalone helper shares a maintenance lock with upgrades and H2 resets.
 
 ```bash
+sudo install -m 0644 backend/deploy/timesheet.service /etc/systemd/system/timesheet.service
+sudo install -m 0755 backend/deploy/backup.sh /usr/local/sbin/timesheet-backup
+sudo systemctl daemon-reload
+```
+
+### Manual rollback
+
+For a later binary-only rollback with a compatible database, pause writes and set `SNAP` to the verified backup directory printed by the upgrade.
+Check that the saved revision names the intended previous release and that no backup or reset is in progress.
+
+```bash
+SNAP=/var/backups/timesheet/REPLACE_WITH_PRINTED_DIRECTORY_NAME
 OLD=$(sudo cat "$SNAP/revision")
-printf 'Previous %s, next %s\n' "$OLD" "$REV"
-readlink -f /opt/timesheet/current
-switch_release() {
-    [[ $1 =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ && -s /opt/timesheet/releases/$1/timesheet.jar ]] || return 1
-    sudo systemctl stop timesheet.service &&
-    sudo ln -sfnT "/opt/timesheet/releases/$1" /opt/timesheet/current &&
-    sudo systemctl start timesheet.service
-}
-switch_release "$REV"
-sudo journalctl -u timesheet.service -n 40 -f
+printf 'Previous release %s\n' "$OLD"
 ```
 
-Repeat steps 6–9 with an existing booking before accepting writes.
-Refresh cached editor tabs.
-For a failed binary-only update with a compatible, unchanged database, run `switch_release "$OLD"` and verify again.
+```bash
+[[ $OLD =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ && -s /opt/timesheet/releases/$OLD/timesheet.jar ]] &&
+    sudo systemctl stop timesheet.service &&
+    sudo ln -sfnT "/opt/timesheet/releases/$OLD" /opt/timesheet/current &&
+    sudo systemctl start timesheet.service
+```
+
+Verify startup and the saved week again.
 
 **Full recovery** replaces the active data with an earlier copy.
 Any later edits need reconciliation.
@@ -728,7 +765,7 @@ Retain displaced files securely until the recovered bookings and any later edits
 
 | Symptom | Checks |
 | --- | --- |
-| Build stops or SSH drops | Check `free -h`, `df -h` and `sudo journalctl -k -g 'Out of memory'`. Reconnect and repeat [step 4](#4-build-and-stage-the-release) from the start to restore `SRC` and `REV` before staging. |
+| Build stops or SSH drops | Check `free -h`, `df -h` and `sudo journalctl -k -g 'Out of memory'`. Reconnect and check the service and current release. For upgrades rerun [step 11](#11-upgrade-or-roll-back). For a first build resume [step 4](#4-build-and-stage-the-release). |
 | Service restart loop | Inspect `sudo journalctl -u timesheet.service -b -n 100 --no-pager`. Check Java 21, the release link, credential file and origin. After fixing the cause run `sudo systemctl reset-failed timesheet.service` and restart. |
 | Database appears empty | Stop writes. Check the production profile, data path, file size and any systemd overrides before creating new records. |
 | Database locked | Look for a second Java process using the same file. Do not delete lock files while another process may be running. |
