@@ -39,7 +39,7 @@ internal fun AllocationEditor(draft: AllocationDraft, day: TimelineDay, screen: 
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (draft.slots > 1) TimeControls(draft, enabled)
                     else Text("Times fixed by adjacent entries", style = MaterialTheme.typography.bodySmall)
-                    ProjectField(draft, day.activeProjects, enabled)
+                    ProjectField(draft, day, enabled)
                     TicketField(draft, day, screen?.date ?: SampleDay.date, enabled)
                     OutlinedTextField(
                         value = value.description,
@@ -68,14 +68,15 @@ internal fun AllocationEditor(draft: AllocationDraft, day: TimelineDay, screen: 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProjectField(draft: AllocationDraft, active: List<Project>, enabled: Boolean) {
+private fun ProjectField(draft: AllocationDraft, day: TimelineDay, enabled: Boolean) {
+    val active = day.activeProjects
     val original = draft.original.project
     val current = draft.value.project
     val options = if (original.active) active else listOf(original) + active
     val canChoose = enabled && options.size > 1
     var expanded by remember(draft, canChoose) { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
-    fun label(project: Project) = project.name + if (project.active) "" else " (inactive)"
+    fun label(project: Project) = day.label(project) + if (project.active) "" else " (inactive)"
 
     Text("Project", style = MaterialTheme.typography.labelLarge)
     ExposedDropdownMenuBox(
@@ -108,7 +109,7 @@ private fun ProjectField(draft: AllocationDraft, active: List<Project>, enabled:
                     text = { Text(label(option)) },
                     leadingIcon = { Spacer(Modifier.size(14.dp).background(option.color, CircleShape)) },
                     trailingIcon = { if (chosen) Text("✓", Modifier.clearAndSetSemantics {}) },
-                    modifier = Modifier.testTag("choose-${option.name}").semantics { selected = chosen },
+                    modifier = Modifier.testTag("choose-${day.label(option)}").semantics { selected = chosen },
                     onClick = {
                         draft.change(draft.value.copy(project = option))
                         expanded = false

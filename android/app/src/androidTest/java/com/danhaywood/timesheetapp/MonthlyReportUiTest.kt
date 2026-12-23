@@ -64,7 +64,7 @@ class MonthlyReportUiTest {
             text("Northwind").performScrollTo().assertIsDisplayed()
             text("By project").performScrollTo().performClick()
             text("7h 15m").assertIsDisplayed()
-            compose.onNode(hasText("Domestic") and hasAnyAncestor(isDialog())).performScrollTo().assertIsDisplayed()
+            compose.onNode(hasText("DOMESTIC") and hasAnyAncestor(isDialog())).performScrollTo().assertIsDisplayed()
             text("Current month").performScrollTo().performClick()
             text("December 2026").assertIsDisplayed()
             await("Recorded time")

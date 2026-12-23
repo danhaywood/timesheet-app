@@ -3,7 +3,7 @@ package com.danhaywood.timesheetapp
 import androidx.room.*
 import java.util.UUID
 
-@Entity(tableName = "projects", indices = [Index("nameKey", unique = true), Index("code", unique = true), Index("clientId")],
+@Entity(tableName = "projects", indices = [Index("code", unique = true), Index("clientId")],
     foreignKeys = [ForeignKey(ClientRow::class, ["id"], ["clientId"])])
 internal data class ProjectRow(
     @PrimaryKey val id: String,
@@ -64,7 +64,7 @@ internal suspend fun ProjectDao.write(before: Project?, draft: Project): Pending
     val rows = projects()
     val clients = clients().map { it.client() }
     val projects = catalogue(rows, clients)
-    val next = draft.normalised()
+    val next = draft.normalised(before)
     val client = requireNotNull(next.client)
     require(client in clients)
     val current = projects.find { it.id == next.id }

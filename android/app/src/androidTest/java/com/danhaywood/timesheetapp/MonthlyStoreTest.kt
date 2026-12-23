@@ -141,7 +141,7 @@ class MonthlyStoreTest {
         record("2028-03-01", Allocation(Project.Alpha, 300, 330))
         assertTrue(report("2028-02").clients.isEmpty())
         val other = store.addClient("Other")
-        val atlas = Project.Alpha.copy(name = "ATLAS", active = false, client = store.addClient("Acme"))
+        val atlas = Project.Alpha.copy(description = "ATLAS", active = false, client = store.addClient("Acme"))
         store.saveProject(Project.Alpha, atlas)
         store.saveProject(Project.Domestic, Project.Domestic.copy(client = other))
         db.close()
@@ -150,7 +150,7 @@ class MonthlyStoreTest {
         val feb = report("2028-02")
         assertEquals(150, feb.recordedMinutes)
         assertEquals(listOf(135, 15), feb.clients.map { it.minutes })
-        assertEquals("ATLAS", feb.projects.first().name)
+        assertEquals("ALPHA", feb.projects.first().name)
         assertFalse(feb.projects.first().active)
         assertEquals(30, report("2028-03").clientMinutes)
         assertEquals(15, report("2028-01").recordedMinutes)
@@ -166,8 +166,8 @@ class MonthlyStoreTest {
 
     @Test fun transferUndoAndRollBack() = runBlocking {
         db.seedLegacy()
-        val a = Project.Alpha.normalised().copy(client = store.addClient("Acme"))
-        val b = Project.Beta.normalised().copy(client = store.addClient("Northwind"))
+        val a = Project.Alpha.copy(client = store.addClient("Acme"))
+        val b = Project.Beta.copy(client = store.addClient("Northwind"))
         store.saveProject(Project.Alpha, a)
         store.saveProject(Project.Beta, b)
         val entry = Allocation(a, 540, 570)

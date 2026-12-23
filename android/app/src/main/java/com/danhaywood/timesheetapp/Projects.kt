@@ -11,10 +11,14 @@ internal fun String.displayName() = buildString {
 
 internal fun String.nameKey() = displayName().lowercase(Locale.ROOT)
 
-internal fun Project.normalised() =
-    copy(code = code.ifBlank { name }.displayName().uppercase(), name = name.displayName().uppercase(Locale.ROOT), description = description?.takeUnless { it.isBlank() })
+// Keep names only for compatibility with existing Room and exchange records.
+internal fun Project.normalised(original: Project? = null): Project {
+    val cleaned = code.displayName().uppercase(Locale.ROOT)
+    return copy(code = cleaned, name = original?.name ?: cleaned,
+        description = description?.takeUnless { it.isBlank() })
+}
 
-internal enum class CatalogueField { ProjectName, Client, ClientName, TicketPrefix, RemoveClient, Form }
+internal enum class CatalogueField { ProjectCode, Client, ClientName, TicketPrefix, RemoveClient, Form }
 
 internal class CatalogueError(val message: String, val field: CatalogueField)
 
@@ -23,18 +27,13 @@ internal fun Project.problem(projects: List<Project>): CatalogueError? {
     if (current?.client != null && current.client.id != client?.id)
         return CatalogueError("A project's client is permanent", CatalogueField.Client)
     if (current != null && current.code != code)
-        return CatalogueError("Project code is permanent", CatalogueField.ProjectName)
-    val display = name.displayName().uppercase(Locale.ROOT)
-    if (display.length > 100)
-        return CatalogueError("Use at most 100 characters for the project code", CatalogueField.ProjectName)
-    val key = display.nameKey()
-    if (key.isEmpty())
-        return CatalogueError("Enter a project name", CatalogueField.ProjectName)
-    if (projects.any { it.id != id && it.name.uppercase(Locale.ROOT).nameKey() == key })
-        return CatalogueError("That project name is already in use", CatalogueField.ProjectName)
-    if (code.length !in 1..100 || code != code.displayName().uppercase() ||
-        projects.any { it.id != id && it.code == code })
-        return CatalogueError("Choose a unique project code", CatalogueField.ProjectName)
+        return CatalogueError("Project code is permanent", CatalogueField.ProjectCode)
+    val cleaned = code.displayName().uppercase(Locale.ROOT)
+    if (cleaned.isEmpty()) return CatalogueError("Enter a project code", CatalogueField.ProjectCode)
+    if (cleaned.length > 100)
+        return CatalogueError("Use at most 100 characters for the project code", CatalogueField.ProjectCode)
+    if (projects.any { it.id != id && it.code.nameKey() == cleaned.nameKey() })
+        return CatalogueError("That project code is already in use", CatalogueField.ProjectCode)
     return null
 }
 
@@ -42,7 +41,7 @@ internal fun List<Project>.matching(query: String): List<Project> {
     val key = query.nameKey()
     val codeKey = query.uppercase(Locale.ROOT).nameKey()
     return filter { project ->
-        codeKey in project.code.nameKey() || codeKey in project.name.uppercase(Locale.ROOT).nameKey() || key in project.description.orEmpty().nameKey()
+        codeKey in project.code.nameKey() || key in project.description.orEmpty().nameKey()
     }
 }
 

@@ -51,6 +51,9 @@ internal class TimelineDay(
     val canRedo get() = future.isNotEmpty()
     val canUndo get() = history.isNotEmpty()
 
+    // The isolated sample retains its familiar mixed-case labels.
+    fun label(project: Project) = if (submit == null) project.name else project.code
+
     fun protectedTickets(): Set<java.util.UUID> = buildSet {
         fun include(items: List<Allocation>) {
             for (entry in items) entry.links.mapTo(this) { it.ticketId }
@@ -100,10 +103,10 @@ internal class TimelineDay(
         return TimeRange(start, end).takeIf { problem(it) == null }
     }
 
-    fun problem(range: TimeRange): String? = problem(range, entries, context.firstFree)
+    fun problem(range: TimeRange): String? = problem(range, entries, context.firstFree, ::label)
 
     fun problem(candidate: Allocation) = problem(TimeRange(candidate.start, candidate.end),
-        entries.filterNot { it.id == candidate.id }, context.firstFree)
+        entries.filterNot { it.id == candidate.id }, context.firstFree, ::label)
 
     fun problem(move: Handover): String? {
         if (move.before.end != move.after.start || move.before !in entries || move.after !in entries)
@@ -171,14 +174,15 @@ internal class TimelineDay(
     }
 }
 
-private fun problem(range: TimeRange, others: List<Allocation>, firstFree: Int = GridHours.start): String? {
+private fun problem(range: TimeRange, others: List<Allocation>, firstFree: Int = GridHours.start,
+    label: (Project) -> String = { it.code }): String? {
     val (start, end) = range
     if (start < GridHours.start || end > GridHours.end) return "Outside ${time(GridHours.start)}–${time(GridHours.end)}"
     if (start < firstFree) return "Overlaps earlier work"
     if (end - start < GridHours.interval) return "Minimum 15 minutes"
     if (start % GridHours.interval != 0 || end % GridHours.interval != 0) return "Use quarter-hours"
     val conflict = others.firstOrNull { it.start < end && start < it.end }
-    return conflict?.let { "Overlaps ${it.project.name}" }
+    return conflict?.let { "Overlaps ${label(it.project)}" }
 }
 
 internal fun validationProblem(next: List<Allocation>): String? {

@@ -66,22 +66,22 @@ class WorkingTimelineUiTest {
         repeat(2) { button("Zoom in").performClick() }
         val top = seven()
         compose.onRoot().performTouchInput { click(Offset(center.x, top + 20)) }
-        text("Alpha").performClick()
+        text("ALPHA").performClick()
         text("Saving…").assertIsDisplayed()
         button("Previous day").assertIsNotEnabled()
         compose.runOnIdle { blocked.complete(Unit) }
         text("Couldn’t save edit").assertIsDisplayed()
         button("Next day").assertIsNotEnabled()
         text("Retry").performClick()
-        button("Alpha, 07:00–07:15").assertIsDisplayed()
+        button("ALPHA, 07:00–07:15").assertIsDisplayed()
         compose.onNodeWithContentDescription("Undo").assertIsEnabled()
         button("Next day").performClick()
-        button("Alpha, 07:00–07:15").assertDoesNotExist()
+        button("ALPHA, 07:00–07:15").assertDoesNotExist()
         compose.onNodeWithContentDescription("Undo").assertIsNotEnabled()
         text("150%").assertIsDisplayed()
         assertEquals(top, seven(), 1f)
         text("Today").performClick()
-        button("Alpha, 07:00–07:15").assertIsDisplayed()
+        button("ALPHA, 07:00–07:15").assertIsDisplayed()
         assertEquals(2, writes)
     }
 
@@ -118,7 +118,7 @@ class WorkingTimelineUiTest {
         val screen = WorkingTimeline(store, CoroutineScope(Dispatchers.Main.immediate))
         compose.runOnUiThread { screen.start() }
         compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
-        compose.onNodeWithContentDescription("Alpha, 07:00–07:30").performClick()
+        compose.onNodeWithContentDescription("ALPHA, 07:00–07:30").performClick()
         compose.onNodeWithTag("description").performScrollTo().performTextInput("Draft")
         compose.runOnIdle {
             screen.stop()
@@ -130,7 +130,7 @@ class WorkingTimelineUiTest {
         failRead = false
         compose.onAllNodesWithText("Retry").filterToOne(hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText("Save").performClick()
-        compose.onNodeWithContentDescription("Alpha, 07:00–07:30, Draft").assertIsDisplayed()
+        compose.onNodeWithContentDescription("ALPHA, 07:00–07:30, Draft").assertIsDisplayed()
         val end = compose.onNodeWithText("24:00")
         end.performScrollTo()
         val before = end.fetchSemanticsNode().boundsInRoot.center.y

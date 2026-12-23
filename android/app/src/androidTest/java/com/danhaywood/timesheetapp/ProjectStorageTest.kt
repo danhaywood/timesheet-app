@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -35,12 +36,12 @@ class ProjectStorageTest {
             assertEquals(13, day.projects.size)
             val project = day.projects.first()
             store.save(day, listOf(Allocation(project, 540, 600)))
-            store.saveProject(project, project.copy(name = "RENAMED"))
+            store.saveProject(project, project.copy(description = "Edited"))
         }
         open { store, _ ->
             val day = store.observe(date).first()
             assertEquals("TDA1", day.entries.single().project.code)
-            assertEquals("RENAMED", day.entries.single().project.name)
+            assertEquals("Edited", day.entries.single().project.description)
             assertEquals(13, day.projects.size)
         }
     }
@@ -85,17 +86,17 @@ class ProjectStorageTest {
                 CREATE TRIGGER reject_description AFTER UPDATE ON projects
                 WHEN NEW.description = 'Reject' BEGIN SELECT RAISE(ABORT, 'rejected'); END
             """.trimIndent())
-            val bad = new.copy(name = "Other", description = "Reject")
+            val bad = new.copy(description = "Reject")
             assertTrue(runCatching { store.saveProject(new, bad) }.isFailure)
             assertEquals(new, store.observe(date).first().projects.last())
             val results = listOf("One", "Two").map {
-                async { runCatching { store.saveProject(new, new.copy(name = it)) } }
+                async { runCatching { store.saveProject(new, new.copy(description = it)) } }
             }.awaitAll()
             assertEquals(1, results.count { it.isSuccess })
             assertTrue(results.single { it.isFailure }.exceptionOrNull() is ProjectConflict)
             val saved = store.observe(date).first().projects.last()
-            assertEquals(new.description, saved.description)
-            assertTrue(runCatching { store.saveProject(saved, saved.copy(name = " beta ")) }.isFailure)
+            assertTrue(saved.description in listOf("One", "Two"))
+            assertTrue(runCatching { store.saveProject(saved, saved.copy(code = " beta ")) }.isFailure)
         }
     }
 
@@ -106,7 +107,7 @@ class ProjectStorageTest {
             val entry = Allocation(Project.Alpha, 540, 600)
             store.save(original, listOf(entry))
             val stale = store.observe(date).first()
-            val retired = Project.Alpha.copy(client = store.addClient("DSP"), active = false, name = "ATLAS")
+            val retired = Project.Alpha.copy(client = store.addClient("DSP"), active = false, description = "ATLAS")
             store.saveProject(Project.Alpha, retired)
             val drop = Allocation(Project.Alpha, 600, 615)
             assertTrue(runCatching { store.save(stale, stale.entries + drop) }.isFailure)
@@ -121,6 +122,56 @@ class ProjectStorageTest {
             assertTrue(runCatching { store.save(current, previous.entries) }.isFailure)
             store.restore(current, previous.entries)
             assertEquals(previous, store.observe(date).first())
+        }
+    }
+
+    @Test fun version12KeepsLegacyNameWithoutReservingItsCode() = runBlocking {
+        val tables = runner.context.assets.open("${TimesheetDatabase::class.java.name}/12.json")
+            .bufferedReader().use { JSONObject(it.readText()).getJSONObject("database").getJSONArray("entities") }
+        val client = UUID.randomUUID().toString()
+        val project = UUID.randomUUID().toString()
+        val ticket = UUID.randomUUID()
+        val payload = """{"project/ONE":{"name":"TWO"}}"""
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            for (i in 0 until tables.length()) {
+                val table = tables.getJSONObject(i)
+                fun create(item: JSONObject) {
+                    db.execSQL(item.getString("createSql").replace("\${TABLE_NAME}", table.getString("tableName")))
+                }
+                create(table)
+                val indices = table.optJSONArray("indices") ?: continue
+                for (j in 0 until indices.length()) create(indices.getJSONObject(j))
+            }
+            db.execSQL("INSERT INTO clients VALUES (?, 'DSP', 'dsp', 1, 'WI#', 'ITEMISED', 'DSP')", arrayOf(client))
+            db.execSQL("INSERT INTO projects VALUES (?, 'TWO', -1, 0, 0, 'two', ?, NULL, 'ONE')", arrayOf(project, client))
+            db.execSQL("INSERT INTO project_aliases VALUES (?, 'old', 'Old', 0)", arrayOf(project))
+            db.execSQL("INSERT INTO tickets VALUES (?, ?, '001', '001', '', '', 0, 0)", arrayOf(ticket.toString(), client))
+            db.execSQL("INSERT INTO allocations VALUES (?, ?, ?, 540, 600, 'Work', NULL, 0, '001')",
+                arrayOf(UUID.randomUUID().toString(), project, date.toString()))
+            db.execSQL("INSERT INTO week_owners VALUES ('dan', 1, 'Dan', 1, 900, 0)")
+            db.execSQL("INSERT INTO server_references VALUES ('dan', 'project/ONE', 'ONE', 17)")
+            db.execSQL("INSERT INTO pending_edits VALUES (1,'op','Sent','{}',?,NULL)", arrayOf(payload))
+            db.version = 12
+        }
+        open { store, _ ->
+            val before = store.observe(date).first()
+            val original = before.projects.single()
+            store.saveProject(original, original.copy(description = "Changed"))
+            val second = Project(UUID.randomUUID(), "", -1, client = before.clients.single(), code = " two ")
+            store.saveProject(null, second)
+            assertTrue(runCatching { store.saveProject(null, second.copy(id = UUID.randomUUID(), code = "one")) }.isFailure)
+        }
+        open { store, db ->
+            val after = store.observe(date).first()
+            assertEquals(listOf("ONE", "TWO"), after.projects.map { it.code })
+            assertEquals(listOf("TWO", "TWO"), after.projects.map { it.name })
+            assertEquals(listOf("Old"), after.projects.first().aliases)
+            assertEquals(setOf(TicketLink(ticket)), after.entries.single().links)
+            assertEquals(17L, after.context.references.getValue("project/ONE").revision)
+            assertEquals(payload, db.pending().head()!!.replacement)
+            val total = store.totals(java.time.YearMonth.from(date)).first().single()
+            assertEquals("ONE", total.name)
+            assertEquals(60, total.minutes)
         }
     }
 }

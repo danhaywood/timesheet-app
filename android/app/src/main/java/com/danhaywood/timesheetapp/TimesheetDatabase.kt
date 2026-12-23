@@ -32,7 +32,7 @@ internal interface TimesheetDao {
     suspend fun entries(date: String): List<AllocationRow>
 
     @Query("""
-        SELECT p.id, p.name, c.name AS client, p.clientId, c.included, p.active, p.argb, SUM(COALESCE(a.unscheduledSeconds / 60, a.`end` - a.start)) AS minutes
+        SELECT p.id, p.code AS name, c.name AS client, p.clientId, c.included, p.active, p.argb, SUM(COALESCE(a.unscheduledSeconds / 60, a.`end` - a.start)) AS minutes
         FROM allocations a JOIN projects p ON p.id = a.projectId
         LEFT JOIN clients c ON c.id = p.clientId
         WHERE a.date >= :first AND a.date < :until
@@ -47,7 +47,7 @@ internal interface TimesheetDao {
 }
 
 @Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
-    TicketRow::class, RetiredClient::class, PendingRow::class, ServerReference::class, WeekOwner::class], version = 12, exportSchema = true)
+    TicketRow::class, RetiredClient::class, PendingRow::class, ServerReference::class, WeekOwner::class], version = 13, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun identities(): IdentityDao
     abstract fun pending(): PendingDao
@@ -56,8 +56,15 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun timesheet(): TimesheetDao
 
     companion object {
+        private val projectCodeMigration = object : androidx.room.migration.Migration(12, 13) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("DROP INDEX index_projects_nameKey")
+            }
+        }
+
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
+                .addMigrations(projectCodeMigration)
                 .addCallback(starterCallback)
                 .build()
     }

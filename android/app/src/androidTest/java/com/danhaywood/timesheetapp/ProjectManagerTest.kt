@@ -61,7 +61,7 @@ class ProjectManagerTest {
 
     @Test fun interruptedPaletteHoldDoesNotOpenEditor() {
         start()
-        val start = centre(text("Alpha"))
+        val start = centre(text("ALPHA"))
         compose.onRoot().performTouchInput {
             down(start)
             down(1, start - Offset(100f, 0f))
@@ -69,7 +69,7 @@ class ProjectManagerTest {
             up(1)
             up()
         }
-        tag("projectName").assertDoesNotExist()
+        tag("projectCode").assertDoesNotExist()
         assertTrue(entries.isEmpty())
     }
 
@@ -79,7 +79,8 @@ class ProjectManagerTest {
         val target = Offset(centre(tag("timeGrid")).x, centre(text("07:00")).y + 25)
         compose.onRoot().performTouchInput { click(target) }
         text("TDA2").performTouchInput { doubleClick() }
-        tag("projectName").assertTextContains("TDA2")
+        tag("projectCode").assertTextContains("Project code · TDA2")
+        tag("projectName").assertDoesNotExist()
         tag("projectDescription").performScrollTo().performTextReplacement("Cancelled")
         dialog("Cancel").performClick()
         tag("projectSearch").assertDoesNotExist()
@@ -99,10 +100,10 @@ class ProjectManagerTest {
         start()
         val target = Offset(centre(tag("timeGrid")).x, centre(text("07:00")).y + 25)
         compose.onRoot().performTouchInput { click(target) }
-        text("Alpha").performTouchInput { longClick() }
-        tag("projectName").assertDoesNotExist()
+        text("ALPHA").performTouchInput { longClick() }
+        tag("projectCode").assertDoesNotExist()
         assertEquals(0, activityWrites)
-        text("Alpha").performTouchInput { click() }
+        text("ALPHA").performTouchInput { click() }
         compose.waitUntil(3000) { activityWrites > 0 }
         compose.runOnIdle {
             assertEquals(1, activityWrites)
@@ -111,7 +112,7 @@ class ProjectManagerTest {
     }
 
     @Test fun onlyTheCompletedTapBeforeAPaletteScrollAssignsTime() {
-        projects = List(30) { Project.Alpha.copy(id = UUID.randomUUID(), name = "P$it", client = acme) }
+        projects = List(30) { Project.Alpha.copy(id = UUID.randomUUID(), code = "P$it", client = acme) }
         start()
         val target = Offset(centre(tag("timeGrid")).x, centre(text("07:00")).y + 25)
         compose.onRoot().performTouchInput { click(target) }
@@ -130,7 +131,7 @@ class ProjectManagerTest {
             up()
         }
         compose.waitUntil(3000) { activityWrites > 0 }
-        tag("projectName").assertDoesNotExist()
+        tag("projectCode").assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(1, activityWrites)
             assertEquals(projects[2], entries.single().project)
@@ -139,19 +140,19 @@ class ProjectManagerTest {
 
     @Test fun differentProjectsDoNotMakeADoubleTap() {
         start()
-        val alpha = centre(text("Alpha"))
-        val beta = centre(text("Beta"))
+        val alpha = centre(text("ALPHA"))
+        val beta = centre(text("BETA"))
         compose.onRoot().performTouchInput {
             click(alpha)
             advanceEventTime(100)
             click(beta)
         }
-        tag("projectName").assertDoesNotExist()
-        text("Beta").performTouchInput {
+        tag("projectCode").assertDoesNotExist()
+        text("BETA").performTouchInput {
             advanceEventTime(500)
             doubleClick()
         }
-        tag("projectName").assertTextContains("Beta")
+        tag("projectCode").assertTextContains("Project code · BETA")
         assertEquals(0, activityWrites)
     }
 
@@ -168,14 +169,14 @@ class ProjectManagerTest {
         projects = listOf(Project.Alpha, Project.Beta.copy(active = false, client = acme))
         start()
         text("Projects").performClick()
-        dialog("Alpha").performClick()
+        dialog("ALPHA").performClick()
         tag("projectClient").performClick()
         tag("clientSearch").performTextReplacement("ac")
         dialog("Acme").performClick()
         tag("projectClient").assertTextContains("Client · Acme")
         dialog("Cancel").performClick()
         assertNull(projects.first().client)
-        dialog("Alpha").performClick()
+        dialog("ALPHA").performClick()
         tag("projectClient").performClick()
         dialog("Acme").performClick()
         fail = true
@@ -193,11 +194,10 @@ class ProjectManagerTest {
         start()
         text("Projects").performClick()
         dialog("Add project").performClick()
-        tag("projectName").performTextReplacement(" beta ")
-        tag("projectName").assertTextContains(" BETA ")
+        tag("projectCode").performTextReplacement(" beta ")
+        tag("projectCode").assertTextContains(" BETA ")
         dialog("Save").performClick()
-        dialog("That project name is already in use").assertIsDisplayed()
-        tag("projectName").performTextReplacement("Borealis")
+        dialog("That project code is already in use").assertIsDisplayed()
         tag("projectCode").performScrollTo().performTextReplacement("brl")
         dialog("Save").performClick()
         dialog("Choose or add a client").assertIsDisplayed()
@@ -217,13 +217,13 @@ class ProjectManagerTest {
         fail = false
         dialog("Save").performClick()
         tag("projectSearch").performTextReplacement("north")
-        dialog("BOREALIS").performClick()
-        tag("projectName").performTextReplacement("Cancel me")
+        dialog("BRL").performClick()
+        tag("projectDescription").performScrollTo().performTextReplacement("Cancel me")
         dialog("Cancel").performClick()
         dialog("Done").performClick()
         assertEquals(2, attempts.size)
         assertEquals(attempts.first(), attempts.last())
-        assertEquals("BOREALIS", projects.last().name)
+        assertEquals("BRL", projects.last().name)
         assertEquals("BRL", projects.last().code)
         assertEquals(Project.Admin.argb, projects.last().argb)
         assertEquals("North", projects.last().description)
@@ -235,7 +235,7 @@ class ProjectManagerTest {
         start()
         repeat(2) { compose.onNodeWithContentDescription("Zoom in").performClick() }
         text("Projects").performClick()
-        dialog("Alpha").performClick()
+        dialog("ALPHA").performClick()
         tag("projectActive").performScrollTo().performClick()
         dialog("Save").performClick()
         dialog("Done").performClick()
@@ -275,9 +275,9 @@ class ProjectManagerTest {
     }
 
     @Test fun reachLastLongNameByTapAndDrag() {
-        projects = (1..20).map { Project.Alpha.copy(id = UUID.randomUUID(), name = "Long project number $it") }
+        projects = (1..20).map { Project.Alpha.copy(id = UUID.randomUUID(), code = "LONG PROJECT NUMBER $it") }
         start(1.4f)
-        val last = text(projects.last().name)
+        val last = text(projects.last().code)
         val grid = tag("timeGrid")
         last.performScrollTo().assertIsDisplayed()
         val target = Offset(centre(grid).x, centre(text("07:00")).y + 25)

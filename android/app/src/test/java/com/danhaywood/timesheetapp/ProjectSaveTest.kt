@@ -33,7 +33,7 @@ class ProjectSaveTest {
         screen.openProjects()
         val editor = screen.manager!!
         editor.edit(null)
-        val draft = editor.draft!!.copy(name = "Borealis", client = client)
+        val draft = editor.draft!!.copy(code = "Borealis", client = client)
         editor.change(draft)
         screen.saveProject()
         assertEquals(StorageStatus.ReadFailed, screen.status)

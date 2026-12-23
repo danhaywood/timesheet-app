@@ -64,7 +64,7 @@ private fun ProjectList(projects: List<Project>, manager: ProjectManager) {
     Text("Projects", style = MaterialTheme.typography.headlineMedium)
     OutlinedTextField(
         value = manager.query, onValueChange = { manager.query = it },
-        singleLine = true, label = { Text("Search names and descriptions") },
+        singleLine = true, label = { Text("Search codes and descriptions") },
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("projectSearch")
     )
     val missing = projects.count { it.client == null }
@@ -86,7 +86,7 @@ private fun ProjectList(projects: List<Project>, manager: ProjectManager) {
             }
             items(group, key = { it.id.toString() }) { project ->
                 ListItem(
-                    headlineContent = { Text(project.name) },
+                    headlineContent = { Text(project.code) },
                     leadingContent = { Spacer(Modifier.size(18.dp).background(project.color, CircleShape)) },
                     supportingContent = {
                         Column {
@@ -110,25 +110,18 @@ private fun ProjectForm(project: Project, manager: ProjectManager) {
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (manager.original == null) "New project" else "Edit project",
             style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(
-            value = project.name, onValueChange = { manager.change(project.copy(name = it)) },
-            keyboardOptions = codeKeyboard, visualTransformation = uppercaseCode,
-            isError = manager.error?.field == CatalogueField.ProjectName,
-            label = { Text("Project name") }, enabled = enabled, singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("projectName")
-        )
         if (manager.original == null) {
             OutlinedTextField(project.code, {
                 manager.change(project.copy(code = it))
             }, label = { Text("Project code") },
-                placeholder = { Text(project.name.displayName().uppercase()) },
+                isError = manager.error?.field == CatalogueField.ProjectCode,
                 visualTransformation = uppercaseCode, keyboardOptions = codeKeyboard,
                 singleLine = true, enabled = enabled,
                 modifier = Modifier.fillMaxWidth().testTag("projectCode"))
-        } else Text("Project code · ${project.code}")
-        CatalogueWarning(manager.error, CatalogueField.ProjectName)
+        } else Text("Project code · ${project.code}", Modifier.testTag("projectCode"))
+        CatalogueWarning(manager.error, CatalogueField.ProjectCode)
         if (manager.original != null) {
-            Text("Changing the name or colour updates earlier days too.",
+            Text("Changing the colour updates earlier days too.",
                 style = MaterialTheme.typography.bodySmall)
         }
         val owner = manager.original?.client

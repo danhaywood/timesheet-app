@@ -137,7 +137,7 @@ internal class WorkingTimeline(
 
     fun saveProject() {
         val editor = manager ?: return
-        val next = editor.draft?.normalised() ?: return
+        val next = editor.draft?.normalised(editor.original) ?: return
         if (editor.saving || !editable) return
         editor.error = next.problem(checkNotNull(day).projects)
             ?: if (next.client == null || next.client !in clients)
@@ -218,7 +218,7 @@ internal class WorkingTimeline(
             observe()
             return
         }
-        val next = checkNotNull(editor.draft).normalised()
+        val next = checkNotNull(editor.draft).normalised(editor.original)
         when (latest.projects.find { it.id == next.id }) {
             next -> {
                 if (editor.fromPalette) manager = null else editor.change(null)

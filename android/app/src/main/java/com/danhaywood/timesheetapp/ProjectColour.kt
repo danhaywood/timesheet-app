@@ -55,7 +55,7 @@ internal fun ProjectColour(project: Project, enabled: Boolean, accept: (Int) -> 
                 val preview = Color(rgb ?: project.argb)
                 Surface(Modifier.fillMaxWidth(), color = preview, contentColor = preview.paletteInk(),
                     shape = MaterialTheme.shapes.small) {
-                    Text(project.name.uppercase().ifBlank { "Project" }, Modifier.padding(12.dp))
+                    Text(project.code.uppercase().ifBlank { "Project" }, Modifier.padding(12.dp))
                 }
                 ColourWheel(hue, saturation, brightness) { h, s ->
                     hue = h

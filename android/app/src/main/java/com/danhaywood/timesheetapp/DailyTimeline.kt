@@ -110,7 +110,7 @@ private fun TimeChoices(gestures: TimelineGestures) {
                         close()
                         if (entry == null) gestures.tapSlot(range.start) else gestures.edit(entry)
                     }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(range.label + " · " + (entry?.project?.name ?: "Free"),
+                        Text(range.label + " · " + (entry?.project?.let(gestures.day::label) ?: "Free"),
                             Modifier.fillMaxWidth())
                     }
                 }
@@ -250,7 +250,7 @@ private fun EditBar(gestures: TimelineGestures) {
         } else {
             val hint = when {
                 pair != null -> "${pair.left.timeRange}  ·  ${pair.right.timeRange}"
-                candidate != null -> listOf(candidate.timeRange, error ?: candidate.project.name).joinToString("  ·  ")
+                candidate != null -> listOf(candidate.timeRange, error ?: gestures.day.label(candidate.project)).joinToString("  ·  ")
                 error != null -> error
                 gestures.moving -> "Drag to move · Release to resize"
                 gestures.selected?.let { gestures.neighbours(it).isNotEmpty() } == true ->
@@ -305,15 +305,15 @@ private fun PaletteItem(project: Project, gestures: TimelineGestures) {
             .onGloballyPositioned { gestures.projects[project] = it.boundsInRoot() }
             .semantics(mergeDescendants = true) {
                 if (gestures.canManage) {
-                    onLongClick("Edit ${project.name}") { gestures.editProject(project) }
+                    onLongClick("Edit ${gestures.day.label(project)}") { gestures.editProject(project) }
                 }
                 if (gestures.editable && gestures.range != null) {
-                    onClick("Assign ${project.name}") { gestures.assign(project); true }
+                    onClick("Assign ${gestures.day.label(project)}") { gestures.assign(project); true }
                 }
             }.padding(horizontal = 4.dp, vertical = 4.dp),
         contentAlignment = Alignment.CenterStart
     ) {
-        Text(project.name, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        Text(gestures.day.label(project), color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
     }
 }
@@ -442,7 +442,7 @@ private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGest
     val twoLines = height >= with(LocalDensity.current) { 50.sp.toDp() + 10.dp }
     Row(
         modifier.fillMaxWidth().height(height).clearAndSetSemantics {
-            contentDescription = listOf(entry.project.name, entry.timeRange, entry.description, numbers)
+            contentDescription = listOf(gestures.day.label(entry.project), entry.timeRange, entry.description, numbers)
                 .filter { it.isNotEmpty() }.joinToString(", ")
             if (gestures.editable) {
                 onClick("Edit") { gestures.edit(entry); true }
@@ -461,7 +461,7 @@ private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGest
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val showTime = maxWidth >= with(LocalDensity.current) { 150.sp.toDp() }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(entry.project.name, color = foreground, fontSize = 13.sp, lineHeight = 16.sp,
+                    Text(gestures.day.label(entry.project), color = foreground, fontSize = 13.sp, lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold, maxLines = 1)
                     if (showTime) {
                         Spacer(Modifier.weight(1f))
