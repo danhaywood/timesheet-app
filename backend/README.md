@@ -312,24 +312,5 @@ To roll back, use the previous builds with their original stores and keep the ne
 
 ## Single-server rehearsal
 
-The initial storage choice for activity 18 is file-backed H2.
-The [roadmap](../openspec/planned-changes/README.md) tracks PostgreSQL, the longer-term access model and CI/CD separately.
-Mobile access defaults to disabled.
-Follow the [Ubuntu Mac mini rehearsal](tailscale.md) for private Tailscale access.
-The current single operator can administer every configured owner.
-
-1. Build a versioned executable with `mvn -Peditor clean verify` and retain the previous executable.
-2. Run one instance under a dedicated OS account with a private, writable directory outside the web root.
-   Set `SPRING_PROFILES_ACTIVE=production`, `TIMESHEET_DATABASE=/var/lib/timesheet/bookings` and a unique `TIMESHEET_PASSWORD` through the service secret store.
-   Supply the database path without a file extension.
-   EclipseLink creates missing tables on first start, including editor receipts.
-   This is for a new database and does not migrate an older schema.
-3. Keep the listener on loopback and use Tailscale Serve for private HTTPS.
-   Set the exact private origin for browser writes and keep cross-origin access disabled.
-4. Check that anonymous requests cannot read days, then sign in, record an activity, restart and confirm its duration and links.
-   Test logout and rejection of requests from another origin.
-   Rehearse these checks before exposing a live instance.
-5. Stop the service before copying the complete data directory to a protected backup alongside the corresponding artifact version.
-   Rehearse restoring the copy into an isolated directory and verify activities and receipts before rollout.
-   For rollback, disable editor and GraphQL routes, stop writes, retain the current data and restore the matching database and application together.
-   Account for edits made since the backup before reopening access.
+Follow the [Ubuntu Mac mini installation and recovery runbook](tailscale.md) from a fresh SSH login through the first private weekly read.
+It covers the editor build, systemd, persistent H2, Tailscale Serve, Wicket setup, backups and rollback.
