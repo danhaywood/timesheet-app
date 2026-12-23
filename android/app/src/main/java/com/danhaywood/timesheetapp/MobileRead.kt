@@ -30,7 +30,7 @@ internal data class MobileReply(val status: Int, val bytes: ByteArray = byteArra
 
 internal enum class CheckFailure(val message: String) {
     Identity("Check your Tailscale sign-in on this device."),
-    Denied("Access denied. Check mobile access, owner binding and permitted clients on the server."),
+    Denied("Access denied. Check that your Tailscale login is assigned to an active owner in Wicket."),
     Network("Cannot reach the service. Check Tailscale and the HTTPS address, then retry."),
     Invalid("Could not verify the owner or week. Check the configured server and owner."),
     Storage("Could not read or save connection settings. Check device storage and retry.")

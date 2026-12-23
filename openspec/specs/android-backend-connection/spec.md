@@ -60,7 +60,12 @@ It SHALL keep local editing available and exclude response bodies and credential
 
 - **WHEN** the server returns HTTP 401
 - **THEN** the app directs Dan to check his Tailscale sign-in
-- **AND** HTTP 403 instead directs him to check mobile enablement, owner binding and permitted clients
+- **AND** HTTP 403 instead directs him to check that his Tailscale login is assigned to an active owner in Wicket
+
+#### Scenario: Retry after binding
+
+- **WHEN** the owner binding is corrected after HTTP 403 and Dan retries with the same private origin
+- **THEN** a valid response for the expected owner succeeds without changing local bookings or requiring client configuration
 
 #### Scenario: Recover connectivity
 

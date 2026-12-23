@@ -9,7 +9,7 @@ Define how Tailscale Serve identifies a mobile user and limits weekly reads to t
 ### Requirement: Private mobile identity
 
 The deployment SHALL expose the application only through private Tailscale Serve HTTPS with the backend restricted to trusted local access.
-The application SHALL resolve the trusted Serve email against a unique optional Tailscale login on an active timesheet owner and enforce the permitted catalogue.
+The application SHALL resolve the trusted Serve email against a unique optional Tailscale login on an active timesheet owner on every read.
 
 #### Scenario: Identify Dan by email
 
@@ -24,25 +24,30 @@ The application SHALL resolve the trusted Serve email against a unique optional 
 
 #### Scenario: Reject an untrusted identity
 
-- **WHEN** an enabled mobile request arrives without a single valid Serve identity or with an unapproved login
+- **WHEN** a mobile request arrives without a single valid Serve identity or with an unapproved login
 - **THEN** it returns no owner or timesheet data
 - **AND** a caller-supplied login sent through Serve cannot override the authenticated identity
 
+#### Scenario: No private deployment configured
+
+- **WHEN** a mobile request reaches a deployment without a configured private Serve origin
+- **THEN** the backend refuses the read even when supplied with a login header
+
 #### Scenario: Withdraw access
 
-- **WHEN** mobile access is disabled, the binding no longer matches, Dan becomes inactive or a permitted client cannot be resolved
+- **WHEN** the binding is cleared, no longer matches or Dan becomes inactive
 - **THEN** subsequent weekly reads fail without selecting another owner
 
 ### Requirement: Restricted mobile GraphQL access
 
-The backend SHALL allow the mapped mobile principal only the approved MyWeek request for its bound owner and permitted catalogue.
+The backend SHALL allow the mapped mobile principal only the approved MyWeek request for its bound owner with the complete catalogue.
 It SHALL enforce the grant independently of the request marker and preserve browser authentication and request protections.
 
 #### Scenario: Shared project
 
 - **WHEN** Dan and Seb book the same project and the mapped user requests Dan’s week
-- **THEN** only Dan’s authorised activities and permitted catalogue appear, including unused permitted records
-- **AND** excluded clients and their projects and tickets remain absent
+- **THEN** the response includes Dan’s activities and all clients, projects and tickets, including unused records
+- **AND** Seb’s bookings and private activity notes remain absent
 
 #### Scenario: Reject broader operations
 
@@ -57,27 +62,38 @@ It SHALL enforce the grant independently of the request marker and preserve brow
 
 ### Requirement: Explicit owner and catalogue permissions
 
-Mobile reads SHALL be disabled by default.
-The backend SHALL check the current active owner binding and a nonempty set of permitted client codes on every read.
-The binding SHALL be independent of the browser login preference.
-The server SHALL derive project and ticket access from each permitted client.
+On the private deployment the backend SHALL allow a valid MyWeek request for an active bound owner without a mobile enable flag or client list.
+It SHALL check the active binding independently of the browser login preference on each request and recheck the same owner before projection.
+It SHALL expose every client, project and ticket regardless of booking history, activity status or totals preferences.
+The installer SHALL configure the private origin without writing either retired mobile setting.
 
 #### Scenario: Start with a fresh test store
 
-- **WHEN** a fresh schema is created and the operator later assigns Dan’s Tailscale email and restarts the persistent instance
-- **THEN** the initial store has no mobile bindings and the deliberate assignment survives restart without changing Dan’s owner UUID or Wicket login
+- **WHEN** the operator assigns Dan’s Tailscale email in a fresh store without mobile settings
+- **THEN** the previously unbound login gains access on the next request and the binding survives restart without changing Dan’s owner UUID or Wicket login
 - **AND** clearing the assignment denies the next read even if Tailscale remains connected
 
-#### Scenario: Enforce the configured client codes
+#### Scenario: Include a newly created client
 
-- **WHEN** only DSP is permitted and its display name changes
-- **THEN** the response still includes DSP projects, historical bookings for Dan and DSP ticket details by number
-- **AND** no ECP records or newly created clients are implicitly authorised
+- **WHEN** the operator adds a client excluded from totals, a project and a ticket in Wicket
+- **THEN** the next authorised read includes all three without configuration changes or a restart
+- **AND** renaming that client or deactivating the project keeps its code, historical bookings for Dan and ticket details available
 
-#### Scenario: Reject invalid scope
+#### Scenario: Empty catalogue
 
-- **WHEN** the enabled configuration contains no client codes, a blank entry, a duplicate after normalisation or an unknown client code
-- **THEN** no mobile week is served and the server never falls back to administrator access
+- **WHEN** the bound owner requests a week before the first client exists
+- **THEN** the response contains seven empty dates and empty catalogue collections without granting administrator access
+
+#### Scenario: Upgrade with obsolete settings
+
+- **WHEN** the service starts with an active binding, `TIMESHEET_MOBILE_ENABLED=false` and a legacy DSP-only `TIMESHEET_MOBILE_CLIENTS` list
+- **THEN** the bound owner receives the full catalogue including ECP
+- **AND** removing those settings leaves the result unchanged and unbound logins remain denied
+
+#### Scenario: Binding changes during a read
+
+- **WHEN** the authenticated login is reassigned to another owner between authentication and projection
+- **THEN** the original request returns neither owner’s week
 
 ### Requirement: Isolate the mobile request
 

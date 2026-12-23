@@ -25,7 +25,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - **24c.5a** [Simplify timesheet identity and ticket capture](../../changes/archive/2026-12-23-simplify-timesheet-identity/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.5b** [Manage projects and tickets from the Android client page](../../changes/archive/2026-12-23-manage-projects-and-tickets-from-client/proposal.md) on `main` (completed 2026-12-23)
 - **24c.6** [Introduce owner-scoped mobile authentication](../../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) on `backend` (completed 2026-12-23)
-- **24c.6a** [Make all clients available to authenticated mobile reads by default](../simplify-mobile-access/proposal.md) on `backend`, without an enable flag or client list
+- **24c.6a** [Make all clients available to authenticated mobile reads by default](../../changes/archive/2026-12-23-simplify-mobile-access/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.7a** [Check the Android connection to the backend](../../changes/archive/2026-12-23-connect-android-to-backend/proposal.md) (completed 2026-12-23)
 - **24c.7b** Preview a read-only server week on Android
 - **24c.7c** Compare local and server records before the first sync

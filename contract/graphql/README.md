@@ -87,9 +87,12 @@ Run `mvn -f backend/pom.xml -Dtest=MobileAccessTest -Dsurefire.failIfNoSpecified
 | HTTP 200 with a complete week | Validate the original bytes with `MyWeekRequest(monday, expectedOwner).decode(bytes)` and retain the owner ID for subsequent reads. |
 | HTTP 200 with GraphQL errors or partial data | Reject the response and retain local work. |
 | HTTP 401 | Check the Tailscale connection and user identity on the source device. |
-| HTTP 403 | Check enablement, owner binding, client codes and the exact approved request. |
+| HTTP 403 | Check the private origin, active owner’s exact Tailscale login and approved request without browser credentials. |
 | No HTTP response | Check connectivity or device expiry and never fall back to a public endpoint. |
 
 Only the first read without an existing binding may omit expectedOwner.
-An empty week contains seven validated dates and the permitted catalogue.
+The owner binding grants read access to every client, project and ticket, including inactive projects and clients excluded from totals.
+The capture includes ECP and EXCLUDED, their tickets PF-001 and PRIVATE, and only Dan’s four activities, even where other owners use the same project.
+An [empty catalogue](samples/mobile-empty.response.json) is valid and still returns seven dates.
+EditorRestartTest verifies that example after normalising the generated owner ID.
 The fixed response alias keeps the browser adapter compatible while the server authorises the two operations independently.

@@ -17,7 +17,6 @@ import static org.assertj.core.api.Assertions.*;
         properties = {"eclipselink.session-name=mobile", "timesheet.password=fixture-test",
                 "spring.datasource.url=jdbc:h2:mem:mobile;DATABASE_TO_UPPER=false",
                 "server.forward-headers-strategy=framework",
-                "timesheet.mobile.enabled=true", "timesheet.mobile.clients=[\" dsp \",\"unused\"]",
                 "timesheet.serve.origin=https://mini.example.ts.net"})
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class MobileAccessTest {
@@ -58,8 +57,8 @@ class MobileAccessTest {
         var before = counts();
         var response = send(phone(sample()).header("X-Forwarded-For", "100.64.0.7"));
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        assertThat(response.body()).doesNotContain("errors", EMAIL, "EXCLUDED", "ECP", "Seb", WeekExamples.id(51))
-                .contains("DSP", "UNUSED", "OLD", "WI#001", "Design", WeekExamples.id(1));
+        assertThat(response.body()).doesNotContain("errors", EMAIL, "Seb", "Andi", WeekExamples.id(51), WeekExamples.id(41))
+                .contains("DSP", "UNUSED", "ECP", "PF-001", "EXCLUDED", "PRIVATE", "OLD", "WI#001", "Design", WeekExamples.id(1));
         assertThat(send(phone(Files.readString(SAMPLES.resolve("mobile.request.json")))).body()).isEqualTo(response.body());
         assertThat(response.body()).isEqualTo(Files.readString(SAMPLES.resolve("mobile.response.json")));
         var empty = send(phone(sample().replace("2026-12-14", "2026-12-21")));
@@ -104,38 +103,25 @@ class MobileAccessTest {
         }
     }
 
-    @Test void allowOneCodeContainingAComma() {
-        var id = factory.callInTransaction(em -> {
-            var combined = new Client("Combined", true, Client.TicketPolicy.OPTIONAL, "DSP,UNUSED");
-            em.persist(combined);
-            return combined.getUuid();
-        });
-        var selected = new MobileAccess(factory, true, "[\"DSP,UNUSED\"]", ORIGIN);
-        assertThat(selected.resolve(EMAIL).scope().clients()).containsExactly(id);
-    }
-
-    @Test void denyInvalidConfiguration() {
-        for (String codes : new String[]{"", "DSP,UNUSED", "[]", "[1]", "[\"DSP\",\" dsp\"]",
-                "[\"DSP\",\"unknown\"]", "[\" \",\"DSP\"]", "[\"DSP\"] true"})
-            assertThatThrownBy(() -> new MobileAccess(factory, true, codes, ORIGIN).resolve(EMAIL))
-                    .isInstanceOf(SecurityException.class);
-        assertThatThrownBy(() -> new MobileAccess(factory, false, "[\"DSP\"]", "").resolve(EMAIL))
-                .isInstanceOf(SecurityException.class);
-    }
-
     @Test @Order(2) void accessTracksLiveRecords() throws Exception {
         var before = mobile.resolve(EMAIL);
         assertThat(before.scope().administrator()).isFalse();
         factory.runInTransaction(em -> em.createQuery("select c from Client c where c.code='DSP'", Client.class)
                 .getSingleResult().rename("Renamed client"));
-        assertThat(send(phone(sample())).body()).contains("Renamed client", "WI#001").doesNotContain("PRIVATE");
+        assertThat(send(phone(sample())).body()).contains("Renamed client", "WI#001", "PRIVATE");
         factory.runInTransaction(em -> em.createQuery("select o from TimesheetOwner o where o.name='Dan'", TimesheetOwner.class)
                 .getSingleResult().toggleActive());
         assertThat(send(phone(sample())).statusCode()).isEqualTo(403);
         factory.runInTransaction(em -> em.createQuery("select o from TimesheetOwner o where o.name='Dan'", TimesheetOwner.class)
                 .getSingleResult().toggleActive().assignTailscaleLogin("changed@example.org"));
         assertThat(send(phone(sample())).statusCode()).isEqualTo(403);
+        factory.runInTransaction(em -> em.createQuery("select o from TimesheetOwner o where o.name='Seb'", TimesheetOwner.class)
+                .getSingleResult().assignTailscaleLogin(EMAIL));
+        assertThat(mobile.resolve(EMAIL).scope().owners()).containsExactly(WeekExamples.id(50));
         assertThatThrownBy(() -> mobile.recheck(before.principal())).isInstanceOf(SecurityException.class);
+        factory.runInTransaction(em -> em.createQuery("select o from TimesheetOwner o where o.name='Seb'", TimesheetOwner.class)
+                .getSingleResult().assignTailscaleLogin(null));
+        assertThat(send(phone(sample())).statusCode()).isEqualTo(403);
         factory.runInTransaction(em -> em.createQuery("select o from TimesheetOwner o where o.name='Dan'", TimesheetOwner.class)
                 .getSingleResult().assignTailscaleLogin(EMAIL));
     }

@@ -67,11 +67,11 @@ final class WeekExamples {
         identified(12, day.addEntry(two, 2700, null, null));
         em.persist(day);
         var other = identified(70, new WorkingDay(seb, sunday));
-        var entry = identified(51, other.addEntry(two, 1800, null, null));
+        var entry = identified(51, other.addEntry(two, 1800, null, login == null ? null : "Seb only"));
         entry.addTicket(work);
         em.persist(other);
         var minutes = identified(60, new WorkingDay(andi, sunday));
-        identified(41, minutes.addEntry(ba, 1680, LocalTime.of(9, 1), null));
+        identified(41, minutes.addEntry(ba, 1680, LocalTime.of(9, 1), login == null ? null : "Andi only"));
         em.persist(minutes);
     }
 }

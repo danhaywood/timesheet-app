@@ -79,12 +79,17 @@ upgrade() {
     [[ $(git rev-parse HEAD) == "$rev" ]] || die "Checkout changed during staging."
     printf 'Current: %s\nNew: %s\n' "$previous" "$releases/$rev"
     echo "Pause writes. Continue only if both releases can use the same database without migration."
+    echo "Review Tailscale bindings first. Every active bound owner can read the entire catalogue."
+    echo "Old mobile switches and client lists have no effect. See runbook step 11."
     read -r -p "Take a cold backup and switch now? [y/N] " answer
     [[ $answer == y || $answer == Y ]] || die "Cancelled. The staged release is available for retry."
-    sudo backend/deploy/upgrade.sh --activate "${previous##*/}" "$rev"
+    sudo backend/deploy/upgrade.sh --activate-reviewed "${previous##*/}" "$rev"
 }
 
-if (( EUID == 0 )) && [[ $# == 3 && $1 == --activate ]]; then
+# An older caller may have pulled this file without showing the binding warning.
+if (( EUID == 0 )) && [[ ${1:-} == --activate ]]; then
+    die "Old upgrade prompt. Review Tailscale bindings in step 11 and rerun upgrade.sh without sudo before switching."
+elif (( EUID == 0 )) && [[ $# == 3 && $1 == --activate-reviewed ]]; then
     activate "$2" "$3"
 else
     (( EUID != 0 )) || die "Run backend/deploy/upgrade.sh without sudo."

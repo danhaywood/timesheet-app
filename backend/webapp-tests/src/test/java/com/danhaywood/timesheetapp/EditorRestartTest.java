@@ -1,6 +1,10 @@
 package com.danhaywood.timesheetapp;
 
 import java.math.BigDecimal;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.sql.DriverManager;
@@ -15,10 +19,61 @@ import org.springframework.context.ConfigurableApplicationContext;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EditorRestartTest {
-    private ConfigurableApplicationContext start(Path dir) {
-        return SpringApplication.run(TimesheetApplication.class, "--spring.profiles.active=production",
+    private ConfigurableApplicationContext start(Path dir, String... options) {
+        var args = new java.util.ArrayList<>(java.util.List.of("--spring.profiles.active=production",
                 "--TIMESHEET_DATABASE=" + dir.resolve("bookings"), "--timesheet.password=fixture-restart",
-                "--spring.datasource.username=sa", "--spring.datasource.password=", "--server.port=0", "--eclipselink.session-name=" + UUID.randomUUID());
+                "--spring.datasource.username=sa", "--spring.datasource.password=", "--server.port=0", "--eclipselink.session-name=" + UUID.randomUUID()));
+        args.addAll(java.util.List.of(options));
+        return SpringApplication.run(TimesheetApplication.class, args.toArray(String[]::new));
+    }
+
+    private String readWeek(ConfigurableApplicationContext app, int status) throws Exception {
+        String port = app.getEnvironment().getRequiredProperty("local.server.port");
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/graphql"))
+                .headers("Content-Type", "application/json", "X-Timesheet-Mobile", "1",
+                        "Tailscale-User-Login", "dan@example.org")
+                .POST(HttpRequest.BodyPublishers.ofFile(Path.of("../../contract/graphql/samples/mobile.apollo.json")))
+                .build();
+        try (var client = HttpClient.newHttpClient()) {
+            var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(status);
+            return response.body();
+        }
+    }
+
+    @Test void mobileAccessAcrossRestarts(@TempDir Path dir) throws Exception {
+        String origin = "--timesheet.serve.origin=https://mini.example.ts.net";
+        String expected;
+        try (var app = start(dir, origin)) {
+            var tx = app.getBean(InteractionService.class);
+            var projects = app.getBean(Projects.class);
+            tx.runAnonymous(() -> projects.createOwner("Dan", new BigDecimal("0.25")));
+            readWeek(app, 403);
+            tx.runAnonymous(() -> projects.owners().getFirst().assignTailscaleLogin("dan@example.org"));
+            var empty = readWeek(app, 200);
+            var week = WeeklyEditor.JSON.readTree(empty).at("/data/simple/timesheet_WeeklyEditor/typedWeek");
+            assertThat(empty.replace(week.at("/owner/id").asString(), WeekExamples.id(1)))
+                    .isEqualTo(Files.readString(Path.of("../../contract/graphql/samples/mobile-empty.response.json")));
+            assertThat(week.required("days").size()).isEqualTo(7);
+            for (String field : java.util.List.of("clients", "projects", "tickets"))
+                assertThat(week.required(field).isEmpty()).isTrue();
+            tx.runAnonymous(() -> {
+                projects.createClient("DSP", true, Client.TicketPolicy.ITEMISED);
+                var ecp = projects.createClient("ECP", false, Client.TicketPolicy.OPTIONAL);
+                projects.create(ecp, "Work", "#112233", null).toggleActive();
+                projects.createTicket(ecp, "PF-001");
+            });
+            expected = readWeek(app, 200);
+            assertThat(expected).contains("DSP", "ECP", "WORK", "PF-001").doesNotContain("errors");
+        }
+        for (String list : java.util.List.of("[\"DSP\"]", "malformed")) {
+            try (var app = start(dir, origin, "--timesheet.mobile.enabled=false", "--timesheet.mobile.clients=" + list)) {
+                assertThat(readWeek(app, 200)).isEqualTo(expected);
+            }
+        }
+        try (var app = start(dir)) {
+            readWeek(app, 403);
+        }
     }
 
     @Test void receiptAndDaySurviveUpgradeAndRestart(@TempDir Path dir) throws Exception {
