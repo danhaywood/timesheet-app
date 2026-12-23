@@ -79,6 +79,14 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 22. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) by splitting multi-ticket DSP activities
 23. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
 
+### Causeway Wicket administration
+
+- [Manage projects and tickets from a client in Wicket](manage-client-catalogue-in-wicket/proposal.md) on `backend`.
+  - Move **Delete Ticket** from **Other** into the **Tickets** section of **Clients, Projects & Tickets**.
+  - List, create and delete projects directly on the client page.
+  - List, create and delete tickets directly on the client page.
+  - Show **Code** in the **Identity** fieldset on both Client and Project.
+
 ### Android and web synchronisation
 
 - **24a** [Align Android catalogue rules with Causeway](../changes/archive/2026-12-21-align-android-catalogue/proposal.md) (completed 2026-12-21)
@@ -98,6 +106,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
   - List active projects and provide **Add project** on the client page.
   - Move tickets from the project page to the client page, showing the ten most recently used with **View all**.
 - **24c.6** [Introduce owner-scoped mobile authentication](../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) on `backend` (completed 2026-12-23)
+- **24c.6a** [Make all clients available to authenticated mobile reads by default](simplify-mobile-access/proposal.md) on `backend`, without an enable flag or client list
 - **24c.7** [Connect Android and download a read-only week](connect-android-read-only/proposal.md) on `main` (deferred)
 - **24d** [Upload edits and synchronise incremental changes](sync-android-edits/proposal.md)
 - **24e** [Resolve conflicts and synchronise in the background](resolve-sync-conflicts/proposal.md)
