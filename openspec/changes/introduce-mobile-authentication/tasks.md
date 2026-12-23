@@ -1,6 +1,7 @@
 ## 1. Establish the private deployment boundary
 
-- [ ] 1.1 Document private Serve HTTPS, loopback binding, trusted local processes, restrictive tailnet grants and checks for public or direct backend exposure.
+- [ ] 1.1 Document private Serve HTTPS on the Ubuntu Mac mini, loopback binding, trusted local processes and restrictive tailnet grants.
+  Check that the backend port is unreachable from the public Internet, the LAN and the tailnet.
 - [ ] 1.2 Add a nullable unique Tailscale email to TimesheetOwner, Wicket editing and fresh-store tests for assignment, uniqueness, clearing and persistent restart without changing owner UUIDs or browser logins.
 - [ ] 1.3 Keep mobile access disabled by default, resolve the trusted email and explicit client codes into read-only WeekGrants and test missing, duplicate, unknown and changed identities, empty or invalid code lists, client renames and inactive owners.
 

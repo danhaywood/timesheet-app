@@ -7,18 +7,19 @@ TimesheetApplication currently supplies an administrative Causeway identity.
 
 ## Goals / Non-Goals
 
-Let Dan reach the VPS from his own devices and read his week on the Pixel.
+Let Dan reach the Ubuntu Mac mini from his own devices and read his week on the Pixel.
 Keep the application off the public Internet and preserve browser administration of all owners.
 Exclude public sign-up, application-managed credentials, subcontractor accounts, mobile writes and Android implementation.
 
 ## Decisions
 
-### Make the VPS private
+### Keep the backend private on the Ubuntu Mac mini
 
-Run Tailscale on the VPS, Mac and Pixel.
+Run the backend and Tailscale Serve on Dan’s Mac mini running Ubuntu.
+Run Tailscale on his Mac and Pixel as clients.
 Use [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve#identity-headers) for HTTPS on the private tailnet hostname with the application listening only on loopback.
 Restrict tailnet grants to Dan and the required HTTPS service, checking for broader existing grants or shares.
-Keep Funnel disabled and block direct external access to the application and database, including over the VPS tailnet address.
+Keep Funnel disabled and block direct access to the application and database over both the Mac mini’s LAN and Tailscale addresses.
 Keep TLS verification enabled on Android.
 
 Serve strips incoming identity headers and supplies the user identity for requests from user-owned devices.
@@ -26,7 +27,7 @@ Use exactly one nonblank `Tailscale-User-Login` value from this trusted path.
 Tagged source devices lack a user identity and cannot use mobile access.
 A login identifies the user across their devices, so it cannot establish that a request came specifically from the Pixel.
 
-Loopback binding assumes a dedicated VPS with trusted local processes.
+This design assumes that local processes with access to the loopback listener on the Mac mini are trusted.
 Any local process able to reach the listener could supply the same header.
 Do not enable this mode behind another ingress that forwards arbitrary headers or on a host with untrusted local workloads.
 Forwarded host and address headers alone never establish identity.
@@ -119,7 +120,7 @@ Use Tailscale administration to remove a lost device and disable the application
 Use a fresh disposable fixture store as agreed in 24c.5a.
 Create the nullable unique login column with the schema and leave all bindings blank initially.
 Test binding and clearing across normal persistent restarts without resetting data or changing owner UUIDs or Wicket logins.
-Upgrading older fixture databases and provisioning the live VPS are outside this change.
+Upgrading older fixture databases and provisioning the Mac mini are outside this change.
 Rehearse private HTTPS and browser access first, including a check from outside the tailnet.
 Enable the mobile binding only after verifying the proxy boundary and testing denied reads.
 Roll back by disabling mobile access while keeping the browser private.

@@ -13,7 +13,7 @@ The application SHALL resolve the trusted Serve email against a unique optional 
 
 #### Scenario: Reject direct access
 
-- **WHEN** a caller outside the tailnet attempts to reach the application or a remote device bypasses Serve and calls the backend port
+- **WHEN** a caller outside the tailnet attempts to reach the application or a device tries the backend port directly on the Mac mini’s LAN or Tailscale address
 - **THEN** the application is unreachable even if the caller supplies identity headers
 
 #### Scenario: Reject an untrusted identity
