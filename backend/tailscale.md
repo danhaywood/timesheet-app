@@ -26,10 +26,10 @@ Examples target Ubuntu Server 24.04 LTS with systemd and Java 21.
 
 ## 1. Check the host and send the release
 
-**Mac** — replace the SSH destination once, or use a host alias from your SSH configuration.
+**Mac** — connect to the mini using your existing SSH login.
 
 ```sh
-MINI=dan@macmini.local
+MINI=danhaywood@dans-mac-mini-ubuntu
 git status -sb
 REV=$(git rev-parse HEAD)
 printf 'Release %s\n' "$REV"
@@ -61,7 +61,7 @@ Only committed files are transferred.
 The archive includes the contract fixtures required by Maven and the shared Kotlin build required by the editor.
 
 ```sh
-MINI=dan@macmini.local
+MINI=danhaywood@dans-mac-mini-ubuntu
 REV=$(git rev-parse HEAD)
 git archive --format=tar.gz --prefix="timesheet-$REV/" -o "${TMPDIR:-/tmp}/timesheet-$REV.tar.gz" "$REV" backend contract shared web
 shasum -a 256 "${TMPDIR:-/tmp}/timesheet-$REV.tar.gz"
@@ -438,7 +438,7 @@ Use a new directory per backup.
 ```sh
 umask 077
 DEST=$(mktemp -d ./timesheet-backup.XXXXXXXX)
-REMOTE=/home/dan/timesheet-export.REPLACE
+REMOTE=/home/danhaywood/timesheet-export.REPLACE
 for file in backup.tar SHA256SUMS revision; do
     scp "$MINI:$REMOTE/$file" "$DEST/" || break
 done
