@@ -14,11 +14,11 @@ Existing records, drafts, failed writes and duplicate retries SHALL create no op
 
 ### Requirement: Preserve pending snapshots across alignment
 
-Android SHALL read legacy operations without rewriting dispatched or conflicted payloads and SHALL retain complete affected values in new pending snapshots and history.
+Android SHALL read current operations without rewriting dispatched or conflicted payloads and SHALL retain complete affected values in new pending snapshots and history.
 
-#### Scenario: Resume a legacy queue
+#### Scenario: Resume a saved queue
 
-- **WHEN** waiting, dispatched and conflicted operations survive an offline upgrade
+- **WHEN** waiting, dispatched and conflicted operations survive an offline restart
 - **THEN** IDs, order, dependencies, retry state and replay protections remain intact
 - **AND** equivalent unsent inverse edits still cancel while a dispatched operation remains immutable
 

@@ -80,7 +80,7 @@ Removing a tag or deleting an activity SHALL continue to retain the ticket.
 ### Requirement: Preserve retained ticket allocations
 
 **Reason** Activity duration supplies all booked time.
-**Migration** Convert legacy amounts using the identity migration checks before retiring link records.
+**Migration** Use fresh test stores for this release.
 
 ## ADDED Requirements
 

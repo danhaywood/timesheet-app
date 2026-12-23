@@ -36,7 +36,7 @@ Offer the normalised name as a creation default and show the code read-only afte
 Use one reviewed starter table across fixtures and Android, including DSP, ECP, HAL and HOME.
 Map the known ECP names BA-CM (MAINT) and BA-CM (ADMIN) to Android’s BA-CM (MNT) and BA_CM (ADM) respectively.
 Use the code in Andi’s import and retain the existing backend labels.
-Require confirmation for uncertain legacy matches because names can change.
+Only fixture data exists before this release.
 
 ### Store membership on the activity
 
@@ -64,7 +64,7 @@ Reject null membership and invalid lists as a whole.
 Compare the original activity revision for membership, the day revision for the transaction and catalogue revisions for affected dependencies.
 Transfer a number using both activity UUIDs and original revisions in one command.
 Advance affected activities and the day once and recompute readiness without moving seconds.
-Keep old request bytes and receipts for retries and reject incompatible new writes before applying any part of them.
+Keep request bytes and receipts for same-version retries.
 
 ### Defer precision until reporting
 
@@ -83,14 +83,8 @@ Later reporting can split the hour at a user-selected boundary without inventing
 
 ## Migration Plan
 
-1. Run read-only preflight on copies of both stores, recording keys, catalogue ownership, day totals, activity IDs, history, operation counts and receipts.
-2. Resolve collisions, missing references and ambiguous mappings before writing, including conflicting starter assignments and period keys.
-3. Convert unallocated tags directly and a single full amount into one tag on the original activity.
-4. For an exact unscheduled split with positive owner increments, retain the original UUID on the first ticket in stable number order and issue UUIDs for the remaining activities, preserving notes, project, owner, date and total seconds.
-5. Stop for review on partial amounts, incompatible increments, timed splits without known boundaries or unresolved history and queue references, keeping all original data available.
-6. Commit each store transactionally after checking totals, references, versions, history and retry data, then repeat the checks after reopening.
-7. Rehearse failure and retry on disposable databases before rollout and retain backups until verification succeeds.
-
-Roll back failed transactions in place.
-For release rollback, stop writes and restore matching builds and verified pre-upgrade snapshots, preserving any newer edits separately for reconciliation.
-Never reset or reseed a populated device.
+Use fresh test stores for this breaking change.
+Restart the in-memory backend or select a new empty database for a persistent test deployment.
+Open a new Android database file for this schema so that previous test bookings, queues and preferences are excluded.
+Do not reset on subsequent launches.
+Rollback uses the previous application and its separate test store.

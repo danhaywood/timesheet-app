@@ -13,13 +13,13 @@ Dan needs to record an hour against several possible tickets without deciding th
 - Keep UUIDs for activities and pending operations and reserve stable email for the mobile owner.
 - **BREAKING** Replace ActivityTicket records and amounts with distinct comma-separated ticket numbers on each activity and a list in the typed exchange.
 - Allow any number of compatible tickets at capture and mark DSP activities ready only with exactly one.
-- Migrate existing bookings, details and offline work safely, stopping for review wherever conversion would lose information.
+- Start both applications with fresh test databases and retain edits and retries across subsequent restarts.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `timesheet-identity-migration` covers preflight, lossless conversion and recovery across both stores.
+- `timesheet-identity-migration` covers the test database reset and same-version restarts.
 
 ### Modified Capabilities
 

@@ -35,7 +35,7 @@ It SHALL count each activity once regardless of ticket count, retain historical 
 
 #### Scenario: Retain previously archived work
 
-- **WHEN** a database containing a previously archived booking on a retired project is upgraded
+- **WHEN** a persistent store with a booking on a retired project reopens
 - **THEN** the booking remains included once with its original identity, timing, notes and ticket numbers
 - **AND** there is no independent activity archive control or field in the exposed model
 
