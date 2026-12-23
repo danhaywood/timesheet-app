@@ -18,6 +18,19 @@ class MyWeekTest {
         assertFails { bound.decode(samples.getValue("seb.response.json").encodeToByteArray()) }
     }
 
+    @Test fun fullAndEmptyCatalogue() {
+        val week = mobile.decode(bytes)
+        assertEquals(setOf("DSP", "ECP", "UNUSED", "EXCLUDED"), week.clients!!.map { it!!.clientCode }.toSet())
+        assertEquals(setOf("TDA1", "TDA2", "BA-CM", "OLD", "EXCLUDED"), week.projects!!.map { it!!.projectCode }.toSet())
+        assertEquals(setOf("WI#001", "001", "PF-001", "PRIVATE"), week.tickets!!.map { it!!.ticketNumber }.toSet())
+        assertEquals(4, week.days!!.sumOf { it!!.activities!!.size })
+        val empty = MyWeekRequest(monday, week.owner.id)
+            .decode(samples.getValue("mobile-empty.response.json").encodeToByteArray())
+        assertTrue(empty.clients!!.isEmpty() && empty.projects!!.isEmpty() && empty.tickets!!.isEmpty())
+        assertEquals(7, empty.days!!.size)
+        assertTrue(empty.days!!.all { it!!.activities!!.isEmpty() })
+    }
+
     @Test fun precisionAndMembership() {
         val edited = body.replaceFirst("\"revision\":1", "\"revision\":9007199254740993")
             .replaceFirst(""""ready":true,"ticketNumbers":[{"value":"WI#001"}]""",

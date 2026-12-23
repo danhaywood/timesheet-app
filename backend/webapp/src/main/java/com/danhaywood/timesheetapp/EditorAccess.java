@@ -87,7 +87,7 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
     private void mobileRequest(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws IOException, ServletException {
         res.setHeader("Cache-Control", "no-store");
-        if (!mobile.enabled() || !loopback(req) || !"/graphql".equals(req.getRequestURI())
+        if (mobile.origin.isEmpty() || !loopback(req) || !"/graphql".equals(req.getRequestURI())
                 || !"POST".equals(req.getMethod()) || req.getQueryString() != null
                 || !single(req, MOBILE, "1") || req.getHeader("X-Timesheet") != null
                 || req.getHeader("Origin") != null || req.getHeader("Cookie") != null
