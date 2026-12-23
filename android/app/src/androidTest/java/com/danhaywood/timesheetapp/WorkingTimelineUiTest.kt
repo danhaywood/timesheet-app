@@ -26,15 +26,15 @@ class WorkingTimelineUiTest {
         val screen = WorkingTimeline(store, CoroutineScope(Dispatchers.Main.immediate))
         compose.runOnUiThread { screen.start() }
         compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
-        compose.onNodeWithText("0 edits pending sync").assertIsDisplayed()
+        compose.onNodeWithText("0 pending").assertIsDisplayed()
         compose.runOnIdle { counts.value = 1 }
         compose.onNodeWithContentDescription("Next day").performClick()
-        compose.onNodeWithText("1 edit pending sync").assertIsDisplayed()
-        compose.onNodeWithText("Saved on this device only").assertIsDisplayed()
+        compose.onNodeWithText("1 pending").assertIsDisplayed()
+        compose.onNodeWithText("Saved locally").assertIsDisplayed()
         compose.runOnIdle { screen.stop() }
         counts.value = 2
         compose.runOnIdle { screen.start() }
-        compose.onNodeWithText("2 edits pending sync").assertIsDisplayed()
+        compose.onNodeWithText("2 pending").assertIsDisplayed()
         compose.runOnIdle { screen.stop() }
     }
 
@@ -66,21 +66,20 @@ class WorkingTimelineUiTest {
         fun seven() = text("07:00").fetchSemanticsNode().boundsInRoot.center.y
         val pager = button("Next day").fetchSemanticsNode().boundsInRoot
         val slider = button("Timeline zoom").fetchSemanticsNode().boundsInRoot
-        assertEquals(pager.center.y, slider.center.y, 1f)
-        assertTrue(pager.right <= slider.left)
+        assertTrue(pager.bottom <= slider.top + 1f)
         repeat(2) { button("Zoom in").performClick() }
         val top = seven()
         compose.onRoot().performTouchInput { click(Offset(center.x, top + 20)) }
         text("ALPHA").performClick()
         text("Saving…").assertIsDisplayed()
-        text("Server").assertDoesNotExist()
+        button("Local, switch to Server").assertIsNotEnabled()
         button("Previous day").assertIsNotEnabled()
         compose.runOnIdle { blocked.complete(Unit) }
         text("Couldn’t save edit").assertIsDisplayed()
-        text("Server").assertDoesNotExist()
+        button("Local, switch to Server").assertIsNotEnabled()
         button("Next day").assertIsNotEnabled()
         text("Retry").performClick()
-        text("Server").assertIsEnabled()
+        button("Local, switch to Server").assertIsEnabled()
         button("ALPHA, 07:00–07:15").assertIsDisplayed()
         compose.onNodeWithContentDescription("Undo").assertIsEnabled()
         button("Next day").performClick()
@@ -88,7 +87,7 @@ class WorkingTimelineUiTest {
         compose.onNodeWithContentDescription("Undo").assertIsNotEnabled()
         text("150%").assertIsDisplayed()
         assertEquals(top, seven(), 1f)
-        text("Today").performClick()
+        button("Today").performClick()
         button("ALPHA, 07:00–07:15").assertIsDisplayed()
         assertEquals(2, writes)
     }
@@ -146,7 +145,7 @@ class WorkingTimelineUiTest {
         compose.onNodeWithContentDescription("Next day").performClick()
         compose.onNodeWithText("Loading…").assertIsDisplayed()
         compose.runOnIdle { wait!!.complete(Unit) }
-        compose.onNodeWithText("Saved on this device only").assertIsDisplayed()
+        compose.onNodeWithText("Saved locally").assertIsDisplayed()
         end.assertIsDisplayed()
         assertEquals(before, end.fetchSemanticsNode().boundsInRoot.center.y, 1f)
     }

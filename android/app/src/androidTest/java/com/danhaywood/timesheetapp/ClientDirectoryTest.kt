@@ -41,6 +41,7 @@ class ClientDirectoryTest {
 
     @Test fun changeAndClearPrefixInClientEditor() {
         start()
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Projects").performClick()
         tap("Clients")
         tap("DSP")
@@ -57,6 +58,7 @@ class ClientDirectoryTest {
 
     @Test fun clientTicketActionsPreserveDraftAndRemainIndependent() {
         start()
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Projects").performClick()
         tap("TDA1")
         compose.onNodeWithTag("projectTickets").assertDoesNotExist()
@@ -100,6 +102,7 @@ class ClientDirectoryTest {
             store.addClient("Large name".repeat(10))
         }
         start()
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Projects").performClick()
         tap("Clients")
         input("clientSearch", "Large name")
@@ -129,6 +132,7 @@ class ClientDirectoryTest {
             store.saveProject(dsp, dsp.copy(active = false))
         }
         start()
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Projects").performClick()
         tap("Clients")
         tap("DSP")
@@ -147,6 +151,7 @@ class ClientDirectoryTest {
             db.projects().update(tda2.copy(active = false))
         }
         start()
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Projects").performClick()
         tap("Clients")
         tap("DSP")
@@ -175,6 +180,7 @@ class ClientDirectoryTest {
 
     @Test fun editingADifferentClientDoesNotSelectItForTheDraftProject() {
         start()
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Projects").performClick()
         tap("Add project")
         input("projectCode", "TEST")
@@ -240,6 +246,7 @@ class ClientDirectoryTest {
             RoomDayStore(db).addClient("Home")
         }
         start()
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Projects").performClick()
         tap("Needs client (6)")
         input("projectSearch", "dom")
@@ -256,6 +263,7 @@ class ClientDirectoryTest {
             screen.value.start()
         }
         compose.waitUntil(5000) { screen.value.editable }
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Projects").performClick()
         tap("Needs client (5)")
         input("projectSearch", "dom")

@@ -7,7 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -105,6 +104,12 @@ internal fun DailyTimeline(
                 val entries = remember(week, screen.date) { week.activities(screen.date) }
                 TimeGrid(zoom.axis, scroll, gestures, Modifier.weight(1f).fillMaxWidth()) {
                     ServerCards(zoom.axis, entries)
+                    if (entries.isEmpty()) {
+                        Text("No activities", Modifier.align(Alignment.TopCenter)
+                            .offset { IntOffset(0, scroll.value + 16.dp.roundToPx()) }
+                            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(8.dp))
+                            .padding(8.dp))
+                    }
                 }
             }
         } else Row(Modifier.weight(1f).then(if (editable) Modifier.timelineGestures(gestures, zoom) else Modifier)) {
@@ -150,28 +155,22 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
         zoom.change(value)
     }
     val colors = MaterialTheme.colorScheme
+    val idle = gestures.range == null && gestures.preview == null && gestures.handover == null &&
+        gestures.selected == null && gestures.message == null && gestures.choices.isEmpty()
+    val historyEnabled = gestures.editable && !gestures.touching && !gestures.moving &&
+        gestures.preview == null && gestures.handover == null && gestures.editing == null
     Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically) {
-            if (screen != null) {
-                TextButton(enabled = navigate && screen.date != screen.today,
-                    onClick = { screen.refreshToday(); screen.select(screen.today) }) { Text("Today") }
-            } else Text(
-                "Sample day",
-                Modifier.background(colors.secondaryContainer, RoundedCornerShape(20.dp))
+        if (screen != null) {
+            WorkingHeaderRow(screen, navigate, navigate && idle && screen.editable) {
+                LocalHistory(gestures, historyEnabled, gestures.day)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Sample day", Modifier.weight(1f).background(colors.secondaryContainer, RoundedCornerShape(20.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp),
-                color = colors.onSecondaryContainer, style = MaterialTheme.typography.labelMedium
-            )
-            if (screen != null) ResetZoom(percentage) { applyZoom(1f) }
-            val day = gestures.day
-            val available = gestures.editable && !gestures.touching && !gestures.moving &&
-                gestures.preview == null && gestures.handover == null && gestures.editing == null
-            Row {
-                if (preview?.server == true) {
-                    TextButton(enabled = preview.cached != null,
-                        onClick = { preview.show(screen.date, refresh = true) }) { Text("Refresh") }
-                } else LocalHistory(gestures, available, day)
-                AboutButton(screen?.connection, enabled = !gestures.touching && gestures.editing == null)
+                    color = colors.onSecondaryContainer, style = MaterialTheme.typography.labelMedium)
+                LocalHistory(gestures, historyEnabled, gestures.day)
+                AboutButton(null, enabled = !gestures.touching && gestures.editing == null)
             }
         }
         if (screen == null) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -190,10 +189,12 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
             ) {
                 val smaller = Zoom.smaller(zoom.factor)
                 val larger = Zoom.larger(zoom.factor)
-                IconButton(
-                    onClick = { smaller?.let(::applyZoom) }, enabled = smaller != null,
-                    modifier = Modifier.semantics { contentDescription = "Zoom out" }
-                ) { Text("−", style = MaterialTheme.typography.headlineSmall) }
+                HeaderHint("Zoom out") {
+                    IconButton(
+                        onClick = { smaller?.let(::applyZoom) }, enabled = smaller != null,
+                        modifier = Modifier.semantics { contentDescription = "Zoom out" }
+                    ) { Text("−", style = MaterialTheme.typography.headlineSmall) }
+                }
                 Slider(
                     value = zoom.factor,
                     valueRange = Zoom.range,
@@ -207,46 +208,51 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
                         stateDescription = percentage
                     }
                 )
-                IconButton(
-                    onClick = { larger?.let(::applyZoom) }, enabled = larger != null,
-                    modifier = Modifier.semantics { contentDescription = "Zoom in" }
-                ) { Text("+", style = MaterialTheme.typography.headlineSmall) }
-            }
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val dateWidth = (80.dp * LocalDensity.current.fontScale).coerceAtLeast(64.dp)
-            val pagerWidth = dateWidth + 96.dp
-            if (screen != null && maxWidth >= pagerWidth + 192.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    DateControls(screen, navigate, Modifier.width(pagerWidth), compact = true)
-                    ZoomControls(Modifier.weight(1f))
-                }
-            } else {
-                Column {
-                    if (screen != null) DateControls(screen, navigate, Modifier.fillMaxWidth(), compact = false)
-                    ZoomControls(Modifier.fillMaxWidth())
+                HeaderHint("Zoom in") {
+                    IconButton(
+                        onClick = { larger?.let(::applyZoom) }, enabled = larger != null,
+                        modifier = Modifier.semantics { contentDescription = "Zoom in" }
+                    ) { Text("+", style = MaterialTheme.typography.headlineSmall) }
                 }
             }
         }
-        if (screen != null && preview?.server == true) {
-            ServerBar(screen, preview)
-        } else if (screen != null && (!screen.editable || (gestures.range == null && gestures.preview == null &&
-                gestures.handover == null && gestures.selected == null && gestures.message == null))) {
-            StorageBar(screen, actions = true, enabled = navigate && gestures.choices.isEmpty())
-        } else EditBar(gestures)
+        when {
+            screen == null -> {
+                ZoomControls(Modifier.fillMaxWidth())
+                EditBar(gestures)
+            }
+            preview?.server != true && !screen.editable -> StorageBar(screen)
+            preview?.server != true && !idle -> EditBar(gestures)
+            else -> BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val wrap = maxWidth < 352.dp || LocalDensity.current.fontScale > 1.25f
+                @Composable fun ZoomRow(modifier: Modifier) {
+                    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+                        ResetZoom(percentage) { applyZoom(1f) }
+                        ZoomControls(Modifier.weight(1f))
+                    }
+                }
+                if (wrap) Column {
+                    ZoomRow(Modifier.fillMaxWidth())
+                    TimelineStatus(screen, Modifier.fillMaxWidth())
+                } else Row(verticalAlignment = Alignment.CenterVertically) {
+                    ZoomRow(Modifier.weight(3f))
+                    TimelineStatus(screen, Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun LocalHistory(gestures: TimelineGestures, available: Boolean, day: TimelineDay) {
-    IconButton(enabled = available && day.canUndo, onClick = {
+    HeaderIcon(R.drawable.ic_undo, "Undo", available && day.canUndo) {
         gestures.dismiss()
         day.undo()
-    }) { Icon(painterResource(R.drawable.ic_undo), "Undo") }
-    IconButton(enabled = available && day.canRedo, onClick = {
+    }
+    HeaderIcon(R.drawable.ic_redo, "Redo", available && day.canRedo) {
         gestures.dismiss()
         day.redo()
-    }) { Icon(painterResource(R.drawable.ic_redo), "Redo") }
+    }
 }
 
 @Composable
@@ -350,7 +356,7 @@ private fun PaletteItem(project: Project, gestures: TimelineGestures) {
 
 @Composable
 private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGestures, modifier: Modifier,
-    serverCards: (@Composable () -> Unit)? = null
+    serverCards: (@Composable BoxScope.() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val gutter = with(LocalDensity.current) { 54.sp.toDp() }

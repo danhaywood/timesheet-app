@@ -228,6 +228,9 @@ class WorkingTimelineTest {
         assertTrue(screen.editorConflict)
         assertNull(day.editor)
         assertFalse(day.canUndo)
+        day.save(last.copy(description = "Reviewed"))
+        assertEquals(StorageStatus.Ready, screen.status)
+        assertFalse(screen.editorConflict)
     }
 
     @Test fun uncertainUndoConsumesOnlyOneStep() {

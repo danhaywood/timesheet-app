@@ -36,6 +36,7 @@ class MainActivityTest {
             compose.onNodeWithText("Close").performClick()
             compose.onNodeWithText("125%").assertIsDisplayed()
             compose.onNodeWithContentDescription("About").performClick()
+            compose.onNode(hasText("Close") and hasAnyAncestor(isDialog())).assertIsDisplayed()
             Espresso.pressBack()
             compose.onNodeWithText("Close").assertDoesNotExist()
         }
@@ -101,7 +102,8 @@ class MainActivityTest {
     @Test fun totalsRetainMonthAndViewThroughRecreation() {
         val month = LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.waitUntil(5000) { compose.onAllNodesWithText("Totals").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(5000) { compose.onAllNodesWithText("Saved locally").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("More options").performClick()
             compose.onNodeWithText("Totals").performClick()
             compose.onNodeWithText("By project").performClick()
             compose.onNodeWithText("Current month").performClick()
@@ -109,7 +111,7 @@ class MainActivityTest {
             compose.onNodeWithText(month).assertIsDisplayed()
             compose.onNodeWithText("By project").assertIsSelected()
             compose.onNodeWithText("Close").performClick()
-            compose.onNodeWithText("Totals").assertIsDisplayed()
+            compose.onNodeWithContentDescription("More options").assertIsDisplayed()
         }
     }
 
@@ -126,7 +128,7 @@ class MainActivityTest {
             compose.onNodeWithContentDescription(yesterday).assertIsDisplayed()
             scenario.recreate()
             compose.onNodeWithContentDescription(yesterday).assertIsDisplayed()
-            compose.onNodeWithText("Today").performClick()
+            compose.onNodeWithContentDescription("Today").performClick()
             compose.onNodeWithContentDescription(today.format(format)).assertIsDisplayed()
         }
     }

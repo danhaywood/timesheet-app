@@ -7,7 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,61 +17,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-
-@Composable
-internal fun SourceSelector(screen: WorkingTimeline, enabled: Boolean) {
-    val connection = screen.connection ?: return
-    val preview = connection.preview
-    var configure by rememberSaveable { mutableStateOf(false) }
-    if (configure) ConnectionDialog(connection) { configure = false }
-    SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 200.dp)) {
-        for ((index, label) in listOf("Local", "Server").withIndex()) {
-            val server = index == 1
-            SegmentedButton(
-                selected = preview.server == server,
-                shape = SegmentedButtonDefaults.itemShape(index, 2),
-                enabled = !server || (enabled && !connection.updating && !connection.checking),
-                modifier = Modifier.heightIn(min = 48.dp),
-                onClick = {
-                    if (!server) preview.local()
-                    else if (!connection.bound) configure = true
-                    else preview.show(screen.date)
-                },
-                label = { Text(label) }
-            )
-        }
-    }
-}
-
-@Composable
-internal fun ServerBar(screen: WorkingTimeline, preview: WeekPreview) {
-    val cached = preview.cached
-    val other = remember(cached, screen.date) {
-        cached?.activities(screen.date)?.filterNot { it.onGrid }.orEmpty()
-    }
-    var listOpen by remember(cached, screen.date) { mutableStateOf(false) }
-    if (listOpen) ActivityDetails(other) { listOpen = false }
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-        itemVerticalAlignment = Alignment.CenterVertically) {
-        SourceSelector(screen, true)
-        Text("Read-only", style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary)
-        if (other.isNotEmpty()) {
-            TextButton(onClick = { listOpen = true }) { Text("Off grid (${other.size})") }
-        }
-    }
-    val status = when {
-        cached == null -> if (preview.failure == null) "Loading server week…" else "Server week unavailable"
-        else -> {
-            val fetched = cached.fetched.format(DateTimeFormatter.ofPattern("d MMM HH:mm"))
-            val empty = if (cached.activities(screen.date).isEmpty()) " · No activities" else ""
-            "${cached.week.owner.name} · Fetched $fetched$empty"
-        }
-    }
-    Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.labelMedium)
-}
 
 @Composable
 internal fun PreviewStatus(preview: WeekPreview, date: LocalDate) {
@@ -128,7 +72,7 @@ internal fun ServerCards(axis: TimeAxis, entries: List<ServerActivity>) {
 }
 
 @Composable
-private fun ActivityDetails(choices: List<ServerActivity>, close: () -> Unit) {
+internal fun ActivityDetails(choices: List<ServerActivity>, close: () -> Unit) {
     var selected by remember(choices) { mutableStateOf(choices.singleOrNull()) }
     val activity = selected
     AlertDialog(

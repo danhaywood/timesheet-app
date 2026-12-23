@@ -42,8 +42,12 @@ internal fun AboutButton(connection: BackendConnection?, enabled: Boolean) {
     IconButton(onClick = { open = true }, enabled = enabled) {
         Icon(painterResource(R.drawable.ic_info), "About")
     }
+    if (open) AboutDialog(connection) { open = false }
+}
+
+@Composable
+internal fun AboutDialog(connection: BackendConnection?, close: () -> Unit) {
     var showConnection by rememberSaveable { mutableStateOf(false) }
-    if (!open) return
     if (showConnection && connection != null) {
         ConnectionDialog(connection) { showConnection = false }
         return
@@ -65,7 +69,7 @@ internal fun AboutButton(connection: BackendConnection?, enabled: Boolean) {
         }
     }
     AlertDialog(
-        onDismissRequest = { open = false },
+        onDismissRequest = close,
         title = { Text("About ${stringResource(R.string.app_name)}") },
         text = {
             SelectionContainer {
@@ -81,6 +85,6 @@ internal fun AboutButton(connection: BackendConnection?, enabled: Boolean) {
         dismissButton = {
             if (connection != null) TextButton(onClick = { showConnection = true }) { Text("Connection") }
         },
-        confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } }
+        confirmButton = { TextButton(onClick = close) { Text("Close") } }
     )
 }

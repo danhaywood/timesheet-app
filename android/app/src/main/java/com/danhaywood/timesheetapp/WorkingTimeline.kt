@@ -308,6 +308,7 @@ internal class WorkingTimeline(
     private fun committed(edit: Edit) {
         checkNotNull(day).publish(edit.next, edit.kind, edit.changes)
         pending = null
+        editorConflict = false
         status = StorageStatus.Ready
         observe()
     }
