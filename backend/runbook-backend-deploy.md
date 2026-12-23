@@ -123,26 +123,75 @@ On the [DNS page](https://login.tailscale.com/admin/dns), enable MagicDNS and HT
 
 ## 3. Restrict who can connect
 
-**Mac browser** — open [Access controls](https://login.tailscale.com/admin/acls) and save a copy of your existing policy.
-Use the login shown for your user and the mini’s actual `tailscale ip -4` address.
-Here is a [grant example](https://tailscale.com/docs/reference/examples/grants) for a new personal tailnet.
+All three devices use the same Tailscale login.
+Use device addresses to distinguish the Pixel from the MacBook.
+
+| Source | Destination | New connections allowed over Tailscale |
+| --- | --- | --- |
+| Pixel 6 Pro | Ubuntu mini | HTTPS on TCP 443 |
+| MacBook Pro | Ubuntu mini | SSH on TCP 22 and HTTPS on TCP 443 |
+| All other pairs | | None |
+
+The mini can reply to requests but cannot initiate connections to the Pixel or MacBook over Tailscale.
+These rules apply to the tailnet only.
+They leave ordinary LAN access and the mini’s outbound Internet access unchanged.
+
+**Mac browser** — check the addresses below against the [Machines page](https://login.tailscale.com/admin/machines) and confirm the mini is unshared.
+Keep a working LAN SSH session open while you change the policy.
+Open [Access controls](https://login.tailscale.com/admin/acls) and save a copy of the current policy.
+
+Use the following sections in the policy editor.
+Replace the default allow-all grant and remove any overlapping broad grants or legacy ACLs.
+[Tailscale combines matching permissions](https://tailscale.com/docs/reference/syntax/grants), so adding these rules alongside an allow-all rule would leave every device connected.
+Preserve unrelated settings and merge entries into existing sections without duplicating keys.
+The [policy tests](https://tailscale.com/docs/reference/syntax/policy-file#tests) check representative allowed and denied connections whenever the policy changes.
 
 ```json
 {
-  "hosts": { "timesheet-mini": "100.101.102.103" },
+  "hosts": {
+    "mini": "100.69.13.119",
+    "macbook": "100.70.39.118",
+    "pixel": "100.124.200.120"
+  },
   "grants": [
-    { "src": ["dan@example.org"], "dst": ["timesheet-mini"], "ip": ["tcp:443"] }
+    { "src": ["pixel"], "dst": ["mini"], "ip": ["tcp:443"] },
+    { "src": ["macbook"], "dst": ["mini"], "ip": ["tcp:22", "tcp:443"] }
+  ],
+  "tests": [
+    {
+      "src": "pixel",
+      "proto": "tcp",
+      "accept": ["mini:443"],
+      "deny": ["mini:22", "mini:8080", "macbook:22", "macbook:443"]
+    },
+    {
+      "src": "macbook",
+      "proto": "tcp",
+      "accept": ["mini:22", "mini:443"],
+      "deny": ["mini:8080", "pixel:443"]
+    },
+    {
+      "src": "mini",
+      "proto": "tcp",
+      "deny": ["macbook:22", "macbook:443", "pixel:443"]
+    }
   ]
 }
 ```
 
-On an existing tailnet, merge the host alias and grant into the existing policy.
-[Grants are additive](https://tailscale.com/docs/features/access-control/grants).
-Remove or narrow any default allow-all rule or other ACL or grant that would still give other users access to this mini.
-Check machine sharing as well.
-Preserve existing SSH grants if you rely on tailnet SSH connectivity.
-Review the console’s policy preview before saving and recheck that you can still open an SSH session.
-If another administrator controls the policy, have them confirm the restriction before starting Serve.
+Review the policy preview, resolve any failing tests and save.
+If a device is replaced or re-enrolled, verify its address and update the corresponding alias.
+
+**Mac, second terminal** — verify ordinary SSH over the mini’s Tailscale address before closing your LAN session.
+Check the host key against the mini’s known fingerprint if prompted.
+
+```sh
+ssh danhaywood@100.69.13.119 hostname
+```
+
+Expect `dans-mac-mini-ubuntu`.
+If the connection fails, use the open LAN session to check SSH and restore the saved policy if needed.
+Step 7 checks MacBook HTTPS after enabling Serve and step 9 checks the Pixel over cellular.
 
 **Mini** — obtain the exact origin for the browser protection check.
 
@@ -276,14 +325,14 @@ curl -sS -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
 Expect an active service, only `127.0.0.1:8080`, a nonempty database file, an editor link and HTTP 401.
 If the listener shows `0.0.0.0`, `*` or `[::]`, stop the service and investigate overrides before continuing.
 
-**Mac** — substitute the actual LAN and tailnet addresses.
+**Mac** — replace the example LAN address with the mini’s actual LAN address.
 Both connections must fail without an HTTP response, even a 401.
 Also check the router for port forwarding and public IPv6 exposure.
 From outside the LAN with Tailscale disconnected verify the application cannot be reached on the mini’s public route on ports 443 or 8080.
 
 ```sh
 curl --connect-timeout 4 http://192.168.1.25:8080/
-curl --connect-timeout 4 http://100.101.102.103:8080/
+curl --connect-timeout 4 http://100.69.13.119:8080/
 ```
 
 ## 7. Publish private HTTPS and verify the boundary
@@ -320,8 +369,8 @@ my_week
 
 Expect the editor link, a Wicket sign-in redirect on the same private HTTPS hostname and HTTP 403 for mobile.
 Never use `curl -k`.
-Check that a device outside the grant cannot open the site.
-Do not expand the policy to perform a denial test.
+Both the MacBook and Pixel have HTTPS access.
+If another tailnet device is available, verify it cannot open the site.
 
 ## 8. Create the first week
 
@@ -403,8 +452,8 @@ The eventual Android client should send only the private HTTPS request with the 
 A local disconnect should clear the preview and preserve offline work and bound server references.
 
 **If a device is lost**, remove it in the Tailscale admin console.
-Rehearse this with a disposable device and verify it loses access.
-A login covers all authorised devices belonging to that user.
+Remove its host alias and corresponding grants and tests from the policy before reusing the address.
+Both the Pixel and MacBook can request the same mobile week because both have HTTPS access and present the same Tailscale login.
 Clear the owner binding before changing or reassigning the email.
 To suspend mobile access for everyone, set `TIMESHEET_MOBILE_ENABLED=false` and restart the service.
 Keep Serve and the private origin for browser access.
