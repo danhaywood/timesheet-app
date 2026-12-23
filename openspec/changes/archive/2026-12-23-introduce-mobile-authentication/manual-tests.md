@@ -4,8 +4,8 @@
 
 Run commands from the worktree root with JDK 21.
 For local fixture checks use `mvn -o -f backend/pom.xml -Dtest=MobileAccessTest,EditorTest,EditorRestartTest -Dsurefire.failIfNoSpecifiedTests=false verify` after warming dependencies.
-For network checks use a disposable instance and the [Ubuntu Mac mini guide](../../../backend/runbook-backend-deploy.md).
-Use the curl request in that guide with the [Apollo body](../../../contract/graphql/samples/mobile.apollo.json).
+For network checks use a disposable instance and the [Ubuntu Mac mini guide](../../../../backend/runbook-backend-deploy.md).
+Use the curl request in that guide with the [Apollo body](../../../../contract/graphql/samples/mobile.apollo.json).
 The example Monday is 14 December 2026.
 Use a user-owned Mac and Pixel and a disposable test device for removal.
 The Android preview is deferred to 24c.7.
@@ -37,7 +37,7 @@ Result:
 
 **Given** the MobileAccessTest fixture in which Dan and Seb share TDA2 on Sunday 20 December and only DSP and UNUSED are granted.
 
-**When** you run the local fixture checks and compare the accepted result with the [captured week](../../../contract/graphql/samples/mobile.response.json).
+**When** you run the local fixture checks and compare the accepted result with the [captured week](../../../../contract/graphql/samples/mobile.response.json).
 
 **Then** the week includes Dan, an unused client, inactive OLD and WI#001 but excludes Seb’s half hour, ECP and PRIVATE.
 The following week has seven absent dates.

@@ -93,7 +93,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **24c.4** [Adopt generated read models in Compose Web](../changes/archive/2026-12-22-adopt-shared-dtos-in-web/proposal.md) on `backend` (completed 2026-12-22)
 - **24c.5** [Align Android storage and editing with the contract](../changes/archive/2026-12-22-align-android-timesheet-domain/proposal.md) on `main` (completed 2026-12-22)
 - **24c.5a** [Simplify timesheet identity and ticket capture](../changes/archive/2026-12-23-simplify-timesheet-identity/proposal.md) on `backend` (completed 2026-12-23)
-- **24c.6** [Introduce owner-scoped mobile authentication](../changes/introduce-mobile-authentication/proposal.md) on `backend`
+- **24c.6** [Introduce owner-scoped mobile authentication](../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.7** [Connect Android and download a read-only week](connect-android-read-only/proposal.md) on `main`
 - **24d** [Upload edits and synchronise incremental changes](sync-android-edits/proposal.md)
 - **24e** [Resolve conflicts and synchronise in the background](resolve-sync-conflicts/proposal.md)
