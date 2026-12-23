@@ -5,7 +5,10 @@ Keeping the same day and visible time while switching makes differences easy to 
 
 ## What Changes
 
-- Add a compact, one-tap Local / Server selector to the working timeline status row (Option D).
+- Give the timeline more room with a two-row header and a one-tap phone / cloud selector for Local and Server, using one current-source button on the Pixel and two segments on wider screens.
+- Group date navigation, calendar Today, history or Refresh, source selection and overflow on the first row.
+- Share the second row between zoom and compact status, replacing it with contextual controls during edits.
+- Move Projects and Totals into Local overflow and offer Connection and About in both sources, retaining About → Connection.
 - Share the selected calendar date, zoom and vertical scroll position in both directions.
 - Download the selected week on demand, reuse it in memory across repeated switches and offer explicit Refresh.
 - Show one read-only server day with activity details and unscheduled work, plus the verified owner and time of the last successful download.
@@ -20,8 +23,9 @@ Keeping the same day and visible time while switching makes differences easy to 
 
 ### Modified Capabilities
 
-None.
-The existing offline editor and sample retain their behaviour.
+- `daily-timeline` separates date navigation from zoom while retaining accessible controls, offline editing and the existing debug sample.
+
+The connection settings remain available from About.
 The connection check still discards its payload, and a separate preview request uses the verified binding.
 
 ## Impact

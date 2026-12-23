@@ -14,26 +14,46 @@ Exclude a seven-column calendar, automatic reconciliation, persistent caching, b
 
 ## Decisions
 
-### Put Option D in the existing status area
+### Keep the working header to two rows
 
-Keep Today, date navigation, zoom and About in place.
-Use Material 3 single-choice segmented buttons with labelled, accessible selected state.
-Reserve equal header height across modes where possible so the grid stays aligned.
+The first row keeps navigation and the source selector within one tap.
+The second gives zoom roughly three quarters of the width and status the remaining quarter.
+The sketches show the Pixel layout with words for icons.
 
 ```text
-Local                                  Server
-Today     150%      Undo Redo About    Today     150%       Refresh About
- ‹ 14 Dec ›      − ━━━━━●━ +            ‹ 14 Dec ›      − ━━━━━●━ +
-[✓ Local | Server ] Totals Projects    [ Local |✓ Server ] Read-only
-Device only · 3 edits pending sync     Dan · Fetched 14 Dec 12:47
-───────────────────────────────────    ───────────────────────────────────
-14:00    TDA1              │ TDA1      14:00    TDA1
+Local
+ ‹ 14 Dec ›   Today    ↶    ↷        [Phone]     ⋮
+ 100%   − ─────────────●──────── +   Saved locally
+                                     3 pending
+──────────────────────────────────────────────────
+Server
+ ‹ 14 Dec ›   Today       ⟳           [Cloud]    ⋮
+ 100%   − ─────────────●──────── +   Read-only
+                                     17:47
+──────────────────────────────────────────────────
 ```
 
-Keep the existing local save messages, pending count and recovery actions distinct.
-Wrap controls on narrower screens or at large font sizes while preserving 48 dp touch targets.
-Give active edits, pending selections and save recovery priority over switching.
-A separate preview screen would require coordinating two navigation histories and a menu would add a tap to every comparison.
+Keep the date tappable for the picker and use a calendar icon for Today.
+Reserve the same width for adjacent Undo and Redo in Local and a centred Refresh in Server.
+Anchor source selection and overflow at the trailing edge.
+At the Pixel’s 411 dp width show one 48 dp button depicting the current source, phone for Local or cloud for Server.
+A tap switches to the other source and the tooltip and accessible action name the destination.
+Show both segments when the width accommodates the date and nine distinct controls.
+Use a filled selected segment, a non-colour selection cue and accessible selected state.
+Give each icon an accessible name and long-press tooltip, including Local and Server for the source buttons.
+
+Use the same two-line status height in both sources to avoid shifting the grid.
+Keep percentage reset, minus, slider and plus directly accessible.
+Show local save state and pending count separately, or Read-only and the last successful fetch time.
+Tapping status reveals the full message, including verified owner and full fetch date and time for a downloaded week.
+Keep server loading, error, retry and empty-day feedback visible in the preview body when necessary.
+Temporarily replace the second row with contextual editing or save recovery actions and guard source changes until the operation is resolved.
+Keep 48 dp touch targets and allow wrapping on narrower displays or with enlarged text.
+
+Offer Projects and Totals only in Local overflow.
+In Server overflow show Off grid with a count when there is work outside the grid.
+Both menus offer Connection and About and the existing About → Connection route remains available.
+Leave the isolated debug sample unchanged.
 
 ### Keep the viewport independent of the data
 

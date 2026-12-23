@@ -23,3 +23,10 @@
 - [x] 4.2 Use a populated Room test store to verify unchanged bookings, catalogue, totals, references, pending payloads and same-day Undo and Redo across preview outcomes.
 - [x] 4.3 Run the Android debug build, unit tests and emulator suite using the documented device selection procedure.
 - [x] 4.4 Document a Pixel rehearsal in manual-tests.md covering a known server booking, repeated comparison, web changes followed by Refresh, offline return and disconnect, distinguishing verified results from untested expectations.
+
+## 5. Compact the working header after the first Pixel rehearsal
+
+- [ ] 5.1 Arrange date navigation, calendar Today, history or centred Refresh, the fixed phone / cloud switch (one current-source button on the Pixel and two segments where space permits) and overflow in row one, with zoom and status sharing row two approximately 75/25.
+- [ ] 5.2 Add source-specific overflow actions, direct Connection and About access, compact status with tappable details and second-row contextual controls while preserving edit and recovery guards.
+- [ ] 5.3 Add accessible icon names, tooltips, selected-state cues, 48 dp targets and responsive wrapping, update affected Compose tests and rerun the Android build, unit and emulator suites for layout, menus, editing, switching and viewport retention.
+- [ ] 5.4 Update manual-tests.md and repeat the Pixel rehearsal in both sources, checking two-row alignment, off-grid access, status details, enlarged text, editing and unchanged pending work.
