@@ -63,17 +63,18 @@ sudo apt-get update
 sudo apt-get install -y git ca-certificates curl less openssl python3 unzip openjdk-21-jdk-headless maven
 ```
 
-If `~/timesheet-app` is already your deployment clone, skip the clone command and use the [upgrade commands](#11-upgrade-or-roll-back) to bring it up to date.
+If `~/repos/github/danhaywood/timesheet-app` is already your deployment clone, skip the clone command and use the [upgrade commands](#11-upgrade-or-roll-back) to bring it up to date.
 Keep this checkout dedicated to deployment.
 
 ```bash
-git clone --branch main git@github.com:danhaywood/timesheet-app.git "$HOME/timesheet-app"
+mkdir -p "$HOME/repos/github/danhaywood"
+git clone --branch main git@github.com:danhaywood/timesheet-app.git "$HOME/repos/github/danhaywood/timesheet-app"
 ```
 
 Check the repository and release before continuing.
 
 ```bash
-cd "$HOME/timesheet-app"
+cd "$HOME/repos/github/danhaywood/timesheet-app"
 git remote get-url origin
 git status -sb
 git log -1 --oneline
@@ -163,7 +164,7 @@ The web wrapper downloads Gradle automatically.
 The Kotlin build uses a Gradle heap of up to 3 GiB, so check available memory if the build is killed.
 
 ```bash
-SRC="$HOME/timesheet-app"
+SRC="$HOME/repos/github/danhaywood/timesheet-app"
 cd "$SRC"
 REV=$(git rev-parse HEAD)
 git status -sb
@@ -526,7 +527,7 @@ sudo mv -T /var/lib/timesheet-rehearsal "$RESTORE/tested-data"
 Check the deployment clone before pulling.
 
 ```bash
-cd "$HOME/timesheet-app"
+cd "$HOME/repos/github/danhaywood/timesheet-app"
 git status -sb
 git remote get-url origin
 ```
