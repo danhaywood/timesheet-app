@@ -20,6 +20,29 @@ class DaySaveTest {
         return Json.parseToJsonElement(input).jsonObject.getValue("patch").jsonObject
     }
 
+    @Test fun transferRetryAndConflict() {
+        val destination = entry.copy(id = id(4), links = emptyList(), start = null)
+        val move = command.copy(base = base.copy(entries = listOf(entry, destination)), patch = DayPatch(),
+            target = project, transfer = LinkTransfer(link.id, destination.id), ticketVersions = mapOf(link.ticket to 2L))
+        val sent = DaySave(move)
+        val replay = DaySave.restore(sent.input)
+        assertEquals(sent.body, replay.body)
+        val conflict = buildJsonObject {
+            put("status", "conflict")
+            put("operation", move.operation)
+            put("revision", base.revision)
+            put("attempted", Json.parseToJsonElement(sent.input))
+            put("current", Json.encodeToJsonElement(base))
+            put("message", "Changed")
+        }
+        val result = replay.decode(buildJsonObject {
+            putJsonObject("data") { put("timesheet_WeeklyEditor__submit", conflict.toString()) }
+        }.toString())
+        assertEquals(move, assertIs<SaveResult.Conflict>(result).attempted)
+        assertFalse("target" in save.input || "transfer" in save.input || "ticketVersions" in save.input)
+        assertEquals(save.input, DaySave.restore(save.input).input)
+    }
+
     @Test fun patchPresence() {
         assertEquals("""{"notes":null}""", wire(command.patch!!).toString())
         assertEquals("""{"tickets":[]}""", wire(DayPatch(tickets = Field.Set(emptyList()))).toString())

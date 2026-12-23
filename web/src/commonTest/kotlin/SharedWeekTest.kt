@@ -15,6 +15,9 @@ class SharedWeekTest {
             "clients":[],"projects":[],"tickets":[],"days":[$days]
         }}}}}"""
         val week = request.decode(response.encodeToByteArray())
-        assertEquals(dates, week.days!!.requireNoNulls().map { it.date })
+        assertEquals(dates, ConnectedWeek(week, mapOf(owner to "Dan")).days.map { it.date })
+        assertFails { request.decode(response.replace("2027-01-03", "2027-01-02").encodeToByteArray()) }
+        assertFails { request.decode(response.replace(owner, owner.dropLast(1) + "2").encodeToByteArray()) }
+        assertFails { request.decode(response.replace(",\"tickets\":[]", "").encodeToByteArray()) }
     }
 }

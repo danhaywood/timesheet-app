@@ -50,21 +50,23 @@ public class WeeklyEditor {
     }
 
     // Keep the editor operations available to GraphQL and out of Wicket menus.
-    public boolean hideWeek() { return org.apache.wicket.request.cycle.RequestCycle.get() != null; }
-    public boolean hideTypedWeek() { return hideWeek(); }
-    public boolean hideSubmit() { return hideWeek(); }
+    public boolean hideOwnerChoices() { return org.apache.wicket.request.cycle.RequestCycle.get() != null; }
 
     @Action(semantics = SemanticsOf.SAFE)
-    public String week(@Parameter(maxLength = 250000) String request) {
-        var query = JSON.readTree(request);
-        var owners = scope();
-        if (owners.isEmpty()) return "{\"owners\":[]}";
-        var owner = query.hasNonNull("owner") ? resolve(owners, query.get("owner").asString())
-                : TimesheetOwner.preferred(owners, users.currentUserName().orElseThrow());
-        var monday = LocalDate.parse(query.required("monday").asString());
-        if (monday.getDayOfWeek() != DayOfWeek.MONDAY) throw new IllegalArgumentException("Choose Monday");
-        return JSON.writeValueAsString(WeekView.read(owners, owner, monday, projects, days(owner, monday)));
+    public String ownerChoices() {
+        var scope = permissions();
+        var allowed = projects.owners().stream().filter(scope::allows)
+                .sorted(Comparator.comparing(TimesheetOwner::getName)).toList();
+        var result = JSON.createObjectNode();
+        var choices = result.putArray("owners");
+        allowed.forEach(o -> choices.addObject().put("id", o.getUuid()).put("name", o.getName()));
+        if (!allowed.isEmpty())
+            result.put("preferred", TimesheetOwner.preferred(allowed, users.currentUserName().orElseThrow()).getUuid());
+        return result.toString();
     }
+
+    public boolean hideTypedWeek() { return hideOwnerChoices(); }
+    public boolean hideSubmit() { return hideOwnerChoices(); }
 
     @Action(semantics = SemanticsOf.SAFE)
     public TypedWeek typedWeek(String owner, String monday) {

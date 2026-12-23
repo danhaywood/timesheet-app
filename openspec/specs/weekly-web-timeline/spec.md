@@ -4,9 +4,7 @@
 
 Let an authorised operator view and edit a week of activities, times and ticket links alongside Wicket.
 Show a read-only sample week in a standalone desktop browser so users can compare daily activities and project totals without a backend.
-
 ## Requirements
-
 ### Requirement: Independent browser preview
 The web project SHALL launch from Gradle and provide an IntelliJ run configuration for the same preview without an Android device or running backend.
 
@@ -89,3 +87,40 @@ The editor SHALL offer tickets from all projects of the activity's client, allow
 #### Scenario: Remove the last ticket
 - **WHEN** the operator explicitly clears all links from a DSP activity
 - **THEN** its time remains and the editor shows the missing work item
+
+### Requirement: Validated connected reads
+
+The connected editor SHALL obtain owner choices independently and display only a complete shared Apollo week for the current request.
+
+#### Scenario: Select a week
+
+- **WHEN** the editor opens with an authorised preference or the operator switches owners
+- **THEN** it loads the chosen owner's Monday through Sunday including unscheduled work and empty dates
+- **AND** an empty owner list clears private data and prevents a weekly request
+
+#### Scenario: Reject unusable results
+
+- **WHEN** a reply contains GraphQL errors, omits a selected field or differs from the requested owner or Monday
+- **THEN** the editor offers retry without publishing any part of that result
+- **AND** a delayed discovery or week reply cannot override a later selection
+
+#### Scenario: Preserve an exact revision
+
+- **WHEN** a valid response contains day revision 9007199254740993
+- **THEN** the draft and encoded Save retain that exact integer
+
+### Requirement: Connected editing intent
+
+The editor SHALL retain the original comparison data and use explicit commands and results for corrections, transfers, retries and conflict resolution.
+
+#### Scenario: Correct a project or transfer a link
+
+- **WHEN** the operator selects a replacement project or explicitly moves a link to another activity on the same day
+- **THEN** the editor submits one command with the affected original dependencies and reloads both affected views after acceptance
+- **AND** a rejected change retains the draft for correction
+
+#### Scenario: Retry and resolve
+
+- **WHEN** a save reply is lost or incomplete
+- **THEN** retry resends the identical command and operation UUID
+- **AND** a conflict shows base, attempted and current values and preserves the draft until discard or correction against refreshed data with a new UUID

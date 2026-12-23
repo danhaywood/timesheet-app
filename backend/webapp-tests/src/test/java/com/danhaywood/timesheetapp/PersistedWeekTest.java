@@ -71,7 +71,7 @@ class PersistedWeekTest {
 
     @Test void applicationSchema(@Autowired GraphQlSource source) throws Exception {
         var schema = new SchemaPrinter().print(source.schema());
-        assertThat(schema).contains("typedWeek(monday: String!, owner: String!)").doesNotContain("trial_");
+        assertThat(schema).contains("typedWeek(monday: String!, owner: String!)").doesNotContain("trial_", "week(request: String!");
         snapshot("schema.graphqls", schema);
         snapshot("TypedWeek.graphql", EditorAccess.TYPED_WEEK);
     }
@@ -109,6 +109,8 @@ class PersistedWeekTest {
         var request = request(scope.owners().iterator().next(), MONDAY);
         var response = post(client, request);
         var actual = week(response);
+        var apollo = JSON.readTree(EXPORT.resolve("samples/" + name + ".apollo.json").toFile());
+        assertThat(week(post(client, (ObjectNode) apollo))).isEqualTo(actual);
         var expected = JSON.readTree(CONTRACT.resolve("src/test/resources/" + name + ".json").toFile());
         for (var project : actual.required("projects")) {
             var rows = project.required("aliases");
@@ -162,14 +164,32 @@ class PersistedWeekTest {
         }
     }
 
+    @Test void scopedChoices() throws Exception {
+        var body = JSON.createObjectNode().put("query", EditorAccess.OWNERS);
+        try (var browser = EditorTest.login(port)) {
+            grants.scope = DAN;
+            var path = "/data/simple/timesheet_WeeklyEditor/ownerChoices";
+            var choices = JSON.readTree(JSON.readTree(post(browser, body).body()).at(path).asString());
+            assertThat(choices.required("owners").size()).isOne();
+            assertThat(choices.at("/owners/0/id").asString()).isEqualTo(id(1));
+            assertThat(choices.required("preferred").asString()).isEqualTo(id(1));
+            grants.scope = new WeekGrants.Scope(false, Set.of(), Set.of(), Set.of(), Set.of());
+            assertThat(JSON.readTree(post(browser, body).body()).at(path).asString()).isEqualTo("{\"owners\":[]}");
+        }
+    }
+
     @Test void rejectOutsideScope() throws Exception {
         grants.scope = DAN;
         try (var browser = EditorTest.login(port)) {
+            var save = JSON.createObjectNode().put("query", EditorAccess.SAVE);
+            save.putObject("variables").put("input", JSON.createObjectNode().put("owner", id(1))
+                    .put("operation", id(83)).toString());
+            assertThat(post(browser, save).body()).contains("errors").doesNotContain("accepted", "TDA1");
             var denied = post(browser, request(id(50), MONDAY));
             assertThat(denied.body()).contains("errors").doesNotContain("Seb", "TDA1", "WI#001");
-            var legacy = JSON.createObjectNode().put("query", EditorAccess.WEEK);
+            var legacy = JSON.createObjectNode().put("query", EditorTest.WEEK);
             legacy.putObject("variables").put("input", "{\"monday\":\"2026-12-14\"}");
-            assertThat(post(browser, legacy).body()).contains("errors").doesNotContain("Seb", "TDA1");
+            assertThat(post(browser, legacy).statusCode()).isEqualTo(403);
             grants.scope = new WeekGrants.Scope(false, DAN.owners(), DAN.clients(), DAN.projects(), Set.of());
             assertThat(post(browser, request(id(1), MONDAY)).body()).contains("errors").doesNotContain("Design", "TDA1");
         }

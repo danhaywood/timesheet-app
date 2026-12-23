@@ -59,6 +59,12 @@ public class ActivityTicket extends RecordBase {
         return allocatedSeconds == null ? null : Math.toIntExact(allocatedSeconds / 60);
     }
 
+    void reassign(Activity destination) {
+        activity.detach(this);
+        activity = destination;
+        destination.receive(this);
+    }
+
     @Action public Activity unlink() {
         activity.getDay().changed(activity);
         activity.detach(this);

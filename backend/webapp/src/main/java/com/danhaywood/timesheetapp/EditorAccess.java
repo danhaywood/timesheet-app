@@ -24,7 +24,7 @@ import reactor.core.publisher.Mono;
 @Component
 @Order(10)
 public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInterceptor {
-    static final String WEEK = "query Week($input:String!){simple{timesheet_WeeklyEditor{week(request:$input)}}}";
+    static final String OWNERS = "query Owners{simple{timesheet_WeeklyEditor{ownerChoices}}}";
     static final String SAVE = "mutation Save($input:String!){timesheet_WeeklyEditor__submit(command:$input)}";
     static final String TYPED_WEEK = """
             query TypedWeek($owner: String!, $monday: String!) {
@@ -130,8 +130,11 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
         var vars = graph.getVariables();
         try {
             var operation = compact(document);
-            if (WEEK.equals(operation) || SAVE.equals(operation))
-                return vars.get("input") instanceof String input && input.length() <= 250000;
+            if (OWNERS.equals(operation))
+                return vars.isEmpty() && (graph.getOperationName() == null || "Owners".equals(graph.getOperationName()));
+            if (SAVE.equals(operation))
+                return (graph.getOperationName() == null || "Save".equals(graph.getOperationName()))
+                        && vars.size() == 1 && vars.get("input") instanceof String input && input.length() <= 250000;
 
             if (!TYPED_DOCUMENT.equals(operation)
                     || graph.getOperationName() != null && !"TypedWeek".equals(graph.getOperationName())

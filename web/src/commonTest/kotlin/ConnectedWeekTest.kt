@@ -1,7 +1,8 @@
 package timesheet
 
 import kotlinx.datetime.LocalDate
-import kotlinx.serialization.json.*
+import timesheet.shared.*
+import timesheet.shared.graphql.TypedWeekQuery.*
 import kotlin.test.*
 
 class ConnectedWeekTest {
@@ -12,148 +13,140 @@ class ConnectedWeekTest {
         assertEquals(LocalDate(2026, 12, 21), initialMonday("2026-02-31", today))
     }
 
-    private fun sample(step: Int, timed: Boolean, vararg seconds: Int): ConnectedWeek {
-        val rows = seconds.mapIndexed { i, s ->
-            """{"id":"$i","project":"p","seconds":$s,"start":${if (timed) 21300 else null},"links":[]}"""
-        }.joinToString()
-        return ConnectedWeek(Json.parseToJsonElement("""{"owner":"o","owners":[{"id":"o","minutes":${step == 60},"step":$step}],
-            "projects":[{"id":"p","active":false}],"tickets":[],"days":[{"entries":[$rows]}]}""").jsonObject)
+    private val owner = "00000000-0000-0000-0000-000000000001"
+    private val op = "00000000-0000-0000-0000-000000000002"
+    private val revision = 9007199254740993L
+
+    private fun sample(step: Long = 900, prefix: String? = "WI#", links: List<Link> = emptyList(),
+                       vararg seconds: Long): ConnectedWeek {
+        val rows = seconds.mapIndexed { index, amount ->
+            Activity("a$index", 4, "p", if (step == 60L) 21300 else null, amount, null,
+                false, if (index == 0) links else emptyList())
+        }
+        val projects = listOf("p", "q", "r").mapIndexed { i, id ->
+            Project(id, 3, if (id == "r") "b" else "a", id, null, emptyList(), "#333333", i, id != "p")
+        }
+        return ConnectedWeek(TypedWeek(Owner(owner, 1, "Dan", true, step, step == 60L),
+            listOf(Client("a", 9, "DSP", true, "ITEMISED", prefix), Client("b", 1, "ECP", true, "OPTIONAL", null)),
+            projects, listOf(Ticket("t", 6, "a", "WI#001", null, null), Ticket("old", 5, "a", "001", null, null)),
+            listOf(Day("2026-12-14", "d", revision, rows))), mapOf(owner to "Dan"))
     }
 
+    private fun ConnectedWeek.draft() = Draft.open(this, days.single(), entries.first())
+
     @Test fun exactTotalsAndDrafts() {
-        val andi = sample(60, true, 5280, 4860, 3120, 1680)
+        val andi = sample(60, null, emptyList(), 5280, 4860, 3120, 1680)
         assertEquals("4.15", hours(andi.total))
         assertEquals(andi.total, andi.projectTotal("p"))
-        assertEquals("", Draft.open(andi, andi.days.first(), null).project)
-        for (week in listOf(sample(60, true, 12900), sample(1800, false, 5400), sample(900, false, 2700))) {
-            val row = week.entries.first()
-            val draft = Draft.open(week, week.days.first(), row)
-            val patch = draft.copy(notes = "Edited").command(week, "id").getValue("patch").jsonObject
-            assertEquals(row.seconds, patch.seconds)
-            assertFalse("tickets" in patch)
-            assertNull(row.text("notes"))
+        assertEquals("q", Draft.open(andi, andi.days.first(), null).project)
+        for (week in listOf(sample(60, null, emptyList(), 12900), sample(1800, null, emptyList(), 5400))) {
+            val draft = week.draft()
+            val command = draft.copy(notes = "Edited").command(week, op)
+            assertEquals(DayPatch(notes = Field.Set("Edited")), command.patch)
+            assertEquals(revision, command.base.revision)
+            assertTrue(revision.toString() in DaySave(command).input)
+            assertEquals(9L, command.project.clientVersion)
             if (week.minuteRule) assertEquals("09:30", draft.until)
-            else assertFails { draft.copy(amount = "0.11").command(week, "id") }
+            else {
+                assertNull(draft.row!!.start)
+                assertFails { draft.copy(amount = "1.25").command(week, op) }
+            }
         }
         assertEquals(86400, parseTime("24:00"))
     }
 
-    @Test fun correctAfterConflictOrDiscard() {
-        val week = sample(60, true, 12900)
-        val day = week.days.single()
-        val row = week.entries.single()
-        val original = Draft.open(week, day, row)
-        val draft = original.copy(notes = "mine")
-        val current = JsonObject(day + ("entries" to JsonArray(listOf(JsonObject(row + ("notes" to JsonPrimitive("theirs")))))))
-        val conflict = buildJsonObject {
-            put("operation", "first")
-            put("revision", 2)
-            put("status", "conflict")
-            put("current", current)
-        }
-        val reply = buildJsonObject { putJsonObject("data") { put("timesheet_WeeklyEditor__submit", conflict.toString()) } }
-        val base = response(reply.toString(), "first").getValue("current").jsonObject
-        val latest = base.list("entries").single()
-        val corrected = draft.refreshed(week, base)!!.command(week, "second")
-        assertEquals("second", corrected.text("operation"))
-        assertEquals(current, corrected["base"])
-        assertEquals("mine", corrected.getValue("patch").jsonObject.text("notes"))
-        assertEquals("theirs", Draft.open(week, base, latest).notes)
-        assertEquals(original, Draft.open(week, day, row))
+    @Test fun transfersAndCorrections() {
+        val week = sample(900, "WI#", listOf(Link("l", 7, "t", 900)), 900, 900)
+        val original = week.draft()
+        val change = original.selectProject(week, "q").command(week, op)
+        assertEquals("p", change.project.id)
+        assertEquals("q", change.target?.id)
+        assertEquals(Field.Unchanged, change.patch?.tickets)
+        assertEquals(mapOf("t" to 6L), change.ticketVersions)
+        val move = original.copy(transfer = LinkTransfer("l", "a1")).command(week, op)
+        assertEquals(900L, move.base.entries.first().links.single().seconds)
+        assertEquals("a1", move.transfer?.destination)
+        assertEquals(DayPatch(), move.patch)
+        assertEquals(Field.Set(emptyList()), original.copy(tickets = emptySet()).command(week, op).patch?.tickets)
     }
 
-    @Test fun preserveConcurrentLinksAndProtectDirtyDrafts() {
-        val week = sample(60, true, 12900)
-        fun day(links: String) = Json.parseToJsonElement("""{"entries":[
-            {"id":"a","project":"p","start":0,"seconds":60,"links":[$links]},
-            {"id":"b","project":"p","start":60,"seconds":60,"links":[]}
-        ]}""").jsonObject
-        val before = day("""{"ticket":"A"},{"ticket":"D"}""")
-        val now = day("""{"ticket":"A"},{"ticket":"C","seconds":60}""")
-        val original = Draft.open(week, before, before.list("entries").first())
+    @Test fun rebasePreservesIntentAndConcurrentAllocations() {
+        val week = sample(900, null, listOf(Link("l", 7, "old", null)), 900, 900)
+        val draft = week.draft()
+        val row = draft.row!!.copy(notes = "theirs", start = 0)
+        val before = draft.day.copy(entries = listOf(row, week.entries.last().copy(start = 900)))
+        val original = Draft.open(week, before, row)
         assertTrue(original.canMoveBoundary(week))
-        assertFalse(original.copy(notes = "unsaved").canMoveBoundary(week))
-        val draft = original.copy(tickets = setOf("B","D"))
-        assertFalse(draft.canMoveBoundary(week))
-        val refreshed = draft.refreshed(week, now)!!
-        assertEquals(setOf("B","C"), refreshed.tickets)
-        assertEquals("60", refreshed.row!!.list("links").last().text("seconds"))
-    }
-
-    @Test fun changingPrefixCannotRewriteOrLoseStagedNumbersOnRefresh() {
-        val week = sample(900, false, 2700)
-        val project = JsonObject(week.projects.getValue("p") + ("ticketPrefix" to JsonPrimitive("WI#")))
-        val fresh = ConnectedWeek(JsonObject(week.data + ("projects" to JsonArray(listOf(project)))))
-        val draft = Draft.open(week, week.days.single(), week.entries.single())
-        for (number in listOf("001", "1".repeat(253))) {
-            val staged = draft.copy(number = number).addNumber(week)
-            val refreshed = staged.refreshed(fresh, fresh.days.single())!!
-            assertEquals(listOf(number), refreshed.newNumbers)
-            assertFailsWith<IllegalArgumentException> { refreshed.command(fresh, "retry") }
-        }
-    }
-
-    @Test fun prefixLookupCreationAndClientSwitch() {
-        val original = sample(900, false, 2700)
-        val week = ConnectedWeek(JsonObject(original.data + Json.parseToJsonElement("""
-            {"tickets":[{"id":"t","number":"WI#001","client":"a"},{"id":"old","number":"001","client":"a"}],
-             "projects":[{"id":"p","client":"a","ticketPrefix":"WI#"},{"id":"q","client":"b"}]}
-        """).jsonObject))
-        val draft = Draft.open(week, week.days.single(), week.entries.single())
-        val found = draft.copy(number = " 001 ").addNumber(week)
-        assertEquals(setOf("t"), found.tickets)
-        assertEquals(found, draft.copy(number = "wi#001").addNumber(week))
-        val staged = found.copy(number = "002").addNumber(week)
-        assertEquals(listOf("WI#002"), staged.newNumbers)
-        assertEquals(staged, staged.copy(number = "wi#002").addNumber(week))
-        assertEquals("001", staged.selectProject(week, "q").copy(number = "001").enteredNumber(week))
-        val patch = draft.copy(number = "003").command(week, "op").getValue("patch").jsonObject
-        assertEquals("WI#003", patch.list("tickets").single().text("number"))
-        assertFails { draft.copy(number = "1".repeat(253)).command(week, "op") }
-    }
-
-    @Test fun stageMultipleLabelsAndSubmitOnce() {
-        val original = sample(900, false, 2700)
-        val week = ConnectedWeek(JsonObject(original.data + Json.parseToJsonElement("""
-            {"tickets":[{"id":"t","number":"DEMO-1","client":"a"}],
-             "projects":[{"id":"p","client":"a"},{"id":"q","client":"a"},{"id":"r","client":"b"}]}
-        """).jsonObject))
-        val start = Draft.open(week, week.days.single(), week.entries.single())
-        val staged = start.copy(number = " demo-1 ").addNumber(week)
-            .copy(number = "T2").addNumber(week).copy(number = "t2").addNumber(week)
-            .copy(number = "t3").addNumber(week)
-        assertEquals(setOf("t"), staged.tickets)
-        assertEquals(listOf("T2", "T3"), staged.newNumbers)
-        assertEquals(staged.newNumbers, staged.selectProject(week, "q").newNumbers)
-        assertTrue(staged.selectProject(week, "r").newNumbers.isEmpty())
-        assertTrue(staged.selectProject(week, "r").tickets.isEmpty())
-        val patch = staged.copy(number = "t4").command(week, "save").getValue("patch").jsonObject
-        assertEquals(listOf("DEMO-1", "T2", "T3", "T4"), patch.list("tickets").map { it.text("number") })
-        val current = JsonObject(start.day + ("entries" to JsonArray(listOf(JsonObject(start.row!! +
-            ("links" to Json.parseToJsonElement("""[{"ticket":"t","seconds":900}]""")))))))
-        val pending = start.copy(newNumbers = listOf("demo-1", "T2"), number = "T3")
-        val refreshed = pending.refreshed(week, current)!!
+        assertFalse(original.copy(notes = "mine").canMoveBoundary(week))
+        val current = before.copy(entries = listOf(row.copy(links = listOf(LinkBase("new", 1, "t", 900)))))
+        val mine = original.copy(notes = "mine", tickets = emptySet())
+        val refreshed = mine.refreshed(week, current)!!
         assertEquals(setOf("t"), refreshed.tickets)
-        assertEquals(listOf("T2"), refreshed.newNumbers)
-        assertEquals("T3", refreshed.number)
-        val links = refreshed.command(week, "next").getValue("patch").jsonObject.list("tickets")
-        assertEquals(listOf("DEMO-1", "T2", "T3"), links.map { it.text("number") })
-        assertTrue(start.tickets.isEmpty())
-        assertTrue(start.newNumbers.isEmpty())
+        assertEquals(current, refreshed.command(week, op).base)
+        assertEquals(Field.Set("mine"), refreshed.command(week, op).patch?.notes)
+        assertNull(mine.refreshed(week, current.copy(entries = emptyList())))
+        assertEquals("theirs", original.notes)
     }
 
-    @Test fun lateAndPartialResponses() {
+    @Test fun prefixLookupAndMembership() {
+        val week = sample(900, "WI#", emptyList(), 2700)
+        val start = week.draft()
+        val found = start.copy(number = " 001 ").addNumber(week)
+        assertEquals(setOf("t"), found.tickets)
+        assertEquals(found, start.copy(number = "wi#001").addNumber(week))
+        val staged = found.copy(number = "002").addNumber(week).copy(number = "T2").addNumber(week)
+        assertEquals(listOf("WI#002", "T2"), staged.newNumbers)
+        assertEquals(staged, staged.copy(number = "wi#002").addNumber(week))
+        assertEquals(staged.newNumbers, staged.selectProject(week, "q").newNumbers)
+        assertTrue(staged.selectProject(week, "r").tickets.isEmpty())
+        assertEquals("001", staged.selectProject(week, "r").enteredNumber(week, "001"))
+        val membership = staged.copy(number = "T4").command(week, op).patch!!.tickets as Field.Set
+        assertEquals(listOf("WI#001", "WI#002", "T2", "T4"), membership.value.map { it.number })
+        assertFails { start.copy(number = "1".repeat(253)).command(week, op) }
+        val bare = sample(900, null, emptyList(), 2700)
+        val pending = bare.draft().copy(number = "002").addNumber(bare)
+        val refreshed = pending.refreshed(week, week.days.single())!!
+        assertEquals(listOf("002"), refreshed.newNumbers)
+        assertFails { refreshed.command(week, op) }
+    }
+
+    @Test fun concurrentAllocationCanBeKeptAfterClientSwitch() {
+        val week = sample(900, null, emptyList(), 900)
+        val draft = week.draft().selectProject(week, "r").copy(notes = "mine")
+        val fresh = sample(900, null, listOf(Link("l", 4, "t", 900)), 900)
+        val merged = draft.refreshed(fresh, fresh.days.single())!!
+        assertEquals(listOf("t"), merged.incompatibleTickets(fresh))
+        assertFails { merged.command(fresh, op) }
+        val kept = merged.keepSavedMembership().command(fresh, op)
+        assertNull(kept.target)
+        assertEquals(900L, kept.base.entries.single().links.single().seconds)
+        assertEquals(DayPatch(notes = Field.Set("mine")), kept.patch)
+        val removed = merged.copy(tickets = emptySet()).command(fresh, op)
+        assertEquals("r", removed.target?.id)
+        assertEquals(Field.Set(emptyList()), removed.patch?.tickets)
+    }
+
+    @Test fun deletionUsesSavedProjectAfterTentativeSwitch() {
+        val week = sample(900, null, emptyList(), 900)
+        val draft = week.draft().selectProject(week, "q")
+        val confirmation = draft.keepSavedMembership().copy(deleting = true)
+        val command = confirmation.command(week, op)
+        assertEquals("p", confirmation.project)
+        assertEquals(confirmation.project, command.project.id)
+        assertNull(command.target)
+        assertEquals(EditKind.DELETE, command.kind)
+    }
+
+    @Test fun gateOwnerChanges() {
         val gate = LoadGate()
         val first = gate.begin()
         val second = gate.begin()
         assertFalse(gate.current(first))
         assertTrue(gate.current(second))
-        val body = envelope(SAVE_QUERY, buildJsonObject { put("operation","same") })
-        assertEquals(body, envelope(SAVE_QUERY, buildJsonObject { put("operation","same") }))
-        assertFails { response("""{"errors":[{}],"data":{}}""", "same") }
-        val reply = """{"data":{"timesheet_WeeklyEditor__submit":"{\"operation\":\"same\",\"status\":\"accepted\",\"revision\":2}"}}"""
-        assertFails { response(reply, "different") }
-        assertFails { response(reply.replace("accepted", "conflict"), "same") }
-        assertEquals("accepted", response(reply, "same").text("status"))
+        assertNull(Choices(emptyMap(), null).select(owner))
+        val choices = Choices(mapOf(owner to "Dan", "s" to "Seb"), "s")
+        assertEquals("s", choices.select("removed"))
+        assertEquals(owner, choices.select(owner))
+        assertFails { Choices.decode("""{"errors":[{}],"data":{}}""".encodeToByteArray()) }
     }
 }

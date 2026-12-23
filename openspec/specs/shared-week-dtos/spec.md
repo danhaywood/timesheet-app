@@ -3,9 +3,7 @@
 ## Purpose
 
 Share generated Apollo weekly reads, validation and explicit Save codecs between Android and Compose Web.
-
 ## Requirements
-
 ### Requirement: Typed weekly exchange
 
 The shared library SHALL generate Apollo Kotlin models offline from the reviewed application schema and named week query.
@@ -70,3 +68,17 @@ The library SHALL provide explicit command, patch, conflict and receipt codecs c
 - **THEN** the original command and UUID are reused and only a complete accepted result with a matching operation UUID and nonnegative revision acknowledges it
 - **AND** a conflict preserves the attempted and current values for resolution
 - **AND** invalid results, partial replies and GraphQL errors leave the operation unacknowledged
+
+### Requirement: Explicit correction dependencies
+
+The shared Save codec SHALL preserve original project and ticket dependencies, destination project data and transfer identities in commands and attempted conflict values on JVM and WasmJS.
+
+#### Scenario: Restore a transfer
+
+- **WHEN** a saved transfer command is restored and its conflict decoded
+- **THEN** the operation, source and destination activities, link identity, allocation and original revisions survive unchanged
+
+#### Scenario: Retain existing commands
+
+- **WHEN** a previously encoded notes correction with null notes and omitted membership is restored
+- **THEN** retry preserves the original input without adding project changes, transfers or membership changes

@@ -6,6 +6,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 
@@ -18,9 +20,17 @@ public class DayEdits {
 
     public DayEdits(EntityManagerFactory factory) { this.factory = factory; }
 
+    record Transfer(String link, String destination) {}
+
     record Command(String operation, String owner, String kind, WeekView.Day base,
                    WeekView.Palette project, String activity, String right, Integer boundary,
-                   JsonNode patch) {}
+                   JsonNode patch, @JsonInclude(NON_NULL) WeekView.Palette target,
+                   @JsonInclude(NON_NULL) Transfer transfer, @JsonInclude(NON_NULL) Map<String, Long> ticketVersions) {
+        Command(String operation, String owner, String kind, WeekView.Day base, WeekView.Palette project,
+                String activity, String right, Integer boundary, JsonNode patch) {
+            this(operation, owner, kind, base, project, activity, right, boundary, patch, null, null, null);
+        }
+    }
 
     record Result(String status, String operation, long revision, String message,
                   Command attempted, WeekView.Day current) {}
@@ -93,29 +103,70 @@ public class DayEdits {
         var row = day.getActivities().stream().filter(a -> a.getUuid().equals(id)).findFirst()
                 .orElseThrow(() -> new Conflict("Activity was removed"));
         // Compare the server's identities, versions, fields and link amounts, even for stale days.
-        if (!cmd.base().entries().contains(new WeekView.Entry(row)))
+        var snapshot = new WeekView.Entry(row);
+        if (cmd.base().entries().stream().noneMatch(snapshot::sameInputs))
             throw new Conflict("Activity or allocations changed");
         return row;
     }
 
+    private static Project checkedProject(EntityManager em, WeekView.Palette base) {
+        var project = em.createQuery("select p from Project p where p.uuid=:id", Project.class)
+                .setParameter("id", base.id()).setLockMode(LockModeType.PESSIMISTIC_READ)
+                .getResultStream().findFirst().orElseThrow(() -> new Conflict("Project was removed"));
+        em.lock(project.getClient(), LockModeType.PESSIMISTIC_READ);
+        if (!new WeekView.Palette(project).equals(base)) throw new Conflict("Project changed");
+        return project;
+    }
+
+    private static void checkTickets(EntityManager em, Command cmd, Activity activity) {
+        if (cmd.ticketVersions() == null) {
+            if (cmd.target() != null) throw new IllegalArgumentException("Supply ticket revisions");
+            return; // Original commands predate catalogue dependencies.
+        }
+        for (var link : activity.getTickets()) {
+            var ticket = link.getTicket();
+            em.lock(ticket, LockModeType.PESSIMISTIC_READ);
+            if (!Objects.equals(cmd.ticketVersions().get(ticket.getUuid()), ticket.version()))
+                throw new Conflict("Ticket changed");
+        }
+    }
+
     private static void change(EntityManager em, WorkingDay day, Command cmd) {
         var activity = "create".equals(cmd.kind()) ? null : unchanged(day, cmd, cmd.activity());
-        var project = em.createQuery("select p from Project p where p.uuid=:id", Project.class)
-                .setParameter("id", cmd.project().id()).setLockMode(LockModeType.PESSIMISTIC_READ)
-                .getResultStream().findFirst().orElseThrow(() -> new Conflict("Project was removed"));
-        if (!new WeekView.Palette(project).equals(cmd.project()) ||
-                (activity != null && !activity.getProject().getUuid().equals(project.getUuid())))
-            throw new Conflict("Project changed");
+        var project = checkedProject(em, cmd.project());
+        if (activity != null) {
+            if (!activity.getProject().getUuid().equals(project.getUuid())) throw new Conflict("Project changed");
+            checkTickets(em, cmd, activity);
+        }
+        if (cmd.target() != null && !"correct".equals(cmd.kind()) && !"boundary".equals(cmd.kind()))
+            throw new IllegalArgumentException("Unexpected target project");
+        var target = cmd.target() == null ? project : checkedProject(em, cmd.target());
+        if (cmd.transfer() != null) {
+            if (!"correct".equals(cmd.kind()) || cmd.target() == null || cmd.patch() == null
+                    || !cmd.patch().isObject() || !cmd.patch().isEmpty())
+                throw new IllegalArgumentException("Move a link separately");
+            var destination = unchanged(day, cmd, cmd.transfer().destination());
+            checkTickets(em, cmd, destination);
+            if (!destination.getProject().getUuid().equals(target.getUuid()) || !target.isActive())
+                throw new Conflict("Destination project changed");
+            var link = activity.getTickets().stream().filter(l -> l.getUuid().equals(cmd.transfer().link()))
+                    .findFirst().orElseThrow(() -> new Conflict("Link changed"));
+            link.moveTo(destination);
+            return;
+        }
         switch (cmd.kind()) {
             case "delete" -> activity.remove();
             case "boundary" -> {
                 var right = unchanged(day, cmd, cmd.right());
+                checkTickets(em, cmd, right);
+                if (cmd.target() != null && !right.getProject().getUuid().equals(target.getUuid()))
+                    throw new Conflict("Adjacent project changed");
                 if (activity.getStartTime() == null || right.getStartTime() == null
                         || activity.endSecond() != right.getStartTime().toSecondOfDay())
                     throw new Conflict("Activities are no longer adjacent");
                 activity.adjustBoundary(time(cmd.boundary()));
             }
-            case "create", "correct" -> save(em, day, activity, project, cmd);
+            case "create", "correct" -> save(em, day, activity, target, cmd);
             default -> throw new IllegalArgumentException("Unknown command");
         }
     }
@@ -139,6 +190,10 @@ public class DayEdits {
         var notes = activity == null ? null : activity.getNotes();
         if (patch.has("notes")) notes = patch.get("notes").asString(null);
         if (notes != null && notes.length() > 2000) throw new IllegalArgumentException("Notes exceed 2000 characters");
+        if (cmd.target() != null && !project.isActive()) throw new IllegalArgumentException("Choose an active project");
+        if (activity != null && !patch.has("tickets") && activity.getTickets().stream()
+                .anyMatch(l -> !l.getTicket().getClient().getUuid().equals(project.getClient().getUuid())))
+            throw new IllegalArgumentException("Remove incompatible links before changing client");
         var tickets = patch.has("tickets") ? resolveTickets(em, project.getClient(), patch.get("tickets")) : null;
         try {
             if (activity == null) activity = day.addEntry(project, seconds, start, notes);
@@ -148,6 +203,7 @@ public class DayEdits {
                 throw new Conflict(invalid.getMessage());
             throw invalid;
         }
+        if (cmd.target() != null) activity.reassign(project);
         if (tickets != null) {
             var keep = new HashSet<>(tickets);
             for (var link : activity.getTickets()) {

@@ -5,7 +5,7 @@
 ## Why
 
 The [GraphQL trial](../../../../contract/graphql-trial/README.md) proved that Apollo can decode a complete week, using fixture files and a test-only operation policy.
-[24c.3](../../../planned-changes/introduce-shared-kotlin-dtos/proposal.md) needs a stable query and schema exercised against persisted data through the application's real access checks.
+[24c.3](../2026-12-22-introduce-shared-kotlin-dtos/proposal.md) needs a stable query and schema exercised against persisted data through the application's real access checks.
 
 ## What Changes
 
@@ -31,5 +31,5 @@ None.
 
 Change the Maven contract checks, Causeway domain and persistence, import comparisons, GraphQL access policy and integration tests.
 Keep the application export separate from the trial snapshots.
-Leave Apollo generation and explicit command codecs to 24c.3, [browser adoption](../../../planned-changes/adopt-shared-dtos-in-web/proposal.md) to 24c.4 and mobile authentication to 24c.6.
+Leave Apollo generation and explicit command codecs to 24c.3, [browser adoption](../2026-12-22-adopt-shared-dtos-in-web/proposal.md) to 24c.4 and mobile authentication to 24c.6.
 No Android storage changes or live mobile requests are included.
