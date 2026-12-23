@@ -17,7 +17,7 @@ Environment=TIMESHEET_DATABASE=/var/lib/timesheet/bookings
 LoadCredential=timesheet.password:/etc/timesheet/owner-password
 Environment=SPRING_CONFIG_IMPORT=configtree:%d/
 EnvironmentFile=/etc/timesheet/access.env
-ExecStart=/usr/bin/java -jar /opt/timesheet/current/timesheet.jar
+ExecStart=/opt/timesheet/java/bin/java -jar /opt/timesheet/current/timesheet.jar
 Restart=on-failure
 RestartSec=10s
 TimeoutStopSec=90s

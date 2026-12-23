@@ -107,16 +107,17 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 25. [Download an Excel PivotChart for ECP](export-ecp-pivot-chart/proposal.md)
 26. [Generate a timesheet approval email cover note for DSP](draft-dsp-approval-note/proposal.md)
 
-### Deployment work before opening the VPS to users
+### Deployment on the Ubuntu Mac mini
 
-- **Choose production storage.**
-  PostgreSQL is the likely choice.
-  Test migrations from the initial database, backup and restore, and preservation of booking and receipt identities.
-- **Decide how to protect the backend.**
-  Compare the existing server session with OAuth 2.0 and OpenID Connect for browser and mobile access.
-  Decide whether JWTs are needed or whether a simpler session or opaque token fits, including logout, expiry and owner restrictions.
+- **Before the first real booking or import** [Introduce Flyway migrations](introduce-flyway-migrations/proposal.md) on `backend`.
+  Rehearse a Flyway upgrade and restore with disposable data on the current file-based H2 store.
+  Android preview work can proceed in parallel.
+- Use [private Tailscale access](../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) and the [deployment runbook](../../backend/runbook-backend-deploy.md).
+- [Replace H2 with PostgreSQL](migrate-backend-to-postgresql/proposal.md) on the mini and rehearse data migration and recovery.
+- [Schedule regular backups with crontab](schedule-timesheet-backups/proposal.md) and report missed or failed runs.
+- [Copy verified backups to Google Drive with rclone](back-up-timesheets-to-google-drive/proposal.md) and test off-site recovery.
 - **Automate deployments with CI/CD.**
-  Build and test the web and backend together, publish a versioned artifact and rehearse migration, secret injection, smoke checks and rollback on staging before promoting to the VPS.
+  Build and test the web and backend together, publish a versioned artifact and rehearse migration, secret injection, smoke checks and rollback on staging before promoting to the mini.
 
 ## E. Test standalone voice
 

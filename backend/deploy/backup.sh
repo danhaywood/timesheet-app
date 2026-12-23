@@ -8,6 +8,8 @@ if (( EUID != 0 || $# != 0 )); then
     exit 2
 fi
 
+exec 9>/run/timesheet-maintenance.lock
+flock -n 9 || { echo "Another backup or reset is running." >&2; exit 1; }
 cd /
 if [[ -e etc/systemd/system/timesheet.service.d/rehearsal.conf ]]; then
     echo "Finish the restore rehearsal before backing up production" >&2

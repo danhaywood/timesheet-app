@@ -1,6 +1,7 @@
 # Run Timesheet on the Ubuntu Mac mini
 
-Start here with an SSH login and sudo on the mini.
+You need SSH access and sudo on the mini.
+This guide assumes your SSH user already has JDK 21 and Maven installed through [SDKMAN](https://sdkman.io/) and active in Bash.
 You will build from a copy of this repository, run a single systemd service and reach it from your Mac and Pixel over private HTTPS.
 The mini builds the latest commit on GitHub’s `main` branch using your existing GitHub SSH credentials.
 Make sure the intended release has been merged into `main` and pushed to GitHub before installing or upgrading.
@@ -54,14 +55,58 @@ Investigate existing listeners before proceeding.
 Leave the current SSH route available and verify a second SSH login before changing any network policy.
 No router port forwarding, inbound firewall opening or Tailscale SSH configuration is needed.
 
-### Clone main from GitHub once
+### Prerequisites on the mini
 
-**Mini** — install the build tools, then clone as your SSH user so Git uses your existing credentials.
+Check the versions in your SSH session.
+
+```bash
+sdk version
+java -version
+mvn -version
+```
+
+Confirm that Java reports version 21 and Maven reports its own version and Java 21.
+
+Install the remaining Ubuntu utilities.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git ca-certificates curl less openssl python3 unzip openjdk-21-jdk-headless maven
+sudo apt-get install -y git ca-certificates curl less openssl psmisc python3 unzip
 ```
+
+### Prepare the service runtime
+
+The systemd service runs as `timesheet` with `ProtectHome=yes`, so it cannot use the JDK inside your home directory.
+Copy the selected SDKMAN JDK once into a root-owned directory and point the service at it.
+Maven stays in your SSH account.
+
+```bash
+JDK_DIR=$(readlink -f "$SDKMAN_DIR/candidates/java/current")
+printf 'Selected JDK: %s\n' "$JDK_DIR"
+```
+
+Check the path points to the selected SDKMAN Java 21 installation.
+For a new version, run the following block once.
+The commands reuse an existing copy of the same version.
+
+```bash
+RUNTIME="/opt/timesheet/jdks/${JDK_DIR##*/}"
+sudo install -d -m 0755 /opt/timesheet/jdks
+if [[ ! -d "$RUNTIME" ]]; then
+    sudo cp -RT "$JDK_DIR" "$RUNTIME"
+fi
+"$RUNTIME/bin/java" -version
+sudo ln -sfnT "$RUNTIME" /opt/timesheet/java
+```
+
+Repeat this runtime step when you update Java through SDKMAN.
+Restart an existing service during a maintenance window to pick up the new JDK.
+Application upgrades reuse this runtime.
+On a replacement host, prepare it again before restoring a backup.
+
+### Clone main from GitHub once
+
+Clone as your SSH user so Git uses your existing credentials.
 
 If `~/repos/github/danhaywood/timesheet-app` is already your deployment clone, skip the clone command and use the [upgrade commands](#11-upgrade-or-roll-back) to bring it up to date.
 Keep this checkout dedicated to deployment.
@@ -123,26 +168,75 @@ On the [DNS page](https://login.tailscale.com/admin/dns), enable MagicDNS and HT
 
 ## 3. Restrict who can connect
 
-**Mac browser** — open [Access controls](https://login.tailscale.com/admin/acls) and save a copy of your existing policy.
-Use the login shown for your user and the mini’s actual `tailscale ip -4` address.
-Here is a [grant example](https://tailscale.com/docs/reference/examples/grants) for a new personal tailnet.
+All three devices use the same Tailscale login.
+Use device addresses to distinguish the Pixel from the MacBook.
+
+| Source | Destination | New connections allowed over Tailscale |
+| --- | --- | --- |
+| Pixel 6 Pro | Ubuntu mini | HTTPS on TCP 443 |
+| MacBook Pro | Ubuntu mini | SSH on TCP 22 and HTTPS on TCP 443 |
+| All other pairs | | None |
+
+The mini can reply to requests but cannot initiate connections to the Pixel or MacBook over Tailscale.
+These rules apply to the tailnet only.
+They leave ordinary LAN access and the mini’s outbound Internet access unchanged.
+
+**Mac browser** — check the addresses below against the [Machines page](https://login.tailscale.com/admin/machines) and confirm the mini is unshared.
+Keep a working LAN SSH session open while you change the policy.
+Open [Access controls](https://login.tailscale.com/admin/acls) and save a copy of the current policy.
+
+Use the following sections in the policy editor.
+Replace the default allow-all grant and remove any overlapping broad grants or legacy ACLs.
+[Tailscale combines matching permissions](https://tailscale.com/docs/reference/syntax/grants), so adding these rules alongside an allow-all rule would leave every device connected.
+Preserve unrelated settings and merge entries into existing sections without duplicating keys.
+The [policy tests](https://tailscale.com/docs/reference/syntax/policy-file#tests) check representative allowed and denied connections whenever the policy changes.
 
 ```json
 {
-  "hosts": { "timesheet-mini": "100.101.102.103" },
+  "hosts": {
+    "mini": "100.69.13.119",
+    "macbook": "100.70.39.118",
+    "pixel": "100.124.200.120"
+  },
   "grants": [
-    { "src": ["dan@example.org"], "dst": ["timesheet-mini"], "ip": ["tcp:443"] }
+    { "src": ["pixel"], "dst": ["mini"], "ip": ["tcp:443"] },
+    { "src": ["macbook"], "dst": ["mini"], "ip": ["tcp:22", "tcp:443"] }
+  ],
+  "tests": [
+    {
+      "src": "pixel",
+      "proto": "tcp",
+      "accept": ["mini:443"],
+      "deny": ["mini:22", "mini:8080", "macbook:22", "macbook:443"]
+    },
+    {
+      "src": "macbook",
+      "proto": "tcp",
+      "accept": ["mini:22", "mini:443"],
+      "deny": ["mini:8080", "pixel:443"]
+    },
+    {
+      "src": "mini",
+      "proto": "tcp",
+      "deny": ["macbook:22", "macbook:443", "pixel:443"]
+    }
   ]
 }
 ```
 
-On an existing tailnet, merge the host alias and grant into the existing policy.
-[Grants are additive](https://tailscale.com/docs/features/access-control/grants).
-Remove or narrow any default allow-all rule or other ACL or grant that would still give other users access to this mini.
-Check machine sharing as well.
-Preserve existing SSH grants if you rely on tailnet SSH connectivity.
-Review the console’s policy preview before saving and recheck that you can still open an SSH session.
-If another administrator controls the policy, have them confirm the restriction before starting Serve.
+Review the policy preview, resolve any failing tests and save.
+If a device is replaced or re-enrolled, verify its address and update the corresponding alias.
+
+**Mac, second terminal** — verify ordinary SSH over the mini’s Tailscale address before closing your LAN session.
+Check the host key against the mini’s known fingerprint if prompted.
+
+```sh
+ssh danhaywood@100.69.13.119 hostname
+```
+
+Expect `dans-mac-mini-ubuntu`.
+If the connection fails, use the open LAN session to check SSH and restore the saved policy if needed.
+Step 7 checks MacBook HTTPS after enabling Serve and step 9 checks the Pixel over cellular.
 
 **Mini** — obtain the exact origin for the browser protection check.
 
@@ -158,106 +252,64 @@ If the name is empty, check MagicDNS and enrolment before continuing.
 
 ## 4. Build and stage the release
 
-**Mini** — build as your SSH user, never with sudo.
-The first build downloads Maven, Gradle and Kotlin dependencies.
-The web wrapper downloads Gradle automatically.
-The Kotlin build uses a Gradle heap of up to 3 GiB, so check available memory if the build is killed.
+**Mini** — run the [build script](deploy/build.sh) as your SSH user so it uses SDKMAN.
+Keep this shell open for the next step or the upgrade switch.
 
 ```bash
 SRC="$HOME/repos/github/danhaywood/timesheet-app"
 cd "$SRC"
 REV=$(git rev-parse HEAD)
-git status -sb
 git log -1 --oneline
+backend/deploy/build.sh
 ```
 
-Confirm the checkout is clean and on `main` at the intended `origin/main` commit before building.
-The full commit ID in `$REV` names the installed release directory.
+The script checks for a clean `main` at the local `origin/main` revision before and after running `mvn -B -f backend/pom.xml -Peditor clean verify`.
+The first build downloads dependencies, including Gradle through the web wrapper.
+The Kotlin build can use up to 3 GiB of heap.
+After the tests pass, the script checks the executable JAR and embedded editor, then uses sudo to stage and compare the copy under `/opt/timesheet/releases/$REV`.
+Wait for the checksum and the `Staged` message.
+An existing release directory is never overwritten.
+If staging was interrupted, inspect the release directory for a partial copy before retrying.
 
-```bash
-export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture)"
-export PATH="$JAVA_HOME/bin:$PATH"
-java -version
-/usr/bin/java -version
-mvn -version
-mvn -B -f backend/pom.xml -Peditor clean verify
-```
-
-Check all three commands report Java 21 and wait for Maven to print `BUILD SUCCESS`.
-The `editor` profile includes the Compose Web distribution in the executable.
-Use the executable ending in `-exec.jar`.
-Do not select the demo profile.
-
-```bash
-stage_release() {
-    local jars=("$SRC"/backend/webapp/target/*-exec.jar)
-    [[ $REV =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ && ${#jars[@]} == 1 && -s ${jars[0]} ]] || return 1
-    [[ $(git -C "$SRC" rev-parse HEAD) == "$REV" ]] || return 1
-    unzip -tq "${jars[0]}" || return 1
-    unzip -p "${jars[0]}" BOOT-INF/classes/static/timesheet/index.html >/dev/null || return 1
-    sudo install -d -m 0755 /opt/timesheet/releases || return 1
-    sudo mkdir -m 0755 "/opt/timesheet/releases/$REV" || return 1
-    sudo install -m 0644 "${jars[0]}" "/opt/timesheet/releases/$REV/timesheet.jar" || return 1
-    sha256sum "${jars[0]}" "/opt/timesheet/releases/$REV/timesheet.jar"
-}
-stage_release
-```
-
-The two hashes must match.
-Staging refuses to reuse a release directory.
 For an upgrade, return to [step 11](#11-upgrade-or-roll-back) now.
 
 ## 5. Install the service and set its password
 
-**Mini, first installation only** — check that `getent passwd timesheet` and `getent group timesheet` return no existing identities.
-Create a dedicated account and point the service at this release.
+**Mini, first installation only** — check the private origin from step 3 and the commit staged in step 4.
+If the shell has changed, repeat the origin lookup and set `SRC` and `REV` to the same checkout and staged revision.
 
 ```bash
-sudo useradd --system --user-group --home-dir /var/lib/timesheet --no-create-home --shell /usr/sbin/nologin timesheet
-sudo ln -s "/opt/timesheet/releases/$REV" /opt/timesheet/current
-sudo install -d -m 0700 /etc/timesheet
-sudo install -m 0644 "$SRC/backend/deploy/timesheet.service" /etc/systemd/system/timesheet.service
-sudo install -m 0755 "$SRC/backend/deploy/backup.sh" /usr/local/sbin/timesheet-backup
-sudo systemd-analyze verify /etc/systemd/system/timesheet.service
+cd "$SRC"
+printf 'Origin %s\nRelease %s\n' "$ORIGIN" "$REV"
 ```
 
-The [unit](deploy/timesheet.service) lets systemd create the private writable data directory.
-It runs the production profile with an embedded H2 database at `/var/lib/timesheet/bookings.mv.db`.
-The configured path omits the file extension.
-Use a fresh database for this version.
-An older fixture database needs its matching executable and schema.
-
-Generate a random Wicket password once.
-The command refuses to overwrite an existing credential.
-Run the display command in a private terminal, save the value as user `owner` in your password manager and protect the terminal scrollback.
+Run the [installer](deploy/install-service.sh) once.
 
 ```bash
-sudo bash -c 'set -euo pipefail; set -C; umask 077; openssl rand -hex 24 | tr -d "\n" > /etc/timesheet/owner-password'
-sudo cat /etc/timesheet/owner-password
-printf '\n'
-```
-
-[systemd credentials](https://manpages.ubuntu.com/manpages/noble/man5/systemd.exec.5.html) deliver the file to [Spring’s configuration tree](https://docs.spring.io/spring-boot/reference/features/external-config.html) as `timesheet.password`.
-The password stays out of command arguments and the service environment.
-Keep a separate recoverable copy because backups omit the password.
-
-Check `printf '%s\n' "$ORIGIN"` still displays the full private URL from step 3.
-Set up browser-only access first.
-
-```bash
-sudo tee /etc/timesheet/access.env >/dev/null <<EOF_CONFIG
-TIMESHEET_SERVE_ORIGIN=$ORIGIN
-TIMESHEET_MOBILE_ENABLED=false
-TIMESHEET_MOBILE_CLIENTS='["DSP"]'
-EOF_CONFIG
-sudo chmod 0600 /etc/timesheet/access.env
-sudo systemctl daemon-reload
-sudo systemctl enable --now timesheet.service
+sudo backend/deploy/install-service.sh "$REV" "$ORIGIN"
 sudo journalctl -u timesheet.service -n 40 -f
 ```
 
 Wait for `Started TimesheetApplication` and use Ctrl+C to leave the log view.
 The service remains running.
+If installation stops partway through, inspect the reported path or account before retrying.
+The installer refuses to overwrite an existing installation, service account, database directory or credentials.
+
+The installer creates the `timesheet` account, selects the staged release, installs the [unit](deploy/timesheet.service) and [backup helper](deploy/backup.sh), then enables and starts the service.
+The production profile uses embedded H2 at `/var/lib/timesheet/bookings.mv.db`.
+The installer writes the private origin, disabled mobile access and the initial DSP client list to `/etc/timesheet/access.env`.
+Step 9 covers enabling mobile reads.
+
+Save the randomly generated Wicket password for user `owner` in your password manager.
+Display it only in a private terminal and protect the terminal scrollback.
+
+```bash
+sudo cat /etc/timesheet/owner-password
+printf '\n'
+```
+
+[systemd credentials](https://manpages.ubuntu.com/manpages/noble/man5/systemd.exec.5.html) deliver the file to [Spring’s configuration tree](https://docs.spring.io/spring-boot/reference/features/external-config.html) as `timesheet.password`.
+Keep a separate recoverable copy because backups omit the password.
 
 ## 6. Check the mini before enabling Serve
 
@@ -276,26 +328,25 @@ curl -sS -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
 Expect an active service, only `127.0.0.1:8080`, a nonempty database file, an editor link and HTTP 401.
 If the listener shows `0.0.0.0`, `*` or `[::]`, stop the service and investigate overrides before continuing.
 
-**Mac** — substitute the actual LAN and tailnet addresses.
+**Mac** — replace the example LAN address with the mini’s actual LAN address.
 Both connections must fail without an HTTP response, even a 401.
 Also check the router for port forwarding and public IPv6 exposure.
 From outside the LAN with Tailscale disconnected verify the application cannot be reached on the mini’s public route on ports 443 or 8080.
 
 ```sh
 curl --connect-timeout 4 http://192.168.1.25:8080/
-curl --connect-timeout 4 http://100.101.102.103:8080/
+curl --connect-timeout 4 http://100.69.13.119:8080/
 ```
 
 ## 7. Publish private HTTPS and verify the boundary
 
-**Mini** — check again that the private HTTPS root is free.
-Use [Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) in background mode so the route survives terminal closure and reboot.
+**Mini** — once the checks in step 6 pass, run the [Serve script](deploy/serve.sh) from the repository root.
+It checks the loopback listener, editor link and Tailscale origin, then starts [Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) in the background.
+It refuses an existing Serve configuration.
+On an upgrade with the route already configured, skip publication and inspect the existing route with `sudo tailscale serve status` and `sudo tailscale funnel status`.
 
 ```bash
-sudo tailscale serve status
-sudo tailscale serve --bg http://127.0.0.1:8080
-sudo tailscale serve status
-sudo tailscale funnel status
+sudo backend/deploy/serve.sh
 ```
 
 Follow the approval link if prompted.
@@ -304,31 +355,36 @@ There must be no public Funnel route.
 Allow time for the first certificate to issue.
 
 **Mac** — paste the real `ORIGIN=...` from step 3.
-Keep this shell for step 9.
+Before enabling mobile access, run the [HTTPS check](deploy/check-https.sh) from the Mac checkout.
+The check expects the editor link, a Wicket redirect on the same HTTPS origin and HTTP 403 for mobile.
+If mobile access is already enabled after an upgrade, skip this check and use the authorised `my_week` request in step 9 instead.
+
+```sh
+backend/deploy/check-https.sh "$ORIGIN"
+```
+
+Keep this shell for step 9 and define the following helper for the subsequent mobile checks.
 The helper uses the repository’s [generated request](../contract/graphql/samples/mobile.apollo.json) for Monday 14 December 2026.
 
 ```sh
-curl -fsS "$ORIGIN/" | grep 'href="/timesheet/index.html"'
-curl -sS -D - -o /dev/null "$ORIGIN/wicket/"
 my_week() {
     curl -sS -i --connect-timeout 10 \
       -H 'Content-Type: application/json' -H 'X-Timesheet-Mobile: 1' \
       --data-binary @contract/graphql/samples/mobile.apollo.json "$@" "$ORIGIN/graphql"
 }
-my_week
 ```
 
-Expect the editor link, a Wicket sign-in redirect on the same private HTTPS hostname and HTTP 403 for mobile.
 Never use `curl -k`.
-Check that a device outside the grant cannot open the site.
-Do not expand the policy to perform a denial test.
+Both the MacBook and Pixel have HTTPS access.
+If another tailnet device is available, verify it cannot open the site.
 
 ## 8. Create the first week
 
 **Mac browser** — open the private origin, choose **Wicket administration** and sign in as `owner` with the saved password.
 Choose Europe/London if prompted.
 A fresh production instance contains no owners, clients or activities.
-Use disposable rehearsal data until you are satisfied with the recovery test.
+Use disposable rehearsal data only.
+Complete [Flyway migrations](../openspec/planned-changes/introduce-flyway-migrations/proposal.md) and the recovery rehearsal in step 10 before recording or importing real timesheets.
 
 1. Under **Owners → Create Owner**, create Dan with an hour increment of `0.25`.
    On Dan choose **Assign Login** and enter `owner` to make him the default in the editor.
@@ -403,8 +459,8 @@ The eventual Android client should send only the private HTTPS request with the 
 A local disconnect should clear the preview and preserve offline work and bound server references.
 
 **If a device is lost**, remove it in the Tailscale admin console.
-Rehearse this with a disposable device and verify it loses access.
-A login covers all authorised devices belonging to that user.
+Remove its host alias and corresponding grants and tests from the policy before reusing the address.
+Both the Pixel and MacBook can request the same mobile week because both have HTTPS access and present the same Tailscale login.
 Clear the owner binding before changing or reassigning the email.
 To suspend mobile access for everyone, set `TIMESHEET_MOBILE_ENABLED=false` and restart the service.
 Keep Serve and the private origin for browser access.
@@ -520,6 +576,37 @@ Move the rehearsal copy into the protected backup area once the live path is con
 sudo mv -T /var/lib/timesheet-rehearsal "$RESTORE/tested-data"
 ```
 
+### Optional reset of the live H2 database
+
+**Mini** — only do this when you intend to discard all live timesheet data, for example after a disposable rehearsal.
+This is separate from normal upgrades and restores.
+First finish any restore rehearsal, pause edits and verify a full backup as described above.
+If you installed the backup helper before the reset script was added, update it first so both commands use the same lock.
+Run `sudo install -m 0755 backend/deploy/backup.sh /usr/local/sbin/timesheet-backup` from the repository root.
+Install `psmisc` with `sudo apt-get install -y psmisc` if this host predates the updated prerequisites.
+
+```bash
+cd "$HOME/repos/github/danhaywood/timesheet-app"
+sudo backend/deploy/reset-h2.sh
+```
+
+The [reset script](deploy/reset-h2.sh) displays the host and database path.
+Press Enter to cancel or answer `y` and then type `RESET bookings.mv.db` exactly.
+After both confirmations it stops the service, checks that the database is closed and moves only `bookings.mv.db` into a private `/var/backups/timesheet/reset.*` directory.
+It leaves the service stopped and preserves credentials, configuration and existing backups.
+The saved database alone is not a full release backup.
+
+If you change your mind before restarting, move the saved file back to its original location while the service is stopped, after checking the destination is absent.
+Otherwise start the service to create an empty database.
+
+```bash
+sudo systemctl start timesheet.service
+sudo journalctl -u timesheet.service -n 40 -f
+```
+
+Recreate the owners, catalogue and login bindings using steps 8 and 9.
+For recovery after restarting, follow the full restore procedure in step 11.
+
 ## 11. Upgrade or roll back
 
 **Mini** — keep the existing SSH session and a maintenance window until checks pass.
@@ -548,9 +635,11 @@ If the current release directory already ends in the full ID from `git rev-parse
 1. Build and stage the updated checkout using [step 4](#4-build-and-stage-the-release).
    Leave the old service running during the build.
 2. Review schema changes, the unit, the backup helper and the configuration before switching.
-   If you installed the earlier backup helper that accepts only 40-character IDs, update it before switching to a 64-character release.
+   If the installed unit still uses `/usr/bin/java`, complete the [SDKMAN prerequisites](#prerequisites-on-the-mini) and [service runtime setup](#prepare-the-service-runtime) before switching.
+   After taking the backup in step 3 below, install the reviewed unit with `sudo install -m 0644 "$SRC/backend/deploy/timesheet.service" /etc/systemd/system/timesheet.service` and run `sudo systemctl daemon-reload`.
+   Update an older backup helper so backups and H2 resets share a maintenance lock.
    Run `sudo install -m 0755 "$SRC/backend/deploy/backup.sh" /usr/local/sbin/timesheet-backup` after reviewing the script.
-   The following switch assumes a compatible database and unchanged service configuration.
+   The following switch assumes a compatible database and a working service configuration.
    Table creation does not migrate old columns.
    Stop here if a release requires a migration without a tested migration and recovery plan.
 3. Pause writes, take and verify a cold backup as in step 10 and set `SNAP` to its directory.
@@ -628,6 +717,8 @@ recover_timesheet() (
 recover_timesheet
 ```
 
+Check the restored unit’s `ExecStart` path before starting.
+If an older backup references `/usr/bin/java`, change that path to `/opt/timesheet/java/bin/java` with `sudoedit /etc/systemd/system/timesheet.service` and run `sudo systemctl daemon-reload`.
 Review `sudoedit /etc/timesheet/access.env` before starting.
 Confirm the current private origin and disable mobile reads until you recheck restored owner bindings and client codes.
 Run `sudo systemctl enable --now timesheet.service`, then repeat steps 6–9.
