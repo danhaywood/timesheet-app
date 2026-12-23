@@ -339,8 +339,10 @@ curl -sS -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
   --data '{}' http://127.0.0.1:8080/graphql
 ```
 
-Expect an active service, only `127.0.0.1:8080`, a nonempty database file, an editor link and HTTP 401.
-If the listener shows `0.0.0.0`, `*` or `[::]`, stop the service and investigate overrides before continuing.
+Expect an active service, a nonempty database file, an editor link and HTTP 401.
+Check the **Local Address:Port** column for exactly one listener, either `127.0.0.1:8080` or its IPv4-mapped IPv6 form `[::ffff:127.0.0.1]:8080`.
+A wildcard in the **Peer Address:Port** column is normal for a listening socket.
+If the local address is anything else or additional listeners appear on port 8080, stop the service and investigate before continuing.
 
 **Mac** — replace the example LAN address with the mini’s actual LAN address.
 Both connections must fail without an HTTP response, even a 401.
