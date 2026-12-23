@@ -20,9 +20,7 @@ final class BusinessKeys {
     }
 
     static String number(String input) {
-        String number = Ticket.normalizedNumber(input);
-        if (number.contains(",")) throw new IllegalArgumentException("Ticket numbers cannot contain commas");
-        return number;
+        return Ticket.normalizedNumber(input);
     }
 
     static String format(List<String> numbers) {

@@ -237,7 +237,7 @@ class InvoicingPeriodTest {
             day.record(tda, BigDecimal.ONE, null, "first");
             var activity = day.getActivities().getFirst();
             for (var number : new String[]{"ONE", "TWO"})
-                activity.addTicket(projects.createTicket(dsp, number), new BigDecimal("0.50"));
+                activity.addTicket(projects.createTicket(dsp, number));
             day.record(other, BigDecimal.ONE, null, "other");
             days.openDay(seb, first).record(tda, BigDecimal.ONE, null, "second");
             days.openDay(seb, first).record(tda, BigDecimal.ONE, null, "third");
@@ -265,7 +265,7 @@ class InvoicingPeriodTest {
             assertThat(period("Coverage").getWorkingDays()).singleElement().satisfies(row -> assertThat(row.getDay().getDate()).isEqualTo(last));
             assertThat(period("Coverage").getActivities()).extracting(Activity::getNotes).containsExactly("last");
             assertThat(days.listDays().stream().flatMap(d -> d.getActivities().stream())
-                    .filter(a -> a.getUuid().equals(original.activityId())).findFirst().orElseThrow().getTickets()).hasSize(2);
+                    .filter(a -> a.getUuid().equals(original.activityId())).findFirst().orElseThrow().numbers()).hasSize(2);
         });
     }
 

@@ -3,17 +3,17 @@ query TypedWeek($owner: String!, $monday: String!) {
     timesheet_WeeklyEditor {
       typedWeek(owner: $owner, monday: $monday) {
         owner { id revision name active incrementSeconds wholeMinutes }
-        clients { id revision name included ticketPolicy ticketPrefix }
+        clients { clientCode revision name included ticketPolicy ticketPrefix }
         projects {
-          id revision clientId name description aliases { value }
+          projectCode revision clientCode name description aliases { value }
           colour palettePosition active
         }
-        tickets { id revision clientId number summary description }
+        tickets { ticketNumber revision clientCode summary description }
         days {
-          date id revision
+          date persisted revision
           activities {
-            id revision projectId startSecond durationSeconds notes ready
-            links { id revision ticketId allocatedSeconds }
+            id revision projectCode startSecond durationSeconds notes ready
+            ticketNumbers { value }
           }
         }
       }

@@ -11,11 +11,7 @@ typealias Fields = Map<String,Any?>
 // Isolated one-day fixture. The session is always Dan's.
 class TrialServer : AutoCloseable {
     // Compare the same adjacent pair using the original custom adapters' units.
-    val day = Day(resource("dan").sunday.activities.filter { it.uuid in setOf(first, second) }.associate { row ->
-        row.uuid to Booking(row["projectId"].asText(), row["startSecond"].asInt() / 60,
-            row["durationSeconds"].asInt() / 900, row["notes"].asText(),
-            row.rows("links").map { Link(it.uuid, it["ticketId"].asText(), it["allocatedSeconds"].asInt() / 900) })
-    })
+    val day = Day()
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1",0),0)
     val root get() = "http://127.0.0.1:" + server.address.port + "/trial"
 
@@ -28,14 +24,15 @@ class TrialServer : AutoCloseable {
         return day.rows.map { (uuid,b) ->
             mapOf("id" to uuid, "start" to b.start, "hours" to hours(b.ticks),
                 "project" to day.catalogue.projects.getValue(b.project).name, "notes" to b.notes,
-                "tickets" to b.links.map {
-                    mapOf("id" to it.ticketId,"number" to day.catalogue.tickets.getValue(it.ticketId).number)
+                "tickets" to b.ticketNumbers.map {
+                    mapOf("id" to id(5), "number" to it)
                 })
         }
     }
 
     private fun detail(uuid: String): Fields {
-        val t = day.catalogue.tickets.getValue(uuid)
+        require(uuid == id(5))
+        val t = day.catalogue.tickets.getValue(ticket)
         return mapOf("title" to t.summary, "description" to t.description)
     }
 

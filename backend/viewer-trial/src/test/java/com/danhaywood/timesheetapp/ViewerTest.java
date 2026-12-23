@@ -58,7 +58,7 @@ class ViewerTest {
                     day.record(two,BigDecimal.ONE,LocalTime.of(11,0),"Build");
                     var ticket = projects.createTicket(one.getClient(),"WI#001");
                     ticket.describe("Review","Review café rota");
-                    day.getActivities().getFirst().addTicket(ticket,BigDecimal.ONE);
+                    day.getActivities().getFirst().addTicket(ticket);
                 });
                 var root = "http://127.0.0.1:" + ctx.getEnvironment().getProperty("local.server.port");
                 if (!mode.equals("rest")) {
@@ -98,7 +98,7 @@ class ViewerTest {
             assertThat(rows.getFirst().getHours()).isEqualByComparingTo(
                     BigDecimal.valueOf(60+minute).divide(BigDecimal.valueOf(60)));
             assertThat(day.getTotalHours()).isEqualByComparingTo("2");
-            assertThat(rows.getFirst().getTickets().getFirst().getAllocatedHours()).isEqualByComparingTo("1");
+            assertThat(rows.getFirst().getTicketNumbers()).isEqualTo("WI#001");
             return day.version();
         });
     }
@@ -169,12 +169,13 @@ class ViewerTest {
                 var project = follow("project"+i,row.at("/project/value"));
                 checkRow(i, row.at("/uuid/value"), row.at("/startTime/value"), row.at("/hours/value"),
                         project.at("/members/name/value"),row.at("/notes/value"));
-                var links = follow("links"+i,row.at("/tickets/links/0")).required("value");
-                assertThat(links.size()).isEqualTo(1-i);
+                assertThat(row.at("/ticketNumbers/value").asString()).isEqualTo(i == 0 ? "WI#001" : "");
                 if (i == 0) {
                     action = path(row.at("/adjustBoundary/links/0"))+"/invoke";
-                    var association = follow("association",links.get(0));
-                    detail = follow("ticket",association.at("/members/ticket/value"));
+                    var tickets = send("tickets","/restful/services/timesheet.Projects/actions/tickets/invoke"
+                            +"?x-causeway-querystring=%7B%7D",null);
+                    var catalogue = follow("catalogue",tickets.at("/members/objects/links/0"));
+                    detail = follow("ticket",catalogue.at("/value/0"));
                     assertThat(detail.at("/members/number/value").asString()).isEqualTo("WI#001");
                 }
             }
@@ -210,9 +211,9 @@ class ViewerTest {
             String target = null;
             for (boolean notes : List.of(false,true)) {
                 var query = rich
-                        ? "{rich{timesheet_WorkingDays{listDays{invoke{results{date{get} activities{get{_meta{id} uuid{get} hours{get} startTime{get} project{get{name{get}}} tickets{get{ticket{get{_meta{id} number{get}}}}}"
+                        ? "{rich{timesheet_WorkingDays{listDays{invoke{results{date{get} activities{get{_meta{id} uuid{get} hours{get} startTime{get} project{get{name{get}}} ticketNumbers{get}"
                             +(notes ? " notes{get}" : "")+"}}}}}}}}"
-                        : "{simple{timesheet_WorkingDays{listDays{date activities{_meta{id} uuid hours startTime project{name} tickets{ticket{_meta{id} number}}"
+                        : "{simple{timesheet_WorkingDays{listDays{date activities{_meta{id} uuid hours startTime project{name} ticketNumbers"
                             +(notes ? " notes" : "")+"}}}}}";
                 var list = gql(notes ? "notes" : "day",query).required(mode)
                         .at("/timesheet_WorkingDays/listDays");
@@ -227,18 +228,17 @@ class ViewerTest {
                     assertThat(row.has("notes")).isEqualTo(notes);
                     checkRow(i,field(row,"uuid"),field(row,"startTime"),field(row,"hours"),
                             field(field(row,"project"),"name"),notes ? field(row,"notes") : null);
-                    assertThat(field(row,"tickets").size()).isEqualTo(1-i);
+                    assertThat(field(row,"ticketNumbers").asString()).isEqualTo(i == 0 ? "WI#001" : "");
                 }
                 var first = rows.get(0);
                 target = first.at("/_meta/id").asString();
-                var tag = field(field(first,"tickets").get(0),"ticket");
-                assertThat(field(tag,"number").asString()).isEqualTo("WI#001");
-                assertThat(tag.has("description")).isFalse();
                 if (!notes) {
-                    var id = tag.at("/_meta/id").asString();
-                    var selection = rich ? "summary{get} description{get}" : "summary description";
-                    var ticket = gql("ticket","{"+mode+"{timesheet_Ticket(object:{id:\""+id+"\"}){"
-                            +selection+"}}}").required(mode).required("timesheet_Ticket");
+                    var lookup = rich
+                            ? "{rich{timesheet_Projects{tickets{invoke{results{number{get} summary{get} description{get}}}}}}}"
+                            : "{simple{timesheet_Projects{tickets{number summary description}}}}";
+                    var tickets = gql("ticket",lookup).required(mode).at("/timesheet_Projects/tickets");
+                    var ticket = (rich ? tickets.at("/invoke/results") : tickets).required(0);
+                    assertThat(field(ticket,"number").asString()).isEqualTo("WI#001");
                     checkDetails(field(ticket,"summary"),field(ticket,"description"));
                 }
             }

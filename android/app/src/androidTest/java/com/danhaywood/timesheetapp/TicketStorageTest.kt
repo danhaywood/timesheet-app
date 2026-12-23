@@ -30,13 +30,14 @@ class TicketStorageTest {
         val other = initial.projects[1]
         val ecp = initial.projects.first { it.client?.name == "ECP" }
         val ticket = Ticket(dsp.client!!.id, "WI#001", "Review")
-        val independent = Ticket(ecp.client!!.id, ticket.number)
+        val independent = Ticket(ecp.client!!.id, "WI#0012")
         suspend fun change(item: Ticket, remove: Boolean = false, ids: Set<UUID> = emptySet()) =
             store.changeTicket(dsp, item, remove, ids)
         change(ticket)
         change(ticket)
         assertTrue(runCatching { change(ticket.copy(id = UUID.randomUUID(), number = "wi#001")) }.isFailure)
         assertTrue(runCatching { change(independent) }.isFailure)
+        assertTrue(runCatching { store.changeTicket(ecp, independent.copy(number = ticket.number), false, emptySet()) }.isFailure)
         store.changeTicket(ecp, independent, false, emptySet())
         assertTrue(runCatching { change(ticket, true, setOf(ticket.id)) }.isFailure)
         assertTrue(runCatching { change(ticket.copy(title = "stale"), true) }.isFailure)
@@ -44,6 +45,9 @@ class TicketStorageTest {
         store.save(read(), listOf(entry))
         store.saveProject(other, other.copy(active = false))
         assertTrue(runCatching { change(ticket, true) }.isFailure)
+        val shorter = Ticket(dsp.client!!.id, "WI#00")
+        change(shorter)
+        change(shorter, true)
         assertEquals(60, totals().recordedMinutes)
         val tomorrow = store.observe(date.plusDays(1)).first()
         assertTrue(ticket.id in tomorrow.book.otherUses)
@@ -83,7 +87,7 @@ class TicketStorageTest {
         assertEquals(60, totals().clientMinutes)
         store.save(read(), emptyList())
         assertEquals(3, read().book.tickets.size)
-        assertTrue(db.tickets().links(date.toString()).isEmpty())
+        assertTrue(db.timesheet().entries(date.toString()).isEmpty())
         for (project in before.projects.filter { it.client == dsp.client }) {
             assertTrue(runCatching { store.saveProject(project, project.copy(client = home.project.client)) }.isFailure)
         }
@@ -97,7 +101,7 @@ class TicketStorageTest {
         val ticket = Ticket(project.client!!.id, "PF-123")
         val linked = listOf(Allocation(project, 540, 600, links = setOf(TicketLink(ticket.id))))
         val sql = db.openHelper.writableDatabase
-        sql.execSQL("""CREATE TRIGGER fail_link BEFORE INSERT ON activity_tickets
+        sql.execSQL("""CREATE TRIGGER fail_link BEFORE INSERT ON allocations
             BEGIN SELECT RAISE(ABORT, 'rollback'); END""")
         assertTrue(runCatching { store.saveWithTickets(before, linked, listOf(ticket)) }.isFailure)
         assertEquals(before, read())

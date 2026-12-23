@@ -22,7 +22,8 @@ internal data class AllocationRow(
     val description: String,
     // Timed endpoints are exact minutes. Unscheduled work has no endpoints.
     val unscheduledSeconds: Long? = null,
-    @ColumnInfo(defaultValue = "0") val nullNotes: Boolean = false
+    @ColumnInfo(defaultValue = "0") val nullNotes: Boolean = false,
+    val ticketNumbers: String = ""
 )
 
 @Dao
@@ -35,7 +36,7 @@ internal interface TimesheetDao {
         FROM allocations a JOIN projects p ON p.id = a.projectId
         LEFT JOIN clients c ON c.id = p.clientId
         WHERE a.date >= :first AND a.date < :until
-        GROUP BY p.id ORDER BY p.position
+        GROUP BY p.code ORDER BY p.position
     """)
     fun totals(first: String, until: String): Flow<List<ProjectMinutes>>
 
@@ -46,7 +47,7 @@ internal interface TimesheetDao {
 }
 
 @Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
-    TicketRow::class, LinkRow::class, PendingRow::class, ServerReference::class, WeekOwner::class], version = 11, exportSchema = true)
+    TicketRow::class, RetiredClient::class, PendingRow::class, ServerReference::class, WeekOwner::class], version = 12, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun identities(): IdentityDao
     abstract fun pending(): PendingDao
@@ -57,7 +58,6 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectMigration, clientMigration, directoryMigration, starterMigration, ticketMigration, catalogueMigration, descriptionMigration, pendingMigration, prefixMigration, alignmentMigration)
                 .addCallback(starterCallback)
                 .build()
     }
@@ -66,7 +66,6 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
 // Kept outside the editable list so a replacement day cannot delete unseen work.
 internal data class DayContext(
     val hidden: List<AllocationRow> = emptyList(),
-    val hiddenLinks: List<LinkRow> = emptyList(),
     val references: Map<String, ServerReference> = emptyMap()
 ) {
     val firstFree = hidden.maxOfOrNull { it.end }?.coerceAtLeast(GridHours.start) ?: GridHours.start
@@ -134,6 +133,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             val dao = db.projects()
             val current = dao.clients().find { it.id == client.id.toString() } ?: return@withTransaction
             check(current.client() == client && dao.deleteUnused(current.id) == 1)
+            dao.reserve(RetiredClient(current.code))
             db.record(PendingEdit(client.snapshot(), emptyMap()))
         }
     }
@@ -149,7 +149,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
 
     override fun observe(date: LocalDate) =
         db.invalidationTracker.createFlow("clients", "projects", "project_aliases", "allocations",
-            "tickets", "activity_tickets", "server_references", "week_owners").map {
+            "tickets", "server_references", "week_owners").map {
             db.withTransaction { read(date) }
         }
 
@@ -158,14 +158,14 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
         val projects = db.projects().run { catalogue(projects(), clients) }
         val byId = projects.associateBy { it.id.toString() }
         val book = db.tickets().book(date.toString())
-        val links = db.tickets().links(date.toString()).groupBy { it.allocationId }
+        val byNumber = book.tickets.values.associateBy { it.number }
         val (hidden, visible) = dao.entries(date.toString()).partition {
             it.unscheduledSeconds != null || it.start < GridHours.start
         }
-        val context = DayContext(hidden, hidden.flatMap { links[it.id].orEmpty() }, db.identities().base())
+        val context = DayContext(hidden, db.identities().base())
         val entries = visible.map {
             Allocation(byId.getValue(it.projectId), it.start, it.end, it.description, UUID.fromString(it.id),
-                links[it.id].orEmpty().map { row -> row.link() }.toSet(), it.nullNotes)
+                it.ticketNumbers.readNumbers().map { number -> TicketLink(byNumber.getValue(number).id) }.toSet(), it.nullNotes)
         }
         check(entries.all { it.start >= context.firstFree })
         check(validationProblem(entries) == null && entries.all(book::accepts))
@@ -204,13 +204,13 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
                 val old = original[entry.id]
                 if (old == entry) continue
                 val row = AllocationRow(entry.id.toString(), entry.project.id.toString(), date,
-                    entry.start, entry.end, entry.description, nullNotes = entry.nullNotes)
+                    entry.start, entry.end, entry.description, nullNotes = entry.nullNotes,
+                    ticketNumbers = entry.links.map { book.tickets.getValue(it.ticketId).number }.storedNumbers())
                 if (old == null) dao.insert(row) else dao.update(row)
-                db.tickets().writeLinks(old, entry)
             }
             db.record(PendingEdit(
-                dayRecords(date, current.entries, changes.mapNotNull { current.book.tickets[it.id] }),
-                dayRecords(date, next, changes.map { book.tickets.getValue(it.id) })
+                dayRecords(date, current.entries, changes.mapNotNull { current.book.tickets[it.id] }, current.book.tickets),
+                dayRecords(date, next, changes.map { book.tickets.getValue(it.id) }, book.tickets)
             ), restoring = restoring, references = current.context.references)
         }
     }

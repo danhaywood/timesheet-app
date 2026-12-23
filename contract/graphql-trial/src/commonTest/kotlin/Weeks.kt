@@ -55,7 +55,7 @@ class Weeks {
         val receipt = requireNotNull(response.data?.trial_Weeks__correct)
         assertEquals("00000000-0000-4000-8000-000000000001", receipt.operation?.get)
         assertEquals("accepted", receipt.status?.get)
-        assertEquals(3L, receipt.revision?.get)
+        assertEquals(4L, receipt.revision?.get)
     }
 
     @Test fun rejectPartialData() {

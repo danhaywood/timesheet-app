@@ -40,13 +40,14 @@ class AndiImportTest {
             var ecp = new Client("ECP", true, Client.TicketPolicy.OPTIONAL);
             var dsp = new Client("DSP", true, Client.TicketPolicy.ITEMISED);
             var target = new Project(ecp, "BA-CM (MAINT)", "#123456", null, 0);
+            target.edit("Renamed maintenance", "#123456", null);
             var other = new Project(dsp, "OTHER", "#123456", null, 1);
             var ticket = new Ticket(ecp, "KEEP");
             var range = new InvoicingPeriod(ecp, "Test", LocalDate.parse("2026-04-01"), LocalDate.parse("2026-05-31"));
             var wrong = new InvoicingPeriod(dsp, "Test", range.getStartDate(), range.getEndDate());
             var day = new WorkingDay(andi, LocalDate.parse("2026-05-01"));
             for (var entity : List.of(andi, ecp, dsp, target, other, ticket, range, wrong, day)) em.persist(entity);
-            day.addEntry(target, 3600, LocalTime.of(10, 0), "protected").addTicketMinutes(ticket, 60);
+            day.addEntry(target, 3600, LocalTime.of(10, 0), "protected").addTicket(ticket);
             day.addEntry(other, 3600, LocalTime.of(11, 0), "other");
             day.addEntry(target, 600, null, "unscheduled");
             em.flush();
@@ -141,7 +142,7 @@ class AndiImportTest {
         var source = date + "\t09:00\t10:00\t01:00";
         var initial = importer.preview(operator, june, source);
         Consumer<EntityManager> toggle = em -> em.createQuery(
-                "select p from Project p where p.name='BA-CM (MAINT)'", Project.class).getSingleResult().toggleActive();
+                "select p from Project p where p.code='BA-CM (MNT)'", Project.class).getSingleResult().toggleActive();
         write(toggle);
         assertThatIllegalArgumentException().isThrownBy(() -> importer.preview(operator, june, source))
                 .withMessageContaining("active BA-CM");

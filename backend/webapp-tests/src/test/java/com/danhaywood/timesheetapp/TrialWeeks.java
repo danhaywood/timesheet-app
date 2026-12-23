@@ -33,7 +33,7 @@ public class TrialWeeks {
     void permit(String owner) { permittedOwner = owner; }
 
     static JsonNode fixture(String name) {
-        return JSON.readTree(CONTRACT.resolve("src/test/resources/" + name + ".json").toFile());
+        return JSON.readTree(CONTRACT.resolve("src/test/resources/trial/" + name + ".json").toFile());
     }
 
     @Action(semantics = SemanticsOf.SAFE)

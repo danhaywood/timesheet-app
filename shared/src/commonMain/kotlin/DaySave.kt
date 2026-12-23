@@ -8,32 +8,19 @@ import kotlinx.serialization.json.*
 // DayEdits compares these WeekView snapshots with the current server records.
 // Preserve versions, order and export status independently of the generated read projection.
 @Serializable
-data class DayBase(val date: String, val id: String?, val revision: Long, val entries: List<EntryBase>)
+data class DayBase(val date: String, val persisted: Boolean, val revision: Long, val entries: List<EntryBase>)
 
 @Serializable
 data class EntryBase(
     val id: String, val version: Long, val project: String, val start: Int?, val seconds: Long,
-    val notes: String?, val status: String, val links: List<LinkBase>
+    val notes: String?, val status: String, val ticketNumbers: List<String>
 )
-
-@Serializable
-data class LinkBase(val id: String, val version: Long, val ticket: String, val seconds: Long?)
 
 @Serializable
 data class ProjectBase(
     val id: String, val version: Long, val name: String, val client: String, val clientName: String,
     val clientVersion: Long, val colour: String, val active: Boolean, val ticketPrefix: String? = null
 )
-
-@Serializable
-data class TicketInput(
-    val number: String, val id: String? = null, val version: Long? = null,
-    val client: String? = null, val summary: String? = null
-) {
-    init {
-        require((id == null) == (version == null))
-    }
-}
 
 // The default is omitted by kotlinx.serialization. A supplied value may itself be null.
 @Serializable(with = FieldSerializer::class)
@@ -56,7 +43,7 @@ data class DayPatch(
     val start: Field<Int?> = Field.Unchanged,
     val seconds: Field<Long> = Field.Unchanged,
     val notes: Field<String?> = Field.Unchanged,
-    val tickets: Field<List<TicketInput>> = Field.Unchanged
+    val ticketNumbers: Field<List<String>> = Field.Unchanged
 )
 
 @Serializable
@@ -68,7 +55,7 @@ enum class EditKind {
 }
 
 @Serializable
-data class LinkTransfer(val link: String, val destination: String)
+data class LinkTransfer(val ticketNumber: String, val destination: String)
 
 @Serializable
 data class DayCommand(

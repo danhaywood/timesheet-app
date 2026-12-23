@@ -16,8 +16,8 @@ No capture contains session credentials.
 
 | Persisted example | Request | Response | Checks |
 | --- | --- | --- | --- |
-| Dan | [Variables and query](samples/dan.request.json) | [Body](samples/dan.response.json) | Inactive project, unused client, ordered aliases, exact allocation and exclusive midnight |
-| Seb | [Variables and query](samples/seb.request.json) | [Body](samples/seb.response.json) | Unscheduled time and unallocated link on a project shared with Dan |
+| Dan | [Variables and query](samples/dan.request.json) | [Body](samples/dan.response.json) | Inactive project, unused client, ordered aliases, ticket membership and exclusive midnight |
+| Seb | [Variables and query](samples/seb.request.json) | [Body](samples/seb.response.json) | Unscheduled time and ticket number on a project shared with Dan |
 | Andi | [Variables and query](samples/andi.request.json) | [Body](samples/andi.response.json) | 09:01 start and 1680 seconds |
 
 ## Client checks
@@ -30,8 +30,8 @@ Verify the request still passes the actual policy after changing Apollo settings
 
 Decode the original response bytes with the Long adapter before JavaScript can round a number.
 Reject errors, missing collections, null elements and incomplete references.
-Extract `data.simple.timesheet_WeeklyEditor.typedWeek` and map each project's ordered alias rows to their value strings before comparing with the [canonical week](../week.md).
-Preserve nullable fields including null IDs for absent dates and independent revisions.
+Extract `data.simple.timesheet_WeeklyEditor.typedWeek` and unwrap the value strings in project aliases and activity ticketNumbers before comparing with the [canonical week](../week.md).
+Preserve independent revisions and the persisted flag even for empty days.
 Run `query Owners { simple { timesheet_WeeklyEditor { ownerChoices } } }` with no variables for the separate browser selector.
 The browser uses TypedWeek and the explicit Save command.
 The string Week operation is disabled.

@@ -18,14 +18,25 @@ class AndroidWeekTest {
         assertEquals(listOf("Old", "Historic"), week.aliases.map { it.alias })
         assertNull(week.clients.single { it.name == "ECP" }.ticketPrefix)
         assertNull(week.projects.first().description)
-        assertEquals(listOf("WI#001", "001", "WI#001"), week.tickets.map { it.number })
+        assertEquals(listOf("WI#001", "001", "PF-001"), week.tickets.map { it.number })
         assertEquals(7, week.days.size)
         assertEquals("day/2026-12-20", week.references.single { it.record.startsWith("day/") }.record)
-        assertTrue(week.references.all { it.owner == dan.toString() && !it.record.endsWith(it.serverId) })
+        assertTrue(week.references.all { it.owner == dan.toString() })
         val sunday = week.days.last()
         assertEquals(1440, sunday.entries.single { it.start == 1425 }.end)
         assertTrue(sunday.entries.single { it.unscheduledSeconds == 2700L }.nullNotes)
-        assertEquals(3600L, sunday.links.single().allocatedSeconds)
+        assertEquals("WI#001", sunday.entries.first().ticketNumbers)
+    }
+
+    @Test fun twoTicketsCountOnceAndNeedReview() {
+        val text = raw.replaceFirst(""""ready":true,"ticketNumbers":[{"value":"WI#001"}]""",
+            """"ready":false,"ticketNumbers":[{"value":"WI#001"},{"value":"001"}]""")
+        val day = read(text).days.last()
+        val entry = day.entries.first()
+        assertEquals("WI#001,001", entry.ticketNumbers)
+        assertEquals(3600, (entry.end - entry.start) * 60)
+        assertEquals(false, day.ready[entry.id])
+        assertEquals(true, read(raw).days.last().ready[entry.id])
     }
 
     @Test fun rejectEntireResponse() {

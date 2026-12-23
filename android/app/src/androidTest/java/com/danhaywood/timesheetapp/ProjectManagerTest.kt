@@ -74,7 +74,7 @@ class ProjectManagerTest {
     }
 
     @Test fun paletteDoubleTapOpensExactProjectWithoutAssigningPendingTime() {
-        projects = listOf("TDA1", "TDA2").map { Project.Alpha.copy(id = UUID.randomUUID(), name = it, client = acme) }
+        projects = listOf("TDA1", "TDA2").map { Project.Alpha.copy(id = UUID.randomUUID(), name = it, code = it, client = acme) }
         start()
         val target = Offset(centre(tag("timeGrid")).x, centre(text("07:00")).y + 25)
         compose.onRoot().performTouchInput { click(target) }
@@ -198,6 +198,7 @@ class ProjectManagerTest {
         dialog("Save").performClick()
         dialog("That project name is already in use").assertIsDisplayed()
         tag("projectName").performTextReplacement("Borealis")
+        tag("projectCode").performScrollTo().performTextReplacement("brl")
         dialog("Save").performClick()
         dialog("Choose or add a client").assertIsDisplayed()
         tag("projectClient").performClick()
@@ -223,6 +224,7 @@ class ProjectManagerTest {
         assertEquals(2, attempts.size)
         assertEquals(attempts.first(), attempts.last())
         assertEquals("BOREALIS", projects.last().name)
+        assertEquals("BRL", projects.last().code)
         assertEquals(Project.Admin.argb, projects.last().argb)
         assertEquals("North", projects.last().description)
     }

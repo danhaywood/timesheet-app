@@ -11,7 +11,7 @@ class WeekTest {
     @Test fun scopeAndShape() {
         val week = resource("dan")
         mobile.validate(week)
-        check(week.rows("days").take(6).all { it["id"].isNull && it["revision"].asLong() == 0L &&
+        check(week.rows("days").take(6).all { !it["persisted"].asBoolean() && it["revision"].asLong() == 0L &&
             it.rows("activities").isEmpty })
         check(week == resource("dan"))
         assertThrows<IllegalArgumentException> { mobile.validate(resource("seb")) }
@@ -24,12 +24,12 @@ class WeekTest {
         reject { rows("days").row(0).put("revision", 1) }
         reject { sunday.put("revision", -1) }
         reject { sunday.activities.row(0).put("archived", true) }
-        reject { sunday.activities.row(0).put("projectId", id(999)) }
+        reject { sunday.activities.row(0).put("projectCode", id(999)) }
         reject { rows("clients").row(2).put("id", id(999)) }
-        reject { rows("projects").row(0).put("clientId", id(999)) }
+        reject { rows("projects").row(0).put("clientCode", id(999)) }
         reject { rows("tickets").row(0).put("id", "bad-id") }
         reject { sunday.activities.row(0).put("id", second) }
-        reject { sunday.activities.row(0).rows("links").row(0).put("ticketId", id(36)) }
+        reject { sunday.activities.row(0).putArray("ticketNumbers").add("PF-001") }
     }
 
     @Test fun timeRules() {
@@ -41,12 +41,12 @@ class WeekTest {
         sebScope.validate(seb)
         val unscheduled = seb.sunday.activities.row(0)
         check(unscheduled["startSecond"].isNull && unscheduled["durationSeconds"].asInt() == 1800)
-        check(unscheduled.rows("links").row(0)["allocatedSeconds"].isNull)
+        check(unscheduled["ready"].asBoolean())
         reject { sunday.activities.row(1).put("durationSeconds", 1680) }
         reject { sunday.activities.row(1).put("startSecond", 36900) }
         reject { sunday.activities.row(1).put("startSecond", 39601) }
         reject { sunday.activities.row(2).put("durationSeconds", 1800) }
-        reject { sunday.activities.row(0).rows("links").row(0).put("allocatedSeconds", 10) }
+        reject { sunday.activities.row(0).rows("ticketNumbers").add("WI#001") }
     }
 
     @Test fun roundTripDan() {
@@ -58,27 +58,27 @@ class WeekTest {
         check(late["startSecond"].asInt() == 85500 && late["durationSeconds"].asInt() == 900)
         val unscheduled = copy.sunday.activities.row(3)
         check(unscheduled["startSecond"].isNull && unscheduled["durationSeconds"].asInt() == 2700)
-        check(copy.sunday.activities.row(0).rows("links").row(0)["allocatedSeconds"].asInt() == 3600)
+        check(copy.sunday.activities.row(0).rows("ticketNumbers").single().asText() == "WI#001")
     }
 
     @Test fun catalogue() {
         val week = resource("dan")
         val old = week.rows("projects").row(3)
-        week.sunday.activities.row(1).put("projectId", old.uuid)
+        week.sunday.activities.row(1).put("projectCode", old["projectCode"].asText())
         val copy = json.readTree(json.writeValueAsBytes(week)) as ObjectNode
         mobile.validate(copy)
         check(copy == week && !old["active"].asBoolean() && old["aliases"].size() == 2)
-        check(copy.rows("projects").none { it["clientId"].asText() == id(32) })
-        check(copy.rows("clients").any { it.uuid == id(32) })
+        check(copy.rows("projects").none { it["clientCode"].asText() == "UNUSED" })
+        check(copy.rows("clients").any { it["clientCode"].asText() == "UNUSED" })
         val prefix = copy["clients"][0]["ticketPrefix"].asText()
         check(enteredNumber(" wi#001 ", prefix) == enteredNumber("001", prefix))
         check(enteredNumber("001", prefix) == "WI#001")
         check(numberKey("001") == "001")
-        check(copy.rows("tickets").count { it["number"].asText() == "WI#001" } == 2)
-        check(copy.rows("tickets").row(1)["number"].asText() == "001")
+        check(copy.rows("tickets").count { it["ticketNumber"].asText() == "WI#001" } == 1)
+        check(copy.rows("tickets").row(1)["ticketNumber"].asText() == "001")
         assertThrows<IllegalArgumentException> { enteredNumber("1".repeat(253), prefix) }
-        reject { rows("tickets").row(1).put("number", "WI#001") }
-        reject { rows("tickets").row(1).put("number", "abc") }
+        reject { rows("tickets").row(1).put("ticketNumber", "WI#001") }
+        reject { rows("tickets").row(1).put("ticketNumber", "abc") }
         reject { rows("clients").row(0).put("ticketPrefix", " wi# ") }
         reject { rows("clients").row(0).remove("ticketPrefix") }
         reject { rows("projects").row(1).put("name", " tda1 ") }

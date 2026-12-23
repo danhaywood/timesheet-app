@@ -12,6 +12,7 @@ import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
 
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"client_id", "period_start"}))
 @Named("timesheet.InvoicingPeriod")
 @DomainObject
 @DomainObjectLayout(cssClassFa = "fa-calendar-days")
@@ -20,7 +21,7 @@ public class InvoicingPeriod extends RecordBase {
     private Client client;
     @Column(nullable = false)
     private String label;
-    @Column(nullable = false)
+    @Column(nullable = false, name = "period_start")
     private LocalDate startDate;
     @Column(nullable = false)
     private LocalDate endDate;
@@ -50,13 +51,13 @@ public class InvoicingPeriod extends RecordBase {
     public LocalDate getEndDate() { return endDate; }
 
     /** A review keeps the selected boundaries and revision, never a managed entity. */
-    record Scope(String id, long version, String clientId, String label, LocalDate start, LocalDate end) {
+    record Scope(long version, String clientCode, String label, LocalDate start, LocalDate end) {
         boolean includes(LocalDate date) {
             return !date.isBefore(start) && !date.isAfter(end);
         }
     }
 
-    Scope scope() { return new Scope(getUuid(), version(), client.getUuid(), label, startDate, endDate); }
+    Scope scope() { return new Scope(version(), client.getCode(), label, startDate, endDate); }
 
     public List<PeriodWorkingDay> getWorkingDays() { return periods.workingDays(this); }
 

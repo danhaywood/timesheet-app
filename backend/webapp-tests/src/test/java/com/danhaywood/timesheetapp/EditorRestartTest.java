@@ -47,7 +47,7 @@ class EditorRestartTest {
             var days = app.getBean(WorkingDays.class);
             tx.runAnonymous(() -> {
                 var activity = days.listDays().getFirst().getActivities().getFirst();
-                activity.addTicket(projects.tickets().getFirst(), new BigDecimal("0.25"));
+                activity.addTicket(projects.tickets().getFirst());
                 activity.getProject().toggleActive();
             });
             before = tx.callAnonymous(() -> {

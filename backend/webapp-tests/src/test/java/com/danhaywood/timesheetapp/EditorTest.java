@@ -130,7 +130,7 @@ class EditorTest {
             assertThat(view.at("/days/0/entries/0/seconds").asInt()).isEqualTo(45 * 60);
             assertThat(week(client, andi.id(), "2026-12-14").days().getFirst().entries().getFirst().seconds())
                     .isEqualTo(215 * 60);
-            assertThat(view.at("/days/1/id").isNull()).isTrue();
+            assertThat(view.at("/days/1/persisted").asBoolean()).isFalse();
             assertThat(view.toString()).doesNotContain("archived");
             assertThat(interactions.callAnonymous(() -> days.listDays().size())).isEqualTo(count);
             var denied = call(client, WEEK, "{\"owner\":\"unknown\",\"monday\":\"2026-12-14\"}", root());
@@ -164,17 +164,16 @@ class EditorTest {
         assertThat(week.owner().id()).isEqualTo(selected);
         var owners = json.treeToValue(choices.required("owners"), WeekView.Owner[].class);
         var projects = week.projects().stream().map(p -> {
-            var c = week.clients().stream().filter(it -> it.id().equals(p.clientId())).findFirst().orElseThrow();
-            return new WeekView.Palette(p.id(), p.revision(), p.name(), c.id(), c.name(), c.revision(),
+            var c = week.clients().stream().filter(it -> it.clientCode().equals(p.clientCode())).findFirst().orElseThrow();
+            return new WeekView.Palette(p.projectCode(), p.revision(), p.name(), c.clientCode(), c.name(), c.revision(),
                     p.colour(), p.active(), c.ticketPrefix());
         }).toList();
-        var tickets = week.tickets().stream().map(it -> new WeekView.WorkItem(it.id(), it.revision(),
-                it.clientId(), it.number(), it.summary())).toList();
-        var days = week.days().stream().map(d -> new WeekView.Day(d.date(), d.id(), d.revision(),
-                d.activities().stream().map(a -> new WeekView.Entry(a.id(), a.revision(), a.projectId(),
+        var tickets = week.tickets().stream().map(it -> new WeekView.WorkItem(it.ticketNumber(), it.revision(),
+                it.clientCode(), it.ticketNumber(), it.summary())).toList();
+        var days = week.days().stream().map(d -> new WeekView.Day(d.date(), d.persisted(), d.revision(),
+                d.activities().stream().map(a -> new WeekView.Entry(a.id(), a.revision(), a.projectCode(),
                         a.startSecond(), a.durationSeconds(), a.notes(), a.ready() ? "Ready" : "Incomplete",
-                        a.links().stream().map(l -> new WeekView.Link(l.id(), l.revision(),
-                                l.ticketId(), l.allocatedSeconds())).toList())).toList())).toList();
+                        a.ticketNumbers().stream().map(TypedWeek.Alias::value).toList())).toList())).toList();
         return new WeekView(java.util.List.of(owners), selected, projects, tickets, days);
     }
 
@@ -194,7 +193,7 @@ class EditorTest {
             var dan = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Dan")).findFirst().orElseThrow();
             var view = week(client, dan.id(), monday);
             var create = edit(view, 0, "create", null, """
-                    {"seconds":3600,"start":36000,"notes":"Build","tickets":[{"number":"00426"}]}
+                    {"seconds":3600,"start":36000,"notes":"Build","ticketNumbers":["WI#00426"]}
                     """);
             assertThat(create.project().ticketPrefix()).isEqualTo("WI#");
             var result = send(client, create);
@@ -204,19 +203,19 @@ class EditorTest {
             var saved = week(client, dan.id(), monday);
             assertThat(saved.days().getFirst().revision()).isEqualTo(result.path("revision").longValue());
             var entry = saved.days().getFirst().entries().getFirst();
-            assertThat(entry.links()).hasSize(1);
+            assertThat(entry.ticketNumbers()).hasSize(1);
             assertThat(saved.tickets()).extracting(WeekView.WorkItem::number).contains("WI#00426");
             var notes = edit(saved, 0, "correct", entry.id(), "{\"notes\":\"Review\"}");
             assertThat(send(client, notes).path("status").asString()).isEqualTo("accepted");
             var current = week(client, dan.id(), monday);
-            assertThat(current.days().getFirst().entries().getFirst().links()).isEqualTo(entry.links());
+            assertThat(current.days().getFirst().entries().getFirst().ticketNumbers()).isEqualTo(entry.ticketNumbers());
             assertThat(send(client, create)).isEqualTo(result);
             assertThat(send(client, edit(saved, 0, "delete", entry.id(), "{}")).path("status").asString())
                     .isEqualTo("conflict");
-            assertThat(send(client, edit(current, 0, "correct", entry.id(), "{\"tickets\":[]}"))
+            assertThat(send(client, edit(current, 0, "correct", entry.id(), "{\"ticketNumbers\":[]}"))
                     .path("status").asString()).isEqualTo("accepted");
             var cleared = week(client, dan.id(), monday);
-            assertThat(cleared.days().getFirst().entries().getFirst().links()).isEmpty();
+            assertThat(cleared.days().getFirst().entries().getFirst().ticketNumbers()).isEmpty();
             assertThat(send(client, edit(cleared, 0, "delete", entry.id(), "{}")).path("status").asString())
                     .isEqualTo("accepted");
             assertThat(week(client, dan.id(), monday).days().getFirst().entries()).isEmpty();
@@ -268,7 +267,7 @@ class EditorTest {
         var source = week.projects().stream().filter(p -> p.id().equals(entry.project())).findFirst().orElseThrow();
         return new DayEdits.Command(java.util.UUID.randomUUID().toString(), week.owner(), "correct",
                 week.days().getFirst(), source, entry.id(), null, null, WeeklyEditor.JSON.createObjectNode(),
-                target, transfer, Map.of(entry.links().getFirst().ticket(), revision));
+                target, transfer, Map.of(entry.ticketNumbers().getFirst(), revision));
     }
 
     @Test void correctAndTransfer() throws Exception {
@@ -278,7 +277,7 @@ class EditorTest {
             var second = initial.projects().stream().filter(p -> p.name().equals("TDA2")).findFirst().orElseThrow();
             var foreign = initial.projects().stream().filter(p -> !p.client().equals(second.client())).findFirst().orElseThrow();
             var first = edit(initial, 0, "create", null, """
-                    {"seconds":900,"start":36000,"tickets":[{"number":"DEMO-101"}]}
+                    {"seconds":900,"start":36000,"ticketNumbers":["DEMO-101"]}
                     """);
             assertThat(send(client, first).required("status").asString()).isEqualTo("accepted");
             var saved = week(client, initial.owner(), monday);
@@ -288,8 +287,8 @@ class EditorTest {
             var base = week(client, initial.owner(), monday);
             var day = base.days().getFirst();
             var entry = day.entries().getFirst();
-            var link = entry.links().getFirst();
-            long version = base.tickets().stream().filter(it -> it.id().equals(link.ticket())).findFirst().orElseThrow().version();
+            var link = entry.ticketNumbers().getFirst();
+            long version = base.tickets().stream().filter(it -> it.id().equals(link)).findFirst().orElseThrow().version();
             assertThat(send(client, correction(base, entry, foreign, null, version)).required("status").asString())
                     .isEqualTo("invalid");
             assertThat(send(client, correction(base, entry, second, null, version + 1)).required("status").asString())
@@ -302,8 +301,8 @@ class EditorTest {
             var source = corrected.days().getFirst().entries().getFirst();
             assertThat(source.project()).isEqualTo(second.id());
             assertThat(source.id()).isEqualTo(entry.id());
-            assertThat(source.links()).containsExactly(link);
-            var transfer = new DayEdits.Transfer(link.id(), day.entries().getLast().id());
+            assertThat(source.ticketNumbers()).containsExactly(link);
+            var transfer = new DayEdits.Transfer(link, day.entries().getLast().id());
             var move = correction(corrected, source, first.project(), transfer, version);
             var moved = send(client, move);
             assertThat(moved.required("revision").asLong()).isEqualTo(day.revision() + 2);
@@ -312,8 +311,8 @@ class EditorTest {
             assertThat(send(client, correction(corrected, source, first.project(), transfer, version))
                     .required("status").asString()).isEqualTo("conflict");
             var result = week(client, initial.owner(), monday).days().getFirst();
-            assertThat(result.entries().getFirst().links()).isEmpty();
-            assertThat(result.entries().getLast().links().getFirst().id()).isEqualTo(link.id());
+            assertThat(result.entries().getFirst().ticketNumbers()).isEmpty();
+            assertThat(result.entries().getLast().ticketNumbers().getFirst()).isEqualTo(link);
         }
     }
 
@@ -324,25 +323,35 @@ class EditorTest {
             var view = week(client, dan.id(), monday);
             var ecp = view.tickets().stream().filter(t -> t.number().equals("DEMO-103")).findFirst().orElseThrow();
             var bad = edit(view, 0, "create", null, """
-                    {"seconds":3600,"tickets":[{"number":"NeverSaved"},%s]}
-                    """.formatted(WeeklyEditor.JSON.writeValueAsString(ecp)));
+                    {"seconds":3600,"ticketNumbers":["NeverSaved",%s]}
+                    """.formatted(WeeklyEditor.JSON.writeValueAsString(ecp.number())));
             var response = send(client, bad);
             assertThat(response.required("status").asString()).isEqualTo("conflict");
             var unchanged = week(client, dan.id(), monday);
-            assertThat(unchanged.days().getFirst().id()).isNull();
+            assertThat(unchanged.days().getFirst().persisted()).isFalse();
             assertThat(unchanged.tickets()).extracting(WeekView.WorkItem::number).doesNotContain("NeverSaved");
             var good = edit(view, 0, "create", null, """
-                    {"seconds":3600,"tickets":[{"number":" demo-101 "},{"number":"DSP-NEW"}]}
+                    {"seconds":3600,"ticketNumbers":[" demo-101 ","DSP-NEW"]}
                     """);
             assertThat(call(client, EditorAccess.SAVE, WeeklyEditor.JSON.writeValueAsString(good),
                     "https://elsewhere.invalid").statusCode()).isEqualTo(403);
-            assertThat(week(client, dan.id(), monday).days().getFirst().id()).isNull();
+            assertThat(week(client, dan.id(), monday).days().getFirst().persisted()).isFalse();
             assertThat(send(client, good).required("status").asString()).isEqualTo("accepted");
             var saved = week(client, dan.id(), monday);
             var old = view.tickets().stream().filter(t -> t.number().equals("DEMO-101")).findFirst().orElseThrow();
-            var links = saved.days().getFirst().entries().getFirst().links();
-            assertThat(links).hasSize(2).extracting(WeekView.Link::ticket).contains(old.id());
-            assertThat(links).allMatch(link -> link.seconds() == null);
+            var links = saved.days().getFirst().entries().getFirst().ticketNumbers();
+            assertThat(links).hasSize(2).contains(old.id());
+            assertThat(links).containsExactly("DEMO-101", "DSP-NEW");
+            var captured = saved.days().getFirst().entries().getFirst();
+            assertThat(captured.seconds()).isEqualTo(3600);
+            assertThat(captured.status()).isEqualTo("Incomplete");
+            var reconcile = edit(saved, 0, "correct", captured.id(), """
+                    {"ticketNumbers":["DEMO-101"]}
+                    """);
+            assertThat(send(client, reconcile).required("status").asString()).isEqualTo("accepted");
+            var ready = week(client, dan.id(), monday).days().getFirst().entries().getFirst();
+            assertThat(ready.status()).isEqualTo("Ready");
+            assertThat(ready.seconds()).isEqualTo(3600);
             assertThat(send(client, bad)).isEqualTo(response);
             var denied = new DayEdits.Command(good.operation(), "unknown", good.kind(), good.base(),
                     good.project(), null, null, null, good.patch());
@@ -483,7 +492,7 @@ class EditorTest {
             });
             String monday = "2026-12-07";
             var seb = week(client, null, monday).owners().stream().filter(o -> o.name().equals("Seb")).findFirst().orElseThrow();
-            assertThat(week(client, seb.id(), monday).days().getFirst().id()).isNull();
+            assertThat(week(client, seb.id(), monday).days().getFirst().persisted()).isFalse();
             interactions.run(operator, () -> {
                 var first = launch("December 2026 Part 1").act().preview(cells);
                 var edited = first.preview(cells.replace("Planning", "Edited"));
@@ -581,7 +590,7 @@ class EditorTest {
                     .findFirst().orElseThrow().id();
             var entries = week(client, id, "2026-12-28").days().getFirst().entries();
             assertThat(entries).extracting(WeekView.Entry::seconds).containsExactly(215 * 60L, 129 * 60L);
-            assertThat(entries).allMatch(e -> e.links().isEmpty());
+            assertThat(entries).allMatch(e -> e.ticketNumbers().isEmpty());
             assertThat(entries.getLast().notes()).isEqualTo("ESPCWY-43");
         } finally {
             RequestContextHolder.setRequestAttributes(previous);

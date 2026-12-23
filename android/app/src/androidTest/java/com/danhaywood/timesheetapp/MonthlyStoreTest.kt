@@ -77,7 +77,8 @@ class MonthlyStoreTest {
             edit { undo() }
             edit { undo() }
         } finally {
-            withContext(Dispatchers.Main) { screen.stop(); scope.cancel() }
+            withContext(Dispatchers.Main) { screen.stop() }
+            scope.coroutineContext.job.cancelAndJoin()
         }
         db.close()
         db = TimesheetDatabase.open(context, name)

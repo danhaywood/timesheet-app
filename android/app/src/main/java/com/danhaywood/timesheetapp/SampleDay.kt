@@ -21,7 +21,7 @@ internal object SampleDay {
     fun clientDay(): TimelineDay {
         val projects = buildList {
             for ((name, labels) in starterProjects) {
-                val client = Client(name = name, included = name != "Home")
+                val client = Client(name = name, included = name != "Home", ticketPolicy = if (name == "DSP") "ITEMISED" else "OPTIONAL")
                 for (label in labels) {
                     val colour = Project.entries[size % Project.entries.size].argb
                     add(Project(UUID.randomUUID(), label, colour, client = client))

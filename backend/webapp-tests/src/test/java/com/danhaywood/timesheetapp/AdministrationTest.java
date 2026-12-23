@@ -48,7 +48,7 @@ class AdministrationTest {
             assertThat(owner("Andi").isWholeMinutes()).isTrue();
             assertThat(projects.clients()).hasSize(4);
             assertThat(projects.listAll()).extracting(p -> String.join("\t",
-                    BusinessKeys.code(p.getClient().getName()), p.getName(), BusinessKeys.starterCode(p.getName())))
+                    p.getClient().getCode(), p.getName(), p.getCode()))
                     .containsExactlyInAnyOrderElementsOf(starters);
             assertThat(projects.listAll()).hasSize(13).extracting(Project::getName)
                     .contains("BA-CM (MAINT)", "BA-CM (ADMIN)");
@@ -79,7 +79,7 @@ class AdministrationTest {
             var tickets = projects.tickets();
             var dsp = tickets.stream().filter(t -> t.getNumber().equals("DEMO-101")).findFirst().orElseThrow().getClient();
             var ecp = tickets.stream().filter(t -> t.getNumber().equals("DEMO-103")).findFirst().orElseThrow().getClient();
-            assertThat(projects.validateCreateTicket(ecp, "demo-101")).isNull();
+            assertThat(projects.validateCreateTicket(ecp, "demo-101")).isNotNull();
             assertThat(projects.validateCreateTicket(dsp, " demo-101 ")).contains("already has ticket DEMO-101");
             assertThatIllegalArgumentException().isThrownBy(() -> projects.createTicket(dsp, "demo-101"));
         });
@@ -122,8 +122,8 @@ class AdministrationTest {
                     .containsExactly(new BigDecimal("3.58"), new BigDecimal("0.75"), new BigDecimal("1.50"));
             assertThat(sample).allSatisfy(day -> {
                 var entry = day.getActivities().getFirst();
-                assertThat(entry.getTickets()).hasSize(1);
-                assertThat(entry.getTickets().getFirst().allocatedSeconds()).isEqualTo(entry.durationSeconds());
+                assertThat(entry.numbers()).hasSize(1);
+                assertThat(entry.numbers()).hasSize(1);
                 assertThat(entry.getExportStatus()).isEqualTo("Ready");
             });
         });
@@ -133,6 +133,50 @@ class AdministrationTest {
         return projects.owners().stream().filter(o -> name.equals(o.getName())).findFirst().orElseThrow();
     }
 
+    @Test void explicitCodesAreIndependentOfLabels() {
+        interactions.runAnonymous(() -> {
+            var client = new Client("Example Ltd", true, Client.TicketPolicy.OPTIONAL, " ex ");
+            var project = new Project(client, "Analysis", "#4772E8", null, 0, " an ");
+            client.rename("Example PLC");
+            project.edit("Analysis phase", "#4772E8", null);
+            assertThat(client.getCode()).isEqualTo("EX");
+            assertThat(project.getCode()).isEqualTo("AN");
+        });
+    }
+
+    @Test void newActivityExcludesConcurrentTicketDeletion() {
+        var number = "LOCK-24";
+        interactions.runAnonymous(() -> projects.createTicket(projects.listAll().getFirst().getClient(), number));
+        interactions.runAnonymous(() -> {
+            var ticket = projects.tickets().stream().filter(t -> number.equals(t.getNumber())).findFirst().orElseThrow();
+            var day = days.openDay(owner("Dan"), LocalDate.of(2029, 2, 14));
+            day.addEntry(projects.listAll().getFirst(), 3600, null, null).addTicket(ticket);
+            try (var competing = factory.createEntityManager()) {
+                competing.getTransaction().begin();
+                competing.createNativeQuery("SET LOCK_TIMEOUT 250").executeUpdate();
+                var stale = competing.createQuery("select t from Ticket t where t.number=:number", Ticket.class)
+                        .setParameter("number", number).getSingleResult();
+                assertThatThrownBy(() -> competing.lock(stale, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE))
+                        .isInstanceOf(jakarta.persistence.PersistenceException.class);
+                competing.getTransaction().rollback();
+            }
+        });
+    }
+
+    @Test void deletedTicketCannotBeAttachedFromAnEarlierSelection() {
+        var stale = interactions.callAnonymous(() ->
+                projects.createTicket(projects.listAll().getFirst().getClient(), "GONE-24"));
+        interactions.runAnonymous(() -> projects.deleteTicket(projects.tickets().stream()
+                .filter(t -> stale.getUuid().equals(t.getUuid())).findFirst().orElseThrow()));
+        interactions.runAnonymous(() -> {
+            var day = days.openDay(owner("Dan"), LocalDate.of(2029, 2, 15));
+            var entry = day.addEntry(projects.listAll().getFirst(), 3600, null, null);
+            assertThatIllegalArgumentException().isThrownBy(() -> entry.addTicket(stale))
+                    .withMessage("Ticket no longer exists");
+            assertThat(entry.numbers()).isEmpty();
+        });
+    }
+
     @Test void attachmentAfterDeletionCheckStillProtectsTicket() {
         var id = interactions.callAnonymous(() ->
                 projects.createTicket(projects.listAll().getFirst().getClient(), "RACE-24").getUuid());
@@ -140,17 +184,16 @@ class AdministrationTest {
             em.getTransaction().begin();
             var ticket = em.createQuery("select t from Ticket t where t.uuid=:id", Ticket.class)
                     .setParameter("id", id).getSingleResult();
-            assertThat(em.createQuery("select count(l) from ActivityTicket l where l.ticket=:t", Long.class)
-                    .setParameter("t", ticket).getSingleResult()).isZero();
+            assertThat(ticket.getNumber()).isEqualTo("RACE-24");
             interactions.runAnonymous(() -> {
                 var project = projects.listAll().getFirst();
                 var day = days.openDay(owner("Dan"), LocalDate.of(2029, 2, 12));
                 day.record(project, BigDecimal.ONE, null, null);
                 day.getActivities().getFirst().addTicket(projects.tickets().stream()
-                        .filter(t -> id.equals(t.getUuid())).findFirst().orElseThrow(), BigDecimal.ONE);
+                        .filter(t -> id.equals(t.getUuid())).findFirst().orElseThrow());
             });
-            em.remove(ticket);
-            assertThatThrownBy(em::flush).isInstanceOf(jakarta.persistence.PersistenceException.class);
+            interactions.runAnonymous(() -> assertThatIllegalArgumentException().isThrownBy(() ->
+                    projects.deleteTicket(projects.tickets().stream().filter(t -> id.equals(t.getUuid())).findFirst().orElseThrow())));
             em.getTransaction().rollback();
         }
         interactions.runAnonymous(() -> {
@@ -159,7 +202,20 @@ class AdministrationTest {
         });
     }
 
-    @Test void reloadsAmountsAndRemovesOrphans() {
+    @Test void deletionUsesWholeTokens() {
+        interactions.runAnonymous(() -> {
+            var project = projects.listAll().getFirst();
+            var shortNumber = projects.createTicket(project.getClient(), "EXACT-1");
+            var longNumber = projects.createTicket(project.getClient(), "EXACT-10");
+            var day = days.openDay(owner("Dan"), LocalDate.of(2029, 2, 13));
+            day.record(project, BigDecimal.ONE, null, null);
+            day.getActivities().getFirst().addTicket(longNumber);
+            projects.deleteTicket(shortNumber);
+            assertThat(day.getActivities().getFirst().getTicketNumbers()).isEqualTo("EXACT-10");
+        });
+    }
+
+    @Test void reloadsMembershipAndMovesNumbers() {
         var date = LocalDate.of(2026, 12, 21);
         interactions.runAnonymous(() -> {
             var p = projects.listAll().getFirst();
@@ -168,29 +224,27 @@ class AdministrationTest {
             day.record(p, BigDecimal.ONE, LocalTime.NOON, "Analysis");
             day.record(p, BigDecimal.ONE, LocalTime.of(13, 0), null);
             var ticket = projects.createTicket(p.getClient(), "WI#001");
-            day.getActivities().getFirst().addTicket(ticket, BigDecimal.ONE);
+            day.getActivities().getFirst().addTicket(ticket);
         });
-        var linkId = interactions.callAnonymous(() -> days.openDay(owner("Dan"), date)
-                .getActivities().getFirst().getTickets().getFirst().getUuid());
         long revision = interactions.callAnonymous(() -> {
             var day = days.openDay(owner("Dan"), date);
             assertThat(day.getTotalHours()).isEqualByComparingTo("2");
             assertThat(days.openDay(owner("Seb"), date).getTotalHours()).isEqualByComparingTo("2.50");
-            var link = day.getActivities().getFirst().getTickets().getFirst();
+            var link = day.getActivities().getFirst().numbers().getFirst();
             long version = day.version();
-            link.moveTo(day.getActivities().getLast());
+            day.getActivities().getFirst().moveTicket(link, day.getActivities().getLast());
             return version;
         });
         interactions.runAnonymous(() -> {
             var day = days.openDay(owner("Dan"), date);
             assertThat(day.version()).isGreaterThan(revision);
-            assertThat(day.getActivities().getFirst().getTickets()).isEmpty();
+            assertThat(day.getActivities().getFirst().numbers()).isEmpty();
             var last = day.getActivities().getLast();
             assertThat(last.getExportStatus()).isEqualTo("Ready");
-            var moved = last.getTickets().getFirst();
-            assertThat(moved.getUuid()).isEqualTo(linkId);
-            assertThat(moved.allocatedSeconds()).isEqualTo(3600L);
-            assertThatIllegalArgumentException().isThrownBy(() -> projects.deleteTicket(moved.getTicket()));
+            var moved = last.numbers().getFirst();
+            assertThat(moved).isEqualTo("WI#001");
+            assertThatIllegalArgumentException().isThrownBy(() -> projects.deleteTicket(projects.tickets().stream()
+                    .filter(t -> moved.equals(t.getNumber())).findFirst().orElseThrow()));
             last.remove();
         });
         interactions.runAnonymous(() -> {
@@ -218,7 +272,7 @@ class AdministrationTest {
                 seb.record(dsp, amount, null, null);
                 var row = seb.getActivities().getLast();
                 assertThat(row.getExportStatus()).isEqualTo("Missing work item");
-                row.addTicket(ticket, amount);
+                row.addTicket(ticket);
             }
             var andi = days.openDay(owner("Andi"), date);
             assertThat(andi.hideRecord()).isTrue();
@@ -226,7 +280,7 @@ class AdministrationTest {
             andi.recordMinutes(ecp, start, end, null, "Original");
             var entry = andi.getActivities().getFirst();
             assertThat(entry.getExportStatus()).isEqualTo("Ready");
-            entry.addTicketMinutes(projects.createTicket(ecp.getClient(), "ECP-1"), 215);
+            entry.addTicket(projects.createTicket(ecp.getClient(), "ECP-1"));
         });
         long version = interactions.call(operator, () -> {
             var dan = days.openDay(owner("Dan"), date).getActivities().getFirst();
@@ -236,7 +290,7 @@ class AdministrationTest {
             assertThat(seb.getActivities()).hasSize(2).allSatisfy(a -> {
                 assertThat(a.getStartTime()).isNull();
                 assertThat(a.getExportStatus()).isEqualTo("Ready");
-                assertThat(a.getAllocatedHours()).isEqualByComparingTo(a.getHours());
+                assertThat(a.numbers()).hasSize(1);
             });
             var andi = days.openDay(owner("Andi"), date);
             var entry = andi.getActivities().getFirst();
@@ -255,7 +309,7 @@ class AdministrationTest {
             assertThat(entry.getEndTime()).isEqualTo("09:30");
             assertThat(entry.durationSeconds()).isEqualTo(215 * 60);
             assertThat(entry.getHours()).isEqualByComparingTo("3.58");
-            assertThat(entry.getTickets().getFirst().allocatedSeconds()).isEqualTo(215 * 60L);
+            assertThat(entry.numbers()).containsExactly("ECP-1");
         });
     }
 
@@ -292,7 +346,7 @@ class AdministrationTest {
             var day = days.openDay(joe, date);
             day.record(temporary, BigDecimal.ONE, LocalTime.NOON, "Line one\nLine two");
             day.record(keep, BigDecimal.ONE, LocalTime.of(13, 0), null);
-            day.getActivities().forEach(a -> a.addTicket(shared, BigDecimal.ONE));
+            day.getActivities().forEach(a -> a.addTicket(shared));
         });
         interactions.runAnonymous(() -> {
             var joe = owner("Joe");
@@ -310,7 +364,7 @@ class AdministrationTest {
             var entries = days.openDay(joe, date).getActivities();
             assertThat(entries).hasSize(1);
             assertThat(entries.getFirst().getProject().getName()).isEqualTo("TDA1");
-            assertThat(entries.getFirst().getTickets()).hasSize(1);
+            assertThat(entries.getFirst().numbers()).hasSize(1);
             joe.delete(true);
         });
         interactions.runAnonymous(() -> {

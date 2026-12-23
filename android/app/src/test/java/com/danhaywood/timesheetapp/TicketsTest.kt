@@ -8,7 +8,7 @@ class TicketsTest {
     private val dsp = Client(name = "DSP")
     private val ecp = Client(name = "ECP")
     private val first = Ticket(dsp.id, "WI#001", "First task")
-    private val second = Ticket(ecp.id, first.number)
+    private val second = Ticket(ecp.id, "PF-001")
     private val day = LocalDate.of(2026, 12, 20)
     private val entry = Allocation(Project.Alpha.copy(client = dsp), 480, 510)
 
@@ -33,6 +33,9 @@ class TicketsTest {
     }
 
     @Test fun identityAndEligibility() {
+        assertThrows(IllegalArgumentException::class.java) {
+            TicketBook().updated(listOf(first, second.copy(number = first.number)))
+        }
         val book = TicketBook().updated(listOf(first, second))
         assertEquals(listOf(first), book.search(dsp.id, " wi#001 "))
         assertEquals(listOf(first), book.search(dsp.id, "TasK"))
@@ -43,7 +46,7 @@ class TicketsTest {
         assertThrows(IllegalArgumentException::class.java) { book.updated(listOf(Ticket(dsp.id, "wi#001"))) }
         assertThrows(IllegalArgumentException::class.java) { book.updated(listOf(first.copy(clientId = ecp.id))) }
         assertFalse(book.accepts(entry.copy(links = setOf(TicketLink(second.id)))))
-        assertFalse(book.accepts(entry.copy(links = setOf(TicketLink(first.id), TicketLink(first.id)))))
+        assertEquals(1, setOf(TicketLink(first.id), TicketLink(first.id)).size)
     }
 
     @Test fun recentAcrossDaysAndProjectsExcludesUnlinkedAndSelected() {

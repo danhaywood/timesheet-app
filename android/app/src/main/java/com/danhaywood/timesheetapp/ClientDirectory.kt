@@ -78,6 +78,16 @@ internal fun ClientDirectory(screen: WorkingTimeline, manager: ProjectManager) {
         }, label = { Text("Client name") }, singleLine = true, enabled = enabled,
             isError = manager.error?.field == CatalogueField.ClientName,
             modifier = Modifier.fillMaxWidth().testTag("clientName"))
+        if (manager.clientOriginal == null) {
+            OutlinedTextField(draft.code, {
+                manager.error = null
+                manager.clientDraft = draft.copy(code = it)
+            }, label = { Text("Client code") },
+                placeholder = { Text(draft.name.displayName().uppercase()) },
+                visualTransformation = uppercaseCode, keyboardOptions = codeKeyboard,
+                singleLine = true, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().testTag("clientCode"))
+        } else Text("Client code · ${draft.code}")
         CatalogueWarning(manager.error, CatalogueField.ClientName)
         OutlinedTextField(draft.ticketPrefix.orEmpty(), {
             manager.error = null

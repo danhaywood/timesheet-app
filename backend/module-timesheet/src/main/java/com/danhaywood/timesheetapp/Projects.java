@@ -14,9 +14,17 @@ public class Projects {
     private final RepositoryService repository;
     @jakarta.persistence.PersistenceContext jakarta.persistence.EntityManager em;
 
+    void lockForAttachment(Ticket ticket) {
+        var matches = em.createQuery("select t from Ticket t where t.uuid=:id", Ticket.class)
+                .setParameter("id", ticket.getUuid()).setLockMode(jakarta.persistence.LockModeType.PESSIMISTIC_READ)
+                .getResultList();
+        if (matches.isEmpty()) throw new IllegalArgumentException("Ticket no longer exists");
+    }
+
     public String validateDeleteTicket(Ticket ticket) {
-        return em.createQuery("select count(l) from ActivityTicket l where l.ticket = :ticket", Long.class)
-                .setParameter("ticket", ticket).getSingleResult() > 0 ? "This ticket is linked to a booking." : null;
+        return em.createQuery("select a.ticketNumbers from Activity a", String.class).getResultList().stream()
+                .anyMatch(text -> BusinessKeys.parse(text).contains(ticket.getNumber()))
+                ? "This ticket is linked to a booking." : null;
     }
 
     @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)
@@ -24,7 +32,7 @@ public class Projects {
         em.lock(ticket, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         String reason = validateDeleteTicket(ticket);
         if (reason != null) throw new IllegalArgumentException(reason);
-        // The foreign key protects against concurrent attachment after the check.
+        // Membership writes lock the same ticket before attaching its number.
         repository.removeAndFlush(ticket);
     }
 
@@ -32,17 +40,29 @@ public class Projects {
         this.repository = repository;
     }
 
+    @Programmatic public Project create(Client client, String name, String colour, String aliases) {
+        return create(client, name, colour, aliases, null);
+    }
+
     @Action public Project create(Client client, String name, String colour,
-            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 1000) String aliases) {
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 1000) String aliases,
+            @Parameter(optionality = Optionality.OPTIONAL) String code) {
+        String problem = validateCreate(client, name, colour, aliases, code);
+        if (problem != null) throw new IllegalArgumentException(problem);
         int next = listAll().stream().mapToInt(Project::getPalettePosition).max().orElse(-1) + 1;
-        return repository.persist(new Project(client, name, colour, aliases, next));
+        return repository.persist(new Project(client, name, colour, aliases, next, code));
     }
     public String default2Create() { return "#4772E8"; }
 
-    public String validateCreate(Client client, String name, String colour, String aliases) {
+    @Programmatic public String validateCreate(Client client, String name, String colour, String aliases) {
+        return validateCreate(client, name, colour, aliases, null);
+    }
+    public String validateCreate(Client client, String name, String colour, String aliases, String code) {
         try {
-            var candidate = new Project(client, name, colour, aliases, 0);
-            return listAll().stream().anyMatch(p -> p.getName().equals(candidate.getName()))
+            var candidate = new Project(client, name, colour, aliases, 0, code);
+            if (clients().stream().anyMatch(c -> c.reserved(candidate.getCode())))
+                return "That project code is reserved.";
+            return listAll().stream().anyMatch(p -> p.getName().equals(candidate.getName()) || p.getCode().equals(candidate.getCode()))
                     ? "A project with this name already exists." : null;
         } catch (IllegalArgumentException ex) {
             return ex.getMessage();
@@ -55,8 +75,23 @@ public class Projects {
                 .sorted(Comparator.comparingInt(Project::getPalettePosition)).toList();
     }
 
-    @Action public Client createClient(String name, boolean includeInClientTotals, Client.TicketPolicy policy) {
-        return repository.persist(new Client(name, includeInClientTotals, policy));
+    @Action public Client createClient(String name, boolean includeInClientTotals, Client.TicketPolicy policy,
+            @Parameter(optionality = Optionality.OPTIONAL) String code) {
+        var problem = validateCreateClient(name, includeInClientTotals, policy, code);
+        if (problem != null) throw new IllegalArgumentException(problem);
+        return repository.persist(new Client(name, includeInClientTotals, policy, code));
+    }
+    @Programmatic public Client createClient(String name, boolean includeInClientTotals, Client.TicketPolicy policy) {
+        return createClient(name, includeInClientTotals, policy, null);
+    }
+    public String validateCreateClient(String name, boolean includeInClientTotals, Client.TicketPolicy policy, String requestedCode) {
+        try {
+            var code = BusinessKeys.code(requestedCode == null ? name : requestedCode);
+            return clients().stream().anyMatch(c -> c.getCode().equals(code) || RecordBase.key(c.getName()).equals(RecordBase.key(name)))
+                    ? "That client name or code is in use." : null;
+        } catch (IllegalArgumentException invalid) {
+            return invalid.getMessage();
+        }
     }
     public boolean default1CreateClient() { return true; }
     public Client.TicketPolicy default2CreateClient() { return Client.TicketPolicy.OPTIONAL; }
@@ -88,8 +123,7 @@ public class Projects {
         if (client == null) return "Choose a client.";
         try {
             var code = client.enteredNumber(number);
-            return tickets().stream().anyMatch(t -> t.getClient().getUuid().equals(client.getUuid())
-                    && t.getNumber().equals(code)) ? "This client already has ticket " + code + "." : null;
+            return tickets().stream().anyMatch(t -> t.getNumber().equals(code)) ? "The catalogue already has ticket " + code + "." : null;
         } catch (IllegalArgumentException ex) {
             return ex.getMessage();
         }

@@ -59,11 +59,7 @@ private fun ConnectedWeek.destinationLabel(row: EntryBase) =
 private fun DayBase.describe(week: ConnectedWeek) = entries.joinToString(" · ") {
     (week.projects[it.project]?.name ?: it.project) + " " +
             (it.start?.let { start -> wallTime(start) + "–" + wallTime(it.end!!) } ?: "${hours(it.seconds)} h") +
-            " " + it.notes.orEmpty() + " " + it.links.joinToString { link ->
-                val id = link.ticket
-                (week.tickets[id]?.number ?: id) +
-                    (link.seconds?.let { value -> " (" + hours(value) + " h)" } ?: "")
-            }
+            " " + it.notes.orEmpty() + " " + it.ticketNumbers.joinToString()
 }.ifEmpty { "Empty day" }
 
 @Composable
@@ -394,17 +390,16 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
                     Text("Current day · " + conflict.describe(week))
                     val duration = if (draft.from.isNotBlank()) "${draft.from}–${draft.until}"
                         else draft.amount + if (week.minuteRule) " min" else " h"
-                    val numbers = draft.tickets.map { week.tickets[it]?.number ?: it } +
+                    val numbers = draft.tickets.map { it } +
                         draft.newNumbers + listOfNotNull(draft.number.takeIf { it.isNotBlank() })
-                    draft.transfer?.let { Text("Move link ${it.link} to ${it.destination}") }
+                    draft.transfer?.let { Text("Move link ${it.ticketNumber} to ${it.destination}") }
                     Text("Your draft · ${project?.name} $duration ${draft.notes} " + numbers.joinToString())
                 } else if (busy) LinearProgressIndicator()
                 else if (retry) Text("Retry uses the original operation ID. Check the refreshed day if you cancel.")
                 else if (draft.transfer != null) {
                     val destination = draft.day.entries.first { it.id == draft.transfer.destination }
-                    val link = requireNotNull(row).links.first { it.id == draft.transfer.link }
-                    Text(week.tickets.getValue(link.ticket).number + (link.seconds?.let { " · ${hours(it)} h" } ?: ""))
-                    Text("Move this link and its allocation to " + week.destinationLabel(destination) + "?")
+                    Text(draft.transfer.ticketNumber)
+                    Text("Move this ticket to " + week.destinationLabel(destination) + "?")
                 }
                 else if (draft.deleting) Text("Remove this activity and its ticket links from " + project?.name + "?")
                 else if (draft.boundary) {
@@ -445,8 +440,7 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
                     if (incompatible.isNotEmpty()) {
                         Text("Resolve links outside this client before saving.", color = MaterialTheme.colorScheme.error)
                         incompatible.forEach { id ->
-                            val amount = row?.links?.find { it.ticket == id }?.seconds
-                            val label = (week.tickets[id]?.number ?: id) + (amount?.let { " · ${hours(it)} h" } ?: "")
+                            val label = id
                             OutlinedButton({ change(draft.copy(tickets = draft.tickets - id)) }) { Text("Remove $label") }
                         }
                         if (row != null) OutlinedButton({ change(draft.keepSavedMembership()) }) {
@@ -456,12 +450,10 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
                     Text("Tickets · " + project?.clientName.orEmpty(), fontWeight = FontWeight.Bold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         week.eligible(draft.project).forEach { ticket ->
-                            val selected = ticket.id in draft.tickets
-                            val seconds = row?.links?.find { it.ticket == ticket.id }?.seconds
-                            val label = listOfNotNull(ticket.number, ticket.summary,
-                                seconds?.let { "${hours(it)} h" }).joinToString(" · ")
+                            val selected = ticket.ticketNumber in draft.tickets
+                            val label = listOfNotNull(ticket.ticketNumber, ticket.summary).joinToString(" · ")
                             TicketChip(label, selected) {
-                                change(draft.copy(tickets = if (selected) draft.tickets - ticket.id else draft.tickets + ticket.id))
+                                change(draft.copy(tickets = if (selected) draft.tickets - ticket.ticketNumber else draft.tickets + ticket.ticketNumber))
                             }
                         }
                         draft.newNumbers.forEach { number ->
@@ -484,15 +476,15 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
                         Text("Default prefix $prefix · Enter 001 for ${draft.enteredNumber(week, "001")}", color = muted, fontSize = 12.sp)
                     }
                     if (row != null && draft == Draft.open(week, draft.day, row)) {
-                        row.links.forEach { link ->
+                        row.ticketNumbers.forEach { link ->
                             val eligible = draft.day.entries.filter { other ->
                                 val target = week.projects.getValue(other.project)
                                 target.active && target.client == project?.client &&
-                                    other.links.none { it.ticket == link.ticket }
+                                    link !in other.ticketNumbers
                             }
-                            if (eligible.isNotEmpty()) Choice("Move ${week.tickets.getValue(link.ticket).number} to…",
+                            if (eligible.isNotEmpty()) Choice("Move ${link} to…",
                                 eligible.associate { it.id to week.destinationLabel(it) }) {
-                                change(draft.copy(transfer = LinkTransfer(link.id, it)))
+                                change(draft.copy(transfer = LinkTransfer(link, it)))
                             }
                         }
                     }
@@ -533,8 +525,8 @@ private fun TicketChip(label: String, selected: Boolean, toggle: () -> Unit) {
 @Composable
 private fun TicketLabels(week: ConnectedWeek, row: EntryBase) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        row.links.forEach { link ->
-            val number = week.tickets[link.ticket]?.number ?: return@forEach
+        row.ticketNumbers.forEach { link ->
+            val number = link
             Text(number, Modifier.background(Color(0xffdee9ff), RoundedCornerShape(8.dp))
                 .padding(horizontal = 6.dp, vertical = 1.dp), color = Color(0xff214da1), fontSize = 11.sp)
         }

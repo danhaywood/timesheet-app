@@ -25,7 +25,7 @@ internal class ProjectManager(val fromPalette: Boolean = false) {
     fun editClient(client: Client?) {
         prefixEdited = false
         clientOriginal = client
-        clientDraft = client ?: Client(name = clientQuery.displayName())
+        clientDraft = client ?: Client(name = clientQuery.displayName(), code = "")
         error = null
     }
 

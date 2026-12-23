@@ -6,9 +6,9 @@ import kotlin.test.*
 class DaySaveTest {
     private fun id(n: Int) = "00000000-0000-0000-0000-00000000000$n"
     private val project = ProjectBase(id(3), 2, "TDA1", id(2), "DSP", 1, "#4772E8", true, "WI#")
-    private val link = LinkBase(id(8), 4, id(5), 3600)
+    private val link = "WI#001"
     private val entry = EntryBase(id(6), 3, project.id, 36000, 3600, "Design", "Ready", listOf(link))
-    private val base = DayBase("2026-12-20", id(7), 5, listOf(entry))
+    private val base = DayBase("2026-12-20", true, 5, listOf(entry))
     private val command = DayCommand(id(9), id(1), EditKind.CORRECT, base, project, entry.id,
         patch = DayPatch(notes = Field.Set(null)))
     private val save = DaySave(command)
@@ -21,9 +21,9 @@ class DaySaveTest {
     }
 
     @Test fun transferRetryAndConflict() {
-        val destination = entry.copy(id = id(4), links = emptyList(), start = null)
+        val destination = entry.copy(id = id(4), ticketNumbers = emptyList(), start = null)
         val move = command.copy(base = base.copy(entries = listOf(entry, destination)), patch = DayPatch(),
-            target = project, transfer = LinkTransfer(link.id, destination.id), ticketVersions = mapOf(link.ticket to 2L))
+            target = project, transfer = LinkTransfer(link, destination.id), ticketVersions = mapOf(link to 2L))
         val sent = DaySave(move)
         val replay = DaySave.restore(sent.input)
         assertEquals(sent.body, replay.body)
@@ -45,13 +45,12 @@ class DaySaveTest {
 
     @Test fun patchPresence() {
         assertEquals("""{"notes":null}""", wire(command.patch!!).toString())
-        assertEquals("""{"tickets":[]}""", wire(DayPatch(tickets = Field.Set(emptyList()))).toString())
+        assertEquals("""{"ticketNumbers":[]}""", wire(DayPatch(ticketNumbers = Field.Set(emptyList()))).toString())
         assertEquals("""{"start":null,"seconds":900}""",
             wire(DayPatch(start = Field.Set(null), seconds = Field.Set(900L))).toString())
-        val membership = listOf(TicketInput("WI#001", id(5), 3), TicketInput("WI#002"))
-        val tickets = wire(DayPatch(tickets = Field.Set(membership))).getValue("tickets").jsonArray
-        assertEquals(JsonPrimitive(3), tickets[0].jsonObject["version"])
-        assertEquals("""{"number":"WI#002"}""", tickets[1].toString())
+        val membership = listOf("WI#001", "WI#002")
+        val tickets = wire(DayPatch(ticketNumbers = Field.Set(membership))).getValue("ticketNumbers").jsonArray
+        assertEquals(membership.map { JsonPrimitive(it) }, tickets.toList())
     }
 
     @Test fun saveSnapshot() {
@@ -66,10 +65,7 @@ class DaySaveTest {
         assertEquals(JsonPrimitive(5), day["revision"])
         val row = day.getValue("entries").jsonArray.single().jsonObject
         assertEquals(JsonPrimitive(3), row["version"])
-        val original = row.getValue("links").jsonArray.single().jsonObject
-        assertEquals(JsonPrimitive(link.id), original["id"])
-        assertEquals(JsonPrimitive(3600), original["seconds"])
-        assertEquals(JsonPrimitive(4), original["version"])
+        assertEquals(JsonPrimitive(link), row.getValue("ticketNumbers").jsonArray.single())
     }
 
     private fun response(result: String) = buildJsonObject {

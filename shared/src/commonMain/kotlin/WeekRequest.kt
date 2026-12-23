@@ -51,10 +51,9 @@ private fun checkSelectedFields(bytes: ByteArray) {
     week.getValue("projects").jsonArray.forEach { it.selected("description") }
     week.getValue("tickets").jsonArray.forEach { it.selected("summary", "description") }
     for (day in week.getValue("days").jsonArray) {
-        day.selected("id")
+        day.selected("persisted")
         for (activity in day.jsonObject.getValue("activities").jsonArray) {
             activity.selected("startSecond", "notes")
-            activity.jsonObject.getValue("links").jsonArray.forEach { it.selected("allocatedSeconds") }
         }
     }
 }

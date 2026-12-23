@@ -4,10 +4,10 @@ import java.time.LocalDate
 fun id(n: Int) = UUID(0, n.toLong()).toString()
 val date = LocalDate.parse("2026-12-20")
 val dan = id(1)
-val dsp = id(2)
-val tda1 = id(3)
-val tda2 = id(4)
-val ticket = id(5)
+val dsp = "DSP"
+val tda1 = "TDA1"
+val tda2 = "TDA2"
+val ticket = "WI#001"
 val first = id(6)
 val second = id(7)
 
@@ -20,7 +20,7 @@ data class Ticket(val client: String, val number: String, val summary: String? =
 fun key(name: String) = name.trim().lowercase().replace(Regex("(?U)\\s+"), " ")
 
 class Catalogue {
-    val clients = mutableMapOf(dsp to Client("DSP", true, ticketPrefix = "WI#"), id(10) to Client("ECP"))
+    val clients = mutableMapOf(dsp to Client("DSP", true, ticketPrefix = "WI#"), "ECP" to Client("ECP"))
     val projects = mutableMapOf(tda1 to Project("TDA1", dsp, 1), tda2 to Project("TDA2", dsp, 2))
     val tickets = mutableMapOf(ticket to Ticket(dsp, "WI#001", "Review", "Review café rota"))
     val palette get() = projects.values.filter { it.active }.sortedBy { it.position }
@@ -42,18 +42,18 @@ class Catalogue {
         projects[uuid] = value.copy(revision = base + 1)
     }
 
-    fun canonical(uuid: String, client: String, number: String, title: String? = null): String {
+    fun canonical(client: String, number: String, title: String? = null): String {
         require(client in clients && number.isNotBlank())
         val code = numberKey(number)
-        val matches = tickets.filterValues { it.client == client && numberKey(it.number) == code }
+        val matches = tickets.filterValues { numberKey(it.number) == code }
         require(matches.size <= 1) { "Resolve ticket IDs " + matches.keys }
         matches.entries.singleOrNull()?.let { (k,t) ->
+            require(t.client == client)
             require(title == null || title == t.summary)
             return k
         }
-        require(uuid !in tickets)
-        tickets[uuid] = Ticket(client, code, title)
-        return uuid
+        tickets[code] = Ticket(client, code, title)
+        return code
     }
 
     fun describe(uuid: String, base: Int, title: String?, description: String?) {
@@ -76,26 +76,19 @@ class Catalogue {
 
 // Exact quarter-hour ticks for Dan. No floating point arithmetic.
 fun hours(ticks: Int) = (ticks.toBigDecimal() * "0.25".toBigDecimal()).toPlainString()
-data class Link(val uuid: String, val ticketId: String, val ticks: Int? = null, val revision: Int = 1)
 data class Booking(val project: String, val start: Int?, val ticks: Int,
-                   val notes: String? = null, val links: List<Link> = emptyList()) {
+                   val notes: String? = null, val ticketNumbers: List<String> = emptyList()) {
     val end get() = start?.plus(ticks * 15)
     fun ready(c: Catalogue) = !c.clients.getValue(c.projects.getValue(project).client).itemised ||
-        (links.all { (it.ticks ?: 0) > 0 } && links.sumOf { it.ticks!!.toLong() } == ticks.toLong())
+        ticketNumbers.size == 1
 
-    fun patch(notes: String?, membership: List<Link>? = null): Booking {
-        val retained = membership?.map { proposed ->
-            val old = links.find { it.ticketId == proposed.ticketId }
-            require(old == null || old.uuid == proposed.uuid)
-            old ?: Link(proposed.uuid, proposed.ticketId)
-        }
-        return copy(notes = notes, links = retained ?: links)
-    }
+    fun patch(notes: String?, membership: List<String>? = null) =
+        copy(notes = notes, ticketNumbers = membership ?: ticketNumbers)
 }
 
 typealias Rows = Map<String,Booking>
 fun fixture(): Rows = mapOf(
-    first to Booking(tda1, 600, 4, "Design", listOf(Link(id(8), ticket, 4))),
+    first to Booking(tda1, 600, 4, "Design", listOf(ticket)),
     second to Booking(tda2, 660, 4, "Build")
 )
 
@@ -110,7 +103,6 @@ class Day(private val initial: Rows = fixture(), val catalogue: Catalogue = Cata
     val rows get() = history.last()
 
     private fun valid(candidate: Rows): Boolean {
-        val links = mutableSetOf<String>()
         var end = 0
         for (b in candidate.values.sortedBy { it.start }) {
             val project = catalogue.projects[b.project] ?: return false
@@ -119,11 +111,8 @@ class Day(private val initial: Rows = fixture(), val catalogue: Catalogue = Cata
                 if (b.start < end || b.start % 15 != 0 || b.start + 15L * b.ticks > 1440) return false
                 end = b.end!!
             }
-            if (b.links.distinctBy { it.ticketId }.size != b.links.size) return false
-            for (link in b.links) {
-                if (!links.add(link.uuid) || catalogue.tickets[link.ticketId]?.client != project.client) return false
-                if (link.ticks != null && link.ticks <= 0) return false
-            }
+            if (b.ticketNumbers.distinct().size != b.ticketNumbers.size) return false
+            if (b.ticketNumbers.any { catalogue.tickets[it]?.client != project.client }) return false
         }
         return true
     }
@@ -157,13 +146,13 @@ class Day(private val initial: Rows = fixture(), val catalogue: Catalogue = Cata
         )))
     }
 
-    fun move(op: String, base: Int, from: String, to: String, uuid: String): Outcome {
+    fun move(op: String, base: Int, from: String, to: String, number: String): Outcome {
         require(from != to)
         val a = history[base].getValue(from)
         val b = history[base].getValue(to)
-        val link = a.links.single { it.uuid == uuid }
+        val link = a.ticketNumbers.single { it == number }
         return apply(Edit(op, base, mapOf(
-            from to a.copy(links = a.links - link), to to b.copy(links = b.links + link)
+            from to a.copy(ticketNumbers = a.ticketNumbers - link), to to b.copy(ticketNumbers = b.ticketNumbers + link)
         )))
     }
 }

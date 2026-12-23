@@ -47,9 +47,9 @@ internal class AllocationDraft(val original: Allocation, entries: List<Allocatio
     fun create(book: TicketBook) {
         val client = value.project.client ?: return
         val number = client.enteredNumber(query)
-        if (number.isEmpty() || number.length > 255) return
+        if (number.isEmpty() || number.length > 255 || ',' in number) return
         val existing = (book.tickets.values + staged.values).find {
-            it.clientId == client.id && it.key == number.lowercase()
+            it.key == number.lowercase()
         }
         val ticket = existing ?: Ticket(client.id, number).also { stage(it) }
         attach(ticket)

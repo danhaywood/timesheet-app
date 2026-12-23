@@ -49,28 +49,27 @@ class ConnectedWeek(data: TypedWeek, val owners: Map<String, String>) {
     val owner = data.owner
     val minuteRule = owner.wholeMinutes
     val step = owner.incrementSeconds
-    private val clients = data.clients.rows().associateBy { it.id }
+    private val clients = data.clients.rows().associateBy { it.clientCode }
     val projects = data.projects.rows().associate { p ->
-        val c = clients.getValue(p.clientId)
-        p.id to ProjectBase(p.id, p.revision, p.name, c.id, c.name, c.revision, p.colour, p.active, c.ticketPrefix)
+        val c = clients.getValue(p.clientCode)
+        p.projectCode to ProjectBase(p.projectCode, p.revision, p.name, c.clientCode, c.name, c.revision, p.colour, p.active, c.ticketPrefix)
     }
-    val tickets = data.tickets.rows().associateBy { it.id }
+    val tickets = data.tickets.rows().associateBy { it.ticketNumber }
     val days = data.days.rows().map { day ->
-        DayBase(day.date, day.id, day.revision, day.activities.rows().map { a ->
-            val links = a.links.rows().map { LinkBase(it.id, it.revision, it.ticketId, it.allocatedSeconds) }.sortedBy { it.id }
+        DayBase(day.date, day.persisted, day.revision, day.activities.rows().map { a ->
+            val links = a.numbers
             val status = when {
                 a.ready -> "Ready"
                 links.isEmpty() -> "Missing work item"
-                links.any { it.seconds == null } -> "Missing allocation"
-                else -> "Check allocation"
+                else -> "Multiple work items"
             }
-            EntryBase(a.id, a.revision, a.projectId, a.startSecond, a.durationSeconds, a.notes, status, links)
+            EntryBase(a.id, a.revision, a.projectCode, a.startSecond, a.durationSeconds, a.notes, status, links)
         })
     }
     val entries = days.flatMap { it.entries }
     val total = entries.sumOf { it.seconds }
     fun projectTotal(id: String) = entries.filter { it.project == id }.sumOf { it.seconds }
-    fun eligible(project: String) = tickets.values.filter { it.clientId == projects[project]?.client }
+    fun eligible(project: String) = tickets.values.filter { it.clientCode == projects[project]?.client }
     fun adjacent(day: DayBase, row: EntryBase?) = row?.end?.let { end ->
         day.entries.firstOrNull { it.start == end }
     }
@@ -99,7 +98,7 @@ data class Draft(
             row?.project ?: week.projects.values.firstOrNull { it.active }?.id.orEmpty(),
             row?.start?.let(::wallTime).orEmpty(), row?.end?.let(::wallTime).orEmpty(),
             row?.let { if (week.minuteRule) (it.seconds / 60).toString() else hours(it.seconds) }.orEmpty(),
-            row?.notes.orEmpty(), row?.links?.map { it.ticket }?.toSet().orEmpty())
+            row?.notes.orEmpty(), row?.ticketNumbers?.toSet().orEmpty())
     }
 
     fun enteredNumber(week: ConnectedWeek, input: String = number): String {
@@ -112,14 +111,14 @@ data class Draft(
     fun addNumber(week: ConnectedWeek) = stage(week, enteredNumber(week))
 
     private fun stage(week: ConnectedWeek, trimmed: String): Draft {
-        if (trimmed.length > 255) return this
+        if (trimmed.length > 255 || ',' in trimmed) return this
         if (trimmed.isEmpty() || newNumbers.any { it.equals(trimmed, ignoreCase = true) })
             return copy(number = "")
         val existing = week.eligible(project).singleOrNull {
-            it.number.equals(trimmed, ignoreCase = true)
+            it.ticketNumber.equals(trimmed, ignoreCase = true)
         }
         return if (existing == null) copy(number = "", newNumbers = newNumbers + trimmed)
-            else copy(number = "", tickets = tickets + existing.id)
+            else copy(number = "", tickets = tickets + existing.ticketNumber)
     }
 
     fun selectProject(week: ConnectedWeek, id: String) =
@@ -127,11 +126,11 @@ data class Draft(
         else copy(project = id, tickets = emptySet(), number = "", newNumbers = emptyList())
 
     fun incompatibleTickets(week: ConnectedWeek) =
-        tickets.filter { week.tickets[it]?.clientId != week.projects[project]?.client }
+        tickets.filter { week.tickets[it]?.clientCode != week.projects[project]?.client }
 
     fun keepSavedMembership(): Draft {
         val saved = requireNotNull(row)
-        return copy(project = saved.project, tickets = saved.links.map { it.ticket }.toSet(),
+        return copy(project = saved.project, tickets = saved.ticketNumbers.toSet(),
             number = "", newNumbers = emptyList())
     }
 
@@ -142,7 +141,7 @@ data class Draft(
         val entry = current.entries.find { it.id == row?.id }
         if (row != null && entry == null) return null
         if (transfer != null && (current.entries.none { it.id == transfer.destination } ||
-                entry?.links?.none { it.id == transfer.link } != false)) return null
+                entry?.ticketNumbers?.none { it == transfer.ticketNumber } != false)) return null
         val original = open(week, day, row)
         val latest = open(week, current, entry)
         val merged = copy(day = current, row = entry, newNumbers = emptyList(),
@@ -176,20 +175,21 @@ data class Draft(
             kind == EditKind.CORRECT && project != original.id -> requireNotNull(week.projects[project])
             else -> null
         }
-        val dependencies = listOfNotNull(row, other).flatMap { it.links }.associate {
-            it.ticket to week.tickets.getValue(it.ticket).revision
+        val selected = if (deleting || boundary || transfer != null) this else addNumber(week)
+        val dependencies = (listOfNotNull(row, other).flatMap { it.ticketNumbers } + selected.tickets).associateWith {
+            requireNotNull(week.tickets[it]) { "Ticket $it is no longer available. Review selected tickets." }.revision
         }
         val patch = when {
             deleting || boundary -> null
             transfer != null -> DayPatch()
-            else -> patch(week)
+            else -> patch(week, selected)
         }
         return DayCommand(operation, week.owner.id, kind, day, original, row?.id,
             if (boundary) other?.id else null, if (boundary) parseTime(until) else null,
             patch, target, transfer, dependencies)
     }
 
-    private fun patch(week: ConnectedWeek): DayPatch {
+    private fun patch(week: ConnectedWeek, selected: Draft): DayPatch {
         val start = from.takeIf { it.isNotBlank() }?.let(::parseTime)
         val seconds = if (start != null) {
             (parseTime(until) - start).toLong()
@@ -204,20 +204,17 @@ data class Draft(
             if (week.minuteRule) "Use positive whole minutes" else "Use increments of ${hours(week.step)} h"
         }
         require(notes.length <= 2000) { "Use at most 2000 characters" }
-        val prior = row?.links?.map { it.ticket }?.toSet().orEmpty()
+        val prior = row?.ticketNumbers?.toSet().orEmpty()
         require(newNumbers.none { enteredNumber(week, it) != it }) {
             "The client prefix changed. Remove and re-enter the affected numeric tickets before saving."
         }
         require(enteredNumber(week).length <= 255) { "Use at most 255 characters including the ticket prefix" }
-        val selected = addNumber(week)
+        require(',' !in enteredNumber(week)) { "Enter one ticket number without commas" }
         require(selected.incompatibleTickets(week).isEmpty()) {
             "Review tickets for the selected client"
         }
         val membership = if (selected.tickets == prior && selected.newNumbers.isEmpty()) Field.Unchanged else
-            Field.Set(selected.tickets.sorted().map {
-                val ticket = requireNotNull(week.tickets[it]) { "Ticket removed" }
-                TicketInput(ticket.number, ticket.id, ticket.revision)
-            } + selected.newNumbers.map { TicketInput(it) })
+            Field.Set(selected.tickets.toList() + selected.newNumbers)
         return DayPatch(
             if (start == row?.start) Field.Unchanged else Field.Set(start),
             if (seconds == row?.seconds) Field.Unchanged else Field.Set(seconds),

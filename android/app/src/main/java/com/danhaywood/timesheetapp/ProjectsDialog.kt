@@ -117,6 +117,15 @@ private fun ProjectForm(project: Project, manager: ProjectManager) {
             label = { Text("Project name") }, enabled = enabled, singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("projectName")
         )
+        if (manager.original == null) {
+            OutlinedTextField(project.code, {
+                manager.change(project.copy(code = it))
+            }, label = { Text("Project code") },
+                placeholder = { Text(project.name.displayName().uppercase()) },
+                visualTransformation = uppercaseCode, keyboardOptions = codeKeyboard,
+                singleLine = true, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().testTag("projectCode"))
+        } else Text("Project code · ${project.code}")
         CatalogueWarning(manager.error, CatalogueField.ProjectName)
         if (manager.original != null) {
             Text("Changing the name or colour updates earlier days too.",

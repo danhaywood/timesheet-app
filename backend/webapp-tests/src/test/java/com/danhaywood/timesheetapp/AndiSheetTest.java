@@ -19,7 +19,7 @@ class AndiSheetTest {
     }
 
     private AndiSheet parse(String text) {
-        return AndiSheet.parse(text, new InvoicingPeriod.Scope("id", 1L, "ecp", "April",
+        return AndiSheet.parse(text, new InvoicingPeriod.Scope(1L, "ecp", "April",
                 LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 30)));
     }
 

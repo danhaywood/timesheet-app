@@ -111,7 +111,8 @@ private fun TicketSearch(draft: AllocationDraft, client: Client, book: TicketBoo
     val matches = (book.search(client.id, draft.query) + selected.filter {
         it.id !in book.tickets && (number.lowercase() in it.key || it.title.contains(draft.query.trim(), ignoreCase = true))
     }).sortedWith(compareByDescending<Ticket> { it.number == number }.thenBy { it.key })
-    val canCreate = number.length in 1..255 && (matches + selected).none { it.key == number.lowercase() }
+    val unavailable = book.tickets.values.any { it.clientId != client.id && it.number == number }
+    val canCreate = !unavailable && ',' !in number && number.length in 1..255 && (matches + selected).none { it.key == number.lowercase() }
     AlertDialog(
         onDismissRequest = ::close,
         title = { Text("Tickets · ${client.name}") },
@@ -119,11 +120,13 @@ private fun TicketSearch(draft: AllocationDraft, client: Client, book: TicketBoo
             Column {
                 OutlinedTextField(draft.query, { draft.query = it },
                     visualTransformation = uppercaseCode, keyboardOptions = codeKeyboard,
-                    isError = number.length > 255,
+                    isError = unavailable || ',' in number || number.length > 255,
                     label = { Text("Number or title") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("ticketQuery"))
                 TicketPrefixHint(client)
-                if (number.length > 255) {
+                if (unavailable || ',' in number) {
+                    Text("Choose another number without commas.", color = MaterialTheme.colorScheme.error)
+                } else if (number.length > 255) {
                     Text("Use at most 255 characters for a ticket number.", color = MaterialTheme.colorScheme.error)
                 }
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {

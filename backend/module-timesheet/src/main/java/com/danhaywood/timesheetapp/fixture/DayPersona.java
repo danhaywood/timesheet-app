@@ -63,11 +63,11 @@ public enum DayPersona implements Persona<WorkingDay, DayPersona.Builder> {
             if (persona.end == null) {
                 var hours = new BigDecimal(persona.hours);
                 day.record(project, hours, persona.start, persona.summary);
-                day.getActivities().getLast().addTicket(ticket, hours);
+                day.getActivities().getLast().addTicket(ticket);
             } else {
                 day.recordMinutes(project, persona.start, persona.end, null, persona.summary);
                 var activity = day.getActivities().getLast();
-                activity.addTicketMinutes(ticket, activity.default1AddTicketMinutes());
+                activity.addTicket(ticket);
             }
             return day;
         }

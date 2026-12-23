@@ -12,7 +12,7 @@ public class InvoicingPeriod_importAndi {
     public InvoicingPeriod_importAndi(InvoicingPeriod period) { this.period = period; }
 
     @MemberSupport public boolean hideAct() {
-        return !"ECP".equalsIgnoreCase(period.getClient().getName());
+        return !"ECP".equalsIgnoreCase(period.getClient().getCode());
     }
 
     @MemberSupport public AndiImportView act() {

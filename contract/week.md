@@ -17,13 +17,13 @@ Run `mvn -B clean verify` from this directory on JDK 21.
 | tickets | title and description | summary and description | WorkItem summary |
 | days | rows grouped by date | WorkingDay | Day |
 | activities | Allocation, description and minute bounds | Activity, notes and duration | Entry with seconds |
-| links | LinkRow without amount | ActivityTicket | Link |
+| ticketNumbers | AllocationRow canonical text | Activity canonical text | List of complete numbers |
 
 All fields are required in a read, including nullable fields.
 Reject schema version markers and incomplete references.
-Use canonical UUID strings and independent nonnegative revisions for persisted records.
+Use UUIDs for activities and the browser owner selector and nonnegative revisions for persisted records.
 Each Monday through Sunday appears once.
-An absent day has null ID, zero revision and no activities.
+An absent day has persisted=false, zero revision and no activities.
 Identify days by owner and local date even when created independently.
 Keep unscheduled, off-screen and formerly archived activities without exposing an archive flag.
 Retain source data that a local row cannot express until the client supports it.
@@ -36,20 +36,20 @@ Whole-minute mode uses 60 seconds and decimal-hour mode uses the configured step
 
 Include authorised clients without projects and inactive projects with their original position and permanent client.
 Use opaque RGB hex, ordered alias strings and a separate nullable project description.
-Match independent starter IDs only after confirming unique normalised names and the mapped client.
-Block ambiguous or incompatible mappings.
-Ticket identity uses client ID and trimmed locale-independent uppercase number.
+Use immutable clientCode and projectCode values from the [starter catalogue](identity/starters.tsv).
+A globally unique ticketNumber belongs to one client.
+Store complete, comma-free uppercase numbers once each in selection order.
 Expand an optional prefix once on interactive ASCII digits and enforce the 255-character limit after expansion.
 Wire numbers are complete, including leading zeros.
 Preserve ticket summary and description independently of activity notes.
 
 ## Corrections
 
-Omitted patch fields retain their values, explicit null clears notes and an empty link array removes membership.
-Retain surviving link IDs and amounts when correcting an activity’s project.
+Omitted patch fields retain their values, explicit null clears notes and an empty ticketNumbers array removes membership.
+A supplied list replaces the complete membership and null is invalid.
 Reject incompatible clients and duplicate tickets atomically.
-A transfer within one day retains link identity and amount, advances the day once and rechecks both activities.
-Optional work is ready without allocations.
-Itemised work needs positive allocations summing to its duration for export, while incomplete work can still be saved.
+A transfer checks both activity revisions and advances the day once without moving time.
+Optional work is ready without tickets.
+Itemised work needs one number for reporting and can be saved with any number of tickets.
 Check references across all server days before deleting a ticket and protect local drafts and undo and redo history separately.
 A single week cannot establish global non-use.

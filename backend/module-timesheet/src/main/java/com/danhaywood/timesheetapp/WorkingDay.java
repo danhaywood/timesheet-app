@@ -31,6 +31,7 @@ public class WorkingDay extends RecordBase {
     private long changes;
 
     @Inject @Transient WorkingDays days;
+    @Inject @Transient Projects catalogue;
     @Inject @Transient InvoicingPeriods periods;
 
     protected WorkingDay() {}
@@ -201,12 +202,4 @@ public class WorkingDay extends RecordBase {
         right.replace(after, boundary, right.getNotes());
     }
 
-    void transfer(ActivityTicket link, Activity target) {
-        var source = link.getActivity();
-        if (!activities.contains(target) || !source.getTickets().contains(link))
-            throw new IllegalArgumentException("Choose another activity on this day");
-        target.checkTicket(link.getTicket());
-        changed(source);
-        link.reassign(target);
-    }
 }

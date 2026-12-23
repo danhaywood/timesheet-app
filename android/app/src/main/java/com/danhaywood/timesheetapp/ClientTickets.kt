@@ -45,10 +45,11 @@ internal class TicketDirectory(val client: Client) {
     fun problem(book: TicketBook): String? {
         val code = client.enteredNumber(number)
         return when {
+            ',' in code -> "Ticket numbers cannot contain commas."
             code.isEmpty() -> "Enter a ticket number."
             code.length > 255 -> "Use at most 255 characters for a ticket number."
-            book.tickets.values.any { it.clientId == client.id && it.key == code.lowercase() } ->
-                "$code already exists for ${client.name}."
+            book.tickets.values.any { it.key == code.lowercase() } ->
+                "$code already exists."
             else -> null
         }
     }

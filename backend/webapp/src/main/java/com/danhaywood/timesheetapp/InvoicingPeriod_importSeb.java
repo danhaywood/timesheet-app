@@ -12,7 +12,7 @@ public class InvoicingPeriod_importSeb {
     public InvoicingPeriod_importSeb(InvoicingPeriod period) { this.period = period; }
 
     @MemberSupport public boolean hideAct() {
-        return !"DSP".equalsIgnoreCase(period.getClient().getName());
+        return !"DSP".equalsIgnoreCase(period.getClient().getCode());
     }
 
     @MemberSupport public SebImportView act() {

@@ -1,8 +1,6 @@
 package com.danhaywood.timesheetapp
 
 import androidx.room.*
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
@@ -24,15 +22,6 @@ internal data class PendingRow(
     private fun decode(text: String): Map<String, String> {
         val records = JSONObject(text)
         return records.keys().asSequence().associateWith { records.getJSONObject(it).toString() }
-    }
-}
-
-internal val pendingMigration = object : Migration(8, 9) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("""CREATE TABLE pending_edits (
-            sequence INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-            operation TEXT NOT NULL, delivery TEXT NOT NULL,
-            original TEXT NOT NULL, replacement TEXT NOT NULL, reapply TEXT)""")
     }
 }
 
@@ -62,9 +51,9 @@ internal abstract class PendingDao {
         val signature = next.signature()
         val dependencies = buildSet {
             for (value in next.after.values) {
-                val links = JSONObject(value).getJSONArray("links")
+                val links = JSONObject(value).getJSONArray("ticketNumbers")
                 for (index in 0 until links.length()) {
-                    add("ticket/" + links.getJSONObject(index).getString("ticketId"))
+                    add("ticket/" + links.getString(index))
                 }
             }
         }
@@ -137,34 +126,29 @@ internal abstract class PendingDao {
     }
 }
 
-internal fun Client.snapshot() = mapOf("client/$id" to JSONObject()
-    .put("name", name).put("included", included).put("ticketPolicy", ticketPolicy).put("ticketPrefix", ticketPrefix ?: JSONObject.NULL).toString())
+internal fun Client.snapshot() = mapOf("client/$code" to JSONObject()
+    .put("code", code).put("name", name).put("included", included).put("ticketPolicy", ticketPolicy).put("ticketPrefix", ticketPrefix ?: JSONObject.NULL).toString())
 
-internal fun Project.snapshot(position: Int) = mapOf("project/$id" to JSONObject()
-    .put("name", name).put("clientId", client?.id?.toString()).put("argb", argb)
+internal fun Project.snapshot(position: Int) = mapOf("project/$code" to JSONObject()
+    .put("code", code).put("name", name).put("clientCode", client?.code).put("argb", argb)
     .put("position", position).put("active", active).put("aliases", JSONArray(aliases))
     .put("description", description ?: JSONObject.NULL).toString())
 
-internal fun Ticket.snapshot() = mapOf("ticket/$id" to JSONObject()
+internal fun Ticket.snapshot() = mapOf("ticket/$number" to JSONObject()
     .put("clientId", clientId.toString()).put("number", number)
     .put("title", if (nullTitle && title.isEmpty()) JSONObject.NULL else title)
     .put("description", if (nullDescription && description.isEmpty()) JSONObject.NULL else description).toString())
 
-internal fun dayRecords(date: String, entries: List<Allocation>, tickets: List<Ticket>) =
+internal fun dayRecords(date: String, entries: List<Allocation>, tickets: List<Ticket>, catalogue: Map<UUID, Ticket> = tickets.associateBy { it.id }) =
     buildMap {
         for (ticket in tickets) putAll(ticket.snapshot())
         for (entry in entries) {
-            val links = JSONArray()
-            for (link in entry.links.sortedBy { it.id }) {
-                links.put(JSONObject().put("id", link.id.toString()).put("ticketId", link.ticketId.toString())
-                    // Omit unknown amounts on local tags to retain the legacy replay signature.
-                    .put("allocatedSeconds", link.allocatedSeconds))
-            }
+            val numbers = JSONArray(entry.links.map { catalogue.getValue(it.ticketId).number })
             put("entry/${entry.id}", JSONObject().put("date", date)
-                .put("projectId", entry.project.id.toString()).put("start", entry.start)
+                .put("projectCode", entry.project.code).put("start", entry.start)
                 .put("end", entry.end)
                 .put("description", if (entry.nullNotes && entry.description.isEmpty()) JSONObject.NULL else entry.description)
-                .put("links", links).put("ready", entry.ready).toString())
+                .put("ticketNumbers", numbers).put("ready", entry.ready).toString())
         }
     }
 
@@ -183,14 +167,6 @@ internal suspend fun TimesheetDatabase.record(change: PendingEdit, restoring: Bo
         value.attach(key)
         if (key.startsWith("entry/")) {
             value.attach("day/" + value.getString("date"), "dayBase")
-            val links = value.getJSONArray("links")
-            for (i in 0 until links.length()) {
-                val link = links.getJSONObject(i)
-                link.attach("link/" + link.getString("id"))
-                if ((value.has("base") || link.has("base")) && !link.has("allocatedSeconds")) {
-                    link.put("allocatedSeconds", JSONObject.NULL)
-                }
-            }
         }
         value.toString()
     }

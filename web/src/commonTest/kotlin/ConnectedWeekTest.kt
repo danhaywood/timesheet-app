@@ -17,7 +17,7 @@ class ConnectedWeekTest {
     private val op = "00000000-0000-0000-0000-000000000002"
     private val revision = 9007199254740993L
 
-    private fun sample(step: Long = 900, prefix: String? = "WI#", links: List<Link> = emptyList(),
+    private fun sample(step: Long = 900, prefix: String? = "WI#", links: List<TicketNumber> = emptyList(),
                        vararg seconds: Long): ConnectedWeek {
         val rows = seconds.mapIndexed { index, amount ->
             Activity("a$index", 4, "p", if (step == 60L) 21300 else null, amount, null,
@@ -28,8 +28,8 @@ class ConnectedWeekTest {
         }
         return ConnectedWeek(TypedWeek(Owner(owner, 1, "Dan", true, step, step == 60L),
             listOf(Client("a", 9, "DSP", true, "ITEMISED", prefix), Client("b", 1, "ECP", true, "OPTIONAL", null)),
-            projects, listOf(Ticket("t", 6, "a", "WI#001", null, null), Ticket("old", 5, "a", "001", null, null)),
-            listOf(Day("2026-12-14", "d", revision, rows))), mapOf(owner to "Dan"))
+            projects, listOf(Ticket("WI#001", 6, "a", null, null), Ticket("001", 5, "a", null, null)),
+            listOf(Day("2026-12-14", true, revision, rows))), mapOf(owner to "Dan"))
     }
 
     private fun ConnectedWeek.draft() = Draft.open(this, days.single(), entries.first())
@@ -55,33 +55,42 @@ class ConnectedWeekTest {
         assertEquals(86400, parseTime("24:00"))
     }
 
+    @Test fun directSaveChecksExistingTicketsAndReportsMissingSelections() {
+        val week = sample(900, "WI#", emptyList(), 3600)
+        val draft = week.draft().copy(number = "001")
+        assertEquals(mapOf("WI#001" to 6L), draft.command(week, op).ticketVersions)
+        assertFailsWith<IllegalArgumentException> {
+            draft.copy(tickets = setOf("WI#002")).command(week, op)
+        }
+    }
+
     @Test fun transfersAndCorrections() {
-        val week = sample(900, "WI#", listOf(Link("l", 7, "t", 900)), 900, 900)
+        val week = sample(900, "WI#", listOf(TicketNumber("WI#001")), 900, 900)
         val original = week.draft()
         val change = original.selectProject(week, "q").command(week, op)
         assertEquals("p", change.project.id)
         assertEquals("q", change.target?.id)
-        assertEquals(Field.Unchanged, change.patch?.tickets)
-        assertEquals(mapOf("t" to 6L), change.ticketVersions)
-        val move = original.copy(transfer = LinkTransfer("l", "a1")).command(week, op)
-        assertEquals(900L, move.base.entries.first().links.single().seconds)
+        assertEquals(Field.Unchanged, change.patch?.ticketNumbers)
+        assertEquals(mapOf("WI#001" to 6L), change.ticketVersions)
+        val move = original.copy(transfer = LinkTransfer("WI#001", "a1")).command(week, op)
+        assertEquals(900L, move.base.entries.first().seconds)
         assertEquals("a1", move.transfer?.destination)
         assertEquals(DayPatch(), move.patch)
-        assertEquals(Field.Set(emptyList()), original.copy(tickets = emptySet()).command(week, op).patch?.tickets)
+        assertEquals(Field.Set(emptyList()), original.copy(tickets = emptySet()).command(week, op).patch?.ticketNumbers)
     }
 
     @Test fun rebasePreservesIntentAndConcurrentAllocations() {
-        val week = sample(900, null, listOf(Link("l", 7, "old", null)), 900, 900)
+        val week = sample(900, null, listOf(TicketNumber("001")), 900, 900)
         val draft = week.draft()
         val row = draft.row!!.copy(notes = "theirs", start = 0)
         val before = draft.day.copy(entries = listOf(row, week.entries.last().copy(start = 900)))
         val original = Draft.open(week, before, row)
         assertTrue(original.canMoveBoundary(week))
         assertFalse(original.copy(notes = "mine").canMoveBoundary(week))
-        val current = before.copy(entries = listOf(row.copy(links = listOf(LinkBase("new", 1, "t", 900)))))
+        val current = before.copy(entries = listOf(row.copy(ticketNumbers = listOf("WI#001"))))
         val mine = original.copy(notes = "mine", tickets = emptySet())
         val refreshed = mine.refreshed(week, current)!!
-        assertEquals(setOf("t"), refreshed.tickets)
+        assertEquals(setOf("WI#001"), refreshed.tickets)
         assertEquals(current, refreshed.command(week, op).base)
         assertEquals(Field.Set("mine"), refreshed.command(week, op).patch?.notes)
         assertNull(mine.refreshed(week, current.copy(entries = emptyList())))
@@ -92,7 +101,7 @@ class ConnectedWeekTest {
         val week = sample(900, "WI#", emptyList(), 2700)
         val start = week.draft()
         val found = start.copy(number = " 001 ").addNumber(week)
-        assertEquals(setOf("t"), found.tickets)
+        assertEquals(setOf("WI#001"), found.tickets)
         assertEquals(found, start.copy(number = "wi#001").addNumber(week))
         val staged = found.copy(number = "002").addNumber(week).copy(number = "T2").addNumber(week)
         assertEquals(listOf("WI#002", "T2"), staged.newNumbers)
@@ -100,8 +109,8 @@ class ConnectedWeekTest {
         assertEquals(staged.newNumbers, staged.selectProject(week, "q").newNumbers)
         assertTrue(staged.selectProject(week, "r").tickets.isEmpty())
         assertEquals("001", staged.selectProject(week, "r").enteredNumber(week, "001"))
-        val membership = staged.copy(number = "T4").command(week, op).patch!!.tickets as Field.Set
-        assertEquals(listOf("WI#001", "WI#002", "T2", "T4"), membership.value.map { it.number })
+        val membership = staged.copy(number = "T4").command(week, op).patch!!.ticketNumbers as Field.Set
+        assertEquals(listOf("WI#001", "WI#002", "T2", "T4"), membership.value)
         assertFails { start.copy(number = "1".repeat(253)).command(week, op) }
         val bare = sample(900, null, emptyList(), 2700)
         val pending = bare.draft().copy(number = "002").addNumber(bare)
@@ -113,17 +122,17 @@ class ConnectedWeekTest {
     @Test fun concurrentAllocationCanBeKeptAfterClientSwitch() {
         val week = sample(900, null, emptyList(), 900)
         val draft = week.draft().selectProject(week, "r").copy(notes = "mine")
-        val fresh = sample(900, null, listOf(Link("l", 4, "t", 900)), 900)
+        val fresh = sample(900, null, listOf(TicketNumber("WI#001")), 900)
         val merged = draft.refreshed(fresh, fresh.days.single())!!
-        assertEquals(listOf("t"), merged.incompatibleTickets(fresh))
+        assertEquals(listOf("WI#001"), merged.incompatibleTickets(fresh))
         assertFails { merged.command(fresh, op) }
         val kept = merged.keepSavedMembership().command(fresh, op)
         assertNull(kept.target)
-        assertEquals(900L, kept.base.entries.single().links.single().seconds)
+        assertEquals(900L, kept.base.entries.single().seconds)
         assertEquals(DayPatch(notes = Field.Set("mine")), kept.patch)
         val removed = merged.copy(tickets = emptySet()).command(fresh, op)
         assertEquals("r", removed.target?.id)
-        assertEquals(Field.Set(emptyList()), removed.patch?.tickets)
+        assertEquals(Field.Set(emptyList()), removed.patch?.ticketNumbers)
     }
 
     @Test fun deletionUsesSavedProjectAfterTentativeSwitch() {

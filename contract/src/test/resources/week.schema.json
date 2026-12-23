@@ -10,22 +10,32 @@
     "days"
   ],
   "properties": {
-    "owner": { "$ref": "#/$defs/owner" },
+    "owner": {
+      "$ref": "#/$defs/owner"
+    },
     "clients": {
       "type": "array",
-      "items": { "$ref": "#/$defs/client" }
+      "items": {
+        "$ref": "#/$defs/client"
+      }
     },
     "projects": {
       "type": "array",
-      "items": { "$ref": "#/$defs/project" }
+      "items": {
+        "$ref": "#/$defs/project"
+      }
     },
     "tickets": {
       "type": "array",
-      "items": { "$ref": "#/$defs/ticket" }
+      "items": {
+        "$ref": "#/$defs/ticket"
+      }
     },
     "days": {
       "type": "array",
-      "items": { "$ref": "#/$defs/day" },
+      "items": {
+        "$ref": "#/$defs/day"
+      },
       "minItems": 7,
       "maxItems": 7
     }
@@ -35,7 +45,11 @@
       "type": "string",
       "pattern": "^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"
     },
-    "revision": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
     "owner": {
       "type": "object",
       "additionalProperties": false,
@@ -48,19 +62,35 @@
         "wholeMinutes"
       ],
       "properties": {
-        "id": { "$ref": "#/$defs/uuid" },
-        "revision": { "$ref": "#/$defs/revision" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
-        "active": { "type": "boolean" },
-        "incrementSeconds": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 },
-        "wholeMinutes": { "type": "boolean" }
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "incrementSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        },
+        "wholeMinutes": {
+          "type": "boolean"
+        }
       }
     },
     "client": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "id",
+        "clientCode",
         "revision",
         "name",
         "included",
@@ -68,21 +98,45 @@
         "ticketPrefix"
       ],
       "properties": {
-        "id": { "$ref": "#/$defs/uuid" },
-        "revision": { "$ref": "#/$defs/revision" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
-        "included": { "type": "boolean" },
-        "ticketPolicy": { "enum": [ "OPTIONAL", "ITEMISED" ] },
-        "ticketPrefix": { "type": [ "string", "null" ], "minLength": 1, "maxLength": 254 }
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "ticketPolicy": {
+          "enum": [
+            "OPTIONAL",
+            "ITEMISED"
+          ]
+        },
+        "ticketPrefix": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 254
+        },
+        "clientCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
       }
     },
     "project": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "id",
+        "projectCode",
         "revision",
-        "clientId",
+        "clientCode",
         "name",
         "description",
         "aliases",
@@ -91,76 +145,133 @@
         "active"
       ],
       "properties": {
-        "id": { "$ref": "#/$defs/uuid" },
-        "revision": { "$ref": "#/$defs/revision" },
-        "clientId": { "$ref": "#/$defs/uuid" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
-        "description": { "type": [ "string", "null" ] },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "aliases": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "uniqueItems": true
         },
         "colour": {
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}$"
         },
-        "palettePosition": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
-        "active": { "type": "boolean" }
+        "palettePosition": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "projectCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "clientCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
       }
     },
     "ticket": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "id",
+        "ticketNumber",
         "revision",
-        "clientId",
-        "number",
+        "clientCode",
         "summary",
         "description"
       ],
       "properties": {
-        "id": { "$ref": "#/$defs/uuid" },
-        "revision": { "$ref": "#/$defs/revision" },
-        "clientId": { "$ref": "#/$defs/uuid" },
-        "number": { "type": "string", "minLength": 1, "maxLength": 255 },
-        "summary": { "type": [ "string", "null" ] },
-        "description": { "type": [ "string", "null" ], "maxLength": 2000 }
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "clientCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
       }
     },
     "day": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "id",
+        "persisted",
         "revision",
         "date",
         "activities"
       ],
       "properties": {
-        "id": {
-          "anyOf": [
-            { "$ref": "#/$defs/uuid" },
-            { "type": "null" }
-          ]
+        "revision": {
+          "$ref": "#/$defs/revision"
         },
-        "revision": { "$ref": "#/$defs/revision" },
-        "date": { "type": "string", "format": "date" },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
         "activities": {
           "type": "array",
-          "items": { "$ref": "#/$defs/activity" }
+          "items": {
+            "$ref": "#/$defs/activity"
+          }
+        },
+        "persisted": {
+          "type": "boolean"
         }
       },
       "if": {
         "properties": {
-          "id": { "type": "null" }
+          "persisted": {
+            "const": false
+          }
         }
       },
       "then": {
         "properties": {
-          "revision": { "const": 0 },
-          "activities": { "maxItems": 0 }
+          "revision": {
+            "const": 0
+          },
+          "activities": {
+            "maxItems": 0
+          }
         }
       }
     },
@@ -170,41 +281,57 @@
       "required": [
         "id",
         "revision",
-        "projectId",
+        "projectCode",
         "startSecond",
         "durationSeconds",
         "notes",
         "ready",
-        "links"
+        "ticketNumbers"
       ],
       "properties": {
-        "id": { "$ref": "#/$defs/uuid" },
-        "revision": { "$ref": "#/$defs/revision" },
-        "projectId": { "$ref": "#/$defs/uuid" },
-        "startSecond": { "type": [ "integer", "null" ], "minimum": 0, "maximum": 86399 },
-        "durationSeconds": { "type": "integer", "minimum": 1, "maximum": 9223372036854775807 },
-        "notes": { "type": [ "string", "null" ], "maxLength": 2000 },
-        "ready": { "type": "boolean" },
-        "links": {
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "startSecond": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 86399
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9223372036854775807
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "ticketNumbers": {
           "type": "array",
-          "items": { "$ref": "#/$defs/link" }
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        "projectCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
         }
-      }
-    },
-    "link": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "revision",
-        "ticketId",
-        "allocatedSeconds"
-      ],
-      "properties": {
-        "id": { "$ref": "#/$defs/uuid" },
-        "revision": { "$ref": "#/$defs/revision" },
-        "ticketId": { "$ref": "#/$defs/uuid" },
-        "allocatedSeconds": { "type": [ "integer", "null" ], "minimum": 1, "maximum": 9223372036854775807 }
       }
     }
   }

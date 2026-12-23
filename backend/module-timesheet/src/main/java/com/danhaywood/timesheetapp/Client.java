@@ -17,6 +17,10 @@ public class Client extends RecordBase {
 
     @Column(nullable = false)
     private String name;
+    @Column(nullable = false, unique = true, updatable = false, length = 100)
+    private String code;
+
+    public String getCode() { return code; }
     @Column(nullable = false, unique = true)
     private String nameKey;
     private boolean included;
@@ -24,6 +28,14 @@ public class Client extends RecordBase {
     private TicketPolicy ticketPolicy;
     @Column(name = "ticket_prefix", length = 254)
     private String ticketPrefix;
+
+    @ElementCollection
+    @CollectionTable(name = "retired_project_codes")
+    @Column(name = "project_code", unique = true, nullable = false)
+    private java.util.Set<String> retiredCodes = new java.util.HashSet<>();
+
+    void reserve(String code) { retiredCodes.add(code); }
+    boolean reserved(String code) { return retiredCodes.contains(code); }
 
     @Inject @Transient InvoicingPeriods periods;
 
@@ -51,6 +63,11 @@ public class Client extends RecordBase {
     protected Client() {}
 
     Client(String name, boolean included, TicketPolicy policy) {
+        this(name, included, policy, null);
+    }
+
+    Client(String name, boolean included, TicketPolicy policy, String requestedCode) {
+        code = requestedCode == null ? BusinessKeys.code(name) : BusinessKeys.code(requestedCode);
         rename(name);
         if ("dsp".equals(nameKey)) ticketPrefix = "WI#";
         configure(included, policy);

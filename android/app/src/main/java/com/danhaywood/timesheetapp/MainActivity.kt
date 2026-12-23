@@ -23,7 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
 
 internal class TimelineViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = TimesheetDatabase.open(application, "timesheet.db")
+    private val database = TimesheetDatabase.open(application, "timesheet-identity.db")
     val screen = WorkingTimeline(RoomDayStore(database), viewModelScope)
 
     override fun onCleared() {

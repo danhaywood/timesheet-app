@@ -1,0 +1,203 @@
+{
+  "owner": {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "revision": 1,
+    "name": "Dan",
+    "active": true,
+    "incrementSeconds": 900,
+    "wholeMinutes": false
+  },
+  "clients": [
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "revision": 1,
+      "name": "DSP",
+      "included": true,
+      "ticketPolicy": "ITEMISED",
+      "ticketPrefix": "WI#"
+    },
+    {
+      "id": "00000000-0000-0000-0000-00000000000a",
+      "revision": 1,
+      "name": "ECP",
+      "included": true,
+      "ticketPolicy": "OPTIONAL",
+      "ticketPrefix": null
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000020",
+      "revision": 1,
+      "name": "Unused",
+      "included": false,
+      "ticketPolicy": "OPTIONAL",
+      "ticketPrefix": null
+    }
+  ],
+  "projects": [
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "revision": 1,
+      "clientId": "00000000-0000-0000-0000-000000000002",
+      "name": "TDA1",
+      "description": null,
+      "aliases": [],
+      "colour": "#4772E8",
+      "palettePosition": 3,
+      "active": true
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000004",
+      "revision": 1,
+      "clientId": "00000000-0000-0000-0000-000000000002",
+      "name": "TDA2",
+      "description": null,
+      "aliases": [],
+      "colour": "#4772E8",
+      "palettePosition": 4,
+      "active": true
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000021",
+      "revision": 1,
+      "clientId": "00000000-0000-0000-0000-00000000000a",
+      "name": "BA-CM",
+      "description": null,
+      "aliases": [],
+      "colour": "#4772E8",
+      "palettePosition": 33,
+      "active": true
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000022",
+      "revision": 1,
+      "clientId": "00000000-0000-0000-0000-000000000002",
+      "name": "OLD",
+      "description": "Legacy work",
+      "aliases": [
+        "Old",
+        "Historic"
+      ],
+      "colour": "#4772E8",
+      "palettePosition": 34,
+      "active": false
+    }
+  ],
+  "tickets": [
+    {
+      "id": "00000000-0000-0000-0000-000000000005",
+      "revision": 1,
+      "clientId": "00000000-0000-0000-0000-000000000002",
+      "number": "WI#001",
+      "summary": "Review",
+      "description": "Review café rota"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000023",
+      "revision": 1,
+      "clientId": "00000000-0000-0000-0000-000000000002",
+      "number": "001",
+      "summary": "Review",
+      "description": "Review café rota"
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000024",
+      "revision": 1,
+      "clientId": "00000000-0000-0000-0000-00000000000a",
+      "number": "WI#001",
+      "summary": "Review",
+      "description": "Review café rota"
+    }
+  ],
+  "days": [
+    {
+      "date": "2026-12-14",
+      "id": null,
+      "revision": 0,
+      "activities": []
+    },
+    {
+      "date": "2026-12-15",
+      "id": null,
+      "revision": 0,
+      "activities": []
+    },
+    {
+      "date": "2026-12-16",
+      "id": null,
+      "revision": 0,
+      "activities": []
+    },
+    {
+      "date": "2026-12-17",
+      "id": null,
+      "revision": 0,
+      "activities": []
+    },
+    {
+      "date": "2026-12-18",
+      "id": null,
+      "revision": 0,
+      "activities": []
+    },
+    {
+      "date": "2026-12-19",
+      "id": null,
+      "revision": 0,
+      "activities": []
+    },
+    {
+      "date": "2026-12-20",
+      "id": "00000000-0000-0000-0000-000000000015",
+      "revision": 1,
+      "activities": [
+        {
+          "id": "00000000-0000-0000-0000-000000000006",
+          "revision": 1,
+          "projectId": "00000000-0000-0000-0000-000000000003",
+          "startSecond": 36000,
+          "durationSeconds": 3600,
+          "notes": "Design",
+          "ready": true,
+          "links": [
+            {
+              "id": "00000000-0000-0000-0000-000000000008",
+              "revision": 1,
+              "ticketId": "00000000-0000-0000-0000-000000000005",
+              "allocatedSeconds": 3600
+            }
+          ]
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000007",
+          "revision": 1,
+          "projectId": "00000000-0000-0000-0000-000000000004",
+          "startSecond": 39600,
+          "durationSeconds": 3600,
+          "notes": "Build",
+          "ready": false,
+          "links": []
+        },
+        {
+          "id": "00000000-0000-0000-0000-00000000000b",
+          "revision": 1,
+          "projectId": "00000000-0000-0000-0000-000000000003",
+          "startSecond": 85500,
+          "durationSeconds": 900,
+          "notes": "Done",
+          "ready": false,
+          "links": []
+        },
+        {
+          "id": "00000000-0000-0000-0000-00000000000c",
+          "revision": 1,
+          "projectId": "00000000-0000-0000-0000-000000000004",
+          "startSecond": null,
+          "durationSeconds": 2700,
+          "notes": null,
+          "ready": false,
+          "links": []
+        }
+      ]
+    }
+  ]
+}
