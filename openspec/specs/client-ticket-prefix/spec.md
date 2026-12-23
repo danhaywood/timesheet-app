@@ -30,7 +30,7 @@ Existing ticket references and imported numbers SHALL retain their identities an
 
 #### Scenario: Retain imported work
 - **WHEN** DSP imports an existing bare 001 and WI# is configured
-- **THEN** the ticket remains 001 and selecting its ID preserves the link
+- **THEN** the ticket remains 001 and selecting that existing number preserves the membership without expansion
 
 ### Requirement: Catalogue exchange
 The shared contract, weekly project catalogue and Android pending client edits SHALL carry the nullable prefix with the client.

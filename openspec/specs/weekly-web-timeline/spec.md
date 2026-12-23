@@ -5,6 +5,7 @@
 Let an authorised operator view and edit a week of activities, times and ticket links alongside Wicket.
 Show a read-only sample week in a standalone desktop browser so users can compare daily activities and project totals without a backend.
 ## Requirements
+
 ### Requirement: Independent browser preview
 The web project SHALL launch from Gradle and provide an IntelliJ run configuration for the same preview without an Android device or running backend.
 
@@ -77,12 +78,12 @@ The editor SHALL respect each owner's precision and preserve unsaved input on er
 - **AND** submitting 11:00–11:30 against refreshed data succeeds
 
 ### Requirement: Client ticket capture
-The editor SHALL offer tickets from all projects of the activity's client, allow new ticket numbers, explicit removal and incomplete DSP capture, and show updated readiness.
+The editor SHALL offer tickets from all projects of the activity's client, allow new globally unique ticket numbers, explicit removal and incomplete DSP capture, and show DSP readiness only for exactly one number.
 
 #### Scenario: Share a ticket across projects
 - **WHEN** the operator selects a DSP ticket used on TDA1 for a TDA2 booking and adds a new DSP number
-- **THEN** both links persist and ECP tickets are excluded
-- **AND** missing allocations are flagged without blocking the save
+- **THEN** both numbers persist after reload and ECP tickets are excluded
+- **AND** the editor flags multiple tickets without blocking the save or duplicating time
 
 #### Scenario: Remove the last ticket
 - **WHEN** the operator explicitly clears all links from a DSP activity
@@ -111,12 +112,12 @@ The connected editor SHALL obtain owner choices independently and display only a
 
 ### Requirement: Connected editing intent
 
-The editor SHALL retain the original comparison data and use explicit commands and results for corrections, transfers, retries and conflict resolution.
+The editor SHALL retain original comparison data and use explicit commands and results for corrections, transfers, retries and conflict resolution, identifying membership by number and activity revision.
 
 #### Scenario: Correct a project or transfer a link
 
 - **WHEN** the operator selects a replacement project or explicitly moves a link to another activity on the same day
-- **THEN** the editor submits one command with the affected original dependencies and reloads both affected views after acceptance
+- **THEN** the editor submits one command with affected original dependencies including both activity revisions for transfers and reloads both affected views after acceptance
 - **AND** a rejected change retains the draft for correction
 
 #### Scenario: Retry and resolve

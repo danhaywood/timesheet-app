@@ -4,10 +4,11 @@
 
 Share generated Apollo weekly reads, validation and explicit Save codecs between Android and Compose Web.
 ## Requirements
+
 ### Requirement: Typed weekly exchange
 
 The shared library SHALL generate Apollo Kotlin models offline from the reviewed application schema and named week query.
-It SHALL decode GraphQL responses on JVM and WasmJS with identical semantics for nullable values, ordering, identities, ticket numbers and exact integers.
+It SHALL decode GraphQL responses on JVM and WasmJS with identical semantics for nullable values, ordering, catalogue codes, persisted flags, activity UUIDs, ticket number lists and exact integers.
 
 #### Scenario: Generate without a running backend
 
@@ -19,7 +20,7 @@ It SHALL decode GraphQL responses on JVM and WasmJS with identical semantics for
 
 - **WHEN** both runtimes decode the checked-in Dan, Seb and Andi responses
 - **THEN** the resulting weeks agree with the canonical fixtures including ordered project alias values
-- **AND** bare "001" stays distinct from "WI#001" and null starts and amounts remain explicit
+- **AND** bare "001" stays distinct from "WI#001" and null starts and empty ticket lists remain explicit
 
 #### Scenario: Preserve precision
 
@@ -43,18 +44,18 @@ Validation SHALL run consistently across targets without application storage, ne
 
 #### Scenario: Reject inconsistent identities
 
-- **WHEN** a record repeats a UUID, a project reference is unresolved, a revision is negative or a linked ticket belongs to another client
+- **WHEN** an activity UUID, catalogue key or membership repeats, a project reference is unresolved, a revision is negative or a ticket belongs to another client
 - **THEN** validation rejects the week without discarding individual records
 
-#### Scenario: Preserve valid time and incomplete allocations
+#### Scenario: Preserve valid time and incomplete membership
 
-- **WHEN** Dan’s final interval ends at 86400, Andi has 1680 seconds of timed work or Seb has an unscheduled half hour with an unallocated itemised ticket
+- **WHEN** Dan’s final interval ends at 86400, Andi has 1680 seconds of timed work or Seb has an unscheduled half hour with two DSP tickets
 - **THEN** the respective weeks remain valid and Seb’s activity remains incomplete for export
 - **AND** an overlap, midnight overflow, invalid increment or inconsistent readiness flag fails validation
 
 ### Requirement: Explicit write representations
 
-The library SHALL provide explicit command, patch, conflict and receipt codecs compatible with the existing DayEdits Save exchange that preserve operation identity and distinguish omission from clearing.
+The library SHALL provide explicit DayEdits Save command, patch, conflict and receipt codecs preserving operation identity and distinguishing omitted ticketNumbers from an explicit replacement list.
 
 #### Scenario: Preserve editing intent
 
@@ -71,12 +72,12 @@ The library SHALL provide explicit command, patch, conflict and receipt codecs c
 
 ### Requirement: Explicit correction dependencies
 
-The shared Save codec SHALL preserve original project and ticket dependencies, destination project data and transfer identities in commands and attempted conflict values on JVM and WasmJS.
+The shared Save codec SHALL preserve original project and ticket dependencies, destination project code, both activity UUIDs and revisions and the transferred ticket number in commands and attempted conflict values on JVM and WasmJS.
 
 #### Scenario: Restore a transfer
 
 - **WHEN** a saved transfer command is restored and its conflict decoded
-- **THEN** the operation, source and destination activities, link identity, allocation and original revisions survive unchanged
+- **THEN** the operation, source and destination activities, ticket number and original revisions survive unchanged
 
 #### Scenario: Retain existing commands
 

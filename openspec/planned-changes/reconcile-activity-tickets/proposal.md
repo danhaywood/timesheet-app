@@ -9,7 +9,7 @@ DSP reporting requires exactly one ticket per activity so that each activity con
 
 ## Proposed scope
 
-Use the [activity ticket list](../../changes/simplify-timesheet-identity/proposal.md) to show export readiness by owner, client and period in the backend web app.
+Use the [activity ticket list](../../changes/archive/2026-12-23-simplify-timesheet-identity/proposal.md) to show export readiness by owner, client and period in the backend web app.
 Include unscheduled activities and filter for missing or multiple tickets.
 Let the operator assign a missing ticket, remove extra labels or split an activity into separate activities with one ticket each.
 Require the operator to choose the durations and ticket assignments.

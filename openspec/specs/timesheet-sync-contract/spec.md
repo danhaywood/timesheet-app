@@ -20,13 +20,13 @@ It SHALL exclude other owners’ bookings and uncommitted proposals.
 
 ### Requirement: Stable catalogue identity
 
-The contract SHALL version clients, projects and tickets independently, require a permanent client on each project and preserve UUID references through renames and project deactivation.
+The contract SHALL version clients, projects and tickets independently, require a permanent client on each project and preserve immutable client and globally unique project codes through renames and deactivation.
 It SHALL reconcile independently created starter identities before dependent writes and require resolution for uncertain matches.
 
 #### Scenario: Bootstrap and edit offline
 
-- **WHEN** separate installations have different UUIDs for the same confirmed DSP and TDA1 starter records
-- **THEN** subsequent exchanges reuse the agreed mapping without duplicating records or losing preferences
+- **WHEN** separate installations have different internal IDs for the same confirmed DSP and TDA1 starter records
+- **THEN** exchanges use the same codes without duplicating records or losing preferences
 - **AND** an offline new client is established before its new project and renaming that client preserves the reference
 
 #### Scenario: Retire and restore a project
@@ -68,13 +68,13 @@ It SHALL preserve conflicting local and server values for explicit resolution.
 
 ### Requirement: Client tickets and reconciliation
 
-The contract SHALL resolve ticket identity by client and normalised number, version shared details separately from activity notes and preserve amounts on surviving unchanged links.
-It SHALL distinguish absent membership from explicit replacement, protect concurrent allocation changes and recheck affected breakdowns without requiring export readiness to save.
+The contract SHALL resolve tickets by globally unique normalised number, require matching client ownership and version shared details separately from activity notes.
+It SHALL use activity revisions for membership conflicts, preserve omitted ticketNumbers, reject null and replace membership on an explicit list without requiring export readiness.
 
 #### Scenario: Concurrent ticket creation
 
 - **WHEN** two devices submit “WI#001” and “ wi#001 ” for DSP and a third submission uses “WI#001” for ECP
-- **THEN** DSP links resolve to one ticket, ECP keeps a distinct ticket and conflicting details require resolution
+- **THEN** DSP resolves to one ticket, the ECP submission fails and conflicting details require resolution
 
 #### Scenario: Existing case variants
 
@@ -84,14 +84,14 @@ It SHALL distinguish absent membership from explicit replacement, protect concur
 #### Scenario: Omit or remove tags
 
 - **WHEN** a notes edit omits tickets on a reconciled DSP activity
-- **THEN** all links and amounts survive
+- **THEN** all numbers and the duration survive
 - **AND** a subsequent explicit empty list removes every link while retaining the activity and marking its DSP breakdown incomplete
 
 #### Scenario: Move a ticket or change duration
 
 - **WHEN** a ticket moves between eligible TDA1 and TDA2 activities
-- **THEN** one edit changes both memberships or neither, retains the link UUID and allocated hours and rechecks both breakdowns
-- **AND** a later duration change that invalidates a breakdown leaves it pending reconciliation
+- **THEN** one edit changes both memberships or neither, preserves both durations and rechecks both activities
+- **AND** a stale activity revision prevents the transfer
 
 ### Requirement: Durable pending operations and receipts
 
@@ -160,13 +160,14 @@ The server SHALL enforce owner scope, revision checks and operation receipts ind
 ### Requirement: Canonical weekly exchange
 
 The contract SHALL provide one machine-checkable week schema, executable examples and a mapping across Android, Causeway and connected Compose Web.
-Each week SHALL carry one authorised owner, booking rules, scoped catalogue and seven consecutive local dates from Monday with stable UUIDs and independent revisions for persisted records.
+Each week SHALL carry one authorised owner, booking rules, scoped catalogue and seven consecutive local dates from Monday with independent revisions for persisted records.
+Days SHALL use owner and local date with an explicit persisted flag, and activities SHALL carry UUIDs, project codes and ordered lists of distinct compatible ticket numbers.
 The contract SHALL use the same weekly representation for both clients, omit schema version fields and represent days within weeks.
 
 #### Scenario: Read a sparse mobile week
 
 - **WHEN** a Dan fixture contains one persisted day, six absent days and another owner has work in the same period
-- **THEN** only Dan’s authorised data appears and the six absent dates have null IDs, zero revisions and empty activity lists
+- **THEN** only Dan’s authorised data appears and the six absent dates have persisted false, zero revisions and empty activity lists
 - **AND** all references resolve without creating records or exposing an activity archive flag
 
 #### Scenario: Reject incompatible inputs
@@ -176,14 +177,15 @@ The contract SHALL use the same weekly representation for both clients, omit sch
 
 ### Requirement: Exact weekly time values
 
-The contract SHALL use integer local start seconds, positive duration seconds and nullable allocated seconds, preserving owner increments, unscheduled work, link identities and export readiness.
+The contract SHALL use integer local start seconds when scheduled and positive duration seconds, preserving owner increments, unscheduled work, ticket numbers and export readiness.
+DSP readiness SHALL require exactly one ticket and the activity SHALL contribute its duration once for any ticket count.
 It SHALL reject overlapping timed bookings and invalid boundaries independently of export readiness.
 
 #### Scenario: Preserve Dan’s weekly bookings
 
 - **WHEN** Dan’s week includes a 23:45 booking of 0.25 hours and an unscheduled booking of 0.75 hours
 - **THEN** the first starts at 85500 and ends at 86400 and the second retains a null start and 2700 seconds
-- **AND** a weekly JSON round trip preserves the original time values, notes, link IDs and amounts
+- **AND** a weekly JSON round trip preserves the original time values, notes and membership without per-ticket amounts
 
 #### Scenario: Preserve other owners in separate web fixtures
 
@@ -195,7 +197,7 @@ It SHALL reject overlapping timed bookings and invalid boundaries independently 
 
 The contract SHALL represent clients independently of projects, including totals preference, ticket policy and nullable prefix.
 It SHALL preserve permanent project ownership, RGB colour, palette position, active state, ordered aliases and nullable description.
-It SHALL keep ticket summary and description separate from notes and canonicalise ticket identity within a client by trimming and locale-independent uppercasing.
+It SHALL keep ticket summary and description separate from notes and canonicalise globally unique ticket numbers by trimming and locale-independent uppercasing.
 
 #### Scenario: Retain unused and retired records
 
@@ -206,22 +208,22 @@ It SHALL keep ticket summary and description separate from notes and canonicalis
 
 - **WHEN** a DSP response includes "001" and "WI#001" and the user enters " wi#001 "
 - **THEN** the two wire numbers remain distinct and the input resolves to "WI#001" without a second prefix
-- **AND** matching numbers on another client remain independent
+- **AND** another client cannot claim either number
 
 ### Requirement: Identity preservation during corrections
 
-The contract SHALL demonstrate atomic project corrections and link transfers, distinguish omitted fields from explicit clearing and protect tickets referenced outside the displayed week.
+The contract SHALL demonstrate atomic project corrections and ticket transfers, distinguish omitted fields from explicit clearing and protect tickets referenced outside the displayed week.
 
 #### Scenario: Correct a project without recreating a booking
 
 - **WHEN** Dan changes an activity to another active project of the same client and omits ticket changes
-- **THEN** its UUID, ticket link UUIDs and amounts survive and the day revision advances once
+- **THEN** its UUID, ticket numbers and duration survive and the day revision advances once
 - **AND** a correction retaining incompatible cross-client links fails without changing the day
 
-#### Scenario: Preserve or clear a breakdown explicitly
+#### Scenario: Preserve or clear membership explicitly
 
-- **WHEN** a notes edit clears notes with explicit null and omits membership on an hour split into 2700 and 900 seconds
-- **THEN** both allocations survive and moving a link within the same day preserves its UUID and seconds
+- **WHEN** a notes edit clears notes with explicit null and omits membership on an hour tagged with two tickets
+- **THEN** both numbers survive and moving one number within the day preserves both activity durations
 - **AND** explicit empty membership clears the remaining links on the source and updates readiness without deleting time
 
 #### Scenario: Protect references beyond a week

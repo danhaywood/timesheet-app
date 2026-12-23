@@ -4,6 +4,7 @@
 
 Review saved time offline for the previous or current calendar month by client and project.
 ## Requirements
+
 ### Requirement: Choose the reporting month offline
 
 Opening Totals from the working timeline SHALL default to the previous local calendar month and the By client view.
@@ -22,7 +23,7 @@ Reviewing totals SHALL leave the selected day, visible time, zoom, palette place
 
 ### Requirement: Calculate monthly project durations
 
-By project SHALL show one row per project UUID with recorded time in the selected month and the sum of all rows.
+By project SHALL show one row per project code with recorded time in the selected month and the sum of all rows.
 Each committed allocation SHALL contribute its exclusive end minute minus start minute exactly once to its recorded local month.
 The calculation SHALL exclude gaps, drafts, previews and failed writes.
 The report SHALL include active and inactive projects with their current names and indicate inactive status in text.
@@ -37,7 +38,7 @@ The report SHALL include active and inactive projects with their current names a
 
 ### Requirement: Break down each client’s total by project
 
-By client SHALL group eligible projects by client UUID under the current client name, showing every contributing project’s duration, each client’s subtotal and the combined client total.
+By client SHALL group eligible projects by client code under the current client name, showing every contributing project’s duration, each client’s subtotal and the combined client total.
 Projects awaiting assignment and projects of clients excluded from client totals SHALL be excluded from that view and its total.
 Domestic SHALL follow the same assignment rule as every other project.
 Both views SHALL provide accessible names and durations independent of colour.

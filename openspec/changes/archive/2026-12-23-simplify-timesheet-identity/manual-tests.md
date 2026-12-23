@@ -4,10 +4,10 @@
 
 Use Java 21 at the worktree root, with Android Studio pointed at `android/` and an API 36 or 37 disposable emulator for device checks.
 The initial checks use local fixtures and require no device, credentials or live database.
-For desktop scenarios use a fresh demo per check following [Connected weekly editor](../../../backend/README.md#connected-weekly-editor).
+For desktop scenarios use a fresh demo per check following [Connected weekly editor](../../../../backend/README.md#connected-weekly-editor).
 Open http://127.0.0.1:8080/ and sign in through Wicket as `owner` with `local-demo`.
 For Android use a disposable API 37 emulator and run the debug app from Android Studio with airplane mode enabled.
-Use [targeted instrumentation](../../../docs/android-agent-workflow.md) if another device is connected.
+Use [targeted instrumentation](../../../../docs/android-agent-workflow.md) if another device is connected.
 The release starts with fresh stores and never imports MT-3.
 The following manual interactions are *unverified* unless recorded by the tester.
 
@@ -15,7 +15,7 @@ The following manual interactions are *unverified* unless recorded by the tester
 
 Covers stable catalogue identity and matching independent starter records.
 
-**Given** the four clients and thirteen projects in [starters.tsv](../../../contract/identity/starters.tsv), including ECP’s two abbreviated codes.
+**Given** the four clients and thirteen projects in [starters.tsv](../../../../contract/identity/starters.tsv), including ECP’s two abbreviated codes.
 
 **When** running `mvn -f backend/pom.xml -Dtest=AdministrationTest,BusinessKeysTest -Dsurefire.failIfNoSpecifiedTests=false test` and then `./gradlew :app:testDebugUnitTest --tests '*BusinessKeysTest'` from `android/`.
 
@@ -27,7 +27,7 @@ Result:
 
 Covers canonical activity membership, interactive ticket entry and global ticket identity.
 
-**Given** [examples.tsv](../../../contract/identity/examples.tsv) with literal 001, prefixed WI#001, numeric entry and Unicode expansion.
+**Given** [examples.tsv](../../../../contract/identity/examples.tsv) with literal 001, prefixed WI#001, numeric entry and Unicode expansion.
 
 **When** running `mvn -f backend/pom.xml -Dtest=BusinessKeysTest -Dsurefire.failIfNoSpecifiedTests=false test` and then `./gradlew :app:testDebugUnitTest --tests '*BusinessKeysTest'` from `android/`.
 
@@ -41,7 +41,7 @@ Result:
 
 Covers the source examples for preserving historical time and recovering offline work and retries.
 
-**Given** the [legacy fixture](../../../contract/identity/legacy.json) for 20 December 2026, including a retired project, December preview, two pending edits and a stored receipt.
+**Given** the [legacy fixture](../../../../contract/identity/legacy.json) for 20 December 2026, including a retired project, December preview, two pending edits and a stored receipt.
 
 **When** running `mvn -f contract/pom.xml -Dtest=LegacyIdentityTest test` and inspecting the fixture’s days, pending rows and receipt.
 
@@ -125,7 +125,7 @@ Result:
 
 Covers the requirements in [seb-dsp-timesheet-import](specs/seb-dsp-timesheet-import/spec.md).
 
-**Given** the DSP period containing 7 December 2026 and the tab-separated 00123 example in the [backend guide](../../../backend/README.md).
+**Given** the DSP period containing 7 December 2026 and the tab-separated 00123 example in the [backend guide](../../../../backend/README.md).
 
 **When** you preview both rows, inspect the week before confirmation, confirm once and preview the same rows again.
 Repeat in a clean demo with the resulting number already owned by ECP.
@@ -152,10 +152,10 @@ Result:
 
 Covers the requirements in [timesheet-sync-contract](specs/timesheet-sync-contract/spec.md), [shared-week-dtos](specs/shared-week-dtos/spec.md), [android-week-mapping](specs/android-week-mapping/spec.md).
 
-**Given** the [three captured queries](../../../contract/graphql/README.md), including the Dan fixture and an untouched Android working store.
+**Given** the [three captured queries](../../../../contract/graphql/README.md), including the Dan fixture and an untouched Android working store.
 
 **When** you run PersistedWeekTest in the backend, JVM and WasmJS tests in shared and AndroidWeekTest in Android.
-Compare the selected catalogue and dates with the [canonical examples](../../../contract/week.md).
+Compare the selected catalogue and dates with the [canonical examples](../../../../contract/week.md).
 
 **Then** each owner receives seven dates, the authorised catalogue, correct persisted flags and exact durations and revisions.
 Invalid or incorrectly scoped responses are rejected and fixture mapping writes nothing to the working database.

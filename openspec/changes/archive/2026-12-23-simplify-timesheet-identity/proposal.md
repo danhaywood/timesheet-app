@@ -1,6 +1,6 @@
 # Simplify timesheet identity and ticket capture
 
-[Roadmap](../../planned-changes/README.md) · [Mobile sync plan](../../planned-changes/synchronise-timesheets/proposal.md) · Activity 24c.5a
+[Roadmap](../../../planned-changes/README.md) · [Mobile sync plan](../../../planned-changes/synchronise-timesheets/proposal.md) · Activity 24c.5a
 
 ## Why
 
@@ -44,4 +44,4 @@ Dan needs to record an hour against several possible tickets without deciding th
 ## Impact
 
 Coordinate Causeway persistence and Wicket, the GraphQL schema and fixtures, shared Kotlin, Compose Web and Android Room in one release.
-[Mobile authentication](../../planned-changes/introduce-mobile-authentication/proposal.md), network sync and [reporting reconciliation](../../planned-changes/reconcile-activity-tickets/proposal.md) remain separate changes.
+[Mobile authentication](../../../planned-changes/introduce-mobile-authentication/proposal.md), network sync and [reporting reconciliation](../../../planned-changes/reconcile-activity-tickets/proposal.md) remain separate changes.
