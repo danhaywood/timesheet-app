@@ -8,34 +8,41 @@ import kotlinx.datetime.*
 import kotlinx.serialization.json.*
 import okio.Buffer
 import timesheet.shared.graphql.TypedWeekQuery
+import com.apollographql.apollo.api.Operation
 
 internal val uuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 /** A request owns the expected scope. Its response cannot select a different owner or week. */
 class WeekRequest(owner: String, monday: String) {
     private val query = TypedWeekQuery(owner, monday)
-    private val start = LocalDate.parse(monday)
+    private val start = localMonday(monday)
+    init { require(uuid.matches(owner)) }
 
-    init {
-        require(uuid.matches(owner))
-        require(monday.length == 10 && start.toString() == monday && start.dayOfWeek == DayOfWeek.MONDAY)
-    }
+    fun body(): String = query.requestBody()
 
-    fun body(): String {
-        val buffer = Buffer()
-        query.composeJsonRequest(BufferedSinkJsonWriter(buffer))
-        return buffer.readUtf8()
-    }
+    fun decode(bytes: ByteArray) = decodeWeek(bytes, start, query.owner)
+}
 
-    fun decode(bytes: ByteArray): TypedWeekQuery.TypedWeek {
-        val response = query.parseResponse(BufferedSourceJsonReader(Buffer().write(bytes)))
-        require(response.exception == null && !response.hasErrors()) { "Incomplete TypedWeek response" }
-        val week = requireNotNull(response.data?.simple?.timesheet_WeeklyEditor?.typedWeek)
-        require(week.owner.id == query.owner)
-        checkSelectedFields(bytes)
-        week.validate(start)
-        return week
-    }
+private fun localMonday(monday: String) = LocalDate.parse(monday).also {
+    require(monday.length == 10 && it.toString() == monday && it.dayOfWeek == DayOfWeek.MONDAY)
+}
+
+private fun Operation<*>.requestBody(): String {
+    val buffer = Buffer()
+    composeJsonRequest(BufferedSinkJsonWriter(buffer))
+    return buffer.readUtf8()
+}
+
+private fun decodeWeek(bytes: ByteArray, start: LocalDate, expectedOwner: String?): TypedWeekQuery.TypedWeek {
+    // MyWeek aliases its result to typedWeek. Only the response adapter is used here.
+    val adapter = TypedWeekQuery(expectedOwner.orEmpty(), start.toString())
+    val response = adapter.parseResponse(BufferedSourceJsonReader(Buffer().write(bytes)))
+    require(response.exception == null && !response.hasErrors()) { "Incomplete weekly response" }
+    val week = requireNotNull(response.data?.simple?.timesheet_WeeklyEditor?.typedWeek)
+    require(expectedOwner == null || week.owner.id == expectedOwner)
+    checkSelectedFields(bytes)
+    week.validate(start)
+    return week
 }
 
 // Apollo maps an absent nullable field and an explicit null to the same Kotlin value.
