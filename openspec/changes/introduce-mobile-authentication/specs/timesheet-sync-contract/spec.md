@@ -2,14 +2,19 @@
 
 ### Requirement: Private read-only mobile exchange
 
-The contract SHALL provide executable examples of owner discovery and weekly reads over private HTTPS using Tailscale Serve identity.
+The contract SHALL provide executable examples of a single authenticated weekly read over private HTTPS using Tailscale Serve identity.
 The phone SHALL require neither an application-issued credential nor a Wicket session.
 
 #### Scenario: Obtain a scoped week
 
-- **WHEN** the authorised phone requests `GET /mobile/owner`
-- **THEN** it receives only the bound owner UUID in the `owner` field
-- **AND** posting the shared generated request with that UUID, a local Monday and `X-Timesheet-Mobile: 1` to `/graphql` returns a week decodable from the original response bytes
+- **WHEN** the authorised phone posts the generated MyWeek request with only a local Monday and the `X-Timesheet-Mobile: 1` header to `/graphql`
+- **THEN** it receives the canonical week for the owner identified by the trusted Serve email in one round trip
+- **AND** the shared decoder validates the original response bytes and preserves the internal owner UUID for synchronisation
+
+#### Scenario: Protect existing server references
+
+- **WHEN** a subsequent mobile response identifies a different owner from the existing server references
+- **THEN** validation rejects the result without replacing the preview or reassigning local work
 
 #### Scenario: Distinguish missing identity from denied scope
 

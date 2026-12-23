@@ -2,7 +2,7 @@
 
 [24c.4](../archive/2026-12-22-adopt-shared-dtos-in-web/design.md) authenticates the browser through Wicket and checks approved GraphQL documents in EditorAccess.
 TimesheetApplication currently supplies an administrative Causeway identity.
-[24c.5](../archive/2026-12-22-align-android-timesheet-domain/design.md) needs an independent owner UUID and original response bytes.
+[24c.5](../archive/2026-12-22-align-android-timesheet-domain/design.md) currently supplies an expected owner UUID to the shared decoder before mapping the original response bytes.
 
 ## Goals / Non-Goals
 
@@ -33,8 +33,12 @@ Forwarded host and address headers alone never establish identity.
 ### Map the principal to a read-only grant
 
 Disable mobile access by default.
-Configure the exact approved Tailscale login, Dan’s persistent owner UUID and the permitted client UUIDs.
-Resolve the binding for each request and fail closed on unknown identities, inactive or missing owners and unresolved client grants.
+Add a nullable unique `tailscaleLogin` email address to TimesheetOwner and manage it through Wicket.
+Set Dan’s value to the exact stable email reported by Serve and leave the other owners blank.
+Match the trusted login to exactly one active record on every request.
+Use the existing owner record directly without a separate mapping table, configured owner UUID or fallback to the browser preference.
+Keep permitted client UUIDs in the deployment configuration.
+Deny missing, unknown or ambiguous identities, inactive owners and unresolved client grants.
 Recheck it when projecting a week and include authorised unused catalogue items and historical projects.
 A shared project never grants access to another owner’s time.
 Keep the login mapping separate from the editable Wicket login preference.
@@ -42,22 +46,33 @@ Tailscale authentication confers no browser administrator role.
 
 ### Keep the browser and mobile paths distinct
 
-Expose `GET /mobile/owner` over private HTTPS to return only `{"owner":"<canonical UUID>"}` for the mapped identity.
-Use the existing `POST /graphql` transport with a dedicated `X-Timesheet-Mobile: 1` request header and the unchanged `WeekRequest.body()`.
+Send the named MyWeek operation to `POST /graphql` with `X-Timesheet-Mobile: 1` and only the local Monday.
+The Simple action `myWeek(monday)` resolves the authenticated email internally and reuses the TypedWeek projection.
+There is no owner discovery round trip or caller-supplied email or UUID.
 The marker selects the restricted policy and supplies no authority.
 Require JSON, reject browser Origin headers, browser session credentials and mixed browser and mobile markers on mobile requests, and disable cross-origin access to mobile operations.
 Reject malformed mobile markers without falling back to browser access.
 Use no-store responses and avoid creating an application session.
 
 For the mobile branch, pass a distinct read-only principal into Causeway.
-Require the complete approved TypedWeek document and exactly the bound owner UUID and canonical Monday.
-Reject Owners, Save, receipts, introspection and other selections before execution.
+Require the complete approved MyWeek document and exactly one canonical Monday variable.
+Reject the browser TypedWeek query, Owners, Save, receipts, introspection and other selections before execution.
 Retain the server-side WeekGrants and WeeklyEditor checks even for approved documents.
 
 Ordinary browser requests through Serve also carry the Tailscale identity.
 Keep the Wicket session, exact same-origin POST and existing custom header checks on the browser branch.
 Verify origin matching against the external HTTPS URL through Serve.
 Keep browser logout independent of Tailscale.
+
+### Preserve synchronisation identity
+
+Use the email for access decisions and retain the persisted owner UUID inside the canonical week for existing server references.
+Keep the login email out of the projected catalogue and weekly response.
+Generate MyWeek alongside TypedWeek and share the complete selection, validation and Android mapping rules.
+Keep the existing explicit UUID check for TypedWeek.
+For the first mobile read, rely on the authenticated server to select the owner and validate the entire returned week before accepting its internal identity.
+For later reads against existing server references, reject an unexpected owner change before publishing the preview or associating any local records.
+Keep the live Android connection and UI in 24c.7.
 
 ### Recover from loss of access
 
@@ -66,7 +81,7 @@ It sends neither identity headers nor Wicket credentials.
 Use HTTP 401 for missing identity and 403 for an unapproved identity or scope when requests reach the enabled application.
 Network denial, device removal, key expiry or a disconnected VPN may prevent any HTTP response.
 Treat those cases as unavailable connectivity and never retry through a public URL.
-In 24c.7 disconnect clears the remote preview and cached owner binding while preserving local work and pending edits.
+In 24c.7 disconnect clears the remote preview while preserving local work, server references and pending edits.
 Disconnect does not revoke device membership.
 Use Tailscale administration to remove a lost device and disable the application binding to stop all mobile reads.
 
@@ -81,6 +96,7 @@ Use Tailscale administration to remove a lost device and disable the application
 
 ## Migration Plan
 
+Migrate existing databases with a nullable unique login email column and leave existing UUIDs and Wicket logins unchanged.
 Rehearse private HTTPS and browser access first, including a check from outside the tailnet.
 Enable the mobile binding only after verifying the proxy boundary and testing denied reads.
 Roll back by disabling mobile access while keeping the browser private.
