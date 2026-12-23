@@ -81,7 +81,8 @@ Copy the selected SDKMAN JDK once into a root-owned directory and point the serv
 Maven stays in your SSH account.
 
 ```bash
-JDK_DIR=$(readlink -f "$SDKMAN_DIR/candidates/java/current")
+JAVA_BIN=$(readlink -f "$(command -v java)")
+JDK_DIR=${JAVA_BIN%/bin/java}
 printf 'Selected JDK: %s\n' "$JDK_DIR"
 ```
 
@@ -97,8 +98,10 @@ if [[ ! -d "$RUNTIME" ]]; then
 fi
 "$RUNTIME/bin/java" -version
 sudo ln -sfnT "$RUNTIME" /opt/timesheet/java
+sudo -u nobody /opt/timesheet/java/bin/java -version
 ```
 
+The last command should report Java 21 for an unprivileged account.
 Repeat this runtime step when you update Java through SDKMAN.
 Restart an existing service during a maintenance window to pick up the new JDK.
 Application upgrades reuse this runtime.
@@ -253,12 +256,10 @@ If the name is empty, check MagicDNS and enrolment before continuing.
 ## 4. Build and stage the release
 
 **Mini** — run the [build script](deploy/build.sh) as your SSH user so it uses SDKMAN.
-Keep this shell open for the first installation.
 
 ```bash
 SRC="$HOME/repos/github/danhaywood/timesheet-app"
 cd "$SRC"
-REV=$(git rev-parse HEAD)
 git log -1 --oneline
 backend/deploy/build.sh
 ```
@@ -266,7 +267,7 @@ backend/deploy/build.sh
 The script checks for a clean `main` at the local `origin/main` revision before and after running `mvn -B -f backend/pom.xml -Peditor clean verify`.
 The first build downloads dependencies, including Gradle through the web wrapper.
 The Kotlin build can use up to 3 GiB of heap.
-After the tests pass, the script checks the executable JAR and embedded editor, then uses sudo to stage and compare the copy under `/opt/timesheet/releases/$REV`.
+After the tests pass, the script checks the executable JAR and embedded editor, then uses sudo to stage and compare the copy under `/opt/timesheet/releases/<commit>`.
 Wait for the checksum and the `Staged` message.
 An existing release directory is never overwritten.
 If staging was interrupted, inspect the release directory for a partial copy before retrying.
@@ -275,18 +276,19 @@ For later upgrades, use [step 11](#11-upgrade-or-roll-back) instead of running t
 
 ## 5. Install the service and set its password
 
-**Mini, first installation only** — check the private origin from step 3 and the commit staged in step 4.
-If the shell has changed, repeat the origin lookup and set `SRC` and `REV` to the same checkout and staged revision.
+**Mini, first installation only** — use the same checkout you built in step 4.
+The installer reads the current Git commit itself and selects its staged JAR.
+If you opened another SSH session, repeat the [private origin lookup in step 3](#3-restrict-who-can-connect).
 
 ```bash
-cd "$SRC"
-printf 'Origin %s\nRelease %s\n' "$ORIGIN" "$REV"
+cd "$HOME/repos/github/danhaywood/timesheet-app"
+printf 'Origin %s\n' "$ORIGIN"
 ```
 
 Run the [installer](deploy/install-service.sh) once.
 
 ```bash
-sudo backend/deploy/install-service.sh "$REV" "$ORIGIN" &&
+sudo backend/deploy/install-service.sh "$ORIGIN" &&
     sudo journalctl -u timesheet.service -n 40 -f
 ```
 
@@ -294,15 +296,18 @@ Once the installer prints `Startup requested`, wait for `Started TimesheetApplic
 To check progress from another SSH session, run `sudo systemctl status timesheet.service --no-pager` and `sudo journalctl -u timesheet.service -n 40 --no-pager`.
 Closing the log view leaves the service running.
 
-If the installer reports a missing file, check the following in the original shell before retrying.
+If `/opt/timesheet/java/bin/java` is missing or inaccessible, repeat [Prepare the service runtime](#prepare-the-service-runtime) and retry step 5.
+This check runs before account creation and does not require a rebuild.
+
+If the installer reports a missing JAR or deployment file, check the checkout and staged releases.
 
 ```bash
-printf 'Requested %s\nCheckout  %s\n' "$REV" "$(git rev-parse HEAD)"
-ls -lh "/opt/timesheet/releases/$REV/timesheet.jar" backend/deploy/{backup.sh,timesheet.service}
+git rev-parse HEAD
+ls -lh "/opt/timesheet/releases/$(git rev-parse HEAD)/timesheet.jar" backend/deploy/{backup.sh,timesheet.service}
 ls -l /opt/timesheet/releases/
 ```
 
-Use the full revision printed after `Staged` in step 4.
+If the checkout has advanced since the build, stage the new commit using step 4.
 If you have only a Maven build under `backend/webapp/target`, complete step 4 to stage the intended release.
 If installation stops partway through, inspect the reported path or account before retrying.
 The installer refuses to overwrite an existing installation, service account, database directory or credentials.
