@@ -264,10 +264,20 @@ git log -1 --oneline
 backend/deploy/build.sh
 ```
 
+Tests run by default.
+To skip Maven test execution for this build, use the following command in place of the last line above.
+
+```bash
+backend/deploy/build.sh --skip-tests
+```
+
+The flag passes `-DskipTests` to Maven.
+Test compilation, editor packaging and JAR checks still run.
+
 The script checks for a clean `main` at the local `origin/main` revision before and after running `mvn -B -f backend/pom.xml -Peditor clean verify`.
 The first build downloads dependencies, including Gradle through the web wrapper.
 The Kotlin build can use up to 3 GiB of heap.
-After the tests pass, the script checks the executable JAR and embedded editor, then uses sudo to stage and compare the copy under `/opt/timesheet/releases/<commit>`.
+After Maven succeeds, the script checks the executable JAR and embedded editor, then uses sudo to stage and compare the copy under `/opt/timesheet/releases/<commit>`.
 Wait for the checksum and the `Staged` message.
 An existing release directory is never overwritten.
 If staging was interrupted, inspect the release directory for a partial copy before retrying.
@@ -633,12 +643,22 @@ If either release needs a migration or cannot read the other release’s data, s
 The script can switch back to the previous JAR but cannot undo database changes.
 
 Run as your SSH user from the deployment clone on `main`.
-If the script is missing on an older checkout, check `git status -sb` and run `git pull --ff-only` once to obtain it after the change reaches GitHub.
+If the script or its `--skip-tests` option is missing on an older checkout, check `git status -sb` and run `git pull --ff-only` once to obtain it after the change reaches GitHub.
 
 ```bash
 cd "$HOME/repos/github/danhaywood/timesheet-app"
 backend/deploy/upgrade.sh
 ```
+
+To skip Maven test execution when building a new release, use this alternative.
+
+```bash
+backend/deploy/upgrade.sh --skip-tests
+```
+
+The flag applies only to the build.
+The confirmation, cold backup, checksum verification, startup checks and automatic rollback still apply.
+When reusing a staged JAR, neither command runs Maven, even if the original build skipped tests.
 
 1. The script checks for a clean `main` tracking GitHub’s `origin/main`, runs `git pull --ff-only` and exits early if the release is already selected.
    If the pull fails, inspect the local branch and upstream before retrying.

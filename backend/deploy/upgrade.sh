@@ -70,11 +70,11 @@ upgrade() {
     fi
     git log -1 --oneline
     if [[ -s $releases/$rev/timesheet.jar ]]; then
-        echo "Reusing previously staged release $rev"
+        echo "Reusing previously staged release $rev. Maven tests will not run again."
         unzip -tq "$releases/$rev/timesheet.jar"
         unzip -p "$releases/$rev/timesheet.jar" BOOT-INF/classes/static/timesheet/index.html >/dev/null
     else
-        backend/deploy/build.sh
+        backend/deploy/build.sh "$@"
     fi
     [[ $(git rev-parse HEAD) == "$rev" ]] || die "Checkout changed during staging."
     printf 'Current: %s\nNew: %s\n' "$previous" "$releases/$rev"
@@ -87,6 +87,7 @@ upgrade() {
 if (( EUID == 0 )) && [[ $# == 3 && $1 == --activate ]]; then
     activate "$2" "$3"
 else
-    (( EUID != 0 && $# == 0 )) || die "Run backend/deploy/upgrade.sh without sudo or arguments."
-    upgrade
+    (( EUID != 0 )) || die "Run backend/deploy/upgrade.sh without sudo."
+    [[ $# == 0 || ( $# == 1 && $1 == --skip-tests ) ]] || die "Usage: backend/deploy/upgrade.sh [--skip-tests]"
+    upgrade "$@"
 fi
