@@ -1,57 +1,44 @@
 ## ADDED Requirements
 
-### Requirement: Operator-controlled pairing
+### Requirement: Private mobile identity
 
-The server SHALL issue single-use, expiring pairing credentials only to the authenticated browser operator with valid request protections and an explicit mobile binding for Dan.
+The deployment SHALL expose the application only through private Tailscale Serve HTTPS with the backend restricted to trusted local access.
+The application SHALL enable mobile reads only for an explicitly configured Serve login bound to Dan’s active owner UUID and permitted clients.
 
-#### Scenario: Pair once
+#### Scenario: Reject direct access
 
-- **WHEN** two devices concurrently redeem the same valid pairing credential
-- **THEN** exactly one receives a session for the configured owner and the other receives no protected data
+- **WHEN** a caller outside the tailnet attempts to reach the application or a remote device bypasses Serve and calls the backend port
+- **THEN** the application is unreachable even if the caller supplies identity headers
 
-#### Scenario: Reject unavailable pairing
+#### Scenario: Reject an untrusted identity
 
-- **WHEN** the configured owner is absent or inactive, the permitted catalogue is unresolved or the operator request lacks browser protections
-- **THEN** the server issues no pairing credential and grants no alternative owner
+- **WHEN** an enabled mobile request arrives without a single valid Serve identity or with an unapproved login
+- **THEN** it returns no owner or timesheet data
+- **AND** a caller-supplied login sent through Serve cannot override the authenticated identity
 
-#### Scenario: Replace or expire a code
+#### Scenario: Withdraw access
 
-- **WHEN** a pairing credential is superseded or reaches its expiry instant
-- **THEN** redemption fails without creating a session
-
-### Requirement: Mobile session lifecycle
-
-The server SHALL enforce absolute expiry, individual logout and operator revocation independently of Android state.
-It SHALL keep credentials out of URLs, logs and cacheable responses.
-
-#### Scenario: End one session
-
-- **WHEN** one of two valid sessions logs out
-- **THEN** replaying its token fails immediately while the other session remains valid until its own expiry or revocation
-
-#### Scenario: Revoke access
-
-- **WHEN** the operator revokes mobile access, the binding changes or the server restarts
-- **THEN** subsequent attempts to use earlier sessions or outstanding pairing secrets fail
+- **WHEN** mobile access is disabled, the binding no longer matches, Dan becomes inactive or a permitted client cannot be resolved
+- **THEN** subsequent owner discovery and weekly reads fail without selecting another owner
 
 ### Requirement: Restricted mobile GraphQL access
 
-The backend SHALL allow a mobile session to execute only the approved TypedWeek request for its bound owner and permitted catalogue.
-Browser sessions SHALL retain existing permissions and request protections.
+The backend SHALL allow the mapped mobile principal only the approved TypedWeek request for its bound owner and permitted catalogue.
+It SHALL enforce the grant independently of the request marker and preserve browser authentication and request protections.
 
 #### Scenario: Shared project
 
-- **WHEN** Dan and Seb book the same project and a mobile session requests Dan’s week
+- **WHEN** Dan and Seb book the same project and the mapped user requests Dan’s week
 - **THEN** only Dan’s authorised activities and permitted catalogue appear, including unused permitted records
 - **AND** excluded clients and their projects and tickets remain absent
 
 #### Scenario: Reject broader operations
 
-- **WHEN** a mobile request selects another owner, changes the document or variables, requests owner choices, attempts Save or accesses administrative operations
+- **WHEN** a mobile request selects another owner, changes the document or variable shape, requests owner choices, attempts Save or requests a receipt
 - **THEN** it receives no protected data and creates no bookings or receipts
 
 #### Scenario: Separate browser access
 
-- **WHEN** a request combines browser and bearer credentials
-- **THEN** the server rejects it without privilege fallback
-- **AND** a separately authenticated browser can still switch owners and save with valid protections while cross-origin requests remain blocked
+- **WHEN** the same Tailscale user opens the browser editor through Serve
+- **THEN** Wicket sign-in is still required and the authenticated operator can switch owners and save with valid protections
+- **AND** cross-origin, mixed-policy and unauthenticated browser requests cannot use mobile privileges as a fallback

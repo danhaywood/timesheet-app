@@ -1,76 +1,86 @@
 ## Context
 
-[24c.4](../archive/2026-12-22-adopt-shared-dtos-in-web/design.md) checks browser sessions and approved documents in EditorAccess.
-TimesheetApplication supplies the operator identity and administrative WeekGrants.
-[24c.5](../archive/2026-12-22-align-android-timesheet-domain/design.md) expects an independently supplied owner UUID and original response bytes.
+[24c.4](../archive/2026-12-22-adopt-shared-dtos-in-web/design.md) authenticates the browser through Wicket and checks approved GraphQL documents in EditorAccess.
+TimesheetApplication currently supplies an administrative Causeway identity.
+[24c.5](../archive/2026-12-22-align-android-timesheet-domain/design.md) needs an independent owner UUID and original response bytes.
 
 ## Goals / Non-Goals
 
-Provide revocable access to Dan’s persisted week and approved catalogue on the existing single-server deployment.
-Keep account registration, mobile writes, background refresh and Android implementation outside this stage.
+Let Dan reach the VPS from his own devices and read his week on the Pixel.
+Keep the application off the public Internet and preserve browser administration of all owners.
+Exclude public sign-up, application-managed credentials, subcontractor accounts, mobile writes and Android implementation.
 
 ## Decisions
 
-### Bind access explicitly
+### Make the VPS private
 
-Enable mobile access only with a configured persistent owner UUID for Dan and explicit permitted client UUIDs.
-Document how the operator verifies these IDs against the target database before enabling pairing.
-Reject missing, inactive or unresolved owners and invalid grants without falling back to the preferred browser owner.
-Derive project and ticket grants from those clients, including historical projects and unused catalogue records.
-Recheck scope on every read and invalidate sessions when the binding changes.
-Never resolve Dan by display name or infer permission from shared projects.
+Run Tailscale on the VPS, Mac and Pixel.
+Use [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve#identity-headers) for HTTPS on the private tailnet hostname with the application listening only on loopback.
+Restrict tailnet grants to Dan and the required HTTPS service, checking for broader existing grants or shares.
+Keep Funnel disabled and block direct external access to the application and database, including over the VPS tailnet address.
+Keep TLS verification enabled on Android.
 
-### Pair through the existing browser session
+Serve strips incoming identity headers and supplies the user identity for requests from user-owned devices.
+Use exactly one nonblank `Tailscale-User-Login` value from this trusted path.
+Tagged source devices lack a user identity and cannot use mobile access.
+A login identifies the user across their devices, so it cannot establish that a request came specifically from the Pixel.
 
-Add issue and revoke-all controls under the protected editor origin with the existing signed-in, same-origin POST and custom header checks.
-Display the secret once for transfer to the phone and keep it out of URLs, browser storage and logs.
-Avoid sending the Wicket administrator password to Android.
-An external identity provider would require deployment infrastructure beyond the current single-operator setup.
+Loopback binding assumes a dedicated VPS with trusted local processes.
+Any local process able to reach the listener could supply the same header.
+Do not enable this mode behind another ingress that forwards arbitrary headers or on a host with untrusted local workloads.
+Forwarded host and address headers alone never establish identity.
 
-Use separate opaque 256-bit random values for pairing and access, with server-side digest lookup and an injectable clock.
-Follow [OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) for generation, expiry and invalidation.
-Propose a five-minute pairing window and a fixed eight-hour access lifetime with no refresh token.
-A new pairing secret supersedes any unused one.
-Consume it atomically and bound attempts, active sessions and expired entries.
-Keep state in memory on this single instance so restart invalidates all outstanding credentials.
-Logout invalidates one session and operator revocation invalidates every session and outstanding pairing secret.
+### Map the principal to a read-only grant
 
-### Define the Android exchange
+Disable mobile access by default.
+Configure the exact approved Tailscale login, Dan’s persistent owner UUID and the permitted client UUIDs.
+Resolve the binding for each request and fail closed on unknown identities, inactive or missing owners and unresolved client grants.
+Recheck it when projecting a week and include authorised unused catalogue items and historical projects.
+A shared project never grants access to another owner’s time.
+Keep the login mapping separate from the editable Wicket login preference.
+Tailscale authentication confers no browser administrator role.
 
-Send JSON containing only `pairingCode` to `POST /mobile/session`.
-Return HTTP 200 with `accessToken`, `owner` as a canonical UUID and `expiresAt` as a UTC instant.
-Send the token only in the Authorization header using the [Bearer convention](https://www.rfc-editor.org/rfc/rfc6750#section-2.1) over HTTPS.
-Require a trusted TLS termination boundary, no-store responses and redacted request and response logs.
-Use `POST /mobile/logout` with that header and return 204 on success.
-Return 401 for missing or invalid credentials and 403 for authenticated requests outside scope without disclosing protected values.
-Android discards local credentials on logout even if offline and reports when server invalidation could not be confirmed.
-After expiry or revocation pair again without touching pending edits.
+### Keep the browser and mobile paths distinct
 
-### Keep the approved read narrow
+Expose `GET /mobile/owner` over private HTTPS to return only `{"owner":"<canonical UUID>"}` for the mapped identity.
+Use the existing `POST /graphql` transport with a dedicated `X-Timesheet-Mobile: 1` request header and the unchanged `WeekRequest.body()`.
+The marker selects the restricted policy and supplies no authority.
+Require JSON, reject browser Origin headers, browser session credentials and mixed browser and mobile markers on mobile requests, and disable cross-origin access to mobile operations.
+Reject malformed mobile markers without falling back to browser access.
+Use no-store responses and avoid creating an application session.
 
-Use the existing `POST /graphql` endpoint and `WeekRequest.body()`.
-Classify requests before resolving the Causeway identity.
-Reject mixed browser sessions and bearer credentials and never fall back to a browser login after bearer failure.
-Keep the browser checks unchanged for requests without mobile credentials.
-Allow a mobile principal only the complete approved TypedWeek document and exact owner and Monday variables.
-Reject Owners, Save, introspection and alternative actions before execution.
-Pass a distinct read-only identity through the GraphQL context and enforce the binding again in WeekGrants and WeeklyEditor.
-Keep administrative privileges out of mobile sessions even if the operation policy changes.
-Reuse TypedWeek projection and return the original GraphQL envelope.
+For the mobile branch, pass a distinct read-only principal into Causeway.
+Require the complete approved TypedWeek document and exactly the bound owner UUID and canonical Monday.
+Reject Owners, Save, receipts, introspection and other selections before execution.
+Retain the server-side WeekGrants and WeeklyEditor checks even for approved documents.
+
+Ordinary browser requests through Serve also carry the Tailscale identity.
+Keep the Wicket session, exact same-origin POST and existing custom header checks on the browser branch.
+Verify origin matching against the external HTTPS URL through Serve.
+Keep browser logout independent of Tailscale.
+
+### Recover from loss of access
+
+Android signs in through the Tailscale app and configures the private HTTPS base URL.
+It sends neither identity headers nor Wicket credentials.
+Use HTTP 401 for missing identity and 403 for an unapproved identity or scope when requests reach the enabled application.
+Network denial, device removal, key expiry or a disconnected VPN may prevent any HTTP response.
+Treat those cases as unavailable connectivity and never retry through a public URL.
+In 24c.7 disconnect clears the remote preview and cached owner binding while preserving local work and pending edits.
+Disconnect does not revoke device membership.
+Use Tailscale administration to remove a lost device and disable the application binding to stop all mobile reads.
 
 ## Risks / Trade-offs
 
-- Anyone holding a live bearer token can exercise its grant.
-  Limit lifetime, redact secrets, support immediate revocation and test replay after revocation.
-- Concurrent redemption could create duplicate sessions.
-  Test competing requests and expiry at the exact clock boundary.
-- Restart requires new pairing.
-  Document this for 24c.7 and revisit persistent sessions before background sync.
-- A client grant covers all its tickets.
-  Verify the intended client list with the operator and test excluded clients alongside shared projects.
+- Tailscale on Android occupies the VPN slot.
+  Include switching away from another VPN in connection troubleshooting.
+- Login changes or reassignment can break the mapping or grant unintended access.
+  Disable the binding before account changes and verify the replacement identity explicitly.
+- The grant covers every ticket for the selected clients.
+  Verify the client list against the deployment database before enabling access.
 
 ## Migration Plan
 
-Ship with mobile access disabled until the deployment binding is configured.
-Verify browser access before pairing and run the negative scope checks before connecting Android.
-To roll back, disable mobile access and restart the instance to invalidate credentials.
+Rehearse private HTTPS and browser access first, including a check from outside the tailnet.
+Enable the mobile binding only after verifying the proxy boundary and testing denied reads.
+Roll back by disabling mobile access while keeping the browser private.

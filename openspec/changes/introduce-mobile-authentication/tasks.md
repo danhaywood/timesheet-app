@@ -1,25 +1,21 @@
-## 1. Configure the mobile grant
+## 1. Establish the private deployment boundary
 
-- [ ] 1.1 Resolve the configured active owner UUID and permitted clients into a read-only WeekGrants scope with no browser preference fallback.
-- [ ] 1.2 Test disabled configuration, inactive or missing owner, invalid grants, unused authorised records and shared projects across owners.
+- [ ] 1.1 Document private Serve HTTPS, loopback binding, trusted local processes, restrictive tailnet grants and checks for public or direct backend exposure.
+- [ ] 1.2 Add disabled-by-default mobile configuration for the approved login, persistent owner UUID and permitted client UUIDs.
+- [ ] 1.3 Resolve a single trusted Serve login into read-only WeekGrants and test missing, duplicate, unknown and changed identities, invalid configuration and inactive owners.
 
-## 2. Pair and manage sessions
+## 2. Provide owner discovery and weekly reads
 
-- [ ] 2.1 Implement bounded in-memory pairing and session storage with secure random credentials, digest lookup and an injectable clock.
-- [ ] 2.2 Test atomic redemption, replacement, expiry boundaries, logout isolation, operator revocation, binding changes and restart.
-- [ ] 2.3 Provide protected browser controls to issue a pairing credential once and revoke all mobile access.
-- [ ] 2.4 Implement the mobile session and logout endpoints with strict request validation, attempt limits, no-store responses and secret redaction.
+- [ ] 2.1 Implement no-store GET /mobile/owner returning only the configured active owner UUID without creating a browser session.
+- [ ] 2.2 Separate mobile and browser policies in EditorAccess and propagate the read-only principal through the Causeway GraphQL context.
+- [ ] 2.3 Enforce the approved TypedWeek document, exact variables and bound owner before execution and recheck grants during projection.
+- [ ] 2.4 Exercise the generated request over HTTP for Dan, an empty week, a project shared with Seb, unused authorised records and excluded clients.
+- [ ] 2.5 Reject malformed or mixed requests, alternate owners, modified documents, discovery of other owners, writes and receipt access without side effects.
+- [ ] 2.6 Verify Wicket, GraphiQL, browser selection, Save, logout and same-origin checks with Serve headers present and mobile access enabled or disabled.
 
-## 3. Enforce read-only GraphQL access
+## 3. Prepare the Android handoff
 
-- [ ] 3.1 Separate bearer and browser authentication in EditorAccess and propagate a distinct mobile identity into Causeway.
-- [ ] 3.2 Enforce the approved TypedWeek document, exact variables and owner binding before execution and recheck grants at projection.
-- [ ] 3.3 Exercise the generated request over HTTP with Dan, Seb, shared projects, excluded clients and an empty week.
-- [ ] 3.4 Reject anonymous, expired, revoked, mixed and wrong-owner requests, altered operations, discovery, writes and receipt access without side effects.
-- [ ] 3.5 Verify Wicket, GraphiQL, browser selection, Save, logout and same-origin protections with mobile access enabled and disabled.
-
-## 4. Prepare the Android handoff
-
-- [ ] 4.1 Publish executable contract examples for pairing, owner discovery through the session response, authenticated reads, logout and error handling without live secrets.
-- [ ] 4.2 Document TLS deployment, grant configuration, redaction, operator revocation, restart behaviour and recovery after offline logout.
-- [ ] 4.3 Run backend, contract, shared JVM and WasmJS, Web and Android consumer checks and confirm the existing generated week still decodes.
+- [ ] 3.1 Publish executable contract examples for owner discovery, the mobile marker, original response bytes, HTTP denial and transport failure.
+- [ ] 3.2 Document Tailscale sign-in, private URL configuration, VPN conflicts, local disconnect, device removal and recovery for 24c.7.
+- [ ] 3.3 Provide a deployment rehearsal for allowed and denied devices, spoofed headers through Serve, device revocation, browser access and rollback.
+- [ ] 3.4 Run backend, contract, shared JVM and WasmJS, Web and Android consumer checks and confirm the existing generated query remains compatible.
