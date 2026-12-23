@@ -37,7 +37,9 @@ class AdministrationTest {
     @Autowired SpecificationLoader metamodel;
     @Value("${local.server.port}") int port;
 
-    @Test void validatesWicketModelAndDevelopmentData() {
+    @Test void validatesWicketModelAndDevelopmentData() throws java.io.IOException {
+        var starters = java.nio.file.Files.readAllLines(java.nio.file.Path.of("../../contract/identity/starters.tsv"))
+                .stream().skip(1).toList();
         assertThat(metamodel.getOrAssessValidationResult().getMessages()).isEmpty();
         interactions.runAnonymous(() -> {
             assertThat(projects.owners()).hasSize(3);
@@ -45,6 +47,9 @@ class AdministrationTest {
             assertThat(owner("Seb").getBookingIncrement()).isEqualByComparingTo("0.50");
             assertThat(owner("Andi").isWholeMinutes()).isTrue();
             assertThat(projects.clients()).hasSize(4);
+            assertThat(projects.listAll()).extracting(p -> String.join("\t",
+                    BusinessKeys.code(p.getClient().getName()), p.getName(), BusinessKeys.starterCode(p.getName())))
+                    .containsExactlyInAnyOrderElementsOf(starters);
             assertThat(projects.listAll()).hasSize(13).extracting(Project::getName)
                     .contains("BA-CM (MAINT)", "BA-CM (ADMIN)");
             assertThat(projects.clients().stream().filter(Client::isIncluded).map(Client::getName))
