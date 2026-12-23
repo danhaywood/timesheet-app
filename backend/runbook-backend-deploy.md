@@ -71,7 +71,7 @@ Install the remaining Ubuntu utilities.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git ca-certificates curl less openssl python3 unzip
+sudo apt-get install -y git ca-certificates curl less openssl psmisc python3 unzip
 ```
 
 ### Prepare the service runtime
@@ -252,102 +252,64 @@ If the name is empty, check MagicDNS and enrolment before continuing.
 
 ## 4. Build and stage the release
 
-**Mini** — build as your SSH user, never with sudo.
-The first build downloads Maven, Gradle and Kotlin dependencies.
-The web wrapper downloads Gradle automatically.
-The Kotlin build uses a Gradle heap of up to 3 GiB, so check available memory if the build is killed.
+**Mini** — run the [build script](deploy/build.sh) as your SSH user so it uses SDKMAN.
+Keep this shell open for the next step or the upgrade switch.
 
 ```bash
 SRC="$HOME/repos/github/danhaywood/timesheet-app"
 cd "$SRC"
 REV=$(git rev-parse HEAD)
-git status -sb
 git log -1 --oneline
+backend/deploy/build.sh
 ```
 
-Confirm the checkout is clean and on `main` at the intended `origin/main` commit before building.
-The full commit ID in `$REV` names the installed release directory.
+The script checks for a clean `main` at the local `origin/main` revision before and after running `mvn -B -f backend/pom.xml -Peditor clean verify`.
+The first build downloads dependencies, including Gradle through the web wrapper.
+The Kotlin build can use up to 3 GiB of heap.
+After the tests pass, the script checks the executable JAR and embedded editor, then uses sudo to stage and compare the copy under `/opt/timesheet/releases/$REV`.
+Wait for the checksum and the `Staged` message.
+An existing release directory is never overwritten.
+If staging was interrupted, inspect the release directory for a partial copy before retrying.
 
-```bash
-mvn -B -f backend/pom.xml -Peditor clean verify
-```
-
-Wait for Maven to print `BUILD SUCCESS`.
-The `editor` profile includes the Compose Web distribution in the executable.
-Use the executable ending in `-exec.jar`.
-Do not select the demo profile.
-
-```bash
-stage_release() {
-    local jars=("$SRC"/backend/webapp/target/*-exec.jar)
-    [[ $REV =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ && ${#jars[@]} == 1 && -s ${jars[0]} ]] || return 1
-    [[ $(git -C "$SRC" rev-parse HEAD) == "$REV" ]] || return 1
-    unzip -tq "${jars[0]}" || return 1
-    unzip -p "${jars[0]}" BOOT-INF/classes/static/timesheet/index.html >/dev/null || return 1
-    sudo install -d -m 0755 /opt/timesheet/releases || return 1
-    sudo mkdir -m 0755 "/opt/timesheet/releases/$REV" || return 1
-    sudo install -m 0644 "${jars[0]}" "/opt/timesheet/releases/$REV/timesheet.jar" || return 1
-    sha256sum "${jars[0]}" "/opt/timesheet/releases/$REV/timesheet.jar"
-}
-stage_release
-```
-
-The two hashes must match.
-Staging refuses to reuse a release directory.
 For an upgrade, return to [step 11](#11-upgrade-or-roll-back) now.
 
 ## 5. Install the service and set its password
 
-**Mini, first installation only** — check that `getent passwd timesheet` and `getent group timesheet` return no existing identities.
-Create a dedicated account and point the service at this release.
+**Mini, first installation only** — check the private origin from step 3 and the commit staged in step 4.
+If the shell has changed, repeat the origin lookup and set `SRC` and `REV` to the same checkout and staged revision.
 
 ```bash
-sudo useradd --system --user-group --home-dir /var/lib/timesheet --no-create-home --shell /usr/sbin/nologin timesheet
-sudo -u timesheet /opt/timesheet/java/bin/java -version
-sudo ln -s "/opt/timesheet/releases/$REV" /opt/timesheet/current
-sudo install -d -m 0700 /etc/timesheet
-sudo install -m 0644 "$SRC/backend/deploy/timesheet.service" /etc/systemd/system/timesheet.service
-sudo install -m 0755 "$SRC/backend/deploy/backup.sh" /usr/local/sbin/timesheet-backup
-sudo systemd-analyze verify /etc/systemd/system/timesheet.service
+cd "$SRC"
+printf 'Origin %s\nRelease %s\n' "$ORIGIN" "$REV"
 ```
 
-The [unit](deploy/timesheet.service) lets systemd create the private writable data directory.
-It runs the production profile with an embedded H2 database at `/var/lib/timesheet/bookings.mv.db`.
-The configured path omits the file extension.
-Use a fresh database for this version.
-An older fixture database needs its matching executable and schema.
-
-Generate a random Wicket password once.
-The command refuses to overwrite an existing credential.
-Run the display command in a private terminal, save the value as user `owner` in your password manager and protect the terminal scrollback.
+Run the [installer](deploy/install-service.sh) once.
 
 ```bash
-sudo bash -c 'set -euo pipefail; set -C; umask 077; openssl rand -hex 24 | tr -d "\n" > /etc/timesheet/owner-password'
-sudo cat /etc/timesheet/owner-password
-printf '\n'
-```
-
-[systemd credentials](https://manpages.ubuntu.com/manpages/noble/man5/systemd.exec.5.html) deliver the file to [Spring’s configuration tree](https://docs.spring.io/spring-boot/reference/features/external-config.html) as `timesheet.password`.
-The password stays out of command arguments and the service environment.
-Keep a separate recoverable copy because backups omit the password.
-
-Check `printf '%s\n' "$ORIGIN"` still displays the full private URL from step 3.
-Set up browser-only access first.
-
-```bash
-sudo tee /etc/timesheet/access.env >/dev/null <<EOF_CONFIG
-TIMESHEET_SERVE_ORIGIN=$ORIGIN
-TIMESHEET_MOBILE_ENABLED=false
-TIMESHEET_MOBILE_CLIENTS='["DSP"]'
-EOF_CONFIG
-sudo chmod 0600 /etc/timesheet/access.env
-sudo systemctl daemon-reload
-sudo systemctl enable --now timesheet.service
+sudo backend/deploy/install-service.sh "$REV" "$ORIGIN"
 sudo journalctl -u timesheet.service -n 40 -f
 ```
 
 Wait for `Started TimesheetApplication` and use Ctrl+C to leave the log view.
 The service remains running.
+If installation stops partway through, inspect the reported path or account before retrying.
+The installer refuses to overwrite an existing installation, service account, database directory or credentials.
+
+The installer creates the `timesheet` account, selects the staged release, installs the [unit](deploy/timesheet.service) and [backup helper](deploy/backup.sh), then enables and starts the service.
+The production profile uses embedded H2 at `/var/lib/timesheet/bookings.mv.db`.
+The installer writes the private origin, disabled mobile access and the initial DSP client list to `/etc/timesheet/access.env`.
+Step 9 covers enabling mobile reads.
+
+Save the randomly generated Wicket password for user `owner` in your password manager.
+Display it only in a private terminal and protect the terminal scrollback.
+
+```bash
+sudo cat /etc/timesheet/owner-password
+printf '\n'
+```
+
+[systemd credentials](https://manpages.ubuntu.com/manpages/noble/man5/systemd.exec.5.html) deliver the file to [Spring’s configuration tree](https://docs.spring.io/spring-boot/reference/features/external-config.html) as `timesheet.password`.
+Keep a separate recoverable copy because backups omit the password.
 
 ## 6. Check the mini before enabling Serve
 
@@ -378,14 +340,13 @@ curl --connect-timeout 4 http://100.69.13.119:8080/
 
 ## 7. Publish private HTTPS and verify the boundary
 
-**Mini** — check again that the private HTTPS root is free.
-Use [Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) in background mode so the route survives terminal closure and reboot.
+**Mini** — once the checks in step 6 pass, run the [Serve script](deploy/serve.sh) from the repository root.
+It checks the loopback listener, editor link and Tailscale origin, then starts [Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) in the background.
+It refuses an existing Serve configuration.
+On an upgrade with the route already configured, skip publication and inspect the existing route with `sudo tailscale serve status` and `sudo tailscale funnel status`.
 
 ```bash
-sudo tailscale serve status
-sudo tailscale serve --bg http://127.0.0.1:8080
-sudo tailscale serve status
-sudo tailscale funnel status
+sudo backend/deploy/serve.sh
 ```
 
 Follow the approval link if prompted.
@@ -394,21 +355,25 @@ There must be no public Funnel route.
 Allow time for the first certificate to issue.
 
 **Mac** — paste the real `ORIGIN=...` from step 3.
-Keep this shell for step 9.
+Before enabling mobile access, run the [HTTPS check](deploy/check-https.sh) from the Mac checkout.
+The check expects the editor link, a Wicket redirect on the same HTTPS origin and HTTP 403 for mobile.
+If mobile access is already enabled after an upgrade, skip this check and use the authorised `my_week` request in step 9 instead.
+
+```sh
+backend/deploy/check-https.sh "$ORIGIN"
+```
+
+Keep this shell for step 9 and define the following helper for the subsequent mobile checks.
 The helper uses the repository’s [generated request](../contract/graphql/samples/mobile.apollo.json) for Monday 14 December 2026.
 
 ```sh
-curl -fsS "$ORIGIN/" | grep 'href="/timesheet/index.html"'
-curl -sS -D - -o /dev/null "$ORIGIN/wicket/"
 my_week() {
     curl -sS -i --connect-timeout 10 \
       -H 'Content-Type: application/json' -H 'X-Timesheet-Mobile: 1' \
       --data-binary @contract/graphql/samples/mobile.apollo.json "$@" "$ORIGIN/graphql"
 }
-my_week
 ```
 
-Expect the editor link, a Wicket sign-in redirect on the same private HTTPS hostname and HTTP 403 for mobile.
 Never use `curl -k`.
 Both the MacBook and Pixel have HTTPS access.
 If another tailnet device is available, verify it cannot open the site.
@@ -611,6 +576,37 @@ Move the rehearsal copy into the protected backup area once the live path is con
 sudo mv -T /var/lib/timesheet-rehearsal "$RESTORE/tested-data"
 ```
 
+### Optional reset of the live H2 database
+
+**Mini** — only do this when you intend to discard all live timesheet data, for example after a disposable rehearsal.
+This is separate from normal upgrades and restores.
+First finish any restore rehearsal, pause edits and verify a full backup as described above.
+If you installed the backup helper before the reset script was added, update it first so both commands use the same lock.
+Run `sudo install -m 0755 backend/deploy/backup.sh /usr/local/sbin/timesheet-backup` from the repository root.
+Install `psmisc` with `sudo apt-get install -y psmisc` if this host predates the updated prerequisites.
+
+```bash
+cd "$HOME/repos/github/danhaywood/timesheet-app"
+sudo backend/deploy/reset-h2.sh
+```
+
+The [reset script](deploy/reset-h2.sh) displays the host and database path.
+Press Enter to cancel or answer `y` and then type `RESET bookings.mv.db` exactly.
+After both confirmations it stops the service, checks that the database is closed and moves only `bookings.mv.db` into a private `/var/backups/timesheet/reset.*` directory.
+It leaves the service stopped and preserves credentials, configuration and existing backups.
+The saved database alone is not a full release backup.
+
+If you change your mind before restarting, move the saved file back to its original location while the service is stopped, after checking the destination is absent.
+Otherwise start the service to create an empty database.
+
+```bash
+sudo systemctl start timesheet.service
+sudo journalctl -u timesheet.service -n 40 -f
+```
+
+Recreate the owners, catalogue and login bindings using steps 8 and 9.
+For recovery after restarting, follow the full restore procedure in step 11.
+
 ## 11. Upgrade or roll back
 
 **Mini** — keep the existing SSH session and a maintenance window until checks pass.
@@ -641,7 +637,7 @@ If the current release directory already ends in the full ID from `git rev-parse
 2. Review schema changes, the unit, the backup helper and the configuration before switching.
    If the installed unit still uses `/usr/bin/java`, complete the [SDKMAN prerequisites](#prerequisites-on-the-mini) and [service runtime setup](#prepare-the-service-runtime) before switching.
    After taking the backup in step 3 below, install the reviewed unit with `sudo install -m 0644 "$SRC/backend/deploy/timesheet.service" /etc/systemd/system/timesheet.service` and run `sudo systemctl daemon-reload`.
-   If you installed the earlier backup helper that accepts only 40-character IDs, update it before switching to a 64-character release.
+   Update an older backup helper so backups and H2 resets share a maintenance lock.
    Run `sudo install -m 0755 "$SRC/backend/deploy/backup.sh" /usr/local/sbin/timesheet-backup` after reviewing the script.
    The following switch assumes a compatible database and a working service configuration.
    Table creation does not migrate old columns.
