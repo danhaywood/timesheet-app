@@ -8,6 +8,7 @@ import kotlinx.datetime.*
 import kotlinx.serialization.json.*
 import okio.Buffer
 import timesheet.shared.graphql.TypedWeekQuery
+import timesheet.shared.graphql.MyWeekQuery
 import com.apollographql.apollo.api.Operation
 
 internal val uuid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
@@ -21,6 +22,18 @@ class WeekRequest(owner: String, monday: String) {
     fun body(): String = query.requestBody()
 
     fun decode(bytes: ByteArray) = decodeWeek(bytes, start, query.owner)
+}
+
+/** Send only over the configured private HTTPS connection with the mobile marker. */
+class MyWeekRequest(monday: String, private val expectedOwner: String? = null) {
+    private val query = MyWeekQuery(monday)
+    private val start = localMonday(monday)
+    init { require(expectedOwner == null || uuid.matches(expectedOwner)) }
+
+    fun body(): String = query.requestBody()
+
+    fun decode(bytes: ByteArray): TypedWeekQuery.TypedWeek =
+        decodeWeek(bytes, start, expectedOwner).also { require(it.owner.active) }
 }
 
 private fun localMonday(monday: String) = LocalDate.parse(monday).also {
