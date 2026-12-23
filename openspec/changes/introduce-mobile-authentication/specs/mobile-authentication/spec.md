@@ -48,3 +48,43 @@ It SHALL enforce the grant independently of the request marker and preserve brow
 - **WHEN** the same Tailscale user opens the browser editor through Serve
 - **THEN** Wicket sign-in is still required and the authenticated operator can switch owners and save with valid protections
 - **AND** cross-origin, mixed-policy and unauthenticated browser requests cannot use mobile privileges as a fallback
+
+### Requirement: Explicit owner and catalogue permissions
+
+Mobile reads SHALL be disabled by default.
+The backend SHALL check the current active owner binding and a nonempty set of permitted client codes on every read.
+The binding SHALL be independent of the browser login preference.
+The server SHALL derive project and ticket access from each permitted client.
+
+#### Scenario: Start with a fresh test store
+
+- **WHEN** a fresh schema is created and the operator later assigns Dan’s Tailscale email and restarts the persistent instance
+- **THEN** the initial store has no mobile bindings and the deliberate assignment survives restart without changing Dan’s owner UUID or Wicket login
+- **AND** clearing the assignment denies the next read even if Tailscale remains connected
+
+#### Scenario: Enforce the configured client codes
+
+- **WHEN** only DSP is permitted and its display name changes
+- **THEN** the response still includes DSP projects, historical bookings for Dan and DSP ticket details by number
+- **AND** no ECP records or newly created clients are implicitly authorised
+
+#### Scenario: Reject invalid scope
+
+- **WHEN** the enabled configuration contains no client codes, a blank entry, a duplicate after normalisation or an unknown client code
+- **THEN** no mobile week is served and the server never falls back to administrator access
+
+### Requirement: Isolate the mobile request
+
+The server SHALL accept only the approved JSON POST with one mobile marker and one trusted Serve login on the mobile path.
+Mobile responses SHALL use no-store caching and SHALL NOT create browser sessions.
+
+#### Scenario: Reject mixed credentials
+
+- **WHEN** a request has a repeated or invalid mobile marker, a browser Origin, browser session cookie or browser marker alongside the mobile marker
+- **THEN** the request fails without executing either policy or returning any timesheet data
+
+#### Scenario: Keep browser privileges separate
+
+- **WHEN** a request through Serve has an identity header but no mobile marker and no authenticated Wicket session
+- **THEN** the server does not grant browser access
+- **AND** a forged forwarded host cannot make a cross-origin browser write pass the origin check
