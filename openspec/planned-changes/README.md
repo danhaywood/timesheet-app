@@ -79,6 +79,14 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 22. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) by splitting multi-ticket DSP activities
 23. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
 
+### Causeway Wicket administration
+
+- [Manage projects and tickets from a client in Wicket](manage-client-catalogue-in-wicket/proposal.md) on `backend`.
+  - Move **Delete Ticket** from **Other** into the **Tickets** section of **Clients, Projects & Tickets**.
+  - List, create and delete projects directly on the client page.
+  - List, create and delete tickets directly on the client page.
+  - Show **Code** in the **Identity** fieldset on both Client and Project.
+
 ### Android and web synchronisation
 
 - **24a** [Align Android catalogue rules with Causeway](../changes/archive/2026-12-21-align-android-catalogue/proposal.md) (completed 2026-12-21)
