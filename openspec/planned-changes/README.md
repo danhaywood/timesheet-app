@@ -93,7 +93,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **24c.4** [Adopt generated read models in Compose Web](../changes/archive/2026-12-22-adopt-shared-dtos-in-web/proposal.md) on `backend` (completed 2026-12-22)
 - **24c.5** [Align Android storage and editing with the contract](../changes/archive/2026-12-22-align-android-timesheet-domain/proposal.md) on `main` (completed 2026-12-22)
 - **24c.5a** [Simplify timesheet identity and ticket capture](../changes/archive/2026-12-23-simplify-timesheet-identity/proposal.md) on `backend` (completed 2026-12-23)
-- **24c.5b** [Manage projects and tickets from the Android client page](manage-projects-and-tickets-from-client/proposal.md) on `main`
+- **24c.5b** [Manage projects and tickets from the Android client page](../changes/manage-projects-and-tickets-from-client/proposal.md) on `main` (active proposal)
   - Use project codes without separate names.
   - List active projects and provide **Add project** on the client page.
   - Move tickets from the project page to the client page, showing the ten most recently used with **View all**.
