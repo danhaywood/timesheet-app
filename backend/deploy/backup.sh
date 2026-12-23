@@ -22,7 +22,7 @@ test -s var/lib/timesheet/bookings.mv.db || {
     exit 1
 }
 release=$(readlink -f opt/timesheet/current)
-[[ $release =~ ^/opt/timesheet/releases/[0-9a-f]{40}$ ]] || {
+[[ $release =~ ^/opt/timesheet/releases/[0-9a-f]{40}([0-9a-f]{24})?$ ]] || {
     echo "Unexpected release directory" >&2
     exit 1
 }

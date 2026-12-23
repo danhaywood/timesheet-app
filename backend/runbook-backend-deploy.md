@@ -2,7 +2,7 @@
 
 Start here with an SSH login and sudo on the mini.
 You will build from a copy of this repository, run a single systemd service and reach it from your Mac and Pixel over private HTTPS.
-The Mac sends a source snapshot over SSH, so the mini needs no Git account, repository credentials or Android SDK.
+The Mac pushes the selected Git commit and its history directly over SSH, so the mini needs no GitHub credentials or Android SDK.
 Allow outbound Internet access for Ubuntu packages, build dependencies and Tailscale.
 You will need a browser and permission to administer your Tailscale network (tailnet).
 If starting from scratch, create your own tailnet during step 2.
@@ -30,11 +30,12 @@ Examples target Ubuntu Server 24.04 LTS with systemd and Java 21.
 
 ```sh
 MINI=danhaywood@dans-mac-mini-ubuntu
-git status -sb
-REV=$(git rev-parse HEAD)
-printf 'Release %s\n' "$REV"
+git rev-parse --show-object-format
 ssh "$MINI"
 ```
+
+Note the Git object format printed before SSH connects.
+This checkout uses `sha256`.
 
 **Mini** — verify sudo, OS, disk, memory and listeners.
 
@@ -56,37 +57,64 @@ Investigate existing listeners before proceeding.
 Leave the current SSH route available and verify a second SSH login before changing any network policy.
 No router port forwarding, inbound firewall opening or Tailscale SSH configuration is needed.
 
-**Mac, second terminal** — use the same destination and check that HEAD is still the release you want.
-Only committed files are transferred.
-The archive includes the contract fixtures required by Maven and the shared Kotlin build required by the editor.
+### Prepare Git on the mini once
+
+**Mini** — install the build tools and create a private bare repository as your SSH user.
+It stores Git history separately from build directories and the running service.
+If the Mac printed `sha1`, substitute `--object-format=sha1` below.
+If you already extracted a source archive, leave it in place.
+The Git checkout uses a different path.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git ca-certificates curl less openssl python3 unzip openjdk-21-jdk-headless maven
+mkdir -m 0700 "$HOME/timesheet-deploy"
+git init --bare --object-format=sha256 "$HOME/timesheet-deploy/repo.git"
+git --git-dir="$HOME/timesheet-deploy/repo.git" rev-parse --show-object-format
+```
+
+Check the printed format matches the Mac.
+If the directory already exists, inspect it and verify the existing repository with the last command before reusing it.
+
+### Push and check out a release
+
+**Mac, second terminal** — open the worktree you want to deploy and check the branch and latest commit.
+Only committed changes on that history will reach the mini.
+This works even when the commit has yet to reach GitHub.
 
 ```sh
 MINI=danhaywood@dans-mac-mini-ubuntu
+git status -sb
+git log -1 --oneline
+```
+
+Push a tag named for the full commit ID directly to the mini.
+This leaves the Mac’s tags and GitHub remote unchanged.
+
+```sh
 REV=$(git rev-parse HEAD)
-git archive --format=tar.gz --prefix="timesheet-$REV/" -o "${TMPDIR:-/tmp}/timesheet-$REV.tar.gz" "$REV" backend contract shared web
-shasum -a 256 "${TMPDIR:-/tmp}/timesheet-$REV.tar.gz"
-scp "${TMPDIR:-/tmp}/timesheet-$REV.tar.gz" "$MINI:timesheet-$REV.tar.gz"
-printf 'REV=%s\n' "$REV"
+git push "${MINI}:timesheet-deploy/repo.git" "${REV}:refs/tags/deploy-${REV}" &&
+    printf 'REV=%s\n' "$REV"
 ```
 
-**Mini** — paste the printed `REV=...` assignment into your SSH shell first.
-Compare the digest with the one printed on the Mac before extracting.
+**Mini** — paste the printed `REV=...` assignment into the SSH shell.
+Create a detached Git worktree for that exact release.
+If you reconnect or repeat this step for the same commit, the commands reuse its checkout and verify it.
 
 ```bash
-cd "$HOME"
-sha256sum "timesheet-$REV.tar.gz"
-```
-
-```bash
-SRC="$HOME/timesheet-$REV"
-test ! -e "$SRC" && tar -xzf "$HOME/timesheet-$REV.tar.gz" -C "$HOME"
+REPO="$HOME/timesheet-deploy/repo.git"
+SRC="$HOME/timesheet-deploy/${REV:?Paste the REV assignment first}"
+if [[ ! -e "$SRC" ]]; then
+    git --git-dir="$REPO" worktree add --detach "$SRC" "refs/tags/deploy-$REV"
+fi
+git -C "$SRC" rev-parse HEAD
+git -C "$SRC" status --short
 ls "$SRC/backend/deploy" "$SRC/web/gradlew"
-sudo apt-get update
-sudo apt-get install -y ca-certificates curl less openssl python3 unzip openjdk-21-jdk-headless maven
 ```
 
-Use a fresh source directory for each release.
-If reconnecting later, set `REV` again and restore `SRC="$HOME/timesheet-$REV"`.
+The printed commit must match `$REV`, the status must be empty and the listing must include `backup.sh`, `timesheet.service` and `gradlew`.
+If any check fails, stop and inspect the checkout before building.
+For an upgrade, continue at [step 4](#4-build-and-stage-the-release).
 
 ## 2. Join the private network
 
@@ -168,6 +196,7 @@ The Kotlin build uses a Gradle heap of up to 3 GiB, so check available memory if
 
 ```bash
 cd "$SRC"
+test "$(git rev-parse HEAD)" = "$REV" && git status --short
 export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture)"
 export PATH="$JAVA_HOME/bin:$PATH"
 java -version
@@ -184,7 +213,8 @@ Do not select the demo profile.
 ```bash
 stage_release() {
     local jars=("$SRC"/backend/webapp/target/*-exec.jar)
-    [[ $REV =~ ^[0-9a-f]{40}$ && ${#jars[@]} == 1 && -s ${jars[0]} ]] || return 1
+    [[ $REV =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ && ${#jars[@]} == 1 && -s ${jars[0]} ]] || return 1
+    [[ $(git -C "$SRC" rev-parse HEAD) == "$REV" ]] || return 1
     unzip -tq "${jars[0]}" || return 1
     unzip -p "${jars[0]}" BOOT-INF/classes/static/timesheet/index.html >/dev/null || return 1
     sudo install -d -m 0755 /opt/timesheet/releases || return 1
@@ -516,9 +546,12 @@ sudo mv -T /var/lib/timesheet-rehearsal "$RESTORE/tested-data"
 
 **Mini** — keep the existing SSH session and a maintenance window until checks pass.
 
-1. Transfer the new committed release from the Mac as in step 1 and stage it using step 4.
+1. [Push and check out the new commit](#push-and-check-out-a-release) and stage it using [step 4](#4-build-and-stage-the-release).
+   Reuse the existing bare repository on the mini.
    Leave the old service running during the build.
 2. Review schema changes, the unit, the backup helper and the configuration before switching.
+   If you installed the earlier backup helper that accepts only 40-character IDs, update it before switching to a 64-character release.
+   Run `sudo install -m 0755 "$SRC/backend/deploy/backup.sh" /usr/local/sbin/timesheet-backup` after reviewing the script.
    The following switch assumes a compatible database and unchanged service configuration.
    Table creation does not migrate old columns.
    Stop here if a release requires a migration without a tested migration and recovery plan.
@@ -530,7 +563,7 @@ OLD=$(sudo cat "$SNAP/revision")
 printf 'Previous %s, next %s\n' "$OLD" "$REV"
 readlink -f /opt/timesheet/current
 switch_release() {
-    [[ $1 =~ ^[0-9a-f]{40}$ && -s /opt/timesheet/releases/$1/timesheet.jar ]] || return 1
+    [[ $1 =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ && -s /opt/timesheet/releases/$1/timesheet.jar ]] || return 1
     sudo systemctl stop timesheet.service &&
     sudo ln -sfnT "/opt/timesheet/releases/$1" /opt/timesheet/current &&
     sudo systemctl start timesheet.service
@@ -572,7 +605,7 @@ If any command fails, leave the service stopped and inspect the saved paths befo
 recover_timesheet() (
     set -euo pipefail
     [[ $REC =~ ^/var/backups/timesheet/recovery[.][[:alnum:]]{8}$ ]]
-    [[ $OLD =~ ^[0-9a-f]{40}$ ]]
+    [[ $OLD =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]
     sudo test -s "$REC/var/lib/timesheet/bookings.mv.db"
     sudo test -s "$REC/opt/timesheet/releases/$OLD/timesheet.jar"
     sudo test ! -e /etc/systemd/system/timesheet.service.d/rehearsal.conf
@@ -606,7 +639,7 @@ Retain displaced files securely until the recovered bookings and any later edits
 
 | Symptom | Checks |
 | --- | --- |
-| Build stops or SSH drops | Check `free -h`, `df -h` and `sudo journalctl -k -g 'Out of memory'`. Reconnect, reset REV and SRC and rerun the build before staging. |
+| Build stops or SSH drops | Check `free -h`, `df -h` and `sudo journalctl -k -g 'Out of memory'`. Reconnect, paste the same `REV=...` and repeat the [mini checkout](#push-and-check-out-a-release) and build before staging. |
 | Service restart loop | Inspect `sudo journalctl -u timesheet.service -b -n 100 --no-pager`. Check Java 21, the release link, credential file and origin. After fixing the cause run `sudo systemctl reset-failed timesheet.service` and restart. |
 | Database appears empty | Stop writes. Check the production profile, data path, file size and any systemd overrides before creating new records. |
 | Database locked | Look for a second Java process using the same file. Do not delete lock files while another process may be running. |
