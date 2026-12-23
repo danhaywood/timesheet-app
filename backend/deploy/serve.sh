@@ -19,4 +19,4 @@ if json.load(sys.stdin) not in ({}, None):
 tailscale serve --bg http://127.0.0.1:8080
 tailscale serve status
 tailscale funnel status
-echo "Check the private route in step 7. On the Mac use ORIGIN=$origin"
+echo "Private origin: $origin. On the Mac run backend/deploy/check-https.sh"

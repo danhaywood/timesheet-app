@@ -375,26 +375,18 @@ Confirm that the private HTTPS URL matches the private origin printed by the ins
 There must be no public Funnel route.
 Allow time for the first certificate to issue.
 
-**Mac** — paste the `ORIGIN=...` assignment printed by `serve.sh` on the mini into your Mac terminal.
-If the route already exists, set `ORIGIN` to the private HTTPS URL shown by `sudo tailscale serve status`, without a trailing slash.
-Before enabling mobile access, run the [HTTPS check](deploy/check-https.sh) from the Mac checkout.
+**Mac** — before enabling mobile access, run the [HTTPS check](deploy/check-https.sh) from the Mac checkout with Tailscale connected.
+
+```sh
+backend/deploy/check-https.sh
+```
+
+The [origin helper](deploy/tailscale-origin.sh) uses the Tailscale CLI on your path or the copy inside `/Applications/Tailscale.app`.
+It reads the private DNS name of the peer at `100.69.13.119`, the mini’s Tailscale address from step 3.
+If the mini’s address changes, update the peer lookup and the policy in step 3.
+Check that the printed URL matches the Serve URL on the mini.
 The check expects the editor link, a Wicket redirect on the same HTTPS origin and HTTP 403 for mobile.
 If mobile access is already enabled after an upgrade, skip this check and use the authorised `my_week` request in step 9 instead.
-
-```sh
-backend/deploy/check-https.sh "$ORIGIN"
-```
-
-Keep this shell for step 9 and define the following helper for the subsequent mobile checks.
-The helper uses the repository’s [generated request](../contract/graphql/samples/mobile.apollo.json) for Monday 14 December 2026.
-
-```sh
-my_week() {
-    curl -sS -i --connect-timeout 10 \
-      -H 'Content-Type: application/json' -H 'X-Timesheet-Mobile: 1' \
-      --data-binary @contract/graphql/samples/mobile.apollo.json "$@" "$ORIGIN/graphql"
-}
-```
 
 Never use `curl -k`.
 Both the MacBook and Pixel have HTTPS access.
@@ -458,7 +450,18 @@ sudo systemctl restart timesheet.service
 sudo journalctl -u timesheet.service -n 30 -f
 ```
 
-**Mac** — wait for startup, then use the helper from step 7.
+**Mac** — wait for startup, then define this helper from the repository root.
+It looks up the mini on each call and uses the [generated request](../contract/graphql/samples/mobile.apollo.json) for Monday 14 December 2026.
+
+```sh
+my_week() {
+    local origin
+    origin=$(backend/deploy/tailscale-origin.sh --mini) || return 1
+    curl -sS -i --connect-timeout 10 \
+      -H 'Content-Type: application/json' -H 'X-Timesheet-Mobile: 1' \
+      --data-binary @contract/graphql/samples/mobile.apollo.json "$@" "$origin/graphql"
+}
+```
 
 1. Run `my_week` while Dan has no binding and confirm 403.
 2. In Wicket open Dan and use **Assign Tailscale Login** to set the exact email reported for your user in the Tailscale admin console.
