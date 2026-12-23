@@ -23,7 +23,8 @@ The voice experiment can inform later conversational changes when it resumes.
   This hides it from the palette while retaining recorded time and ticket links.
   Individual activities have no archive status in the sync contract.
   Before enabling sync, remove the independent activity archive action and flag from Causeway and update the [backend requirements](../specs/timesheet-domain/spec.md).
-- Scope tickets to clients and defer DSP work item completeness checks until export.
+- Keep ticket numbers globally unique and restrict ticket selection to the project’s client.
+  Require exactly one ticket per DSP activity at export.
   ECP activity codes are projects and tickets are optional.
 - Record precise, unambiguous voice statements immediately. Count estimates only after confirmation. Never invent work to fill a gap.
 - Touch and voice share application operations. The model has no direct database access. Screen-on voice is enough initially.
@@ -75,7 +76,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 19. [Import Seb's DSP spreadsheets](../changes/archive/2026-12-21-import-seb-dsp-timesheets/proposal.md) (completed 2026-12-21)
 20. [Introduce client invoicing periods](../changes/archive/2026-12-21-introduce-invoicing-periods/proposal.md) (completed 2026-12-21) for DSP and ECP imports and reporting
 21. [Import Andi's ECP timesheets](../changes/archive/2026-12-21-import-andi-ecp-timesheets/proposal.md) (completed 2026-12-21)
-22. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) for Dan's DSP work with numeric edits and a slider
+22. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) by splitting multi-ticket DSP activities
 23. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
 
 ### Android and web synchronisation
@@ -91,7 +92,8 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **24c.3** [Generate shared Kotlin read models with Apollo](../changes/archive/2026-12-22-introduce-shared-kotlin-dtos/proposal.md) on `main` (completed 2026-12-22)
 - **24c.4** [Adopt generated read models in Compose Web](../changes/archive/2026-12-22-adopt-shared-dtos-in-web/proposal.md) on `backend` (completed 2026-12-22)
 - **24c.5** [Align Android storage and editing with the contract](../changes/archive/2026-12-22-align-android-timesheet-domain/proposal.md) on `main` (completed 2026-12-22)
-- **24c.6** [Introduce owner-scoped mobile authentication](../changes/introduce-mobile-authentication/proposal.md) on `backend`
+- **24c.5a** [Simplify timesheet identity and ticket capture](../changes/simplify-timesheet-identity/proposal.md) on `backend`
+- **24c.6** [Introduce owner-scoped mobile authentication](introduce-mobile-authentication/proposal.md) on `backend`
 - **24c.7** [Connect Android and download a read-only week](connect-android-read-only/proposal.md) on `main`
 - **24d** [Upload edits and synchronise incremental changes](sync-android-edits/proposal.md)
 - **24e** [Resolve conflicts and synchronise in the background](resolve-sync-conflicts/proposal.md)

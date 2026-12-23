@@ -4,21 +4,26 @@
 
 ## Why
 
-Dan needs to resolve missing DSP work items and incomplete breakdowns for his own time without blocking initial capture.
+Dan can capture work with zero, one or several tickets.
+DSP reporting requires exactly one ticket per activity so that each activity contributes its full duration to one work item.
 
 ## Proposed scope
 
-Show export readiness by owner, client and period in the backend web app, including unscheduled activities.
-Offer an outstanding-items filter and distinguish missing tickets, insufficient increments, missing amounts and totals above or below the duration.
-Offer numeric edits and a segmented slider for Dan's DSP bookings.
-Preserve Seb's supplied per-ticket amounts during import.
-Dragging a divider transfers whole booking increments between neighbouring tickets and preserves their combined hours.
-Explain why a DSP export is blocked and revalidate at export time.
-Keep Android capture independent of this workflow.
+Use the [activity ticket list](../../changes/simplify-timesheet-identity/proposal.md) to show export readiness by owner, client and period in the backend web app.
+Include unscheduled activities and filter for missing or multiple tickets.
+Let the operator assign a missing ticket, remove extra labels or split an activity into separate activities with one ticket each.
+Require the operator to choose the durations and ticket assignments.
+Preserve the owner, project, date, notes, total seconds and original time coverage, keeping unscheduled work unscheduled.
+Validate owner increments and save the split atomically.
+Keep one original activity UUID and issue fresh UUIDs for additional activities.
+Preserve Seb’s supplied ticket durations as distinct bookings on import.
+Recheck the single-ticket rule at DSP export and identify unresolved activities.
+Keep capture, ordinary totals and clients with optional tickets independent of the export check.
 
 ## Demonstration
 
-Start with three manual allocations of 1.00 h on Dan's three-hour activity.
-Move the first divider by two increments to produce 1.50, 0.50 and 1.00 h.
-Verify the total stays at 3.00 h and the activity is ready for DSP.
-Verify an untagged ECP activity is ready without reconciliation.
+Record 09:00–10:00 for DSP with WI#1234567 and WI#1234568.
+Verify the day gains one hour and DSP export flags the booking.
+Split at 09:45 and assign one ticket to each resulting activity.
+Verify the report shows 0.75 h and 0.25 h and the day still gains exactly one hour.
+Verify a DSP booking without tickets also blocks export and an untagged ECP booking remains valid.

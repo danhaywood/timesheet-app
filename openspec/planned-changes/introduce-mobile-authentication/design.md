@@ -1,8 +1,8 @@
 ## Context
 
-[24c.4](../archive/2026-12-22-adopt-shared-dtos-in-web/design.md) authenticates the browser through Wicket and checks approved GraphQL documents in EditorAccess.
+[24c.4](../../changes/archive/2026-12-22-adopt-shared-dtos-in-web/design.md) authenticates the browser through Wicket and checks approved GraphQL documents in EditorAccess.
 TimesheetApplication currently supplies an administrative Causeway identity.
-[24c.5](../archive/2026-12-22-align-android-timesheet-domain/design.md) currently supplies an expected owner UUID to the shared decoder before mapping the original response bytes.
+[24c.5](../../changes/archive/2026-12-22-align-android-timesheet-domain/design.md) currently supplies an expected owner UUID to the shared decoder before mapping the original response bytes.
 
 ## Goals / Non-Goals
 

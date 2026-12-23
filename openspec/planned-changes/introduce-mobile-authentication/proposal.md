@@ -1,6 +1,6 @@
 # Introduce owner-scoped mobile authentication with Tailscale
 
-[Activity 24c.6](../../planned-changes/README.md) · [Mobile sync plan](../../planned-changes/synchronise-timesheets/proposal.md) · Active on `backend`
+[Activity 24c.6](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Planned on `backend`
 
 ## Why
 
@@ -30,5 +30,5 @@ Dan’s stable Tailscale email address identifies his timesheet without requirin
 
 Update the Causeway backend, integration tests, VPS deployment guidance and executable examples in `contract/`.
 Add a generated MyWeek operation to the shared Kotlin library and retain the existing TypedWeek operation for browsers.
-The [24c.7 Android preview](../../planned-changes/connect-android-read-only/proposal.md) will use the installed Tailscale app for sign-in and offer a local disconnect action.
+The [24c.7 Android preview](../connect-android-read-only/proposal.md) will use the installed Tailscale app for sign-in and offer a local disconnect action.
 Mobile uploads remain in 24d.
