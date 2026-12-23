@@ -21,4 +21,4 @@
 
 - [x] 4.1 Run the Android debug build, unit tests and targeted emulator suite following the Android agent workflow.
 - [x] 4.2 Document a Pixel rehearsal covering the authorised owner, unavailable Tailscale, denied access, retry and local disconnect with existing edits in manual-tests.md.
-- [ ] 4.3 Exercise the live check when the private deployment is available and record any unverified scenarios separately from fixture results.
+- [x] 4.3 Exercise the live check when the private deployment is available and record any unverified scenarios separately from fixture results.

@@ -16,7 +16,7 @@ On the Mac use the runbook's `my_week` helper to verify the binding and check th
 The phone requests the Monday of the current local week, which may differ from the rehearsal fixture.
 For a deterministic comparison the repository's `contract/graphql/samples/mobile.response.json` contains Dan's week beginning 2026-12-14 with a 900-second increment.
 The automated connection dialog tests use this fixture with a fake transport.
-All live Pixel expectations remain **unverified** until the private service is available.
+See the verification record below for the subset exercised on the Pixel.
 
 ## MT-1 — Configure the private address
 
@@ -102,4 +102,15 @@ The Android debug build, 68 JVM tests and 85 API 37 emulator tests passed at `c8
 The emulator ran with animations temporarily disabled and the original settings were restored.
 The Mac ran all eight backend MobileAccessTest cases successfully.
 The emulator tests used a fake transport and the Mac had no Tailscale Serve configuration.
-Task 4.3 remains open for the live Pixel check against the private service.
+
+### Live Ubuntu service and Pixel
+
+The Mac sent the generated MyWeek request for Monday 2026-12-21 to the deployed private Serve origin.
+HTTP 200 returned Dan as active with a 900-second increment, seven dates through 2026-12-27 and no GraphQL errors.
+The Pixel 6 Pro on API 37 received an in-place debug update and its installed APK SHA-256 matched the tested build.
+In About → Connection the authorised read showed **Last check succeeded · Dan** and the verified address became read-only.
+The timeline showed three edits pending sync both before and after the check.
+The connection was left configured.
+
+This covers the live success path of MT-2 and the pending count in MT-5.
+Other live device scenarios remain **unverified**, including rotation, restart, empty weeks, network loss, denied access, retry, disconnect, totals and Undo or Redo.
