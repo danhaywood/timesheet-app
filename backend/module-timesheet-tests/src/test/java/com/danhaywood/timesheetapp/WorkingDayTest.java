@@ -45,25 +45,19 @@ class WorkingDayTest {
         day.record(one, hours(".50"), LocalTime.NOON, null);
         var a = day.getActivities().getFirst();
         assertThat(a.getExportStatus()).isEqualTo("Missing work item");
-        for (int i = 1; i <= 3; i++) a.addTicket(new Ticket(dsp, "WI#" + i), null);
-        assertThat(a.getExportStatus()).isEqualTo("Needs at least 0.75 h");
+        for (int i = 1; i <= 3; i++) a.addTicket(new Ticket(dsp, "WI#" + i));
+        assertThat(a.getExportStatus()).isEqualTo("Multiple work items");
         assertThat(day.getTotalHours()).isEqualByComparingTo(".50");
         assertThat(day.projectHours(one)).isEqualByComparingTo(".50");
         assertThat(day.clientHours(dsp)).isEqualByComparingTo(".50");
         dsp.configure(false, Client.TicketPolicy.ITEMISED);
         assertThat(day.clientHours(dsp)).isZero();
         assertThat(day.projectHours(one)).isEqualByComparingTo(".50");
-        a.getTickets().getLast().unlink();
-        assertThat(a.getExportStatus()).isEqualTo("Missing allocation");
-        var first = a.getTickets().getFirst();
-        assertThatIllegalArgumentException().isThrownBy(() -> first.allocate(hours(".10")));
-        a.getTickets().forEach(link -> link.allocate(hours(".25")));
+        a.removeTicket("WI#3").removeTicket("WI#2");
         assertThat(a.getExportStatus()).isEqualTo("Ready");
         a.correct(hours("1"), LocalTime.NOON, "updated");
-        assertThat(a.getAllocatedHours()).isEqualByComparingTo(".50");
-        assertThat(a.getExportStatus()).isEqualTo("Underallocated");
-        first.allocate(hours("1.00"));
-        assertThat(a.getExportStatus()).isEqualTo("Overallocated");
+        assertThat(a.getTicketNumbers()).isEqualTo("WI#1");
+        assertThat(a.getExportStatus()).isEqualTo("Ready");
     }
 
     @Test void decimalBookingsNeedNoPlacement() {
@@ -77,9 +71,7 @@ class WorkingDayTest {
         assertThatIllegalArgumentException().isThrownBy(() -> seb.record(one, hours("1.25"), null, null));
         assertThatIllegalArgumentException().isThrownBy(() -> work.correct(hours("1.25"), null, null));
         var ticket = new Ticket(dsp, "WI#001");
-        assertThatIllegalArgumentException().isThrownBy(() -> work.addTicket(ticket, hours("1.25")));
-        work.addTicket(ticket, hours("2.50"));
-        assertThatIllegalArgumentException().isThrownBy(() -> work.getTickets().getFirst().allocate(hours("1.25")));
+        work.addTicket(ticket);
         assertThat(work.getExportStatus()).isEqualTo("Ready");
         assertThat(decimal.getActivities().getFirst().getExportStatus()).isEqualTo("Ready");
         assertThat(decimal.getTotalHours()).isEqualByComparingTo("1.35");
@@ -111,16 +103,15 @@ class WorkingDayTest {
         var b = day.getActivities().get(1);
         var c = day.getActivities().get(2);
         var ticket = new Ticket(dsp, "WI#001");
-        a.addTicket(ticket, hours("1"));
-        var link = a.getTickets().getFirst();
-        assertThatIllegalArgumentException().isThrownBy(() -> a.addTicket(ticket, null));
-        assertThatIllegalArgumentException().isThrownBy(() -> link.moveTo(c));
+        a.addTicket(ticket);
+        assertThatIllegalArgumentException().isThrownBy(() -> a.addTicket(ticket));
+        assertThatIllegalArgumentException().isThrownBy(() -> a.moveTicket("WI#001", c));
         var tomorrow = new WorkingDay(day.getOwner(), date.plusDays(1));
         tomorrow.record(one, hours("1"), null, null);
-        assertThatIllegalArgumentException().isThrownBy(() -> link.moveTo(tomorrow.getActivities().getFirst()));
-        assertThat(link.choices0MoveTo()).containsExactly(b);
-        link.moveTo(b);
-        assertThat(a.getTickets()).isEmpty();
+        assertThatIllegalArgumentException().isThrownBy(() -> a.moveTicket("WI#001", tomorrow.getActivities().getFirst()));
+        assertThat(a.choices1MoveTicket("WI#001")).containsExactly(b);
+        a.moveTicket("WI#001", b);
+        assertThat(a.numbers()).isEmpty();
         assertThat(b.getExportStatus()).isEqualTo("Ready");
         assertThat(day.getTotalHours()).isEqualByComparingTo("3");
         two.toggleActive();
@@ -165,19 +156,13 @@ class WorkingDayTest {
         assertThat(b.default2CorrectMinutes()).isEqualTo(215);
         assertThatIllegalArgumentException().isThrownBy(() -> a.correctMinutes(start, null, null, null));
         var workItem = new Ticket(ecp, "1");
-        assertThat(a.validateAddTicketMinutes(null, 1)).isNotNull();
-        assertThat(a.validateAddTicketMinutes(new Ticket(dsp, "1"), 1)).isNotNull();
-        assertThat(a.validateAddTicketMinutes(workItem, 0)).isNotNull();
-        assertThat(a.validateAddTicketMinutes(workItem, null)).isNull();
-        assertThat(a.validateAddTicketMinutes(workItem, 1)).isNull();
-        a.addTicketMinutes(workItem, null);
-        assertThat(a.validateAddTicketMinutes(workItem, 1)).isNotNull();
-        var ticket = a.getTickets().getFirst();
-        assertThatIllegalArgumentException().isThrownBy(() -> ticket.allocateMinutes(0));
-        ticket.allocateMinutes(1);
-        ticket.moveTo(b);
-        assertThat(b.getTickets().getFirst().default0AllocateMinutes()).isEqualTo(1);
-        assertThat(a.getTickets()).isEmpty();
+        assertThat(a.validateAddTicket(null)).isNotNull();
+        assertThat(a.validateAddTicket(new Ticket(dsp, "1"))).isNotNull();
+        a.addTicket(workItem);
+        assertThat(a.validateAddTicket(workItem)).isNotNull();
+        a.moveTicket("1", b);
+        assertThat(b.getTicketNumbers()).isEqualTo("1");
+        assertThat(a.numbers()).isEmpty();
     }
 
     @Test void roundsOnlyAfterSummingEachGroup() {

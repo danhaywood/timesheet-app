@@ -42,17 +42,14 @@
                     <cpt:action id="correctMinutes" position="BELOW"/>
                 </cpt:property>
                 <cpt:property id="notes"/>
-                <cpt:property id="allocatedHours"/>
+                <cpt:property id="ticketNumbers"/>
                 <cpt:property id="exportStatus"/>
             </cpt:fieldSet>
         </bs3:col>
     </bs3:row>
     <bs3:row>
         <bs3:col span="12" unreferencedCollections="true">
-            <cpt:collection id="tickets">
-                <cpt:action id="addTicket"/>
-                <cpt:action id="addTicketMinutes"/>
-            </cpt:collection>
+
         </bs3:col>
     </bs3:row>
 </bs3:grid>

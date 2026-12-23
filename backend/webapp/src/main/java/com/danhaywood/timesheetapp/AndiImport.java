@@ -25,8 +25,8 @@ public class AndiImport {
                     LocalTime start, long seconds, String notes) {
         Existing(Activity a, Project target) {
             this(new Revision(a), a.getProject().getName(),
-                    a.getTickets().stream().map(t -> t.getTicket().getNumber()).sorted().collect(joining(", ")),
-                    a.getStartTime() != null && a.getTickets().isEmpty()
+                    a.numbers().stream().sorted().collect(joining(", ")),
+                    a.getStartTime() != null && a.numbers().isEmpty()
                             && target.getUuid().equals(a.getProject().getUuid()),
                     a.getStartTime(), a.durationSeconds(), a.getNotes());
         }
@@ -171,15 +171,15 @@ public class AndiImport {
                         WorkingDay.class).setParameter("owner", owner).setParameter("dates", List.copyOf(byDate.keySet()))
                         .setLockMode(mode).getResultList().forEach(day -> days.put(day.getDate(), day));
             }
-            var client = em.createQuery("select c from Client c where c.nameKey='ecp'", Client.class)
+            var client = em.createQuery("select c from Client c where c.code='ECP'", Client.class)
                     .setLockMode(mode).getResultStream().findFirst()
                     .filter(c -> c.getTicketPolicy() == Client.TicketPolicy.OPTIONAL)
                     .orElseThrow(() -> new IllegalArgumentException("ECP must allow activities without tickets"));
-            em.createQuery("select p from InvoicingPeriod p where p.uuid=:id and p.client=:client", InvoicingPeriod.class)
-                    .setParameter("id", period.id()).setParameter("client", client).setLockMode(mode)
+            em.createQuery("select p from InvoicingPeriod p where p.startDate=:start and p.client=:client", InvoicingPeriod.class)
+                    .setParameter("start", period.start()).setParameter("client", client).setLockMode(mode)
                     .getResultStream().findFirst().filter(p -> p.scope().equals(period))
                     .orElseThrow(() -> new IllegalArgumentException("Reopen Import Andi from a current ECP invoicing period"));
-            project = em.createQuery("select p from Project p where p.client=:client and p.nameKey='ba-cm (maint)'", Project.class)
+            project = em.createQuery("select p from Project p where p.client=:client and p.code='BA-CM (MNT)'", Project.class)
                     .setParameter("client", client).setLockMode(mode).getResultStream().findFirst()
                     .filter(Project::isActive)
                     .orElseThrow(() -> new IllegalArgumentException("ECP needs an active BA-CM (MAINT) project"));

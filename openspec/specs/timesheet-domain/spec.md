@@ -20,25 +20,27 @@ One authenticated operator SHALL be able to manage multiple owners without creat
 - **THEN** the application does not populate the sample catalogue
 
 ### Requirement: Catalogue identity and permanent ownership
-The backend SHALL retain stable UUIDs, globally unique normalised client and project names, ordered project aliases, nullable descriptions, colours, palette position and active state.
+The backend SHALL identify clients and projects by immutable codes unique within each type, including retired records.
+It SHALL retain globally unique normalised client and project names, ordered project aliases, nullable descriptions, colours, palette position and active state.
 Each project SHALL have exactly one client fixed at creation forever.
-Tickets SHALL be unique by client and textual number with optional details.
+Tickets SHALL have a globally unique immutable normalised textual number, one permanent client and optional details.
 
 #### Scenario: Keep the original client
 - **WHEN** an operator edits, retires or reactivates a project, even before any bookings exist
-- **THEN** its client and UUID stay unchanged and client reassignment is unavailable
+- **THEN** its client and code stay unchanged and client reassignment is unavailable
 
 #### Scenario: Scope ticket links
-- **WHEN** two clients use the same ticket number
-- **THEN** their tickets remain distinct and activities accept only distinct links from their own client
+- **WHEN** a second client tries to register or attach an existing ticket number
+- **THEN** both operations fail without changing the original ticket or bookings
 
 #### Scenario: Edit a description independently
 
 - **WHEN** the operator sets, edits and clears a project description and reloads the project
-- **THEN** the saved description reflects each edit and its aliases, palette position, client and UUID remain unchanged
+- **THEN** the saved description reflects each edit and its aliases, palette position, client and code remain unchanged
 
 ### Requirement: Persistent working days
-The backend SHALL enforce one working day per owner and date, positive durations in whole owner increments, optional time placement and non-overlap for timed bookings.
+The backend SHALL identify each working day by owner and local date, enforce uniqueness of that pair and preserve activity UUIDs.
+It SHALL enforce positive durations in whole owner increments, optional time placement and non-overlap for timed bookings.
 It SHALL count each activity once regardless of ticket count, retain historical bookings without an independent activity archive state and advance the day version on child changes.
 
 #### Scenario: Book time independently
@@ -52,27 +54,27 @@ It SHALL count each activity once regardless of ticket count, retain historical 
 
 #### Scenario: Retain previously archived work
 
-- **WHEN** a database containing a previously archived booking on a retired project is upgraded
-- **THEN** the booking remains included once with its original identity, timing, notes, ticket links and allocations
+- **WHEN** a persistent store with a booking on a retired project reopens
+- **THEN** the booking remains included once with its original identity, timing, notes and ticket numbers
 - **AND** there is no independent activity archive control or field in the exposed model
 
 ### Requirement: Deferred work item checks
-The backend SHALL allow incomplete ticket capture and require DSP work item amounts to be positive whole owner increments summing to booked hours before export.
+The backend SHALL allow zero or more distinct compatible tickets at capture and mark a DSP activity ready for reporting exactly when it has one ticket.
 ECP, Home and HAL SHALL allow untagged activities.
-The backend SHALL preserve explicit allocations on correction and flag any discrepancy.
+Membership and duration corrections SHALL recompute readiness and count the full duration once.
 
 #### Scenario: Reconcile Dan's DSP time
 - **WHEN** Dan books 0.50 hours with three DSP tickets
-- **THEN** the booking saves but needs at least 0.75 hours for those links
-- **AND** removing one link and allocating 0.25 hours to each remaining ticket makes it ready
-- **AND** increasing the booking to 1.00 hours leaves both amounts intact and flags the shortfall
+- **THEN** the booking saves and counts 0.50 hours but is unready
+- **AND** removing two tickets makes it ready
+- **AND** increasing the booking to 1.00 hours keeps it ready for that ticket
 
 #### Scenario: Preserve decimal hours
 - **WHEN** Seb books 2.50 DSP hours and Andi records 05:55–09:30 for ECP without tickets
 - **THEN** Seb's 2.50 hours and Andi's 215 minutes are preserved and only Seb's booking needs itemisation
 
 ### Requirement: Owner booking precision
-The backend SHALL configure booking precision independently of reporting precision per owner and enforce it on creation, correction, boundary changes and explicit ticket amounts.
+The backend SHALL configure booking precision independently of reporting precision per owner and enforce it on creation, correction and boundary changes.
 Authenticated operators SHALL be able to record and correct these bookings in Wicket.
 
 #### Scenario: Keep Dan's quarter hours
@@ -82,7 +84,7 @@ Authenticated operators SHALL be able to record and correct these bookings in Wi
 #### Scenario: Preserve Seb's separate DSP rows
 - **WHEN** Seb records 2.00 h and 6.00 h without times for the same date and ticket
 - **THEN** both activities remain distinct with no invented times and total 8.00 h
-- **AND** a duration or ticket amount of 1.25 h is rejected because Seb uses 0.50 h increments
+- **AND** a duration of 1.25 h is rejected because Seb uses 0.50 h increments
 
 #### Scenario: Retain Andi's clock times
 - **WHEN** Andi's 05:55–09:30 ECP booking is saved, reloaded and edited only to change the notes

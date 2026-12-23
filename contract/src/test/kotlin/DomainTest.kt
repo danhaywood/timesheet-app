@@ -52,21 +52,20 @@ class DomainTest {
     }
 
     @Test fun tickets() {
-        check(c.canonical(id(20), dsp, " wi#001 ") == ticket)
-        check(c.canonical(id(21), id(10), " wi#001 ") == id(21))
-        check(c.tickets.getValue(id(21)).number == "WI#001")
-        check(c.canonical(id(25), dsp, "001") == id(25))
-        check(c.tickets.getValue(id(25)).number == "001")
-        assertThrows<IllegalArgumentException> { c.canonical(id(22),dsp,"WI#001","Different") }
+        check(c.canonical(dsp, " wi#001 ") == ticket)
+        assertThrows<IllegalArgumentException> { c.canonical("ECP", " wi#001 ") }
+        check(c.canonical(dsp, "001") == "001")
+        check(c.tickets.getValue("001").number == "001")
+        assertThrows<IllegalArgumentException> { c.canonical(dsp,"WI#001","Different") }
         c.describe(ticket,1,"New","Detail")
         check(c.tickets[ticket]!!.summary == "New" && a.notes == "Design")
         assertThrows<IllegalArgumentException> { c.describe(ticket,1,null,null) }
         c.tickets[id(23)] = Ticket(dsp,"wi#001")
-        assertThrows<IllegalArgumentException> { c.canonical(id(24),dsp,"WI#001") }
-        check(a.patch("Changed").links == a.links)
+        assertThrows<IllegalArgumentException> { c.canonical(dsp,"WI#001") }
+        check(a.patch("Changed").ticketNumbers == a.ticketNumbers)
         val unlinked = a.patch(a.notes,emptyList())
-        check(unlinked.links.isEmpty() && !unlinked.ready(c) && unlinked.ticks == 4)
-        check(a.ready(c) && !a.copy(ticks=5).ready(c))
+        check(unlinked.ticketNumbers.isEmpty() && !unlinked.ready(c) && unlinked.ticks == 4)
+        check(a.ready(c) && a.copy(ticks=5).ready(c))
     }
 
     @Test fun overlap() {
@@ -95,15 +94,15 @@ class DomainTest {
 
     @Test fun transfer() {
         val d = Day()
-        d.move(id(71),0,first,second,id(8))
-        check(d.rows[second]!!.links == a.links && d.rows[second]!!.ready(c))
-        check(d.rows[first]!!.links.isEmpty() && !d.rows[first]!!.ready(c))
-        val duplicate = Day(fixture() + (second to b.copy(links=listOf(Link(id(9),ticket)))))
-        check(duplicate.move(id(72),0,first,second,id(8)).status == "CONFLICT" && duplicate.revision == 0)
+        d.move(id(71),0,first,second,ticket)
+        check(d.rows[second]!!.ticketNumbers == a.ticketNumbers && d.rows[second]!!.ready(c))
+        check(d.rows[first]!!.ticketNumbers.isEmpty() && !d.rows[first]!!.ready(c))
+        val duplicate = Day(fixture() + (second to b.copy(ticketNumbers=listOf(ticket))))
+        check(duplicate.move(id(72),0,first,second,ticket).status == "CONFLICT" && duplicate.revision == 0)
         val concurrent = Day()
-        val corrected = a.copy(links=listOf(Link(id(8),ticket,2,2)))
+        val corrected = a.copy(ticketNumbers=emptyList())
         concurrent.apply(Edit(id(73),0,mapOf(first to corrected)))
-        check(concurrent.move(id(74),0,first,second,id(8)).status == "CONFLICT")
+        check(concurrent.move(id(74),0,first,second,ticket).status == "CONFLICT")
         check(concurrent.rows[first] == corrected && concurrent.rows[second] == b)
     }
 }

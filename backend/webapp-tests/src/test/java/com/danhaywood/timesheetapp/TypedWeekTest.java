@@ -172,35 +172,35 @@ class TypedWeekTest {
             var base = current(client);
             weeks.permit(base.owner());
             var id = first(base).id();
-            var retained = first(base).links().getFirst();
-            assertThat(retained.seconds()).isEqualTo(2700L);
+            var retained = first(base).ticketNumbers().getFirst();
+            assertThat(retained).isEqualTo("DEMO-101");
             var draft = EditorTest.edit(base, 0, "correct", id, """
-                    {"tickets":[{"number":"DEMO-101"},{"number":"DSP-TRIAL"}]}
+                    {"ticketNumbers":["DEMO-101","DSP-TRIAL"]}
                     """);
             var replace = new DayEdits.Command(REPLACE, base.owner(), "correct", draft.base(),
                     draft.project(), id, null, null, draft.patch());
             var receipt = correct(client, replace, "accepted");
             assertThat(receipt.at("/revision/get").longValue()).isEqualTo(base.days().getFirst().revision() + 1);
             var after = current(client);
-            assertThat(first(after).links()).hasSize(2).contains(retained);
+            assertThat(first(after).ticketNumbers()).hasSize(2).contains(retained);
             assertThat(first(after).notes()).isEqualTo(first(base).notes());
             correct(client, EditorTest.edit(base, 0, "correct", id, "{\"notes\":\"stale\"}"), "conflict");
             var invalid = EditorTest.edit(after, 0, "correct", id, """
-                    {"notes":"rollback","tickets":[{"number":"NEW"},{"number":"NEW"}]}
+                    {"notes":"rollback","ticketNumbers":["NEW","NEW"]}
                     """);
             correct(client, invalid, "invalid");
             assertThat(current(client)).isEqualTo(after);
             correct(client, EditorTest.edit(after, 0, "correct", id, "{\"notes\":null}"), "accepted");
             var cleared = current(client);
             assertThat(first(cleared).notes()).isNull();
-            assertThat(first(cleared).links()).isEqualTo(first(after).links());
+            assertThat(first(cleared).ticketNumbers()).isEqualTo(first(after).ticketNumbers());
             assertThat(correct(client, replace, "accepted")).isEqualTo(receipt);
             var changed = new DayEdits.Command(replace.operation(), base.owner(), "correct", replace.base(),
-                    replace.project(), id, null, null, JSON.readTree("{\"tickets\":[]}"));
+                    replace.project(), id, null, null, JSON.readTree("{\"ticketNumbers\":[]}"));
             correct(client, changed, "invalid");
             assertThat(current(client)).isEqualTo(cleared);
-            correct(client, EditorTest.edit(cleared, 0, "correct", id, "{\"tickets\":[]}"), "accepted");
-            assertThat(first(current(client)).links()).isEmpty();
+            correct(client, EditorTest.edit(cleared, 0, "correct", id, "{\"ticketNumbers\":[]}"), "accepted");
+            assertThat(first(current(client)).ticketNumbers()).isEmpty();
         }
     }
 }

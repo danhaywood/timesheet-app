@@ -1,11 +1,9 @@
 package com.danhaywood.timesheetapp
 
 import androidx.room.*
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import java.util.UUID
 
-@Entity(tableName = "projects", indices = [Index("nameKey", unique = true), Index("clientId")],
+@Entity(tableName = "projects", indices = [Index("nameKey", unique = true), Index("code", unique = true), Index("clientId")],
     foreignKeys = [ForeignKey(ClientRow::class, ["id"], ["clientId"])])
 internal data class ProjectRow(
     @PrimaryKey val id: String,
@@ -15,14 +13,9 @@ internal data class ProjectRow(
     @ColumnInfo(defaultValue = "1") val active: Boolean,
     @ColumnInfo(defaultValue = "''") val nameKey: String,
     val clientId: String?,
-    val description: String? = null
+    val description: String? = null,
+    val code: String = name.businessCode()
 )
-
-internal val descriptionMigration = object : Migration(7, 8) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE projects ADD COLUMN description TEXT")
-    }
-}
 
 @Entity(
     tableName = "project_aliases",
@@ -31,34 +24,11 @@ internal val descriptionMigration = object : Migration(7, 8) {
 )
 internal data class AliasRow(val projectId: String, val aliasKey: String, val alias: String, val position: Int)
 
-internal val projectMigration = object : Migration(1, 2) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE projects ADD COLUMN active INTEGER NOT NULL DEFAULT 1")
-        db.execSQL("ALTER TABLE projects ADD COLUMN nameKey TEXT NOT NULL DEFAULT ''")
-        db.query("SELECT id, name FROM projects").use { rows ->
-            while (rows.moveToNext()) {
-                db.execSQL("UPDATE projects SET nameKey = ? WHERE id = ?",
-                    arrayOf(rows.getString(1).nameKey(), rows.getString(0)))
-            }
-        }
-        db.execSQL("CREATE UNIQUE INDEX index_projects_nameKey ON projects(nameKey)")
-        db.execSQL("""
-            CREATE TABLE project_aliases (
-                projectId TEXT NOT NULL, aliasKey TEXT NOT NULL, alias TEXT NOT NULL, position INTEGER NOT NULL,
-                PRIMARY KEY(projectId, aliasKey), FOREIGN KEY(projectId) REFERENCES projects(id)
-            )
-        """.trimIndent())
-    }
-}
-
-internal val clientMigration = object : Migration(2, 3) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE projects ADD COLUMN client TEXT")
-    }
-}
-
 @Dao
 internal interface ProjectDao {
+    @Insert suspend fun reserve(client: RetiredClient)
+    @Query("SELECT EXISTS(SELECT 1 FROM retired_clients WHERE code = :code)")
+    suspend fun isReserved(code: String): Boolean
     @Query("SELECT * FROM clients ORDER BY nameKey")
     suspend fun clients(): List<ClientRow>
 
@@ -84,7 +54,7 @@ internal suspend fun ProjectDao.catalogue(rows: List<ProjectRow>, clients: List<
     val byId = clients.associateBy { it.id.toString() }
     val aliases = aliases().groupBy({ it.projectId }, { it.alias })
     return rows.map {
-        Project(UUID.fromString(it.id), it.name, it.argb, it.active, aliases[it.id].orEmpty(), it.clientId?.let(byId::getValue), it.description)
+        Project(UUID.fromString(it.id), it.name, it.argb, it.active, aliases[it.id].orEmpty(), it.clientId?.let(byId::getValue), it.description, it.code)
     }
 }
 
@@ -104,7 +74,7 @@ internal suspend fun ProjectDao.write(before: Project?, draft: Project): Pending
     require(next.aliases == before?.aliases.orEmpty())
     val id = next.id.toString()
     val position = rows.find { it.id == id }?.position ?: ((rows.lastOrNull()?.position ?: -1) + 1)
-    val row = ProjectRow(id, next.name, next.argb, position, next.active, next.name.nameKey(), client.id.toString(), next.description)
+    val row = ProjectRow(id, next.name, next.argb, position, next.active, next.name.nameKey(), client.id.toString(), next.description, next.code)
     if (before == null) insert(row) else update(row)
     return PendingEdit(before?.snapshot(position).orEmpty(), next.snapshot(position))
 

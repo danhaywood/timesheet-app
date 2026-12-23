@@ -27,7 +27,14 @@ class WeekTest {
                 val aliases = week.projects!![index]!!.aliasValues.map { JsonPrimitive(it) }
                 JsonObject(row.jsonObject + ("aliases" to JsonArray(aliases)))
             }
-            assertEquals(expected, JsonObject(actual + ("projects" to JsonArray(projects))))
+            val days = actual.getValue("days").jsonArray.map { day ->
+                val entries = day.jsonObject.getValue("activities").jsonArray.map { activity ->
+                    val numbers = activity.jsonObject.getValue("ticketNumbers").jsonArray.map { it.jsonObject.getValue("value") }
+                    JsonObject(activity.jsonObject + ("ticketNumbers" to JsonArray(numbers)))
+                }
+                JsonObject(day.jsonObject + ("activities" to JsonArray(entries)))
+            }
+            assertEquals(expected, JsonObject(actual + ("projects" to JsonArray(projects)) + ("days" to JsonArray(days))))
         }
     }
 
@@ -58,9 +65,9 @@ class WeekTest {
 
     @Test fun references() {
         fun id(end: String) = dan.dropLast(2) + end
-        reject(id("08"), id("06"))
-        reject("\"ticketId\":\"${id("05")}\"", "\"ticketId\":\"${id("24")}\"")
-        reject("\"projectId\":\"${id("03")}\"", "\"projectId\":\"${id("99")}\"")
+        reject(id("07"), id("06"))
+        reject("""{"value":"WI#001"}""", """{"value":"PF-001"}""")
+        reject(""""projectCode":"TDA1"""", """"projectCode":"UNKNOWN"""")
         reject("\"001\"", "\"WI#001\"")
         reject("#4772E8", "invalid")
         reject("\"WI#\"", "\"wi#\"")
@@ -71,8 +78,6 @@ class WeekTest {
         reject("39600", "39601")
         reject("\"durationSeconds\":900", "\"durationSeconds\":1800")
         reject("\"durationSeconds\":3600", "\"durationSeconds\":1680")
-        reject("\"allocatedSeconds\":3600", "\"allocatedSeconds\":2700")
-        reject("\"allocatedSeconds\":3600", "\"allocatedSeconds\":0")
         reject("\"ready\":false", "\"ready\":true")
     }
 }

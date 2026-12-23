@@ -10,7 +10,8 @@ internal data class Project(
     val active: Boolean = true,
     val aliases: List<String> = emptyList(),
     val client: Client? = null,
-    val description: String? = null
+    val description: String? = null,
+    val code: String = name.displayName().uppercase()
 ) {
     companion object {
         val Alpha = Project(UUID.fromString("cbffbf42-0299-412c-8f9c-8f0455999229"), "Alpha", 0xFF4772E8.toInt())
@@ -33,7 +34,11 @@ internal data class Allocation(
     val nullNotes: Boolean = false
 ) {
     val ready: Boolean?
-        get() = exportReady(project.client?.ticketPolicy, (end - start) * 60L, links.map { it.allocatedSeconds })
+        get() = when (project.client?.ticketPolicy) {
+            "ITEMISED" -> links.size == 1
+            "OPTIONAL" -> true
+            else -> null
+        }
 
     val timeRange get() = "${time(start)}–${time(end)}"
 }
@@ -55,15 +60,4 @@ internal object GridHours {
     const val coreEnd = 19 * 60
     const val end = 24 * 60
     const val interval = 15
-}
-
-internal fun exportReady(policy: String?, duration: Long, amounts: List<Long?>): Boolean? {
-    if (policy == "OPTIONAL") return true
-    if (policy != "ITEMISED") return null
-    var remaining = duration
-    for (amount in amounts) {
-        if (amount == null || amount <= 0 || amount > remaining) return false
-        remaining -= amount
-    }
-    return remaining == 0L
 }

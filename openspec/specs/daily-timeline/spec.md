@@ -4,6 +4,7 @@
 
 Show and edit a selected local day offline while keeping a separate sample for timeline demonstrations.
 ## Requirements
+
 ### Requirement: Display a scrollable sample day
 Normal launch SHALL open the current local date offline with its stored allocations and show the selected date and local save status.
 The complete date SHALL be available in the picker and accessible label even when the visible button uses an abbreviated date.
@@ -367,7 +368,7 @@ The debug sample SHALL remain fixed to its sample date.
 - **AND** returning to the original day shows its saved edit with Undo disabled
 
 ### Requirement: Preserve work through project changes
-All dates SHALL display the current name and colour for each allocation’s project UUID, including inactive projects.
+All dates SHALL display the current name and colour for each allocation’s project code, including inactive projects.
 Only active projects SHALL be available for new assignments or reassignment.
 The user SHALL be able to retain an inactive assignment when correcting notes or times and to replace it with an active project.
 Project edits SHALL preserve the selected date, zoom, visible time, palette placement and the entire allocation Undo and Redo history.
@@ -379,12 +380,12 @@ Project edits SHALL preserve the selected date, zoom, visible time, palette plac
 
 #### Scenario: Correct earlier work
 - **WHEN** the user edits the description and end time of an inactive Atlas entry
-- **THEN** the saved entry retains its original project UUID and indicates the inactive status in the editor
+- **THEN** the saved entry retains its original project code and indicates the inactive status in the editor
 - **AND** the user can subsequently reassign it to an active project
 
 #### Scenario: Undo after project maintenance
 - **WHEN** the user reassigns an entry from Alpha to Beta, renames Alpha to Atlas, deactivates Atlas and invokes Undo
-- **THEN** the entry returns to the original project UUID labelled Atlas and Atlas stays inactive
+- **THEN** the entry returns to the original project code labelled Atlas and Atlas stays inactive
 - **AND** the selected date, visible time, zoom and palette placement are unchanged
 
 #### Scenario: Rebind older steps
@@ -393,7 +394,7 @@ Project edits SHALL preserve the selected date, zoom, visible time, palette plac
 
 #### Scenario: Redo after project maintenance
 - **WHEN** the user reassigns Alpha to Beta, undoes the change, renames Beta to Beacon, deactivates Beacon and taps Redo
-- **THEN** the original Beta UUID is restored with the current Beacon name and colour
+- **THEN** the original Beta code is restored with the current Beacon name and colour
 - **AND** Beacon stays inactive and unavailable for new assignments
 
 ### Requirement: Share header space and keep controls accessible
@@ -533,7 +534,7 @@ One-tap Delete SHALL apply to the saved activity alone and discard pending edits
 
 #### Scenario: Restore links through history
 - **WHEN** the user changes the project, times, notes and tags together and deletes the activity with a further ticket still in draft
-- **THEN** one Undo restores the saved fields and link IDs without the unsaved ticket
+- **THEN** one Undo restores the saved fields and ticket numbers without the unsaved ticket
 - **AND** another Undo restores all original fields and two Redo steps reapply the edit and deletion without duplicating tickets
 
 ### Requirement: Resolve project eligibility explicitly

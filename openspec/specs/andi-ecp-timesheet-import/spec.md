@@ -8,13 +8,13 @@ Allow an operator to review and import Andi's timed activities for an ECP invoic
 
 ### Requirement: Start an import for Andi from an ECP period
 The backend SHALL offer Import Andi to authorised operators on ECP invoicing periods only.
-The backend SHALL use ECP's existing active `BA-CM (MAINT)` project for the whole batch without requiring a project or ticket selection.
+The backend SHALL select ECP's existing active project by immutable code `BA-CM (MNT)` regardless of its display name, without requiring a project or ticket selection.
 The view SHALL identify Andi and the fixed project and link back to the selected invoicing period.
 The backend SHALL require an active Andi owner configured for whole minutes.
 
 #### Scenario: Operator works on Andi's behalf
 - **WHEN** an operator linked to Dan starts Import Andi from ECP April 2026
-- **THEN** the owner is Andi and the project is BA-CM (MAINT), even when ECP has no tickets
+- **THEN** the owner is Andi and the project is BA-CM (MAINT) with code BA-CM (MNT), even when ECP has no tickets
 - **AND** the operator can return to ECP April 2026 using the period property
 
 #### Scenario: Invalid destination
@@ -127,7 +127,7 @@ It SHALL preserve other owners, unrelated work and dates absent from the paste.
 
 ### Requirement: Preserve exact minutes without tickets
 The import SHALL create one timed activity per accepted new interval on ECP's `BA-CM (MAINT)` project.
-It SHALL neither create tickets nor attach tickets or allocations to imported activities.
+It SHALL leave membership empty and create no tickets.
 It SHALL sum exact minutes before rounding each daily and batch total to the nearest 0.01 hour.
 Review and confirmation SHALL distinguish work added from matched, skipped and excluded rows.
 
@@ -160,4 +160,4 @@ Confirmation SHALL revalidate the input, period, owner, destination and affected
 #### Scenario: Retry and rollback
 - **WHEN** two confirmations race or the operator retries after losing a response
 - **THEN** each approved addition and replacement is applied at most once
-- **AND** a failure partway through the transaction leaves all original activities and allocations intact
+- **AND** a failure partway through the transaction leaves all original activities and memberships intact

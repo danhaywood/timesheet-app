@@ -4,10 +4,12 @@
 
 Manage the project palette offline and find projects by familiar names while preserving earlier work.
 ## Requirements
+
 ### Requirement: Manage projects offline
 
 The working timeline SHALL provide access to a flat list of active and inactive projects in airplane mode.
-The user SHALL be able to select a client at creation and edit a project's code, colour and optional description.
+The user SHALL select a client and code at creation and be able to edit the project name, colour and optional description.
+The store SHALL reject changes to a saved code and the editor SHALL show it read-only.
 The editor SHALL replace alias controls with a description that preserves case, punctuation and line breaks and treats blank input as absent.
 It SHALL display uppercase codes during typing and paste and bring errors into view beside the affected controls.
 Cancelling SHALL discard project changes without publishing them.
@@ -33,7 +35,7 @@ Scrolling, dragging and interrupted presses SHALL retain their existing behaviou
 - **AND** existing projects retain their order and no alias fields appear
 
 #### Scenario: Cancel a correction
-- **WHEN** the user changes a description, code and colour and cancels the project
+- **WHEN** the user changes a description, name and colour and cancels the project
 - **THEN** the palette, saved entries and project details retain the previous values
 
 #### Scenario: Clear a description
@@ -57,7 +59,7 @@ The manager SHALL show each match once with its status, require explicit selecti
 
 #### Scenario: Ignore hidden aliases
 - **WHEN** a retained alias is the only occurrence of “Northern” and the user searches for Northern
-- **THEN** the hidden alias creates no match and does not prevent renaming its project to NORTHERN
+- **THEN** the hidden alias creates no match and does not prevent another project using the available code NORTHERN
 
 ### Requirement: Retire and restore a project
 The user SHALL be able to deactivate and reactivate any project while retaining its identity, aliases and palette position.
@@ -78,7 +80,7 @@ The offline editor and store SHALL require exactly one existing client on create
 For creation and an unresolved legacy project the editor SHALL allow explicit selection, normalised substring search and inline client creation without losing the draft.
 The editor SHALL explain before saving that client selection is permanent.
 Once assigned, the editor SHALL show the current client name read-only and explain how to use another project for future work.
-The store SHALL reject clearing or replacing that UUID regardless of activity, ticket or session history.
+The store SHALL reject clearing or replacing that client code regardless of activity, ticket or session history.
 Saving SHALL preserve existing project identity and allocation links.
 Cancelling or failing a save SHALL preserve the previous assignment.
 

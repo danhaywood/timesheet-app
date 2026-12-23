@@ -73,8 +73,9 @@ public abstract class ImportSession<R extends ImportSession.Review<R>, V> {
     InvoicingPeriod invoicingPeriod(String id) {
         var state = lookup(id);
         if (state == null) return null;
-        return em.createQuery("select p from InvoicingPeriod p where p.uuid = :id", InvoicingPeriod.class)
-                .setParameter("id", state.period().id()).getResultStream().findFirst().orElse(null);
+        return em.createQuery("select p from InvoicingPeriod p where p.client.code = :client and p.startDate = :start", InvoicingPeriod.class)
+                .setParameter("client", state.period().clientCode())
+                .setParameter("start", state.period().start()).getResultStream().findFirst().orElse(null);
     }
 
     private V show(InvoicingPeriod.Scope period, R review, String message) {

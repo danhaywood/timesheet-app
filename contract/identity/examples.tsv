@@ -1,0 +1,14 @@
+operation	input	expected
+code	  North   Straße  	NORTH STRASSE
+code	   	INVALID
+entry	001	WI#001
+entry	 wi#001 	WI#001
+list	001| wi#001 	001,WI#001
+list	 pf-1234 |proper-789|WI#1234567	PF-1234,PROPER-789,WI#1234567
+list	a  b	A  B
+list	straße-001	STRASSE-001
+list	A,B	INVALID
+list	WI#12| wi#12	INVALID
+list	A||B	INVALID
+owners	DSP:PF-1234|ECP: pf-1234 	INVALID
+owners	DSP:001|ECP:WI#001	VALID

@@ -7,13 +7,13 @@ import org.apache.causeway.applib.annotation.Parameter;
 
 @Entity
 @DomainObjectLayout(cssClassFa = "fa-ticket")
-@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"client_id", "ticket_number"}))
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"ticket_number"}))
 @Named("timesheet.Ticket")
 @DomainObject(bounding = Bounding.BOUNDED)
 public class Ticket extends RecordBase {
     @ManyToOne(optional = false) @JoinColumn(name = "client_id", updatable = false)
     private Client client;
-    @Column(name = "ticket_number", nullable = false)
+    @Column(name = "ticket_number", nullable = false, updatable = false)
     private String number;
     private String summary;
     @Column(length = 2000)
@@ -28,6 +28,7 @@ public class Ticket extends RecordBase {
 
     static String normalizedNumber(String value) {
         var code = required(value).toUpperCase(java.util.Locale.ROOT);
+        if (code.contains(",")) throw new IllegalArgumentException("Ticket numbers cannot contain commas");
         if (code.length() > 255) throw new IllegalArgumentException("Use at most 255 characters");
         return code;
     }

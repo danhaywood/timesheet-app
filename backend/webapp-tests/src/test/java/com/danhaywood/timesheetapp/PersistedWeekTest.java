@@ -118,6 +118,11 @@ class PersistedWeekTest {
             var aliases = ((ObjectNode) project).putArray("aliases");
             for (var row : rows) aliases.add(row.required("value").asString());
         }
+        for (var day : actual.required("days")) for (var entry : day.required("activities")) {
+            var rows = entry.required("ticketNumbers");
+            var numbers = ((ObjectNode) entry).putArray("ticketNumbers");
+            for (var row : rows) numbers.add(row.required("value").asString());
+        }
         assertThat(actual).isEqualTo(expected);
         snapshot("samples/" + name + ".request.json", request + "\n");
         snapshot("samples/" + name + ".response.json", response.body());
@@ -144,7 +149,7 @@ class PersistedWeekTest {
             for (int i = 0; i < 7; i++) {
                 var day = days.get(i);
                 assertThat(day.required("date").asString()).isEqualTo("2026-12-" + (21 + i));
-                assertThat(day.required("id").isNull()).isTrue();
+                assertThat(day.required("persisted").asBoolean()).isFalse();
                 assertThat(day.required("revision").asLong()).isZero();
                 assertThat(day.required("activities").size()).isZero();
             }

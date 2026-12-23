@@ -61,7 +61,7 @@ internal class TimelineDay(
     }
 
     fun deletionProblem(ticket: Ticket): String? = when {
-        context.hiddenLinks.any { it.ticketId == ticket.id.toString() } ||
+        context.hidden.any { ticket.number in it.ticketNumbers.readNumbers() } ||
             ticket.id in book.otherUses || entries.any { entry -> entry.links.any { it.ticketId == ticket.id } } ->
             "An activity uses this ticket."
         ticket.id in protectedTickets() -> "A draft, Undo or Redo still needs this ticket."

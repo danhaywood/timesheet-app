@@ -7,9 +7,10 @@ internal data class Client(
     val name: String = "",
     val included: Boolean = true,
     val ticketPrefix: String? = defaultTicketPrefix(name),
-    val ticketPolicy: String? = null
+    val ticketPolicy: String? = null,
+    val code: String = name.displayName().uppercase()
 ) {
-    fun normalised() = copy(name = name.displayName(), ticketPrefix = ticketPrefix?.ticketNumber()?.ifEmpty { null })
+    fun normalised() = copy(code = code.ifBlank { name }.displayName().uppercase(), name = name.displayName(), ticketPrefix = ticketPrefix?.ticketNumber()?.ifEmpty { null })
 
     fun enteredNumber(input: String): String {
         val code = input.ticketNumber()
@@ -22,11 +23,15 @@ internal data class Client(
     fun problem(clients: List<Client>): String? {
         val key = name.nameKey()
         return when {
-            prefixTooLong -> "Use at most 254 characters for the ticket prefix"
             key.isEmpty() -> "Enter a client name"
+            ',' in ticketPrefix.orEmpty() -> "Ticket prefixes cannot contain commas"
+            code.length !in 1..100 || code != code.displayName().uppercase() -> "Enter a valid client code"
+            clients.any { it.id == id && it.code != code } -> "Client code is permanent"
+            prefixTooLong -> "Use at most 254 characters for the ticket prefix"
             name.displayName().length > 100 && clients.none { it.id == id && it.name == name } ->
                 "Use at most 100 characters for the client name"
             clients.any { it.id != id && it.name.nameKey() == key } -> "That client name is already in use"
+            clients.any { it.id != id && it.code == code } -> "Client code already in use"
             else -> null
         }
     }

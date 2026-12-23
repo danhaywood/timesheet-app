@@ -72,17 +72,16 @@ class ApplicationPages {
                     type Week { owner: Owner! clients: [Client] projects: [Project] tickets: [Ticket] days: [Day] }
                     type Owner { id: String! revision: Long! name: String! active: Boolean!
                       incrementSeconds: Long! wholeMinutes: Boolean! }
-                    type Client { id: String! revision: Long! name: String! included: Boolean!
+                    type Client { clientCode: String! revision: Long! name: String! included: Boolean!
                       ticketPolicy: String! ticketPrefix: String }
-                    type Project { id: String! revision: Long! clientId: String! name: String! description: String
+                    type Project { projectCode: String! revision: Long! clientCode: String! name: String! description: String
                       aliases: [Alias] colour: String! palettePosition: Int! active: Boolean! }
                     type Alias { value: String! }
-                    type Ticket { id: String! revision: Long! clientId: String! number: String!
+                    type Ticket { ticketNumber: String! revision: Long! clientCode: String!
                       summary: String description: String }
-                    type Day { date: String! id: String revision: Long! activities: [Activity] }
-                    type Activity { id: String! revision: Long! projectId: String! startSecond: Int
-                      durationSeconds: Long! notes: String ready: Boolean! links: [Link] }
-                    type Link { id: String! revision: Long! ticketId: String! allocatedSeconds: Long }
+                    type Day { date: String! persisted: Boolean! revision: Long! activities: [Activity] }
+                    type Activity { id: String! revision: Long! projectCode: String! startSecond: Int
+                      durationSeconds: Long! notes: String ready: Boolean! ticketNumbers: [Alias] }
                     type Mutation {
                       "Run Save with the editor command as a JSON string. This writes to the current database."
                       timesheet_WeeklyEditor__submit(command: String!): String

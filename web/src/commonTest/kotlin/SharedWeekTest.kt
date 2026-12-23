@@ -9,7 +9,7 @@ class SharedWeekTest {
         val request = WeekRequest(owner, "2026-12-28")
         val dates = listOf("2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31",
             "2027-01-01", "2027-01-02", "2027-01-03")
-        val days = dates.joinToString { """{"date":"$it","id":null,"revision":0,"activities":[]}""" }
+        val days = dates.joinToString { """{"date":"$it","persisted":false,"revision":0,"activities":[]}""" }
         val response = """{"data":{"simple":{"timesheet_WeeklyEditor":{"typedWeek":{
             "owner":{"id":"$owner","revision":1,"name":"Dan","active":true,"incrementSeconds":900,"wholeMinutes":false},
             "clients":[],"projects":[],"tickets":[],"days":[$days]

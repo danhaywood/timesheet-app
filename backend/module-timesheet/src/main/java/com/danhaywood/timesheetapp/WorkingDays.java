@@ -30,9 +30,11 @@ public class WorkingDays {
 
     @Action
     public WorkingDay openDay(TimesheetOwner owner, LocalDate date) {
-        return listDays().stream()
+        var day = listDays().stream()
                 .filter(d -> d.getOwner().getUuid().equals(owner.getUuid()) && d.getDate().equals(date))
                 .findFirst().orElseGet(() -> repository.persist(new WorkingDay(owner, date)));
+        day.catalogue = projects;
+        return day;
     }
 
     public LocalDate default1OpenDay() {

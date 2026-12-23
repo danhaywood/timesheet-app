@@ -37,7 +37,7 @@ class SebImportTest {
             var ecp = new Client("ECP", true, Client.TicketPolicy.OPTIONAL);
             var tda = new Project(dsp, "TDA2", "#123456", null, 0);
             var other = new Project(ecp, "OTHER", "#123456", null, 1);
-            for (var entity : List.of(seb, dan, dsp, ecp, tda, other, new Ticket(ecp, "001"),
+            for (var entity : List.of(seb, dan, dsp, ecp, tda, other, new Ticket(ecp, "ECP-001"),
                     new Ticket(dsp, "002").describe("Keep", "Original"))) em.persist(entity);
             var range = new InvoicingPeriod(dsp, "Test range", LocalDate.of(2026, 12, 1), LocalDate.of(2027, 3, 31));
             var otherRange = new InvoicingPeriod(ecp, "ECP", range.getStartDate(), range.getEndDate());
@@ -84,12 +84,14 @@ class SebImportTest {
                 assertThat(a.getStartTime()).isNull();
                 assertThat(a.getEndTime()).isNull();
                 assertThat(a.getExportStatus()).isEqualTo("Ready");
-                assertThat(a.getTickets()).singleElement().satisfies(link -> {
-                    assertThat(link.getAllocatedHours()).isEqualTo(a.getHours());
-                    assertThat(link.getTicket().getNumber()).isEqualTo("1389852");
-                });
+                assertThat(a.numbers()).containsExactly("1389852");
             });
         }
+    }
+
+    @Test void blocksGlobalCollision() {
+        var preview = importer.preview(access, scope, "01/01/2027\tecp-001\tTitle\t1.5");
+        assertThat(preview.preview().errors()).anyMatch(s -> s.contains("ECP-001"));
     }
 
     @Test void preservesOtherWorkAndBlocksDifferentDays() {
@@ -104,10 +106,10 @@ class SebImportTest {
         assertThat(importer.preview(access, scope, row).unresolved()).isNotEmpty();
         try (var em = factory.createEntityManager()) {
             em.getTransaction().begin();
-            var links = em.createQuery("select l from ActivityTicket l where l.ticket.number='001'", ActivityTicket.class)
-                    .getResultList();
-            assertThat(links).hasSize(2);
-            links.getFirst().allocate(BigDecimal.ONE);
+            var rows = em.createQuery("select a from Activity a", Activity.class).getResultList().stream()
+                    .filter(a -> a.numbers().contains("001")).toList();
+            assertThat(rows).hasSize(2);
+            rows.getFirst().removeTicket("001");
             em.getTransaction().commit();
         }
         assertThat(importer.preview(access, scope, source).unresolved()).isNotEmpty();
@@ -123,8 +125,7 @@ class SebImportTest {
                 if (day.getOwner().getName().equals("Dan")) assertThat(notes).containsExactly("Dan");
                 else assertThat(notes).containsExactlyInAnyOrder("ECP", "Title");
             }
-            assertThat(em.createQuery("select l from ActivityTicket l where l.activity.day.date=:date", ActivityTicket.class)
-                    .setParameter("date", date).getResultList()).hasSize(1);
+            assertThat(days.stream().flatMap(d -> d.getActivities().stream()).filter(a -> !a.numbers().isEmpty())).hasSize(1);
         }
     }
 

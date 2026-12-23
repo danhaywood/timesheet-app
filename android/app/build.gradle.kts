@@ -21,6 +21,7 @@ android {
     }
 
     sourceSets.getByName("test").resources.srcDir("../../contract/graphql/samples")
+    sourceSets.getByName("test").resources.srcDir("../../contract/identity")
     sourceSets.getByName("androidTest").assets.directories.add("schemas")
     sourceSets.getByName("androidTest").assets.directories.add("../../contract/graphql/samples")
 

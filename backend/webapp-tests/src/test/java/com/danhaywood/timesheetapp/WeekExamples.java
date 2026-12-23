@@ -52,22 +52,20 @@ final class WeekExamples {
         ReflectionTestUtils.setField(old, "aliases", "Old, Historic");
         var work = ticket(5, dsp, "WI#001");
         for (var row : new RecordBase[]{dan, seb, andi, dsp, ecp, unused, privateClient, one, two, ba, old,
-                work, ticket(35, dsp, "001"), ticket(36, ecp, "WI#001"),
+                work, ticket(35, dsp, "001"), ticket(36, ecp, "PF-001"),
                 project(81, privateClient, "EXCLUDED"), ticket(82, privateClient, "PRIVATE")}) em.persist(row);
 
         var sunday = LocalDate.of(2026, 12, 20);
         var day = identified(21, new WorkingDay(dan, sunday));
         var design = identified(6, day.addEntry(one, 3600, LocalTime.of(10, 0), "Design"));
-        design.attach(work, 3600L);
-        identified(8, design.getTickets().getFirst());
+        design.addTicket(work);
         identified(7, day.addEntry(two, 3600, LocalTime.of(11, 0), "Build"));
         identified(11, day.addEntry(one, 900, LocalTime.of(23, 45), "Done"));
         identified(12, day.addEntry(two, 2700, null, null));
         em.persist(day);
         var other = identified(70, new WorkingDay(seb, sunday));
         var entry = identified(51, other.addEntry(two, 1800, null, null));
-        entry.attach(work, null);
-        identified(52, entry.getTickets().getFirst());
+        entry.addTicket(work);
         em.persist(other);
         var minutes = identified(60, new WorkingDay(andi, sunday));
         identified(41, minutes.addEntry(ba, 1680, LocalTime.of(9, 1), null));

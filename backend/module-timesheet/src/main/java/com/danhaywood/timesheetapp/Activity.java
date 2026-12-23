@@ -23,8 +23,10 @@ public class Activity extends RecordBase {
     private LocalTime startTime;
     @Column(length = 2000)
     private String notes;
-    @OneToMany(mappedBy = "activity", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ActivityTicket> tickets = new ArrayList<>();
+    @Lob @Column(nullable = false)
+    private String ticketNumbers = "";
+
+    @jakarta.inject.Inject @Transient Projects catalogue;
 
     protected Activity() {}
 
@@ -52,7 +54,8 @@ public class Activity extends RecordBase {
     public LocalTime getStartTime() { return startTime; }
     @PropertyLayout(multiLine = 4)
     public String getNotes() { return notes; }
-    public List<ActivityTicket> getTickets() { return List.copyOf(tickets); }
+    public String getTicketNumbers() { return ticketNumbers; }
+    List<String> numbers() { return BusinessKeys.parse(ticketNumbers); }
 
     long endSecond() { return startTime.toSecondOfDay() + durationSeconds; }
     public String getEndTime() {
@@ -107,79 +110,61 @@ public class Activity extends RecordBase {
         return day;
     }
 
-    void checkTicket(Ticket ticket) {
-        if (!project.getClient().getUuid().equals(ticket.getClient().getUuid()))
-            throw new IllegalArgumentException("Choose a ticket for " + project.getClient().getName());
-        if (tickets.stream().anyMatch(t -> t.getTicket().getUuid().equals(ticket.getUuid())))
-            throw new IllegalArgumentException("Ticket already linked");
+    public String validateAddTicket(Ticket ticket) {
+        if (ticket == null) return "Choose a ticket";
+        if (!project.getClient().getCode().equals(ticket.getClient().getCode()))
+            return "Choose a ticket for " + project.getClient().getName();
+        return numbers().contains(ticket.getNumber()) ? "Ticket already linked" : null;
     }
 
-    @Action public Activity addTicket(Ticket ticket,
-            @Parameter(optionality = Optionality.OPTIONAL) BigDecimal allocatedHours) {
-        checkTicket(ticket);
-        var amount = allocatedHours == null ? null : day.getOwner().decimalSeconds(allocatedHours);
+    @Action public Activity addTicket(Ticket ticket) {
+        var problem = validateAddTicket(ticket);
+        if (problem != null) throw new IllegalArgumentException(problem);
+        var service = catalogue != null ? catalogue : day.catalogue;
+        if (service != null) service.lockForAttachment(ticket);
+        var next = new ArrayList<>(numbers());
+        next.add(ticket.getNumber());
         day.changed(this);
-        attach(ticket, amount);
+        ticketNumbers = BusinessKeys.format(next);
         return this;
     }
 
-    public boolean hideAddTicket() { return day.getOwner().isWholeMinutes(); }
+    void replaceTickets(List<Ticket> tickets) {
+        for (var ticket : tickets)
+            if (!ticket.getClient().getCode().equals(project.getClient().getCode()))
+                throw new IllegalArgumentException("Incompatible ticket");
+        ticketNumbers = BusinessKeys.format(tickets.stream().map(Ticket::getNumber).toList());
+    }
 
-    @Action public Activity addTicketMinutes(Ticket ticket,
-            @Parameter(optionality = Optionality.OPTIONAL) Integer allocatedMinutes) {
-        checkTicket(ticket);
-        var amount = allocatedMinutes == null ? null : day.getOwner().minuteSeconds(allocatedMinutes);
+    @Action public Activity removeTicket(String number) {
+        var next = new ArrayList<>(numbers());
+        if (!next.remove(number)) throw new IllegalArgumentException("Ticket missing");
         day.changed(this);
-        attach(ticket, amount);
+        ticketNumbers = BusinessKeys.format(next);
         return this;
     }
-    public boolean hideAddTicketMinutes() { return !day.getOwner().isWholeMinutes(); }
-    public Integer default1AddTicketMinutes() {
-        return tickets.isEmpty() ? Math.toIntExact(durationSeconds / 60) : null;
+    public List<String> choices0RemoveTicket() { return numbers(); }
+
+    @Action public WorkingDay moveTicket(String number, Activity destination) {
+        if (!day.getActivities().contains(destination) || !numbers().contains(number)
+                || destination.numbers().contains(number)
+                || !project.getClient().getCode().equals(destination.project.getClient().getCode()))
+            throw new IllegalArgumentException("Choose another compatible activity on this day");
+        var next = new ArrayList<>(destination.numbers());
+        next.add(number);
+        removeTicket(number);
+        destination.ticketNumbers = BusinessKeys.format(next);
+        return day;
     }
-
-    public String validateAddTicketMinutes(Ticket ticket, Integer allocatedMinutes) {
-        if (ticket == null) return "Choose a ticket";
-        try {
-            checkTicket(ticket);
-            if (allocatedMinutes != null) day.getOwner().minuteSeconds(allocatedMinutes);
-            return null;
-        } catch (IllegalArgumentException ex) {
-            return ex.getMessage();
-        }
+    public List<String> choices0MoveTicket() { return numbers(); }
+    public List<Activity> choices1MoveTicket(String number) {
+        return day.getActivities().stream().filter(a -> a != this && a.project.getClient().equals(project.getClient())
+                && (number == null || !a.numbers().contains(number))).toList();
     }
-
-    public String validateAddTicket(Ticket ticket, BigDecimal allocatedHours) {
-        if (ticket == null) return "Choose a ticket";
-        try {
-            checkTicket(ticket);
-            if (allocatedHours != null) day.getOwner().decimalSeconds(allocatedHours);
-            return null;
-        } catch (IllegalArgumentException ex) {
-            return ex.getMessage();
-        }
-    }
-
-    void attach(Ticket ticket, Long amount) { tickets.add(new ActivityTicket(this, ticket, amount)); }
-    void receive(ActivityTicket link) { tickets.add(link); }
-    void detach(ActivityTicket link) { tickets.remove(link); }
-
-    private long allocatedSeconds() {
-        return tickets.stream().map(ActivityTicket::allocatedSeconds).filter(java.util.Objects::nonNull)
-                .reduce(0L, Math::addExact);
-    }
-
-    public BigDecimal getAllocatedHours() { return BookingTime.hours(allocatedSeconds()); }
 
     public String getExportStatus() {
         if (project.getClient().getTicketPolicy() == Client.TicketPolicy.OPTIONAL) return "Ready";
-        if (tickets.isEmpty()) return "Missing work item";
-        long minimum = day.getOwner().incrementSeconds() * tickets.size();
-        if (minimum > durationSeconds) return "Needs at least " + BookingTime.hours(minimum) + " h";
-        if (tickets.stream().anyMatch(t -> t.allocatedSeconds() == null)) return "Missing allocation";
-        int comparison = Long.compare(allocatedSeconds(), durationSeconds);
-        if (comparison < 0) return "Underallocated";
-        if (comparison > 0) return "Overallocated";
-        return "Ready";
+        if (ticketNumbers.isEmpty()) return "Missing work item";
+        return numbers().size() == 1 ? "Ready" : "Multiple work items";
     }
 }

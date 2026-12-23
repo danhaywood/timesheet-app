@@ -3,7 +3,6 @@ package com.danhaywood.timesheetapp;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -20,7 +19,7 @@ public class DayEdits {
 
     public DayEdits(EntityManagerFactory factory) { this.factory = factory; }
 
-    record Transfer(String link, String destination) {}
+    record Transfer(String ticketNumber, String destination) {}
 
     record Command(String operation, String owner, String kind, WeekView.Day base,
                    WeekView.Palette project, String activity, String right, Integer boundary,
@@ -77,12 +76,12 @@ public class DayEdits {
         String response;
         try {
             if (cmd.base().revision() > current.revision()
-                    || (cmd.base().id() != null && !cmd.base().id().equals(current.id())))
+                    || (cmd.base().persisted() && !current.persisted()))
                 throw new Conflict("Day changed");
             if (!owner.isActive()) throw new IllegalArgumentException("Owner is inactive");
             if (day == null) day = new WorkingDay(owner, date);
             change(em, day, cmd);
-            if (current.id() == null) em.persist(day);
+            if (!current.persisted()) em.persist(day);
             em.flush();
             response = JSON.writeValueAsString(new Result("accepted", cmd.operation(), day.version(),
                     null, null, null));
@@ -102,15 +101,15 @@ public class DayEdits {
     private static Activity unchanged(WorkingDay day, Command cmd, String id) {
         var row = day.getActivities().stream().filter(a -> a.getUuid().equals(id)).findFirst()
                 .orElseThrow(() -> new Conflict("Activity was removed"));
-        // Compare the server's identities, versions, fields and link amounts, even for stale days.
+        // Compare the server's identities, versions, fields and membership, even for stale days.
         var snapshot = new WeekView.Entry(row);
         if (cmd.base().entries().stream().noneMatch(snapshot::sameInputs))
-            throw new Conflict("Activity or allocations changed");
+            throw new Conflict("Activity or tickets changed");
         return row;
     }
 
     private static Project checkedProject(EntityManager em, WeekView.Palette base) {
-        var project = em.createQuery("select p from Project p where p.uuid=:id", Project.class)
+        var project = em.createQuery("select p from Project p where p.code=:id", Project.class)
                 .setParameter("id", base.id()).setLockMode(LockModeType.PESSIMISTIC_READ)
                 .getResultStream().findFirst().orElseThrow(() -> new Conflict("Project was removed"));
         em.lock(project.getClient(), LockModeType.PESSIMISTIC_READ);
@@ -123,10 +122,10 @@ public class DayEdits {
             if (cmd.target() != null) throw new IllegalArgumentException("Supply ticket revisions");
             return; // Original commands predate catalogue dependencies.
         }
-        for (var link : activity.getTickets()) {
-            var ticket = link.getTicket();
-            em.lock(ticket, LockModeType.PESSIMISTIC_READ);
-            if (!Objects.equals(cmd.ticketVersions().get(ticket.getUuid()), ticket.version()))
+        for (var number : activity.numbers()) {
+            var ticket = em.createQuery("select t from Ticket t where t.number=:number", Ticket.class)
+                    .setParameter("number", number).setLockMode(LockModeType.PESSIMISTIC_READ).getSingleResult();
+            if (!Objects.equals(cmd.ticketVersions().get(number), ticket.version()))
                 throw new Conflict("Ticket changed");
         }
     }
@@ -149,9 +148,7 @@ public class DayEdits {
             checkTickets(em, cmd, destination);
             if (!destination.getProject().getUuid().equals(target.getUuid()) || !target.isActive())
                 throw new Conflict("Destination project changed");
-            var link = activity.getTickets().stream().filter(l -> l.getUuid().equals(cmd.transfer().link()))
-                    .findFirst().orElseThrow(() -> new Conflict("Link changed"));
-            link.moveTo(destination);
+            activity.moveTicket(cmd.transfer().ticketNumber(), destination);
             return;
         }
         switch (cmd.kind()) {
@@ -191,51 +188,42 @@ public class DayEdits {
         if (patch.has("notes")) notes = patch.get("notes").asString(null);
         if (notes != null && notes.length() > 2000) throw new IllegalArgumentException("Notes exceed 2000 characters");
         if (cmd.target() != null && !project.isActive()) throw new IllegalArgumentException("Choose an active project");
-        if (activity != null && !patch.has("tickets") && activity.getTickets().stream()
-                .anyMatch(l -> !l.getTicket().getClient().getUuid().equals(project.getClient().getUuid())))
-            throw new IllegalArgumentException("Remove incompatible links before changing client");
-        var tickets = patch.has("tickets") ? resolveTickets(em, project.getClient(), patch.get("tickets")) : null;
+        if (patch.has("tickets") || patch.has("links")) throw new IllegalArgumentException("Unsupported membership");
+        if (activity != null && !patch.has("ticketNumbers") && !activity.numbers().isEmpty()
+                && !activity.getProject().getClient().equals(project.getClient()))
+            throw new IllegalArgumentException("Remove incompatible tickets before changing client");
+        var tickets = patch.has("ticketNumbers") ? resolveTickets(em, project.getClient(), patch.get("ticketNumbers"), cmd.ticketVersions()) : null;
         try {
             if (activity == null) activity = day.addEntry(project, seconds, start, notes);
             else day.correct(activity, seconds, start, notes);
         } catch (IllegalArgumentException invalid) {
-            if (day.version() != cmd.base().revision() || cmd.base().id() == null && !day.getActivities().isEmpty())
+            if (day.version() != cmd.base().revision() || !cmd.base().persisted() && !day.getActivities().isEmpty())
                 throw new Conflict(invalid.getMessage());
             throw invalid;
         }
         if (cmd.target() != null) activity.reassign(project);
         if (tickets != null) {
-            var keep = new HashSet<>(tickets);
-            for (var link : activity.getTickets()) {
-                if (!keep.remove(link.getTicket())) link.unlink();
-            }
-            for (var ticket : keep) {
-                if (!em.contains(ticket)) em.persist(ticket);
-                activity.addTicket(ticket, null);
-            }
+            for (var ticket : tickets) if (!em.contains(ticket)) em.persist(ticket);
+            activity.replaceTickets(tickets);
         }
     }
 
-    // Existing tickets carry UUID and revision. A new number can resolve to a concurrent creation.
-    private static List<Ticket> resolveTickets(EntityManager em, Client client, JsonNode requested) {
+    private static List<Ticket> resolveTickets(EntityManager em, Client client, JsonNode requested, Map<String, Long> versions) {
         if (!requested.isArray()) throw new IllegalArgumentException("Supply a list of tickets");
-        em.lock(client, LockModeType.PESSIMISTIC_WRITE);
-        var candidates = em.createQuery("select t from Ticket t where t.client=:client", Ticket.class)
-                .setParameter("client", client).setLockMode(LockModeType.PESSIMISTIC_READ).getResultList();
-        var byNumber = candidates.stream().collect(Collectors.groupingBy(Ticket::getNumber));
-        var seen = new HashSet<String>();
         var result = new ArrayList<Ticket>();
+        var seen = new HashSet<String>();
         for (var input : requested) {
-            String raw = input.required("number").asString();
-            String number = input.has("id") ? Ticket.normalizedNumber(raw) : client.enteredNumber(raw);
-            if (!seen.add(number)) throw new IllegalArgumentException("Invalid or duplicate ticket");
-            var matches = byNumber.getOrDefault(number, List.of());
-            if (matches.size() > 1) throw new Conflict("Ambiguous ticket " + number);
-            var ticket = matches.isEmpty() ? new Ticket(client, number) : matches.getFirst();
-            if (input.has("id") && (!ticket.getUuid().equals(input.get("id").asString())
-                    || ticket.version() != input.required("version").longValue()))
-                throw new Conflict("Ticket changed or belongs to a different client");
-            result.add(ticket);
+            if (!input.isString()) throw new IllegalArgumentException("Supply ticket numbers");
+            String number = BusinessKeys.number(input.asString());
+            if (!seen.add(number)) throw new IllegalArgumentException("Duplicate ticket");
+            var existing = em.createQuery("select t from Ticket t where t.number=:number", Ticket.class)
+                    .setParameter("number", number).setLockMode(LockModeType.PESSIMISTIC_READ)
+                    .getResultStream().findFirst().orElse(null);
+            if (existing != null && !existing.getClient().equals(client)) throw new Conflict("Ticket unavailable");
+            if (versions != null && versions.containsKey(number)
+                    && (existing == null || !Objects.equals(versions.get(number), existing.version())))
+                throw new Conflict("Ticket changed");
+            result.add(existing == null ? new Ticket(client, number) : existing);
         }
         return result;
     }

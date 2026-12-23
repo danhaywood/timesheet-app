@@ -23,8 +23,8 @@ class WeekStorageTest {
 
     private fun fixture(): AndroidWeek {
         val raw = runner.context.assets.open("dan.response.json").bufferedReader().use { it.readText() }
-        val sample = raw.replaceFirst(""""id":null,"revision":0""",
-            """"id":"00000000-0000-0000-0000-000000000099","revision":9007199254740993""")
+        val sample = raw.replaceFirst(""""persisted":false,"revision":0""",
+            """"persisted":true,"revision":9007199254740993""")
             .replaceFirst(""""summary":"Review","description":"Review café rota"""",
                 """"summary":null,"description":""""")
         return previewWeek(dan, date.minusDays(6), sample.toByteArray())
@@ -51,7 +51,6 @@ class WeekStorageTest {
                 for (ticket in week.tickets) db.tickets().insert(ticket)
                 for (day in week.days) {
                     for (entry in day.entries) db.timesheet().insert(entry)
-                    for (link in day.links) db.tickets().link(link)
                 }
             }
         }
@@ -73,7 +72,6 @@ class WeekStorageTest {
             assertTrue(week.tickets.first().nullTitle)
             assertFalse(week.tickets.first().nullDescription)
             assertEquals(week.days.last().entries.toSet(), db.timesheet().entries(date.toString()).toSet())
-            assertEquals(week.days.last().links, db.tickets().links(date.toString()))
             assertNull(db.pending().head())
         }
     }
@@ -82,12 +80,11 @@ class WeekStorageTest {
         val week = fixture()
         seed(week)
         val first = week.days.last().entries.first()
-        val extra = LinkRow(UUID.randomUUID().toString(), first.id, week.tickets[1].id)
         open { db ->
             val store = RoomDayStore(db)
             db.timesheet().insert(first.copy(id = UUID.randomUUID().toString(), start = 60, end = 75))
             db.timesheet().insert(first.copy(id = UUID.randomUUID().toString(), start = 285, end = 315))
-            db.tickets().link(extra)
+            db.timesheet().update(first.copy(ticketNumbers = "WI#001,001"))
             val before = store.observe(date).first()
             val visible = before.entries
             assertEquals(3, visible.size)
@@ -109,16 +106,7 @@ class WeekStorageTest {
             assertEquals(1L, json.getJSONObject("dayBase").getLong("revision"))
             assertEquals(week.references.single { it.record == "entry/${first.id}" }.serverId,
                 json.getJSONObject("base").getString("id"))
-            val links = json.getJSONArray("links")
-            assertEquals(2, links.length())
-            for (i in 0 until links.length()) {
-                val link = links.getJSONObject(i)
-                if (link.getString("id") == extra.id) assertTrue(link.isNull("allocatedSeconds"))
-                else {
-                    assertEquals(3600L, link.getLong("allocatedSeconds"))
-                    assertEquals(1L, link.getJSONObject("base").getLong("revision"))
-                }
-            }
+            assertEquals(listOf("WI#001", "001"), (0..1).map { json.getJSONArray("ticketNumbers").getString(it) })
             fixture()
             assertEquals(pending, db.pending().head())
             assertEquals(edited, store.observe(date).first())
@@ -135,7 +123,7 @@ class WeekStorageTest {
         open { db ->
             val day = RoomDayStore(db).observe(date).first()
             assertEquals("Revised", day.entries.first().description)
-            assertEquals((week.days.last().links + extra).map { it.link() }.toSet(), day.entries.first().links)
+            assertEquals(2, day.entries.first().links.size)
             assertEquals(3, day.context.hidden.size)
             assertEquals(week.references.toSet(), day.context.references.values.toSet())
         }
@@ -159,7 +147,7 @@ class WeekStorageTest {
             store.save(before, next)
             val saved = store.observe(date).first().entries.first()
             assertEquals(entry.links, saved.links)
-            assertEquals(false, saved.ready)
+            assertEquals(true, saved.ready)
             assertNotNull(db.pending().head())
         }
     }

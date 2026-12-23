@@ -11,7 +11,7 @@ class SebSheetTest {
 
     private SebSheet parse(String text) {
         return SebSheet.parse(text, new TimesheetOwner("Seb", new BigDecimal("0.50")),
-                new InvoicingPeriod.Scope("id", 1L, "dsp", "Part 1",
+                new InvoicingPeriod.Scope(1L, "dsp", "Part 1",
                         LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 11)));
     }
 

@@ -28,8 +28,7 @@ public class SebImport {
     record Existing(String project, String tickets, String notes, BigDecimal hours,
                     String start) {
         Existing(Activity a) {
-            this(a.getProject().getName(), a.getTickets().stream()
-                    .map(t -> t.getTicket().getNumber() + " (" + Objects.toString(t.getAllocatedHours(), "unallocated") + ")")
+            this(a.getProject().getName(), a.numbers().stream()
                     .sorted().collect(joining(", ")), Objects.toString(a.getNotes(), "").strip(),
                     a.getHours(), Objects.toString(a.getStartTime(), ""));
         }
@@ -175,23 +174,23 @@ public class SebImport {
                         WorkingDay.class).setParameter("owner", owner).setParameter("dates", dates)
                         .setLockMode(mode).getResultList().forEach(day -> days.put(day.getDate(), day));
             }
-            client = em.createQuery("select c from Client c where c.nameKey='dsp'", Client.class)
+            client = em.createQuery("select c from Client c where c.code='DSP'", Client.class)
                     .setLockMode(mode).getResultStream().findFirst()
                     .filter(c -> c.getTicketPolicy() == Client.TicketPolicy.ITEMISED)
                     .orElseThrow(() -> new IllegalArgumentException("DSP must use itemised tickets"));
             // Reload under the client lock before any replay check, removal or insertion.
-            var current = em.createQuery("select p from InvoicingPeriod p where p.uuid=:id and p.client=:client",
+            var current = em.createQuery("select p from InvoicingPeriod p where p.startDate=:start and p.client=:client",
                             InvoicingPeriod.class)
-                    .setParameter("id", period.id()).setParameter("client", client)
+                    .setParameter("start", period.start()).setParameter("client", client)
                     .setLockMode(mode).getResultStream().findFirst();
             if (current.isEmpty() || !current.get().scope().equals(period))
                 throw new IllegalArgumentException("The invoicing period changed or is unavailable. Reopen Import Seb from the period.");
-            project = em.createQuery("select p from Project p where p.nameKey='tda2' and p.client=:client", Project.class)
+            project = em.createQuery("select p from Project p where p.code='TDA2' and p.client=:client", Project.class)
                     .setParameter("client", client).setLockMode(mode).getResultStream().findFirst()
                     .filter(Project::isActive)
                     .orElseThrow(() -> new IllegalArgumentException("DSP needs an active TDA2 project"));
-            tickets = em.createQuery("select t from Ticket t where t.client=:client", Ticket.class)
-                    .setParameter("client", client).getResultStream().collect(groupingBy(Ticket::getNumber));
+            tickets = em.createQuery("select t from Ticket t", Ticket.class)
+                    .setLockMode(mode).getResultStream().collect(groupingBy(Ticket::getNumber));
         }
 
         List<Activity> dspActivities(LocalDate date) {
@@ -205,7 +204,9 @@ public class SebImport {
             sheet.rows().stream().collect(groupingBy(SebSheet.Row::number)).forEach((number, rows) -> {
                 var matches = tickets.getOrDefault(number, List.of());
                 var summary = rows.getFirst().summary();
-                if (matches.size() > 1) {
+                if (number.contains(",") || matches.stream().anyMatch(t -> !t.getClient().getCode().equals(client.getCode()))) {
+                    errors.add("Invalid or unavailable ticket " + number);
+                } else if (matches.size() > 1) {
                     errors.add("Multiple DSP tickets match " + number);
                 } else if (matches.isEmpty()) {
                     if (rows.stream().anyMatch(row -> !summary.equals(row.summary()) || row.summary().length() > 255))
@@ -238,10 +239,9 @@ public class SebImport {
                     .collect(groupingBy(Function.identity(), counting()));
             for (var a : activities) {
                 if (!a.getProject().getUuid().equals(project.getUuid())
-                        || a.getStartTime() != null || a.getTickets().size() != 1) return false;
-                var link = a.getTickets().getFirst();
-                if (!Objects.equals(link.allocatedSeconds(), a.durationSeconds())) return false;
-                var key = new Entry(link.getTicket().getNumber(), Objects.toString(a.getNotes(), "").strip(), a.getHours());
+                        || a.getStartTime() != null || a.numbers().size() != 1) return false;
+                var link = a.numbers().getFirst();
+                var key = new Entry(link, Objects.toString(a.getNotes(), "").strip(), a.getHours());
                 if (counts.merge(key, -1L, Long::sum) < 0) return false;
             }
             return activities.size() == rows.size();
@@ -258,7 +258,7 @@ public class SebImport {
                 em.persist(created);
                 return created;
             });
-            day.addEntry(project, owner.decimalSeconds(row.hours()), null, row.notes()).addTicket(ticket, row.hours());
+            day.addEntry(project, owner.decimalSeconds(row.hours()), null, row.notes()).addTicket(ticket);
         }
     }
 }

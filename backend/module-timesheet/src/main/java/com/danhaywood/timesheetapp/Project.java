@@ -23,6 +23,10 @@ public class Project extends RecordBase {
     private Client client;
     @Column(nullable = false)
     private String name;
+    @Column(nullable = false, unique = true, updatable = false, length = 100)
+    private String code;
+
+    public String getCode() { return code; }
     @Column(nullable = false, unique = true)
     private String nameKey;
     private String colour;
@@ -38,7 +42,12 @@ public class Project extends RecordBase {
     protected Project() {}
 
     Project(Client client, String name, String colour, String aliases, int position) {
+        this(client, name, colour, aliases, position, null);
+    }
+
+    Project(Client client, String name, String colour, String aliases, int position, String requestedCode) {
         this.client = Objects.requireNonNull(client);
+        code = requestedCode == null ? BusinessKeys.starterCode(name) : BusinessKeys.code(requestedCode);
         palettePosition = position;
         edit(name, colour, aliases);
     }
@@ -120,6 +129,7 @@ public class Project extends RecordBase {
         if (!removeRelatedDataAlso && !children.isEmpty())
             throw new IllegalArgumentException("Remove related data first.");
         for (var item : children) item.remove();
+        client.reserve(code);
         repository.removeAndFlush(this);
     }
 }

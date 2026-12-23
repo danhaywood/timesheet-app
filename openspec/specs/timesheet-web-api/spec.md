@@ -4,16 +4,17 @@
 
 Provide authenticated weekly reads and transactional edits through Causeway GraphQL, with durable receipts for safe retries.
 ## Requirements
+
 ### Requirement: Scoped weekly reads
-The backend SHALL provide authenticated Causeway GraphQL Simple reads for an authorised owner and local week with stable UUIDs, explicit revisions, exact durations, nullable starts, catalogue references and ticket links.
-One named GraphQL Simple request with scalar owner UUID and local Monday SHALL return typed fields for a single persisted owner, authorised catalogue, seven dates, bookings, readiness and allocations.
+The backend SHALL provide authenticated Causeway GraphQL Simple reads for an authorised owner and local week with explicit revisions, exact durations, nullable starts, client and project codes, activity UUIDs and ticket numbers.
+One named GraphQL Simple request with scalar browser owner UUID and local Monday SHALL return typed fields for a single persisted owner, authorised catalogue, seven dates with persistence flags, bookings, readiness and ticketNumbers lists.
 The application SHALL enforce server-side scope before projection and provide authorised owner discovery separately from TypedWeek while retaining Save.
 Reads SHALL have no creation side effects.
 
 #### Scenario: Read a sparse week
 - **WHEN** the operator requests a week containing one booked day and six absent days
 - **THEN** seven local dates are represented and no new WorkingDay is persisted
-- **AND** the booked day includes its revision, projects, tickets, allocations and readiness without a legacy activity archive field
+- **AND** the booked day includes its revision, projects, tickets, membership and readiness without a legacy activity archive field
 
 #### Scenario: Enforce scope through the viewer
 - **WHEN** an anonymous caller or an operator outside the requested owner scope attempts a read, mutation or receipt lookup
@@ -23,7 +24,7 @@ Reads SHALL have no creation side effects.
 #### Scenario: Read an empty week
 
 - **WHEN** the authorised owner has no persisted days for the requested Monday through Sunday
-- **THEN** all seven dates have null IDs, zero revisions and empty activity lists and the authorised catalogue remains available
+- **THEN** all seven dates have persisted false, zero revisions and empty activity lists and the authorised catalogue remains available
 - **AND** no day or booking is created
 
 #### Scenario: Share a project without sharing bookings
@@ -51,7 +52,7 @@ Reads SHALL have no creation side effects.
 
 ### Requirement: Atomic day commands
 Generated GraphQL mutations SHALL use the same domain rules as Wicket and commit all changes for a logical operation in one transaction.
-The server SHALL validate affected dependencies, check the whole resulting day and advance its revision once per accepted change.
+The server SHALL validate affected dependencies including original activity revisions for membership edits, check the whole resulting day and advance its revision once per accepted change.
 
 #### Scenario: Adjust both sides
 - **WHEN** the common boundary of Andi's 09:01–09:29 and 09:29–09:53 activities moves to 09:30
@@ -69,12 +70,12 @@ The server SHALL validate affected dependencies, check the whole resulting day a
 
 #### Scenario: Save ticket membership atomically
 - **WHEN** a save includes a new ticket and a retained link
-- **THEN** a compatible normalised number within that client resolves to one ticket, a new link starts unallocated and the retained UUID and amount survive
-- **AND** ambiguous matches, cross-client links or changed affected allocations prevent the complete edit including new ticket creation
+- **THEN** a compatible global number resolves to one ticket and both numbers are saved on the activity
+- **AND** ambiguous matches, cross-client references or stale membership prevent the complete edit including new ticket creation
 
 #### Scenario: Distinguish omission and removal
 - **WHEN** a notes-only patch omits ticket membership
-- **THEN** all links and amounts remain unchanged
+- **THEN** all ticket numbers and durations remain unchanged
 - **AND** an explicit empty list detaches links and recomputes readiness without deleting time
 
 ### Requirement: Durable operation receipts
@@ -105,30 +106,34 @@ The deployed configuration SHALL protect Wicket, the connected editor and GraphQ
 
 ### Requirement: Identity-preserving corrections
 
-Save SHALL check affected day records, projects, clients, tickets and links against original dependencies and commit a valid correction and its receipt atomically.
+Save SHALL check affected days, activities, projects, clients and tickets against original dependencies and commit a valid correction and its receipt atomically.
 
 #### Scenario: Change project
 
 - **WHEN** a booking moves to an active project of the same client with membership omitted
-- **THEN** the activity UUID, link UUIDs and amounts survive and the day revision advances once
+- **THEN** the activity UUID, ticket numbers and duration survive and the day revision advances once
 - **AND** replay returns the original receipt without another change
 
 #### Scenario: Reject an unsafe correction
 
 - **WHEN** a target project has been retired, a referenced ticket revision changed or retained links would cross clients
-- **THEN** the entire correction fails without changing bookings, revisions or allocations or creating tickets
+- **THEN** the entire correction fails without changing bookings, revisions or membership or creating tickets
 
 #### Scenario: Transfer a link
 
-- **WHEN** a 900-second allocation moves to another compatible activity on the same day
-- **THEN** the same link UUID and amount appear only at the destination and readiness updates on both activities with one day revision advance
+- **WHEN** a ticket moves from a 900-second activity to another compatible activity on the same day
+- **THEN** only the destination retains that number, both durations survive and both activity revisions and the day revision advance once with updated readiness
 - **AND** a stale source or destination, duplicate ticket or invalid target leaves both activities unchanged
 
 ### Requirement: Authoritative ticket deletion
 
-The backend SHALL prevent deletion of a ticket with any persisted activity reference.
+The backend SHALL prevent deletion of a ticket with any persisted activity reference by checking exact tokens across all dates in the write transaction.
 
 #### Scenario: Protect another week
 
 - **WHEN** the operator attempts to delete a ticket whose only link is outside the selected week
-- **THEN** the ticket and link survive without disclosing the other week's bookings
+- **THEN** the ticket and membership survive without disclosing the other week's bookings
+
+#### Scenario: Delete a shorter unused number
+- **WHEN** only WI#123 is referenced and the operator deletes unused WI#12
+- **THEN** WI#12 is removed without changing WI#123 or its memberships

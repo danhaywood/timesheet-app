@@ -122,7 +122,7 @@ public class InvoicingPeriods {
         // A saved summary can outlive the day's membership in the period.
         var scope = period.scope();
         long count = scope.includes(day.getDate()) ? day.getActivities().stream()
-                .filter(a -> a.getProject().getClient().getUuid().equals(scope.clientId())).count() : 0;
+                .filter(a -> a.getProject().getClient().getCode().equals(scope.clientCode())).count() : 0;
         return new PeriodWorkingDay(period, day, count, interactions.currentInteractionContextElseFail().getTimeZone());
     }
 

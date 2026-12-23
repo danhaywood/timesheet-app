@@ -18,6 +18,8 @@ Sign in as `owner` with `local-demo`.
 Select your timezone if prompted.
 Under **Clients, Projects & Tickets**, choose **Create Client** before **Create Project**.
 A project keeps its original client permanently, even when inactive.
+Leave the code blank to use the normalised name or supply a unique code when creating a client or project.
+The code stays fixed when the name changes.
 Enter a hex colour such as `#4772E8` and optional comma-separated aliases.
 Use **Clients, Projects & Tickets → Projects** to check the saved project.
 
@@ -77,11 +79,12 @@ DSP starts with `WI#`.
 In **Create Ticket** and the weekly editor, entering `001` for DSP uses `WI#001`.
 Existing numbers and spreadsheet imports stay as recorded.
 Create work items under **Clients, Projects & Tickets → Create Ticket** and use **Add Ticket** on an activity of the same client.
-Use **Allocate** on a link to set or clear an amount.
-For minute owners use **Add Ticket Minutes** and **Allocate Minutes** with whole minutes, such as 215 for Andi's example.
-The export status highlights missing or mismatched amounts for itemised clients such as DSP.
-Correcting an activity preserves the existing breakdown.
-Moving a ticket within the same day transfers its amount and leaves both activity durations unchanged.
+Ticket numbers are globally unique and belong permanently to one client.
+Use **Remove Ticket** to detach a number or **Move Ticket** to transfer it within the same day and client.
+Neither action changes the duration of either activity.
+DSP activities can be saved with zero or several numbers during capture.
+Exactly one number makes the whole activity ready for reporting.
+Other clients allow untagged work.
 
 ## Invoicing periods
 
@@ -271,7 +274,7 @@ TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar
 ```
 
 Deploy the new bundle and backend together and refresh cached tabs because the string Week operation is disabled.
-For rollback restore the matching previous pair and keep the database including operation receipts.
+For rollback restore the matching previous builds and their original test stores.
 
 The editor profile invokes the web Gradle wrapper before Maven packages the executable.
 Deploy the connected editor at the site root with the editor under `/timesheet/`, Wicket under `/wicket/` and GraphQL at `/graphql`.
@@ -297,21 +300,15 @@ The database checks references across all weeks and owners.
 Keep the tab open after a lost reply and choose Retry to use the same operation ID.
 If an edit conflicts, compare the current day with the draft and refresh the draft before submitting a new operation.
 Cancel discards the local draft and cannot undo a committed command.
+## Start with fresh test stores for 24c.5a
 
-## Upgrade an existing H2 database for typed weeks
-
-Stop the application and copy the closed `bookings.mv.db` file to a separate backup location.
-Rehearse on a copy first using the same H2 version, database credentials and `DATABASE_TO_UPPER=false` setting as the application.
-Open the existing database in an H2 SQL client with `jdbc:h2:file:/absolute/path/to/bookings;DATABASE_TO_UPPER=false;IFEXISTS=TRUE`.
-Run [typed-week.sql](migrations/typed-week.sql) before starting the new executable.
-New databases get the project description column directly from EclipseLink.
-
-The script adds a nullable project description and leaves legacy ARCHIVED values in place for rollback.
-The application ignores those values and includes historical bookings even on retired projects.
-In Wicket use **Describe** on a project to edit its description independently of aliases.
-Compare the pre-upgrade and post-upgrade day totals, activity IDs, allocations and receipt count before accepting writes.
-If verification fails, stop the instance and restore the closed backup alongside the previous executable before reopening access.
-Do not overwrite later writes with an earlier backup.
+Deploy the backend, web editor and Android builds together and close older editor tabs.
+Restart the in-memory demo or set `TIMESHEET_DATABASE` to a new empty file path for persistent H2.
+Keep the previous database closed and separate.
+Android opens `timesheet-identity.db` and leaves the earlier test file alone.
+Previous test records, pending edits and receipts are outside this release.
+Reopen the same new store after saving a tagged booking and check that the booking occurs once.
+To roll back, use the previous builds with their original stores and keep the new stores separate for inspection.
 
 ## Single-server rehearsal
 
@@ -326,14 +323,6 @@ The current single operator can administer every configured owner.
    Supply the database path without a file extension.
    EclipseLink creates missing tables on first start, including editor receipts.
    This is for a new database and does not migrate an older schema.
-   Before upgrading an existing database, back it up and migrate the owner table to include a nullable unique login and a non-null unique nameKey populated with the normalised name.
-   Resolve duplicate names before applying the unique constraint.
-   For a database predating client prefixes, add nullable `ticket_prefix VARCHAR(254)` to the client table once.
-   Initialise only the DSP client to `WI#` during this migration and increment its version.
-   Do not reapply the initial value on startup because an operator may have cleared it.
-   Check project codes globally and ticket numbers per client for collisions and length limits after uppercasing with Locale.ROOT.
-   Resolve collisions before converting stored codes and numbers and rebuilding project name keys from the uppercased names.
-   Retain the existing UUIDs and ticket links.
 3. Keep the listener on loopback and put a TLS reverse proxy on a dedicated hostname in front of it.
    Redirect HTTP to HTTPS and overwrite incoming forwarding headers at the trusted proxy.
    Forward the original host, HTTPS scheme and public port so same-origin POST checks see the public URL.
