@@ -1,6 +1,7 @@
 # Run Timesheet on the Ubuntu Mac mini
 
-You need SSH access and sudo on the mini, with [SDKMAN](https://sdkman.io/install/) already installed and available in your SSH user’s Bash shell.
+You need SSH access and sudo on the mini.
+This guide assumes your SSH user already has JDK 21 and Maven installed through [SDKMAN](https://sdkman.io/) and active in Bash.
 You will build from a copy of this repository, run a single systemd service and reach it from your Mac and Pixel over private HTTPS.
 The mini builds the latest commit on GitHub’s `main` branch using your existing GitHub SSH credentials.
 Make sure the intended release has been merged into `main` and pushed to GitHub before installing or upgrading.
@@ -56,43 +57,21 @@ No router port forwarding, inbound firewall opening or Tailscale SSH configurati
 
 ### Prerequisites on the mini
 
-Check that SDKMAN is available and install the remaining Ubuntu utilities.
+Check the versions in your SSH session.
 
 ```bash
 sdk version
-sudo apt-get update
-sudo apt-get install -y git ca-certificates curl less openssl python3 unzip
-```
-
-Use [SDKMAN’s version lists](https://sdkman.io/usage/) to choose a current Temurin JDK 21 identifier ending in `-tem` and a stable Maven 3.9.x version.
-Press `q` to leave each list.
-If both are already your defaults, skip to the version checks.
-
-```bash
-sdk list java
-sdk list maven
-```
-
-Enter the two identifiers when prompted.
-Skip the corresponding install command for a version you already have.
-
-```bash
-read -rp 'Temurin JDK 21 identifier> ' JDK
-read -rp 'Maven 3.9.x version> ' MVN
-sdk install java "$JDK"
-sdk install maven "$MVN"
-sdk default java "$JDK"
-sdk default maven "$MVN"
-sdk use java "$JDK"
-sdk use maven "$MVN"
-```
-
-Verify that both Java and Maven report Java 21.
-SDKMAN loads the defaults in subsequent SSH sessions.
-
-```bash
 java -version
 mvn -version
+```
+
+Confirm that Java reports version 21 and Maven reports its own version and Java 21.
+
+Install the remaining Ubuntu utilities.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git ca-certificates curl less openssl python3 unzip
 ```
 
 ### Prepare the service runtime
