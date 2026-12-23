@@ -110,9 +110,12 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 ### Deployment on the Ubuntu Mac mini
 
 - **Before the first real booking or import** [Introduce Flyway migrations](introduce-flyway-migrations/proposal.md) on `backend`.
-  Keep file-based H2 and rehearse an upgrade and restore with disposable data.
+  Rehearse a Flyway upgrade and restore with disposable data on the current file-based H2 store.
   Android preview work can proceed in parallel.
 - Use [private Tailscale access](../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) and the [deployment runbook](../../backend/runbook-backend-deploy.md).
+- [Replace H2 with PostgreSQL](migrate-backend-to-postgresql/proposal.md) on the mini and rehearse data migration and recovery.
+- [Schedule regular backups with crontab](schedule-timesheet-backups/proposal.md) and report missed or failed runs.
+- [Copy verified backups to Google Drive with rclone](back-up-timesheets-to-google-drive/proposal.md) and test off-site recovery.
 - **Automate deployments with CI/CD.**
   Build and test the web and backend together, publish a versioned artifact and rehearse migration, secret injection, smoke checks and rollback on staging before promoting to the mini.
 
