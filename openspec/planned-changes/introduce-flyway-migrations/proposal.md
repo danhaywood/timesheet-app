@@ -18,6 +18,10 @@ Once we depend on saved bookings, each schema change needs a repeatable upgrade 
 - Start the first live store empty.
   Existing rehearsal fixtures can be recreated in a fresh store.
   Stop on an unexpected populated database without migration history and leave it intact for inspection.
+- Name the initial migration and every subsequent versioned migration `Vyyyymmdd_hhMM__xxxx.sql`.
+  Use the calendar date in year, month, day order and the 24-hour time in hours and minutes, followed by two underscores and a short description.
+  For example, `V20261223_1435__create_timesheet_schema.sql` represents 23 December 2026 at 14:35.
+  Give each migration a unique timestamp later than the preceding version.
 - Add new versioned migrations for subsequent changes and keep applied migrations immutable.
   Fail startup on validation or migration errors before accepting requests.
 - Update the [deployment runbook](../../../backend/runbook-backend-deploy.md#11-upgrade-or-roll-back) to cover the first live installation, migration checks, cold backups and recovery with the matching JAR and database.
