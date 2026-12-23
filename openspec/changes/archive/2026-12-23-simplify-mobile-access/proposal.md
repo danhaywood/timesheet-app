@@ -1,6 +1,6 @@
 # Simplify mobile access
 
-[Activity 24c.6a](../../planned-changes/README.md#android-and-web-synchronisation) · [Mobile sync plan](../../planned-changes/synchronise-timesheets/proposal.md)
+[Activity 24c.6a](../../../planned-changes/README.md#android-and-web-synchronisation) · [Mobile sync plan](../../../planned-changes/synchronise-timesheets/proposal.md)
 
 ## Why
 
@@ -31,6 +31,6 @@ None.
 
 ## Impact
 
-The change affects the Causeway backend, deployment helpers, [runbook](../../../backend/runbook-backend-deploy.md), contract fixtures and Android connection message.
+The change affects the Causeway backend, deployment helpers, [runbook](../../../../backend/runbook-backend-deploy.md), contract fixtures and Android connection message.
 Existing installations must review bindings before switching releases because previously hidden client and ticket details become readable.
 No schema migration, GraphQL shape change, new credential, write access or Android preview is planned.

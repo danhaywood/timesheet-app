@@ -1,8 +1,8 @@
 ## Context
 
-[24c.6](../archive/2026-12-23-introduce-mobile-authentication/design.md) checks a service toggle, a JSON array of client codes and a Tailscale login.
+[24c.6](../2026-12-23-introduce-mobile-authentication/design.md) checks a service toggle, a JSON array of client codes and a Tailscale login.
 A stale setting or missing client produces the same HTTP 403 as an unbound user.
-[24c.7a](../archive/2026-12-23-connect-android-to-backend/design.md) now exercises the real request from the Pixel.
+[24c.7a](../2026-12-23-connect-android-to-backend/design.md) now exercises the real request from the Pixel.
 The [proposal](proposal.md) makes the active owner binding the operator’s single control for mobile reads on the private deployment.
 
 ## Goals / Non-Goals

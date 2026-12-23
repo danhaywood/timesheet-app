@@ -3,7 +3,7 @@
 ## Setup
 
 Use an isolated Ubuntu test host, a trusted Mac and a test Tailscale account with private Serve access.
-Follow the [runbook](../../../backend/runbook-backend-deploy.md) through step 7 using Java 21 and Maven.
+Follow the [runbook](../../../../backend/runbook-backend-deploy.md) through step 7 using Java 21 and Maven.
 Use disposable H2 data created for these scenarios on 23 December 2026, never production bookings.
 Use Wicket’s Owners list to find Dan and Seb, and the weekly editor to inspect their entries for Monday 14 December 2026.
 For populated cases create the step 8 data, then assign the exact test Tailscale email to active Dan in Wicket.
@@ -30,7 +30,7 @@ Covers restricted mobile GraphQL access and private read-only mobile exchange, i
 **When** you add client ECP with totals off, its project WORK and ticket PF-001, retire WORK and add an unused client UNUSED, repeat the request without restarting.
 **Then** ECP, WORK, PF-001 and UNUSED appear alongside DSP and WI#001.
 Dan’s 3600 seconds and Mini rehearsal appear without Seb only or any other owner’s bookings.
-Compare the broader [contract example](../../../contract/graphql/samples/mobile.response.json) with four Dan activities and shared ticket PRIVATE.
+Compare the broader [contract example](../../../../contract/graphql/samples/mobile.response.json) with four Dan activities and shared ticket PRIVATE.
 
 Result:
 
