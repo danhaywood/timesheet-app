@@ -39,11 +39,7 @@ install -d -m 0700 /etc/timesheet
 umask 077
 set -C
 openssl rand -hex 24 | tr -d '\n' > /etc/timesheet/owner-password
-cat > /etc/timesheet/access.env <<CONFIG
-TIMESHEET_SERVE_ORIGIN=$origin
-TIMESHEET_MOBILE_ENABLED=false
-TIMESHEET_MOBILE_CLIENTS='["DSP"]'
-CONFIG
+echo "TIMESHEET_SERVE_ORIGIN=$origin" > /etc/timesheet/access.env
 systemctl daemon-reload
 systemctl enable --now timesheet.service
 echo "Startup requested. Check the journal and save the owner password as described in step 5."

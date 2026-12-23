@@ -15,10 +15,10 @@ If starting from scratch, create your own tailnet during step 2.
 | Ubuntu Mac mini | Tailscale Serve on private HTTPS port 443 → Spring Boot on 127.0.0.1 port 8080 → local H2 file |
 | Pixel | Tailscale and a browser for the rehearsal, with native Android preview planned for 24c.7 |
 
-**Stop before enabling mobile reads if the mini runs untrusted local software.**
+**Stop before assigning any Tailscale login if the mini runs untrusted local software.**
 Any process able to call the loopback listener can supply an identity header.
 Only use the mobile feature on a trusted machine with Serve as its sole ingress.
-You can finish through [browser verification](#8-create-the-first-week) and leave mobile access off.
+You can finish through [browser verification](#8-create-the-first-week) and leave all Tailscale logins blank.
 
 Commands marked **Mac** start at the worktree root.
 Commands marked **Mini** run as your usual SSH user in Bash.
@@ -313,8 +313,8 @@ The installer refuses to overwrite an existing installation, service account, da
 
 The installer creates the `timesheet` account, selects the staged release, installs the [unit](deploy/timesheet.service) and [backup helper](deploy/backup.sh), then enables and starts the service.
 The production profile uses embedded H2 at `/var/lib/timesheet/bookings.mv.db`.
-The installer writes the private origin, disabled mobile access and the initial DSP client list to `/etc/timesheet/access.env`.
-Step 9 covers enabling mobile reads.
+The installer writes only the private origin to `/etc/timesheet/access.env`.
+Step 9 covers assigning a Tailscale login.
 
 Save the randomly generated Wicket password for user `owner` in your password manager.
 Display it only in a private terminal and protect the terminal scrollback.
@@ -375,7 +375,7 @@ Confirm that the private HTTPS URL matches the private origin printed by the ins
 There must be no public Funnel route.
 Allow time for the first certificate to issue.
 
-**Mac** — before enabling mobile access, run the [HTTPS check](deploy/check-https.sh) from the Mac checkout with Tailscale connected.
+**Mac** — with an unbound Tailscale login, run the [HTTPS check](deploy/check-https.sh) from the Mac checkout with Tailscale connected.
 
 ```sh
 backend/deploy/check-https.sh
@@ -386,7 +386,7 @@ It reads the private DNS name of the peer at `100.69.13.119`, the mini’s Tails
 If the mini’s address changes, update the peer lookup and the policy in step 3.
 Check that the printed URL matches the Serve URL on the mini.
 The check expects the editor link, a Wicket redirect on the same HTTPS origin and HTTP 403 for mobile.
-If mobile access is already enabled after an upgrade, skip this check and use the authorised `my_week` request in step 9 instead.
+If the login already belongs to an active owner, skip this check and use the authorised `my_week` request in step 9 instead.
 
 Never use `curl -k`.
 Both the MacBook and Pixel have HTTPS access.
@@ -427,30 +427,15 @@ They use separate test databases and check origin rejection, Save, logout, retry
 mvn -f backend/pom.xml -Dtest=MobileAccessTest,EditorTest,EditorRestartTest -Dsurefire.failIfNoSpecifiedTests=false verify
 ```
 
-## 9. Enable the private weekly read
+## 9. Bind and verify the private weekly read
 
-**Mini** — edit the existing file with `sudoedit /etc/timesheet/access.env`.
-Keep the private origin unchanged.
-Set the following two lines only after the browser and isolation checks pass.
+An active owner with a matching Tailscale login can immediately read their own bookings and **every** client, project and ticket.
+This includes shared ticket details, inactive projects, unused clients and clients excluded from totals.
+An empty catalogue is valid.
+Leave the login blank if this access is inappropriate.
+No service edit or restart is needed.
 
-```sh
-TIMESHEET_MOBILE_ENABLED=true
-TIMESHEET_MOBILE_CLIENTS='["DSP"]'
-```
-
-The client setting is a JSON array of immutable codes.
-For example, use `'["DSP","ECP","HAL","HOME"]'` only if all four exist and you want all four catalogues.
-Each permitted client includes inactive projects and shared ticket details.
-Changing the totals preference has no effect on permissions.
-An empty list, duplicate or unknown code denies the entire read.
-Restart after editing this file.
-
-```bash
-sudo systemctl restart timesheet.service
-sudo journalctl -u timesheet.service -n 30 -f
-```
-
-**Mac** — wait for startup, then define this helper from the repository root.
+**Mac** — define this helper from the repository root.
 It looks up the mini on each call and uses the [generated request](../contract/graphql/samples/mobile.apollo.json) for Monday 14 December 2026.
 
 ```sh
@@ -463,6 +448,11 @@ my_week() {
 }
 ```
 
+For an existing binding, run `my_week` and verify HTTP 200, the correct owner, seven dates, the full catalogue and only that owner’s bookings for the requested week.
+Keep working bindings intact during routine upgrades.
+
+For the fresh rehearsal with step 8 data, follow these steps.
+
 1. Run `my_week` while Dan has no binding and confirm 403.
 2. In Wicket open Dan and use **Assign Tailscale Login** to set the exact email reported for your user in the Tailscale admin console.
    This binding takes effect on the next request.
@@ -473,21 +463,24 @@ my_week() {
    [Serve replaces incoming identity headers](https://tailscale.com/docs/features/tailscale-serve#identity-headers).
    You should still receive Dan’s result.
    Never supply a real login header directly to the loopback listener as proof of authentication.
-5. Clear Dan’s Tailscale login, verify 403, then restore it.
+5. Create client ECP with code `ECP` and totals off.
+   Repeat `my_week` and check ECP appears immediately without adding a booking.
+6. Clear Dan’s Tailscale login, verify 403, then restore it.
    Signing out of Wicket leaves this mobile grant unchanged.
 
 **Pixel** — turn off Wi-Fi, leave Tailscale connected and open the private URL over cellular.
 Expect Wicket sign-in for browser access.
 Disconnect Tailscale and verify that refreshing a private page cannot reach the service, then reconnect.
-The native Android preview is separate work.
-The eventual Android client should send only the private HTTPS request with the mobile marker, without Wicket cookies or identity headers.
-A local disconnect should clear the preview and preserve offline work and bound server references.
+In the Android app enter the private HTTPS origin in the backend connection dialog and tap **Check connection**.
+Verify Dan appears.
+On a rehearsal instance clear his Tailscale login, check for active owner guidance, then reassign it and retry.
+Local entries should remain unchanged.
 
 **If a device is lost**, remove it in the Tailscale admin console.
 Remove its host alias and corresponding grants and tests from the policy before reusing the address.
 Both the Pixel and MacBook can request the same mobile week because both have HTTPS access and present the same Tailscale login.
 Clear the owner binding before changing or reassigning the email.
-To suspend mobile access for everyone, set `TIMESHEET_MOBILE_ENABLED=false` and restart the service.
+To suspend mobile access for everyone, clear every Tailscale login in Wicket.
 Keep Serve and the private origin for browser access.
 
 ## 10. Back up and prove you can recover
@@ -561,6 +554,10 @@ sudo sha256sum /opt/timesheet/current/timesheet.jar "$RESTORE/opt/timesheet/rele
 sudo diff /etc/timesheet/access.env "$RESTORE/etc/timesheet/access.env"
 sudo diff /etc/systemd/system/timesheet.service "$RESTORE/etc/systemd/system/timesheet.service"
 ```
+
+Before starting a restored copy, restrict HTTPS access in step 3 to the trusted operator’s Mac alone.
+Check the restored Tailscale logins in Wicket before allowing any other devices to connect.
+Keep the restriction until you return to the reviewed live database.
 
 Use a temporary systemd override to select the restored copy.
 Check there is no previous rehearsal directory or override before continuing.
@@ -640,8 +637,16 @@ Review schema and configuration changes before proceeding.
 If either release needs a migration or cannot read the other release’s data, stop and prepare a tested migration and recovery plan.
 The script can switch back to the previous JAR but cannot undo database changes.
 
+**Before switching**, review every owner’s Tailscale login in Wicket, including inactive owners who might be reactivated.
+Even if `TIMESHEET_MOBILE_ENABLED=false` or `TIMESHEET_MOBILE_CLIENTS` restricted the catalogue, both settings are ignored by this release.
+Clear any login that should lack full catalogue access or stop the upgrade if narrower access is essential.
+Keep the original environment intact for the cold backup and automatic rollback.
+
 Run as your SSH user from the deployment clone on `main`.
-If the script or its `--skip-tests` option is missing on an older checkout, check `git status -sb` and run `git pull --ff-only` once to obtain it after the change reaches GitHub.
+For the first upgrade to this release, check that `git status -sb` shows a clean `main` tracking `origin/main` and run `git pull --ff-only` before launching the script.
+This loads the new confirmation prompt.
+If an older script pulls this release itself, activation stops before service shutdown with “Old upgrade prompt”.
+Review bindings and rerun the command without sudo to reuse the staged release.
 
 ```bash
 cd "$HOME/repos/github/danhaywood/timesheet-app"
@@ -682,7 +687,8 @@ sudo journalctl -u timesheet.service -n 60 --no-pager
 
 Before resuming writes, check the loopback binding and private HTTPS route in steps 6 and 7.
 Refresh cached editor tabs, sign in and verify an existing week and the expected mobile permissions.
-Leave the existing Serve route and owner bindings in place.
+After successful verification, use `sudoedit /etc/timesheet/access.env` to remove both obsolete mobile lines if present.
+Keep `TIMESHEET_SERVE_ORIGIN` and retain the original backup for rollback.
 
 ### Updating older installations
 
@@ -700,7 +706,7 @@ sudo systemctl daemon-reload
 
 ### Manual rollback
 
-For a later binary-only rollback with a compatible database, pause writes and set `SNAP` to the verified backup directory printed by the upgrade.
+For a later rollback with a compatible database, pause writes and set `SNAP` to the verified backup directory printed by the upgrade.
 Check that the saved revision names the intended previous release and that no backup or reset is in progress.
 
 ```bash
@@ -712,11 +718,12 @@ printf 'Previous release %s\n' "$OLD"
 ```bash
 [[ $OLD =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ && -s /opt/timesheet/releases/$OLD/timesheet.jar ]] &&
     sudo systemctl stop timesheet.service &&
+    sudo tar -xf "$SNAP/backup.tar" -C / etc/timesheet/access.env &&
     sudo ln -sfnT "/opt/timesheet/releases/$OLD" /opt/timesheet/current &&
     sudo systemctl start timesheet.service
 ```
 
-Verify startup and the saved week again.
+Verify startup, the saved week and the previous release’s mobile restrictions again.
 
 **Full recovery** replaces the active data with an earlier copy.
 Any later edits need reconciliation.
@@ -775,8 +782,12 @@ recover_timesheet
 Check the restored unit’s `ExecStart` path before starting.
 If an older backup references `/usr/bin/java`, change that path to `/opt/timesheet/java/bin/java` with `sudoedit /etc/systemd/system/timesheet.service` and run `sudo systemctl daemon-reload`.
 Review `sudoedit /etc/timesheet/access.env` before starting.
-Confirm the current private origin and disable mobile reads until you recheck restored owner bindings and client codes.
-Run `sudo systemctl enable --now timesheet.service`, then repeat steps 6–9.
+Confirm the current private origin and restrict HTTPS grants to the trusted operator’s Mac before starting.
+For this release remove both retired mobile lines from the working copy.
+For an older release keep its matching settings.
+Run `sudo systemctl enable --now timesheet.service` and repeat steps 6 and 7 from the Mac.
+Review all restored bindings in Wicket and clear unintended grants before reopening access to other devices.
+Verify the saved week and permissions using steps 8 and 9.
 Retain displaced files securely until the recovered bookings and any later edits have been reconciled.
 
 ## Troubleshooting
@@ -791,5 +802,5 @@ Retain displaced files securely until the recovered bookings and any later edits
 | Sign-in redirects repeatedly or Save returns 403 | Use the full private HTTPS origin. Compare it with Serve status and the configured origin. Clear stale cookies and sign in again. |
 | No connection or certificate error | Check `tailscale status`, machine approval, key expiry, grants, DNS, Serve status and the Pixel’s active VPN. Never fall back to a public URL. |
 | MyWeek returns 401 | Check the source device belongs to a user and the request goes through Serve. |
-| MyWeek returns 403 | Check the enable flag, exact login, active owner, client codes and request body. Remove browser cookies and the browser Origin header. |
+| MyWeek returns 403 | Check the private origin, exact Tailscale login on one active owner and the approved request without browser cookies or the Origin header. |
 | Emergency isolation | Run `sudo systemctl stop timesheet.service` to stop the application. To withdraw only this dedicated Serve listener use `sudo tailscale serve --https=443 off` after checking for other routes. Leave SSH available. |
