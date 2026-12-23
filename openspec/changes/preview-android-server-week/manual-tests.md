@@ -31,7 +31,7 @@ The repository fixture `contract/graphql/samples/mobile.response.json` used on 2
 It also has a 23:45–24:00 activity and 45 minutes of unscheduled work.
 These are examples from the automated tests.
 Use the query to identify equivalent live entries and verify notes in the web editor.
-All live Pixel checks below are **unverified**.
+Only the steps recorded in the live Pixel verification below have been confirmed on the device.
 
 ## MT-1 — Compare the same hour repeatedly
 
@@ -126,3 +126,15 @@ The emulator ran with animations temporarily disabled and the original settings 
 ConnectionDialogTest used a fake mobile transport and a real Room database.
 Its state restoration test covers Compose recreation with large text.
 Physical rotation during a live request, touch disambiguation on the Pixel and live web changes after Refresh remain unverified.
+
+## Live Pixel verification on 2026-12-23
+
+The Pixel 6 Pro received the debug APK in place and its installed SHA-256 matched the local build at `f0d4dcd`.
+The live MyWeek response for 14–20 December contained one TDA1 booking on Monday from 09:00 to 10:00 for Dan.
+Server showed that booking and the Read-only label.
+After Refresh the fetched time advanced from 17:46 to 17:47.
+One automated switch initially left Local visible.
+Two subsequent Local and Server round trips preserved 14 December, 100% zoom, the vertical position of the 07:00 label and the 17:47 fetch time.
+Both Local views showed three pending edits.
+This verifies part of MT-1 and the refresh action in MT-4 without modifying the web booking.
+The remaining live scenarios are **unverified**.
