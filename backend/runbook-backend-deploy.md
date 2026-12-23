@@ -1,6 +1,6 @@
 # Run Timesheet on the Ubuntu Mac mini
 
-Start here with an SSH login and sudo on the mini.
+You need SSH access and sudo on the mini, with [SDKMAN](https://sdkman.io/install/) already installed and available in your SSH user’s Bash shell.
 You will build from a copy of this repository, run a single systemd service and reach it from your Mac and Pixel over private HTTPS.
 The mini builds the latest commit on GitHub’s `main` branch using your existing GitHub SSH credentials.
 Make sure the intended release has been merged into `main` and pushed to GitHub before installing or upgrading.
@@ -56,20 +56,12 @@ No router port forwarding, inbound firewall opening or Tailscale SSH configurati
 
 ### Prerequisites on the mini
 
-Install the Ubuntu utilities, including the tools SDKMAN needs.
+Check that SDKMAN is available and install the remaining Ubuntu utilities.
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y git ca-certificates curl less openssl python3 zip unzip
-```
-
-Use [SDKMAN](https://sdkman.io/install/) as your SSH user.
-If `sdk version` already works, skip the installer.
-
-```bash
-curl -fsSL https://get.sdkman.io | bash
-source "$HOME/.sdkman/bin/sdkman-init.sh"
 sdk version
+sudo apt-get update
+sudo apt-get install -y git ca-certificates curl less openssl python3 unzip
 ```
 
 Use [SDKMAN’s version lists](https://sdkman.io/usage/) to choose a current Temurin JDK 21 identifier ending in `-tem` and a stable Maven 3.9.x version.
