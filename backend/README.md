@@ -314,7 +314,8 @@ To roll back, use the previous builds with their original stores and keep the ne
 
 The initial storage choice for activity 18 is file-backed H2.
 The [roadmap](../openspec/planned-changes/README.md) tracks PostgreSQL, the longer-term access model and CI/CD separately.
-No mobile authentication or public self-registration is included.
+Mobile access defaults to disabled.
+Follow the [Ubuntu Mac mini rehearsal](tailscale.md) for private Tailscale access.
 The current single operator can administer every configured owner.
 
 1. Build a versioned executable with `mvn -Peditor clean verify` and retain the previous executable.
@@ -323,14 +324,8 @@ The current single operator can administer every configured owner.
    Supply the database path without a file extension.
    EclipseLink creates missing tables on first start, including editor receipts.
    This is for a new database and does not migrate an older schema.
-3. Keep the listener on loopback and put a TLS reverse proxy on a dedicated hostname in front of it.
-   Redirect HTTP to HTTPS and overwrite incoming forwarding headers at the trusted proxy.
-   Forward the original host, HTTPS scheme and public port so same-origin POST checks see the public URL.
-   Allow the Wicket application and its resources under /wicket/, the editor under /timesheet/ and POST /graphql.
-   Serve the landing page at / and /index.html.
-   To expose the authenticated explorer, also allow /graphiql, /graphiql/, /graphiql/schema and the /webjars/ paths for graphiql, react and react-dom.
-   Disable proxy caching for these routes and reject other application paths.
-   Keep cross-origin access disabled.
+3. Keep the listener on loopback and use Tailscale Serve for private HTTPS.
+   Set the exact private origin for browser writes and keep cross-origin access disabled.
 4. Check that anonymous requests cannot read days, then sign in, record an activity, restart and confirm its duration and links.
    Test logout and rejection of requests from another origin.
    Rehearse these checks before exposing a live instance.

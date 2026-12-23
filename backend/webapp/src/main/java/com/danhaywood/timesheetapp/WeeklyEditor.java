@@ -65,6 +65,19 @@ public class WeeklyEditor {
         return result.toString();
     }
 
+    public boolean hideMyWeek() { return hideOwnerChoices(); }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public TypedWeek myWeek(String monday) {
+        var login = users.currentUserName().orElseThrow();
+        if (!login.startsWith("mobile:")) throw new SecurityException("Mobile identity required");
+        var scope = grants.forUser(login);
+        if (scope.administrator() || scope.owners().size() != 1) throw new SecurityException("Invalid grant");
+        var owner = projects.owners().stream().filter(scope::allows).filter(TimesheetOwner::isActive)
+                .findFirst().orElseThrow(() -> new SecurityException("Owner unavailable"));
+        return read(scope, owner, monday);
+    }
+
     public boolean hideTypedWeek() { return hideOwnerChoices(); }
     public boolean hideSubmit() { return hideOwnerChoices(); }
 
@@ -73,6 +86,10 @@ public class WeeklyEditor {
         var scope = permissions();
         var selected = projects.owners().stream().filter(scope::allows).filter(o -> o.getUuid().equals(owner))
                 .findFirst().orElseThrow(() -> new SecurityException("Owner unavailable"));
+        return read(scope, selected, monday);
+    }
+
+    private TypedWeek read(WeekGrants.Scope scope, TimesheetOwner selected, String monday) {
         var date = LocalDate.parse(monday);
         if (date.getDayOfWeek() != DayOfWeek.MONDAY) throw new IllegalArgumentException("Choose Monday");
         return TypedWeek.read(scope, selected, date, projects, days(selected, date));

@@ -30,7 +30,9 @@ class EditorRestartTest {
             var tx = app.getBean(InteractionService.class);
             tx.runAnonymous(() -> {
                 assertThat(projects.owners()).isEmpty();
-                projects.createOwner("Operator", new BigDecimal("0.25"));
+                var operator = projects.createOwner("Operator", new BigDecimal("0.25"));
+                assertThat(operator.getTailscaleLogin()).isNull();
+                operator.assignLogin("owner").assignTailscaleLogin("dan@example.org");
                 var client = projects.createClient("Private", true, Client.TicketPolicy.OPTIONAL);
                 projects.create(client, "Work", "#112233", "Legacy, Historic");
                 projects.createTicket(client, "001");
@@ -71,6 +73,11 @@ class EditorRestartTest {
         try (var app = start(dir)) {
             assertThat(app.getBean(DayEdits.class).execute(command)).isEqualTo(receipt);
             app.getBean(InteractionService.class).runAnonymous(() -> {
+                var operator = app.getBean(Projects.class).owners().getFirst();
+                assertThat(operator.getUuid()).isEqualTo(command.owner());
+                assertThat(operator.getLogin()).isEqualTo("owner");
+                assertThat(operator.getTailscaleLogin()).isEqualTo("dan@example.org");
+                operator.assignTailscaleLogin(null);
                 var days = app.getBean(WorkingDays.class).listDays();
                 assertThat(days).hasSize(1);
                 var day = days.getFirst();
@@ -84,6 +91,7 @@ class EditorRestartTest {
         }
         try (var app = start(dir)) {
             app.getBean(InteractionService.class).runAnonymous(() -> {
+                assertThat(app.getBean(Projects.class).owners().getFirst().getTailscaleLogin()).isNull();
                 var project = app.getBean(Projects.class).listAll().getFirst();
                 assertThat(project.getAliases()).isEqualTo("Legacy, Historic");
                 assertThat(project.getDescription()).isEqualTo("Historic work");

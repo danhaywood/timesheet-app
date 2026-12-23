@@ -35,6 +35,9 @@
                 <cpt:property id="login">
                     <cpt:action id="assignLogin" position="BELOW"/>
                 </cpt:property>
+                <cpt:property id="tailscaleLogin">
+                    <cpt:action id="assignTailscaleLogin" position="BELOW"/>
+                </cpt:property>
                 <cpt:property id="active">
                     <cpt:action id="toggleActive" position="BELOW"/>
                 </cpt:property>

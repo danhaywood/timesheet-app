@@ -8,7 +8,7 @@ import org.apache.causeway.core.runtimeservices.CausewayModuleCoreRuntimeService
 import org.apache.causeway.extensions.fullcalendar.applib.spi.CalendarableDereferencingService;
 import org.apache.causeway.extensions.fullcalendar.wkt.ui.CausewayModuleExtFullcalendarWicketUi;
 import org.apache.causeway.persistence.jpa.eclipselink.CausewayModulePersistenceJpaEclipselink;
-import org.apache.causeway.security.simple.CausewayModuleSecuritySimple;
+import org.apache.causeway.security.simple.authentication.SimpleAuthenticator;
 import org.apache.causeway.security.simple.realm.SimpleRealm;
 import org.apache.causeway.testing.fixtures.applib.CausewayModuleTestingFixturesApplib;
 import org.apache.causeway.testing.fixtures.applib.fixturescripts.FixtureScripts;
@@ -36,7 +36,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
         CausewayModuleApplibMixins.class,
         CausewayModuleCoreRuntimeServices.class,
         CausewayModulePersistenceJpaEclipselink.class,
-        CausewayModuleSecuritySimple.class,
+        SimpleAuthenticator.class,
         CausewayModuleViewerWicketApplibMixins.class,
         CausewayModuleViewerWicketViewer.class
 })
@@ -65,9 +65,9 @@ public class TimesheetApplication {
     }
 
     @Bean
-    WeekGrants weekGrants() {
+    WeekGrants weekGrants(MobileAccess mobile) {
         return login -> {
-            if (!"owner".equals(login)) throw new SecurityException("Sign in");
+            if (!"owner".equals(login)) return mobile.recheck(login);
             return WeekGrants.Scope.OPERATOR;
         };
     }
@@ -92,6 +92,15 @@ public class TimesheetApplication {
         }
         return new SimpleRealm()
                 .addRole("owner", id -> SimpleRealm.Grant.CHANGE)
+                .addRole("mobile", id -> switch (id.logicalTypeName()) {
+                    // SimpleRealm requires CHANGE to invoke even a SAFE action. Only myWeek is callable.
+                    case "timesheet.WeeklyEditor" -> "myWeek".equals(id.memberLogicalName())
+                            ? SimpleRealm.Grant.CHANGE : SimpleRealm.Grant.NONE;
+                    case "timesheet.TypedWeek", "timesheet.WeekOwner", "timesheet.WeekClient",
+                         "timesheet.WeekProject", "timesheet.WeekTicket", "timesheet.WeekAlias",
+                         "timesheet.WeekDay", "timesheet.WeekActivity" -> SimpleRealm.Grant.READ;
+                    default -> SimpleRealm.Grant.NONE;
+                })
                 .addUser("owner", encoder.encode(password), List.of("owner"));
     }
 }

@@ -20,7 +20,7 @@ Expose a transactional sync action with revision checks and operation receipts b
 
 ## Scope and wire values
 
-Mobile access is planned for 24c.6 using Dan’s stable email address.
+The [private mobile read](graphql/README.md#private-mobile-read) uses Dan’s stable Tailscale email address.
 Reject any other owner before returning data, applying commands or looking up receipts and cursors.
 Exclude subcontractor time, drafts and voice estimates.
 Expose only authorised catalogue data.

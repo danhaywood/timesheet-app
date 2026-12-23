@@ -22,6 +22,8 @@ public class TimesheetOwner extends RecordBase {
     private String nameKey;
     @Column(unique = true)
     private String login;
+    @Column(name = "tailscale_login", unique = true)
+    private String tailscaleLogin;
     private boolean active = true;
     // Null selects whole minutes, which cannot be expressed in hundredths of an hour.
     @Column(precision = 6, scale = 2)
@@ -60,6 +62,31 @@ public class TimesheetOwner extends RecordBase {
                 ? "This login is already assigned to another owner." : null;
     }
     public String default0AssignLogin() { return login; }
+
+    @PropertyLayout(hidden = Where.ALL_TABLES)
+    public String getTailscaleLogin() { return tailscaleLogin; }
+
+    static boolean validEmail(String email) {
+        return email != null && email.length() <= 254 && email.matches("[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}");
+    }
+
+    @Action public TimesheetOwner assignTailscaleLogin(
+            @Parameter(optionality = Optionality.OPTIONAL) String email) {
+        if (email != null && !email.isBlank() && !validEmail(email))
+            throw new IllegalArgumentException("Enter the exact Tailscale email");
+        tailscaleLogin = email == null || email.isBlank() ? null : email;
+        return this;
+    }
+
+    public String default0AssignTailscaleLogin() { return tailscaleLogin; }
+
+    public String validateAssignTailscaleLogin(String email) {
+        if (email == null || email.isBlank()) return null;
+        if (!validEmail(email)) return "Enter the exact Tailscale email";
+        return repository.allInstances(TimesheetOwner.class).stream()
+                .anyMatch(o -> !o.getUuid().equals(getUuid()) && email.equals(o.getTailscaleLogin()))
+                ? "This Tailscale email is already assigned." : null;
+    }
 
     static TimesheetOwner preferred(List<TimesheetOwner> owners, String login) {
         if (owners.isEmpty()) return null;
