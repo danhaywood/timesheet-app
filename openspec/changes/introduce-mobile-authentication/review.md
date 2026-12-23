@@ -11,7 +11,7 @@ The follow-up review included the deployment guide and contract documentation.
 The original implementation split every comma even though client codes can contain commas.
 The revised `backend/webapp/src/main/java/com/danhaywood/timesheetapp/MobileAccess.java:35–48` requires a JSON array of strings and validates each code independently.
 `backend/webapp-tests/src/test/java/com/danhaywood/timesheetapp/MobileAccessTest.java:107–123` checks that a combined code selects only its own client and that invalid, duplicate or unresolved entries deny access.
-The environment example in `backend/tailscale.md` uses the matching array syntax.
+The environment example in `backend/runbook-backend-deploy.md` uses the matching array syntax.
 
 ## Pre-existing defects
 

@@ -312,5 +312,5 @@ To roll back, use the previous builds with their original stores and keep the ne
 
 ## Single-server rehearsal
 
-Follow the [Ubuntu Mac mini installation and recovery runbook](tailscale.md) from a fresh SSH login through the first private weekly read.
+Follow the [Ubuntu Mac mini installation and recovery runbook](runbook-backend-deploy.md) from a fresh SSH login through the first private weekly read.
 It covers the editor build, systemd, persistent H2, Tailscale Serve, Wicket setup, backups and rollback.

@@ -76,7 +76,7 @@ mvn -B -f backend/pom.xml -Pviewer-trial clean verify
 Use [MyWeek](MyWeek.graphql) with only the local Monday variable.
 The [approved request](samples/mobile.request.json) and [generated Apollo body](samples/mobile.apollo.json) select the same fields.
 POST the generated body to the private HTTPS origin at `/graphql` as JSON with `X-Timesheet-Mobile: 1`.
-[Setup and curl rehearsal](../../backend/tailscale.md) cover Tailscale sign-in and revocation.
+[Setup and curl rehearsal](../../backend/runbook-backend-deploy.md) cover Tailscale sign-in and revocation.
 The marker selects a request policy and supplies no credentials.
 
 [MobileAccessTest](../../backend/webapp-tests/src/test/java/com/danhaywood/timesheetapp/MobileAccessTest.java) exercises the [captured result](samples/mobile.response.json) and denials against the application.
