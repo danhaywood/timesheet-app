@@ -50,6 +50,7 @@ ksp {
 dependencies {
     implementation("com.danhaywood.timesheetapp:timesheet-shared:1.0")
     implementation(libs.room.runtime)
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     ksp(libs.room.compiler)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(platform(libs.androidx.compose.bom))
