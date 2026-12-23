@@ -22,7 +22,10 @@ internal data class AndroidWeek(
 // The caller supplies Dan's trusted identity independently of the response.
 // Local keys belong only to this preview until a later reconciliation step.
 internal fun previewWeek(dan: UUID, monday: LocalDate, bytes: ByteArray): AndroidWeek {
-    val week = WeekRequest(dan.toString(), monday.toString()).decode(bytes)
+    return mapAndroidWeek(WeekRequest(dan.toString(), monday.toString()).decode(bytes))
+}
+
+internal fun mapAndroidWeek(week: timesheet.shared.graphql.TypedWeekQuery.TypedWeek): AndroidWeek {
     val owner = with(week.owner) {
         require(incrementSeconds == 900L) { "Unsupported timeline increment" }
         WeekOwner(id, revision, name, active, incrementSeconds, wholeMinutes)
