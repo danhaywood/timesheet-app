@@ -108,11 +108,11 @@ internal interface DayStore {
 internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore, ClientStore, TicketStore {
     override val pendingCount = db.pending().count()
 
-    override suspend fun changeTicket(project: Project, ticket: Ticket, remove: Boolean, protectedIds: Set<UUID>) {
+    override suspend fun changeTicket(client: Client, ticket: Ticket, remove: Boolean, protectedIds: Set<UUID>) {
         db.withTransaction {
             val owner = ticket.clientId.toString()
-            require(project.client?.id == ticket.clientId)
-            require(db.projects().projects().single { it.id == project.id.toString() }.clientId == owner)
+            require(client.id == ticket.clientId)
+            check(db.projects().clients().single { it.id == owner }.client() == client)
             val tickets = db.tickets()
             val id = ticket.id.toString()
             val current = tickets.find(id)?.ticket()

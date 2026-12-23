@@ -16,7 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import java.util.UUID
 
 internal interface TicketStore {
-    suspend fun changeTicket(project: Project, ticket: Ticket, remove: Boolean, protectedIds: Set<UUID>)
+    suspend fun changeTicket(client: Client, ticket: Ticket, remove: Boolean, protectedIds: Set<UUID>)
 }
 
 internal class TicketDirectory(val client: Client) {

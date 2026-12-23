@@ -9,6 +9,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -49,15 +51,17 @@ internal fun ClientDirectory(screen: WorkingTimeline, manager: ProjectManager) {
                     supportingContent = {
                         Text(buildString {
                             append(if (count == 1) "1 project" else "$count projects")
+                            if (picking && manager.draft?.client?.id == client.id) append(" · Selected")
                             if (!client.included) append(" · Excluded from client totals")
                         })
                     },
                     trailingContent = {
-                        Text(when {
-                            !picking -> "Edit"
-                            manager.draft?.client?.id == client.id -> "Selected"
-                            else -> "Select"
-                        })
+                        if (picking) {
+                            TextButton(enabled = enabled, onClick = { manager.editClient(client) },
+                                modifier = Modifier.testTag("editClient-${client.code}")) {
+                                Text("Edit")
+                            }
+                        } else Text("Edit")
                     },
                     modifier = Modifier.clickable(enabled = enabled) {
                         if (picking) manager.selectClient(client) else manager.editClient(client)
@@ -107,6 +111,44 @@ internal fun ClientDirectory(screen: WorkingTimeline, manager: ProjectManager) {
             }
         )
         if (manager.clientOriginal != null) {
+            val client = checkNotNull(manager.clientOriginal)
+            val active = screen.day?.activeProjects.orEmpty().filter { it.client?.id == client.id }
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Active projects", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                OutlinedButton(enabled = enabled, onClick = screen::addClientProject) { Text("Add project") }
+            }
+            if (active.isEmpty()) Text("No active projects")
+            for (project in active) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = CircleShape, color = project.color,
+                        modifier = Modifier.size(14.dp)) {}
+                    Text(project.code, Modifier.padding(start = 12.dp))
+                }
+            }
+            HorizontalDivider()
+            screen.day?.let { day ->
+                val recent = remember(day, day.book, day.entries, client, screen.date) {
+                    day.book.recentForClient(client, screen.date, day)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Recent tickets", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    OutlinedButton(enabled = enabled, onClick = { manager.tickets = TicketDirectory(client) }) {
+                        Text("View all")
+                    }
+                }
+                if (recent.isEmpty()) Text("No tickets used yet")
+                for (ticket in recent) {
+                    ListItem(
+                        headlineContent = { Text(ticket.number) },
+                        supportingContent = { if (ticket.title.isNotBlank()) Text(ticket.title) },
+                        modifier = Modifier.clickable(enabled = enabled) {
+                            manager.tickets = TicketDirectory(client).also { it.selected = ticket }
+                        }
+                    )
+                }
+                HorizontalDivider()
+            }
             val used = (counts[draft.id] ?: 0) > 0
             val hasTickets = screen.day?.book?.tickets?.values?.any { it.clientId == draft.id } == true
             if (hasTickets) Text("This client owns saved tickets and cannot be removed.")

@@ -6,7 +6,10 @@ import androidx.compose.runtime.setValue
 import java.util.UUID
 
 /** Retained alongside the working day so recreation keeps drafts and in-flight writes. */
-internal class ProjectManager(val fromPalette: Boolean = false) {
+internal class ProjectManager(
+    val fromPalette: Boolean = false,
+    val parent: ProjectManager? = null
+) {
     var tickets by mutableStateOf<TicketDirectory?>(null)
     var showClients by mutableStateOf(false)
     var needsClient by mutableStateOf(false)
@@ -45,7 +48,7 @@ internal class ProjectManager(val fromPalette: Boolean = false) {
     fun edit(project: Project?) {
         if (saving) return
         original = project
-        change(project ?: Project(UUID.randomUUID(), "", Project.Alpha.argb))
+        change(project ?: Project(UUID.randomUUID(), "", Project.Alpha.argb, client = parent?.clientOriginal))
     }
 
     fun change(project: Project?) {

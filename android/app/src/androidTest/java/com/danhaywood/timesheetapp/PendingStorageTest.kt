@@ -111,7 +111,7 @@ class PendingStorageTest {
         store.restore(read(), listOf(entry))
         store.restore(read(), emptyList())
         count(1)
-        store.changeTicket(project, ticket, true, emptySet())
+        store.changeTicket(project.client!!, ticket, true, emptySet())
         count(0)
     }
 
@@ -139,7 +139,7 @@ class PendingStorageTest {
         store.saveProject(null, project)
         store.saveProject(null, project)
         val ticket = Ticket(client.id, "ONE")
-        store.changeTicket(project, ticket, false, emptySet())
+        store.changeTicket(project.client!!, ticket, false, emptySet())
         count(3)
         assertEquals(client.snapshot(), queue.head()!!.edit().after)
         accept()
@@ -148,7 +148,7 @@ class PendingStorageTest {
         accept()
         assertEquals(ticket.snapshot(), queue.head()!!.edit().after)
         accept()
-        store.changeTicket(project, ticket, true, emptySet())
+        store.changeTicket(project.client!!, ticket, true, emptySet())
         assertEquals(ticket.snapshot(), queue.head()!!.edit().before)
         accept()
         val tag = Ticket(client.id, "TWO")

@@ -12,6 +12,25 @@ class TicketsTest {
     private val day = LocalDate.of(2026, 12, 20)
     private val entry = Allocation(Project.Alpha.copy(client = dsp), 480, 510)
 
+    @Test fun recentClientTicketsIncludeHiddenWorkAndBreakTiesByNumber() {
+        val items = (1..13).map { Ticket(dsp.id, "WI#" + it.toString().padStart(2, '0')) }
+        val yesterday = day.minusDays(1).toString()
+        val other = items.take(10).mapIndexed { index, ticket ->
+            ticket.id to usageStamp(yesterday, index * 15)
+        }.toMap() + (second.id to usageStamp(day.plusDays(1).toString(), 600))
+        val book = TicketBook((items + second).associateBy { it.id }, other)
+        val morning = entry.copy(project = entry.project.copy(active = false),
+            links = setOf(TicketLink(items[10].id), TicketLink(items[0].id)))
+        val hidden = AllocationRow("hidden", "project", day.toString(), 0, 0, "", 900,
+            ticketNumbers = items[11].number)
+        val timeline = TimelineDay(listOf(morning), initialBook = book, context = DayContext(listOf(hidden)))
+        val expected = listOf(items[0], items[10], items[11]) + items.subList(3, 10).reversed()
+        assertEquals(expected, book.recentForClient(dsp, day, timeline))
+        assertTrue(usageStamp(yesterday, 1425) < hidden.usageStamp())
+        assertTrue(hidden.usageStamp() < usageStamp(day.toString(), 0))
+        assertEquals(listOf(second), book.recentForClient(ecp, day, timeline))
+    }
+
     @Test fun numericShorthandIsClientScopedAndPreservesCompleteNumbers() {
         val draft = AllocationDraft(entry, listOf(entry))
         val book = TicketBook().updated(listOf(first, Ticket(dsp.id, "001")))

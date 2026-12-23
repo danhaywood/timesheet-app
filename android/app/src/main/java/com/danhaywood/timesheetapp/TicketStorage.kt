@@ -24,7 +24,7 @@ internal interface TicketDao {
     @Query("SELECT * FROM tickets")
     suspend fun all(): List<TicketRow>
 
-    @Query("SELECT * FROM allocations WHERE date != :date AND ticketNumbers != '' ORDER BY date, start")
+    @Query("SELECT * FROM allocations WHERE date != :date AND ticketNumbers != ''")
     suspend fun otherUses(date: String): List<AllocationRow>
 
     @Query("SELECT * FROM tickets WHERE id = :id")
@@ -37,13 +37,14 @@ internal interface TicketDao {
     @Update suspend fun update(ticket: TicketRow)
 }
 
+internal fun AllocationRow.usageStamp() = usageStamp(date, start.takeIf { unscheduledSeconds == null })
+
 internal suspend fun TicketDao.book(date: String): TicketBook {
     val tickets = all().map { it.ticket() }
     val byNumber = tickets.associateBy { it.number }
-    val last = buildMap {
-        for (entry in otherUses(date)) for (number in entry.ticketNumbers.readNumbers()) {
-            put(byNumber.getValue(number).id, entry.date + entry.start.toString().padStart(4, '0'))
-        }
+    val last = mutableMapOf<UUID, String>()
+    for (entry in otherUses(date)) for (number in entry.ticketNumbers.readNumbers()) {
+        last.merge(byNumber.getValue(number).id, entry.usageStamp(), ::maxOf)
     }
     return TicketBook(tickets.associateBy { it.id }, last)
 }

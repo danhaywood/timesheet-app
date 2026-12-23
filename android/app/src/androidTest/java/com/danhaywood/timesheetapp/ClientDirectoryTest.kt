@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
 import java.util.UUID
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import org.junit.*
 
 class ClientDirectoryTest {
@@ -54,13 +55,17 @@ class ClientDirectoryTest {
         compose.onNodeWithTag("clientTicketPrefix").assertTextContains("")
     }
 
-    @Test fun sharedTicketsDoNotCommitOrDiscardProjectDraft() {
+    @Test fun clientTicketActionsPreserveDraftAndRemainIndependent() {
         start()
         compose.onNodeWithText("Projects").performClick()
         tap("TDA1")
-        compose.onNodeWithTag("projectDescription").performScrollTo().performClick()
-        input("projectDescription", "Keep draft")
-        fun tickets() = compose.onNodeWithTag("projectTickets").performScrollTo().performClick()
+        compose.onNodeWithTag("projectTickets").assertDoesNotExist()
+        dialog("Tickets · DSP").assertDoesNotExist()
+        tap("Cancel")
+        tap("Clients")
+        tap("DSP")
+        input("clientName", "Keep draft")
+        fun tickets() = dialog("View all").performScrollTo().performClick()
         tickets()
         tap("Add ticket")
         compose.onNodeWithTag("newTicketNumber").performScrollTo().performClick()
@@ -70,9 +75,9 @@ class ClientDirectoryTest {
         input("newTicketTitle", "Estimate Straße")
         save("Save ticket")
         tap("Back")
-        compose.onNodeWithTag("projectDescription").assertTextContains("Keep draft")
+        compose.onNodeWithTag("clientName").assertTextContains("Keep draft")
         tap("Cancel")
-        tap("TDA2")
+        tap("DSP")
         tickets()
         tap("Add ticket")
         input("newTicketNumber", "WI#0012")
@@ -86,21 +91,20 @@ class ClientDirectoryTest {
         dialog("No tickets found").assertExists()
         tap("Back")
         tap("Cancel")
-        tap("TDA1")
-        compose.onNodeWithTag("projectDescription").assertTextContains("")
+        dialog("DSP").assertExists()
     }
 
     @Test fun longClientNameLeavesRoomForTicketInput() {
         runBlocking {
             val store = RoomDayStore(db)
-            val client = store.addClient("Large name".repeat(10))
-            store.saveProject(null, Project.Alpha.copy(code = "LONG", client = client))
+            store.addClient("Large name".repeat(10))
         }
         start()
         compose.onNodeWithText("Projects").performClick()
-        input("projectSearch", "lon")
-        tap("LONG")
-        compose.onNodeWithTag("projectTickets").performScrollTo().performClick()
+        tap("Clients")
+        input("clientSearch", "Large name")
+        tap("Large name".repeat(10))
+        dialog("View all").performScrollTo().performClick()
         tap("Add ticket")
         compose.onNodeWithTag("newTicketNumber").performScrollTo().performClick().performTextInput("wi#1")
         compose.onNodeWithTag("newTicketDescription").performScrollTo().assertIsDisplayed()
@@ -109,6 +113,86 @@ class ClientDirectoryTest {
         compose.onNodeWithTag("directorySearch").performClick().performTextInput("wi")
         dialog("WI#1").assertIsDisplayed().performClick()
         dialog("Delete ticket").performScrollTo().assertIsEnabled()
+    }
+
+    @Test fun recentTicketsUseAllProjectsAndExposeOlderTicketsThroughSearch() {
+        runBlocking {
+            val store = RoomDayStore(db)
+            val today = screen.value.date
+            val before = store.observe(today).first()
+            val dsp = before.projects.first()
+            val tickets = (1..11).map { Ticket(dsp.client!!.id, "WI#" + it.toString().padStart(2, '0')) }
+            val entries = tickets.mapIndexed { index, ticket ->
+                Allocation(dsp, 300 + index * 15, 315 + index * 15, links = setOf(TicketLink(ticket.id)))
+            }
+            store.saveWithTickets(before, entries, tickets)
+            store.saveProject(dsp, dsp.copy(active = false))
+        }
+        start()
+        compose.onNodeWithText("Projects").performClick()
+        tap("Clients")
+        tap("DSP")
+        dialog("WI#01").assertDoesNotExist()
+        dialog("WI#02").assertExists()
+        dialog("WI#11").performScrollTo().performClick()
+        dialog("Delete ticket").assertIsNotEnabled()
+        tap("Back")
+        input("directorySearch", "01")
+        dialog("WI#01").assertExists()
+    }
+
+    @Test fun clientProjectsFilterAndReturnToUnsavedClient() {
+        runBlocking {
+            val tda2 = db.projects().projects().single { it.code == "TDA2" }
+            db.projects().update(tda2.copy(active = false))
+        }
+        start()
+        compose.onNodeWithText("Projects").performClick()
+        tap("Clients")
+        tap("DSP")
+        dialog("TDA1").performScrollTo().assertIsDisplayed()
+        dialog("TDA2").assertDoesNotExist()
+        dialog("CAUSEWAY").assertDoesNotExist()
+        input("clientName", "Unsaved")
+        dialog("Add project").performScrollTo().performClick()
+        dialog("Client · DSP").assertHasNoClickAction()
+        input("projectCode", "tda2")
+        tap("Save")
+        dialog("That project code is already in use").assertExists()
+        tap("Cancel")
+        compose.onNodeWithTag("clientName").assertTextContains("Unsaved")
+        dialog("Add project").performScrollTo().performClick()
+        input("projectCode", "tda3")
+        save("Save")
+        dialog("TDA3").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("clientName").assertTextContains("Unsaved")
+        tap("Cancel")
+        dialog("DSP").assertExists()
+        tap("Back")
+        tap("Done")
+        compose.onNodeWithText("TDA3").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun editingADifferentClientDoesNotSelectItForTheDraftProject() {
+        start()
+        compose.onNodeWithText("Projects").performClick()
+        tap("Add project")
+        input("projectCode", "TEST")
+        tap("Choose client (required)")
+        tap("DSP")
+        tap("Client · DSP")
+        compose.onNodeWithTag("editClient-HAL").performClick()
+        input("clientName", "Other")
+        save("Save client")
+        dialog("Choose client").assertExists()
+        tap("Back")
+        dialog("Client · DSP").assertExists()
+        tap("Client · DSP")
+        compose.onNodeWithTag("editClient-DSP").performClick()
+        input("clientName", "Consulting")
+        save("Save client")
+        tap("Back")
+        dialog("Client · Consulting").assertExists()
     }
 
     @Test fun firstProjectInlineClientSurvivesCancellation() {

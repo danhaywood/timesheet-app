@@ -105,12 +105,19 @@ internal class WorkingTimeline(
         return true
     }
 
+    fun addClientProject() {
+        val parent = manager ?: return
+        if (!editable || parent.saving || parent.clientOriginal == null || parent.clientDraft == null) return
+        manager = ProjectManager(parent = parent).also { it.edit(null) }
+    }
+
     fun backFromProjects() {
         val editor = manager ?: return
         if (editor.saving) return
         editor.error = null
         when {
             editor.tickets != null -> if (!checkNotNull(editor.tickets).back()) editor.tickets = null
+            editor.parent != null -> manager = editor.parent
             editor.clientDraft != null -> editor.clientDraft = null
             editor.showClients -> editor.showClients = false
             editor.draft != null && !editor.fromPalette -> editor.change(null)
@@ -149,7 +156,7 @@ internal class WorkingTimeline(
     fun saveTicket(remove: Boolean) {
         val editor = manager ?: return
         val directory = editor.tickets ?: return
-        val project = editor.original ?: return
+        val client = editor.clientOriginal ?: return
         val timeline = day ?: return
         if (editor.saving || !editable) return
         val ticket = if (remove) directory.selected ?: return else directory.newTicket(timeline.book) ?: return
@@ -159,7 +166,7 @@ internal class WorkingTimeline(
         directory.pending = ticket
         directory.error = null
         editor.deleting = remove
-        saveCatalogue(editor) { (store as TicketStore).changeTicket(project, ticket, remove, protectedIds) }
+        saveCatalogue(editor) { (store as TicketStore).changeTicket(client, ticket, remove, protectedIds) }
     }
 
     private fun saveCatalogue(editor: ProjectManager, write: suspend () -> Unit) {
@@ -210,7 +217,10 @@ internal class WorkingTimeline(
             if (actual == expected) {
                 editor.clientDraft = null
                 editor.clientQuery = ""
-                if (editor.draft != null && actual != null) editor.selectClient(actual)
+                editor.draft?.let { project ->
+                    if (editor.clientOriginal == null && actual != null) editor.selectClient(actual)
+                    else if (project.client?.id == client.id) editor.change(project.copy(client = actual))
+                }
             } else {
                 editor.error = if (editor.deleting) CatalogueError("Cannot remove client. Check linked projects and tickets.", CatalogueField.RemoveClient)
                     else CatalogueError("Couldn’t save client. Retry or reopen to review changes.", CatalogueField.Form)
@@ -221,7 +231,7 @@ internal class WorkingTimeline(
         val next = checkNotNull(editor.draft).normalised(editor.original)
         when (latest.projects.find { it.id == next.id }) {
             next -> {
-                if (editor.fromPalette) manager = null else editor.change(null)
+                if (editor.parent != null || editor.fromPalette) manager = editor.parent else editor.change(null)
                 editor.query = ""
                 if (latest.projects.none { it.client == null }) editor.needsClient = false
             }

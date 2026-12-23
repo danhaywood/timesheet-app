@@ -124,26 +124,20 @@ private fun ProjectForm(project: Project, manager: ProjectManager) {
             Text("Changing the colour updates earlier days too.",
                 style = MaterialTheme.typography.bodySmall)
         }
-        val owner = manager.original?.client
+        val owner = manager.original?.client ?: manager.parent?.clientOriginal
         if (owner == null) {
             OutlinedButton(onClick = manager::openClients, enabled = enabled,
                 modifier = Modifier.fillMaxWidth().testTag("projectClient")) {
                 Text(project.client?.let { "Client · ${it.name}" } ?: "Choose client (required)")
             }
             CatalogueWarning(manager.error, CatalogueField.Client)
-            Text("Save the project with a client to manage tickets.", style = MaterialTheme.typography.bodySmall)
             Text("Once saved, the client is permanent.", style = MaterialTheme.typography.bodySmall)
         } else {
             Text("Client · ${owner.name}", Modifier.testTag("projectClient"))
             CatalogueWarning(manager.error, CatalogueField.Client)
-            Text("For another client, create a new project. You can deactivate this one.",
+            Text(if (manager.parent != null) "Once saved, the client is permanent."
+                else "For another client, create a new project. You can deactivate this one.",
                 style = MaterialTheme.typography.bodySmall)
-        }
-        if (owner != null) {
-            OutlinedButton(onClick = { manager.tickets = TicketDirectory(owner) },
-                enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("projectTickets")) {
-                Text("Tickets · ${owner.name}")
-            }
         }
         ProjectColour(project, enabled) { manager.change(project.copy(argb = it)) }
         OutlinedTextField(project.description.orEmpty(), {

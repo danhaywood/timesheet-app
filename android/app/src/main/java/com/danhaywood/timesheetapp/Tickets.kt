@@ -20,6 +20,10 @@ internal data class Ticket(
     fun canonical(): Ticket = copy(number = number.ticketKey()).also { require(it.number.length <= 255) }
 }
 
+// Fixed-width local times sort chronologically, with unscheduled work below midnight.
+internal fun usageStamp(date: String, minute: Int?) =
+    date + (minute?.toString()?.padStart(4, '0') ?: "----")
+
 internal data class TicketLink(val ticketId: UUID)
 
 // Keep the displayed day out of the stored ranking so that Undo can expose an earlier use.
@@ -34,16 +38,28 @@ internal data class TicketBook(
         }.sortedBy { it.key }
     }
 
-    fun recent(draft: Allocation, date: LocalDate, entries: List<Allocation>): List<Ticket> {
+    fun recent(draft: Allocation, date: LocalDate, entries: List<Allocation>): List<Ticket> =
+        ranked(draft.project.client?.id, date, entries, emptyList(), draft.links.map { it.ticketId }.toSet()).take(3)
+
+    fun recentForClient(client: Client, date: LocalDate, day: TimelineDay): List<Ticket> =
+        ranked(client.id, date, day.entries, day.context.hidden, emptySet()).take(10)
+
+    private fun ranked(clientId: UUID?, date: LocalDate, entries: List<Allocation>,
+        hidden: List<AllocationRow>, excluded: Set<UUID>): List<Ticket> {
         val last = otherUses.toMutableMap()
         for (entry in entries) {
-            val stamp = date.toString() + entry.start.toString().padStart(4, '0')
+            val stamp = usageStamp(date.toString(), entry.start)
             for (link in entry.links) last.merge(link.ticketId, stamp, ::maxOf)
         }
-        val selected = draft.links.map { it.ticketId }.toSet()
+        if (hidden.isNotEmpty()) {
+            val byNumber = tickets.values.associateBy { it.number }
+            for (row in hidden) for (number in row.ticketNumbers.readNumbers()) {
+                last.merge(byNumber.getValue(number).id, row.usageStamp(), ::maxOf)
+            }
+        }
         return tickets.values.filter {
-            it.clientId == draft.project.client?.id && it.id in last && it.id !in selected
-        }.sortedWith(compareByDescending<Ticket> { last[it.id] }.thenBy { it.key }).take(3)
+            it.clientId == clientId && it.id in last && it.id !in excluded
+        }.sortedWith(compareByDescending<Ticket> { last[it.id] }.thenBy { it.number })
     }
 
     fun updated(changes: Collection<Ticket>): TicketBook {
