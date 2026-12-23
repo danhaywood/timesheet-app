@@ -2,7 +2,12 @@
 # Run from the deployment clone as the SDKMAN user.
 set -euo pipefail
 die() { echo "$*" >&2; exit 1; }
-(( EUID != 0 && $# == 0 )) || die "Run backend/deploy/build.sh without sudo or arguments."
+(( EUID != 0 )) || die "Run backend/deploy/build.sh without sudo."
+if (( $# )); then
+    [[ $# == 1 && $1 == --skip-tests ]] || die "Usage: backend/deploy/build.sh [--skip-tests]"
+    echo "Skipping Maven test execution for this build."
+    set -- -DskipTests
+fi
 cd "$(dirname "$0")/../.."
 rev=$(git rev-parse HEAD)
 release="/opt/timesheet/releases/$rev"
@@ -16,7 +21,7 @@ check_checkout() {
 }
 check_checkout
 [[ ! -e $release && ! -L $release ]] || die "Release already exists: $release"
-mvn -B -f backend/pom.xml -Peditor clean verify
+mvn -B -f backend/pom.xml -Peditor "$@" clean verify
 check_checkout
 jars=(backend/webapp/target/*-exec.jar)
 [[ ${#jars[@]} == 1 && -s ${jars[0]} ]] || die "Expected exactly one executable JAR."

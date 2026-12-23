@@ -8,15 +8,9 @@ listener=$(ss -H -ltn 'sport = :8080' | awk '{print $4}')
 [[ $listener == 127.0.0.1:8080 ]] || die "Expected only 127.0.0.1:8080. Check step 6."
 curl --noproxy '*' -fsS --max-time 10 http://127.0.0.1:8080/ | grep 'href="/timesheet/index.html"' >/dev/null ||
     die "The editor is unavailable. Check the service journal."
-origin=$(tailscale status --json | python3 -c '
-import json, sys
-status = json.load(sys.stdin)
-name = status["Self"]["DNSName"].rstrip(".")
-if status["BackendState"] != "Running" or not name.endswith(".ts.net"):
-    sys.exit("Check Tailscale and MagicDNS.")
-print("https://" + name)')
+origin=$("$(dirname "$0")/tailscale-origin.sh")
 grep -Fxq "TIMESHEET_SERVE_ORIGIN=$origin" /etc/timesheet/access.env ||
-    die "Configured origin differs from $origin. Review step 3."
+    die "Configured origin differs from $origin. Review /etc/timesheet/access.env and restart the service after correcting the origin."
 tailscale serve status --json | python3 -c '
 import json, sys
 if json.load(sys.stdin) not in ({}, None):
