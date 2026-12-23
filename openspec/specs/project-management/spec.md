@@ -4,11 +4,11 @@
 
 Manage the project palette offline and find projects by familiar names while preserving earlier work.
 ## Requirements
-
 ### Requirement: Manage projects offline
 
 The working timeline SHALL provide access to a flat list of active and inactive projects in airplane mode.
-The user SHALL select a client and code at creation and be able to edit the project name, colour and optional description.
+The user SHALL select a client and code at creation and be able to edit the colour and optional description.
+The editor SHALL use the project code as its only project label and omit the project name field.
 The store SHALL reject changes to a saved code and the editor SHALL show it read-only.
 The editor SHALL replace alias controls with a description that preserves case, punctuation and line breaks and treats blank input as absent.
 It SHALL display uppercase codes during typing and paste and bring errors into view beside the affected controls.
@@ -35,31 +35,12 @@ Scrolling, dragging and interrupted presses SHALL retain their existing behaviou
 - **AND** existing projects retain their order and no alias fields appear
 
 #### Scenario: Cancel a correction
-- **WHEN** the user changes a description, name and colour and cancels the project
+- **WHEN** the user changes a description and colour and cancels the project
 - **THEN** the palette, saved entries and project details retain the previous values
 
 #### Scenario: Clear a description
 - **WHEN** the user saves a whitespace-only description on an existing project
 - **THEN** the project reopens with an empty description and existing activity notes are unchanged
-
-### Requirement: Find a project by a familiar name
-
-Project codes SHALL remain nonblank, globally unique across active and inactive projects after whitespace cleaning, locale-independent uppercasing and lowercase key comparison, and limited to 100 UTF-16 units after conversion.
-Search SHALL match portions of codes and descriptions ignoring case and surrounding or repeated whitespace.
-Descriptions SHALL be allowed to repeat.
-The manager SHALL show each match once with its status, require explicit selection and exclude hidden aliases from search and validation.
-
-#### Scenario: Find two similarly described projects
-- **WHEN** active TDA1 and inactive TDA2 both have the description “DSP support” and the user searches for “ dsp  SUPPORT ”
-- **THEN** each appears once with its status and neither is automatically selected
-
-#### Scenario: Reject a duplicate
-- **WHEN** inactive STRASSE exists and the user submits “ Straße ” for another client
-- **THEN** the duplicate warning appears by the project code and the draft is retained
-
-#### Scenario: Ignore hidden aliases
-- **WHEN** a retained alias is the only occurrence of “Northern” and the user searches for Northern
-- **THEN** the hidden alias creates no match and does not prevent another project using the available code NORTHERN
 
 ### Requirement: Retire and restore a project
 The user SHALL be able to deactivate and reactivate any project while retaining its identity, aliases and palette position.
@@ -77,7 +58,7 @@ The manager SHALL remain reachable when there are no active projects.
 ### Requirement: Select one client for every project save
 
 The offline editor and store SHALL require exactly one existing client on create and edit, including inactive projects.
-For creation and an unresolved legacy project the editor SHALL allow explicit selection, normalised substring search and inline client creation without losing the draft.
+For creation from the general project list and an unresolved legacy project the editor SHALL allow explicit selection, normalised substring search and inline client creation without losing the draft.
 The editor SHALL explain before saving that client selection is permanent.
 Once assigned, the editor SHALL show the current client name read-only and explain how to use another project for future work.
 The store SHALL reject clearing or replacing that client code regardless of activity, ticket or session history.
@@ -90,7 +71,7 @@ Cancelling or failing a save SHALL preserve the previous assignment.
 - **AND** selecting DSP allows TDA3 to be saved and reopened offline with DSP selected
 
 #### Scenario: Add a client inline
-- **WHEN** the user enters a project name, colour and description, then adds and saves Acme in the picker
+- **WHEN** the user enters a project code, colour and description, then adds and saves Acme in the picker
 - **THEN** the draft retains those fields and selects Acme
 - **AND** cancelling the project leaves Acme available with no project created
 
@@ -133,3 +114,26 @@ Invalid input SHALL show an inline error and prevent acceptance.
 #### Scenario: Correct invalid RGB
 - **WHEN** the user enters #GG0000
 - **THEN** the field explains the required format and the current colour stays unchanged
+
+### Requirement: Find a project by a code or description
+
+Project codes SHALL remain nonblank, globally unique across active and inactive projects after whitespace cleaning, locale-independent uppercasing and lowercase key comparison, and limited to 100 UTF-16 units after conversion.
+Search SHALL match portions of codes and descriptions ignoring case and surrounding or repeated whitespace.
+Descriptions SHALL be allowed to repeat.
+The manager SHALL show each match once with its status, require explicit selection and exclude legacy names and hidden aliases from search and validation.
+
+#### Scenario: Find two similarly described projects
+- **WHEN** active TDA1 and inactive TDA2 both have the description “DSP support” and the user searches for “ dsp  SUPPORT ”
+- **THEN** each appears once with its status and neither is automatically selected
+
+#### Scenario: Reject a duplicate
+- **WHEN** inactive STRASSE exists and the user submits “ Straße ” for another client
+- **THEN** the duplicate warning appears by the project code and the draft is retained
+
+#### Scenario: Ignore hidden aliases
+- **WHEN** a retained alias is the only occurrence of “Northern” and the user searches for Northern
+- **THEN** the hidden alias creates no match and does not prevent another project using the available code NORTHERN
+
+#### Scenario: Search after upgrading
+- **WHEN** TDA1 has the legacy name Mercury and Mercury occurs nowhere in its code or description
+- **THEN** searching Mercury omits TDA1 and searching TDA1 shows it once by code

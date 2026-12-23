@@ -4,7 +4,6 @@
 
 Review saved time offline for the previous or current calendar month by client and project.
 ## Requirements
-
 ### Requirement: Choose the reporting month offline
 
 Opening Totals from the working timeline SHALL default to the previous local calendar month and the By client view.
@@ -26,11 +25,11 @@ Reviewing totals SHALL leave the selected day, visible time, zoom, palette place
 By project SHALL show one row per project code with recorded time in the selected month and the sum of all rows.
 Each committed allocation SHALL contribute its exclusive end minute minus start minute exactly once to its recorded local month.
 The calculation SHALL exclude gaps, drafts, previews and failed writes.
-The report SHALL include active and inactive projects with their current names and indicate inactive status in text.
+Both views SHALL label each included project by code in visible and accessible text and indicate inactive status in text.
 
 #### Scenario: Count time across days and exclude breaks
 - **WHEN** Alpha has entries at 09:00–10:00 and 10:15–11:00 on one day and 30m on another day of the same month
-- **THEN** its single row shows 2h 15m even after the project is renamed and deactivated
+- **THEN** its single row shows 2h 15m even after the project is deactivated
 
 #### Scenario: Include the final leap day slot
 - **WHEN** one entry occupies 23:45–24:00 on 29 February 2028 and another occupies 05:00–05:30 on 1 March

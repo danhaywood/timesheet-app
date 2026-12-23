@@ -3,9 +3,7 @@
 ## Purpose
 
 Record globally unique ticket numbers for the activity’s client offline while counting each activity’s duration once.
-
 ## Requirements
-
 ### Requirement: Identify tickets within a client
 
 Each ticket SHALL belong permanently to exactly one client code and use its globally unique immutable number as identity.
@@ -82,23 +80,6 @@ Saving shared details alone SHALL preserve both activity history stacks.
 - **THEN** TDA2 shows the same details while both activity notes and unrelated tickets remain unchanged
 - **AND** cancelling a later title change preserves the saved title
 
-### Requirement: Manage client tickets from project details
-
-Saved active and inactive projects SHALL expose the full ticket catalogue of their committed client by name, including unused tickets.
-New and unresolved projects SHALL explain that the project needs a saved client before accessing tickets.
-The user SHALL be able to search by number or title, inspect details and create a ticket by number alone or with optional title and description.
-The editor SHALL apply the activity picker's uppercase input, inline validation and global uniqueness rules.
-Ticket actions SHALL preserve the project draft and remain committed independently of project cancellation.
-
-#### Scenario: Prepare a ticket without a booking
-- **WHEN** the user opens TDA1, edits its description, saves wi#0012 with title “Estimate Straße” under DSP tickets and returns
-- **THEN** the unsaved project description is still present and no activity or link was created
-- **AND** after cancelling the project, TDA2 and its activity picker find WI#0012 by title while ECP cannot see the DSP ticket
-
-#### Scenario: Reuse a number
-- **WHEN** the user tries to create an existing DSP number through another DSP project
-- **THEN** the editor identifies the existing ticket beside the number and prevents duplicate creation
-
 ### Requirement: Protect shared tickets during explicit deletion
 
 Delete SHALL be available only for a ticket unused across all dates and projects of its client and absent from open drafts and all Undo and Redo steps.
@@ -106,7 +87,7 @@ The interface SHALL explain blocked deletion beside the action.
 Removing a tag or deleting an activity SHALL continue to retain the ticket.
 
 #### Scenario: Protect historical work
-- **WHEN** an inactive TDA2 has an activity last month linked to a ticket viewed from TDA1
+- **WHEN** an inactive TDA2 has an activity last month linked to a ticket viewed from DSP client details
 - **THEN** Delete is unavailable and the activity and its link are unchanged
 
 #### Scenario: Protect transient references
@@ -114,8 +95,8 @@ Removing a tag or deleting an activity SHALL continue to retain the ticket.
 - **THEN** deletion is blocked and the draft or relevant history step remains usable
 
 #### Scenario: Delete an unused ticket
-- **WHEN** an unused DSP ticket is deleted through TDA1
-- **THEN** it disappears from TDA2 and the activity picker after restart
+- **WHEN** an unused DSP ticket is deleted through DSP client details
+- **THEN** it disappears from the DSP catalogue and the activity picker after restart
 - **AND** unrelated tickets and all activity history remain intact
 
 ### Requirement: Canonical activity membership
@@ -130,3 +111,24 @@ They SHALL reject missing, duplicate, blank, comma-containing or incompatible in
 #### Scenario: Reject invalid tokens
 - **WHEN** one supplied number contains a comma or two supplied numbers normalise to the same value
 - **THEN** the entire save fails without altering previously stored details or membership
+
+### Requirement: Manage tickets from client details
+
+A saved client SHALL show up to ten distinct tickets most recently used on its saved activities across all dates and projects.
+Order SHALL be descending by latest local date and start time, with unscheduled uses last on their date and ties by ascending ticket number.
+View all SHALL open the full client catalogue with search by number or title, inspection and creation by number with optional title and description.
+The editor SHALL enforce existing prefix, uppercase, inline validation and global uniqueness rules.
+Project details SHALL omit ticket management and activity editing SHALL retain its ticket picker.
+
+#### Scenario: Browse recent and older work
+- **WHEN** DSP has twelve used tickets, repeated uses of one ticket, an unused ticket and a newer booking for another client
+- **THEN** the DSP page shows its ten most recently used tickets once each and View all includes all thirteen DSP tickets
+
+#### Scenario: Prepare a ticket before the first project
+- **WHEN** a user edits a saved client with no projects, opens View all and saves an unused ticket
+- **THEN** the client draft survives and cancelling that draft leaves the ticket committed without creating a booking
+- **AND** attempting the same number for a different client shows a duplicate warning
+
+#### Scenario: Open a project
+- **WHEN** the user opens a new, active or inactive project
+- **THEN** the editor has no ticket list or ticket management action
