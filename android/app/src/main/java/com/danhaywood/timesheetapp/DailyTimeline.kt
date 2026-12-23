@@ -155,7 +155,7 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
                     gestures.dismiss()
                     day.redo()
                 }) { Icon(painterResource(R.drawable.ic_redo), "Redo") }
-                AboutButton(enabled = !gestures.touching && gestures.editing == null)
+                AboutButton(screen?.connection, enabled = !gestures.touching && gestures.editing == null)
             }
         }
         if (screen == null) Row(verticalAlignment = Alignment.CenterVertically) {

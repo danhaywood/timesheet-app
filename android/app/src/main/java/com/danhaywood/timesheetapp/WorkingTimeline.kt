@@ -18,6 +18,7 @@ private data class Edit(val before: DaySnapshot, val next: List<Allocation>, val
 internal class WorkingTimeline(
     private val store: DayStore,
     private val scope: CoroutineScope,
+    val connection: BackendConnection? = null,
     private val clock: () -> Clock = { Clock.systemDefaultZone() }
 ) {
     var today by mutableStateOf(LocalDate.now(clock()))

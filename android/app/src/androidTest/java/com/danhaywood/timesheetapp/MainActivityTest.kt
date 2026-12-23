@@ -24,6 +24,7 @@ class MainActivityTest {
         ActivityScenario.launch<MainActivity>(intent).use {
             compose.onNodeWithContentDescription("Zoom in").performClick()
             compose.onNodeWithContentDescription("About").performClick()
+            compose.onNodeWithText("Connection").assertDoesNotExist()
             compose.onNodeWithText("Version ${info.versionName} (${info.longVersionCode})").assertIsDisplayed()
             compose.onNodeWithText("Build type · debug").assertIsDisplayed()
             compose.onNodeWithText("Installed · ", substring = true).assertIsDisplayed()

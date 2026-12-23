@@ -37,12 +37,17 @@ private fun apkId(path: String): String {
 }
 
 @Composable
-internal fun AboutButton(enabled: Boolean) {
+internal fun AboutButton(connection: BackendConnection?, enabled: Boolean) {
     var open by rememberSaveable { mutableStateOf(false) }
     IconButton(onClick = { open = true }, enabled = enabled) {
         Icon(painterResource(R.drawable.ic_info), "About")
     }
+    var showConnection by rememberSaveable { mutableStateOf(false) }
     if (!open) return
+    if (showConnection && connection != null) {
+        ConnectionDialog(connection) { showConnection = false }
+        return
+    }
 
     val context = LocalContext.current
     val installed = remember(context) {
@@ -72,6 +77,9 @@ internal fun AboutButton(enabled: Boolean) {
                     Text("APK ID · $id")
                 }
             }
+        },
+        dismissButton = {
+            if (connection != null) TextButton(onClick = { showConnection = true }) { Text("Connection") }
         },
         confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } }
     )

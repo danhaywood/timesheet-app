@@ -24,7 +24,12 @@ import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
 
 internal class TimelineViewModel(application: Application) : AndroidViewModel(application) {
     private val database = TimesheetDatabase.open(application, "timesheet-identity.db")
-    val screen = WorkingTimeline(RoomDayStore(database), viewModelScope)
+    private val connection = BackendConnection(
+        viewModelScope,
+        ConnectionFile(application.noBackupFilesDir.resolve("backend-connection")),
+        database.identities()::ownerIds
+    )
+    val screen = WorkingTimeline(RoomDayStore(database), viewModelScope, connection)
 
     override fun onCleared() {
         database.close()
