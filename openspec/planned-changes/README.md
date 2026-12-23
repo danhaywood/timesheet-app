@@ -108,7 +108,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **24c.6** [Introduce owner-scoped mobile authentication](../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.6a** [Make all clients available to authenticated mobile reads by default](../changes/archive/2026-12-23-simplify-mobile-access/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.7a** [Check the Android connection to the backend](../changes/archive/2026-12-23-connect-android-to-backend/proposal.md) (completed 2026-12-23)
-- **24c.7b** Preview a read-only server week on Android
+- **24c.7b** [Preview a read-only server week on Android](../changes/preview-android-server-week/proposal.md) (active proposal)
 - **24c.7c** Compare local and server records before the first sync
 - **24d** [Upload edits and synchronise incremental changes](sync-android-edits/proposal.md)
 - **24e** [Resolve conflicts and synchronise in the background](resolve-sync-conflicts/proposal.md)
