@@ -183,6 +183,8 @@ Use device addresses to distinguish the Pixel from the MacBook.
 The mini can reply to requests but cannot initiate connections to the Pixel or MacBook over Tailscale.
 These rules apply to the tailnet only.
 They leave ordinary LAN access and the mini’s outbound Internet access unchanged.
+The MacBook’s `/etc/hosts` maps `dans-mac-mini-ubuntu` to the mini’s LAN address `192.168.68.53`.
+Use the mini’s Tailscale address `100.69.13.119` in the policy below.
 
 **Mac browser** — check the addresses below against the [Machines page](https://login.tailscale.com/admin/machines) and confirm the mini is unshared.
 Keep a working LAN SSH session open while you change the policy.
@@ -339,18 +341,23 @@ curl -sS -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
   --data '{}' http://127.0.0.1:8080/graphql
 ```
 
-Expect an active service, only `127.0.0.1:8080`, a nonempty database file, an editor link and HTTP 401.
-If the listener shows `0.0.0.0`, `*` or `[::]`, stop the service and investigate overrides before continuing.
+Expect an active service, a nonempty database file, an editor link and HTTP 401.
+Check the **Local Address:Port** column for exactly one listener, either `127.0.0.1:8080` or its IPv4-mapped IPv6 form `[::ffff:127.0.0.1]:8080`.
+A wildcard in the **Peer Address:Port** column is normal for a listening socket.
+If the local address is anything else or additional listeners appear on port 8080, stop the service and investigate before continuing.
 
-**Mac** — replace the example LAN address with the mini’s actual LAN address.
-Both connections must fail without an HTTP response, even a 401.
-Also check the router for port forwarding and public IPv6 exposure.
-From outside the LAN with Tailscale disconnected verify the application cannot be reached on the mini’s public route on ports 443 or 8080.
+**MacBook** — with the MacBook on the same LAN as the mini and Tailscale connected, check both [mini addresses from step 3](#3-restrict-who-can-connect).
+The first command uses the LAN and the second uses Tailscale.
 
 ```sh
-curl --connect-timeout 4 http://192.168.1.25:8080/
-curl --connect-timeout 4 http://100.69.13.119:8080/
+curl --noproxy '*' --connect-timeout 4 http://192.168.68.53:8080/
+curl --noproxy '*' --connect-timeout 4 http://100.69.13.119:8080/
 ```
+
+Expect a refused connection or timeout for each command.
+If either returns any HTTP response, including 401, stop and investigate before enabling Serve.
+Also check the router for port forwarding and public IPv6 exposure.
+From outside the LAN with Tailscale disconnected verify the application cannot be reached on the mini’s public route on ports 443 or 8080.
 
 ## 7. Publish private HTTPS and verify the boundary
 
