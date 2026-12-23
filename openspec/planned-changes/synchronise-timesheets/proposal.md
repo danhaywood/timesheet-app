@@ -24,7 +24,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - **24c.5** [Align Android storage and editing with the contract](../../changes/archive/2026-12-22-align-android-timesheet-domain/proposal.md) on `main` (completed 2026-12-22)
 - **24c.5a** [Simplify timesheet identity and ticket capture](../../changes/archive/2026-12-23-simplify-timesheet-identity/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.6** [Introduce owner-scoped mobile authentication](../../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) on `backend` (completed 2026-12-23)
-- **24c.7** [Connect Android and download a read-only week](../../changes/connect-android-read-only/proposal.md) on `main` (active proposal)
+- **24c.7** [Connect Android and download a read-only week](../connect-android-read-only/proposal.md) on `main` (deferred)
 - 24d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)
 - 24e — [Resolve conflicts and synchronise in the background](../resolve-sync-conflicts/proposal.md)
 
@@ -33,6 +33,8 @@ The [trial results](../../../contract/graphql-trial/README.md) support generated
 After 24c.3, Compose Web adoption (24c.4) and Android alignment (24c.5) can proceed in parallel.
 Mobile authentication (24c.6) adds a read-only MyWeek operation for Dan through Tailscale Serve.
 The first Android connection (24c.7) requires the Android mappings and mobile authentication.
+The Android preview (24c.7) is deferred.
+Revisit its design against the 24c.5a business keys and 24c.6 mobile contract before implementation.
 Uploads remain in 24d.
 
 ## End-to-end scope
