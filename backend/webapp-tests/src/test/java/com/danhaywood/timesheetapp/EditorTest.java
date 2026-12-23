@@ -95,6 +95,24 @@ class EditorTest {
         }
     }
 
+    @Test void serveHeadersCannotEnableMobileOrReplaceBrowserAuthentication() throws Exception {
+        var body = WeeklyEditor.JSON.writeValueAsString(Map.of("query", EditorAccess.OWNERS));
+        try (var browser = login(); var anonymous = HttpClient.newHttpClient()) {
+            var request = HttpRequest.newBuilder(URI.create(root() + "/graphql"))
+                    .headers("Content-Type", "application/json", "Tailscale-User-Login", "dan@example.org",
+                            "Origin", root(), "X-Timesheet", "1")
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+            assertThat(anonymous.send(request, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(401);
+            assertThat(browser.send(request, HttpResponse.BodyHandlers.ofString()).body()).contains("Dan", "Seb");
+            var mobile = HttpRequest.newBuilder(request.uri())
+                    .headers("Content-Type", "application/json", "Tailscale-User-Login", "dan@example.org",
+                            "X-Timesheet-Mobile", "1")
+                    .POST(HttpRequest.BodyPublishers.ofFile(java.nio.file.Path.of("../../contract/graphql/samples/mobile.apollo.json")))
+                    .build();
+            assertThat(anonymous.send(mobile, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(403);
+        }
+    }
+
     @Test void authenticatedWeek() throws Exception {
         String input = "{\"monday\":\"2026-12-14\"}";
         try (var anonymous = HttpClient.newHttpClient(); var client = login()) {

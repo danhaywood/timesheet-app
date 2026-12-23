@@ -74,6 +74,7 @@ class PersistedWeekTest {
         assertThat(schema).contains("typedWeek(monday: String!, owner: String!)").doesNotContain("trial_", "week(request: String!");
         snapshot("schema.graphqls", schema);
         snapshot("TypedWeek.graphql", EditorAccess.TYPED_WEEK);
+        snapshot("MyWeek.graphql", EditorAccess.MY_WEEK);
     }
 
     private ObjectNode request(String owner, String monday) {

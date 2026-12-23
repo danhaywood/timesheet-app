@@ -23,7 +23,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - **24c.4** [Adopt generated read models in Compose Web](../../changes/archive/2026-12-22-adopt-shared-dtos-in-web/proposal.md) on `backend` (completed 2026-12-22)
 - **24c.5** [Align Android storage and editing with the contract](../../changes/archive/2026-12-22-align-android-timesheet-domain/proposal.md) on `main` (completed 2026-12-22)
 - **24c.5a** [Simplify timesheet identity and ticket capture](../../changes/archive/2026-12-23-simplify-timesheet-identity/proposal.md) on `backend` (completed 2026-12-23)
-- **24c.6** [Introduce owner-scoped mobile authentication](../introduce-mobile-authentication/proposal.md) on `backend`
+- **24c.6** [Introduce owner-scoped mobile authentication](../../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.7** [Connect Android and download a read-only week](../connect-android-read-only/proposal.md) on `main`
 - 24d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)
 - 24e — [Resolve conflicts and synchronise in the background](../resolve-sync-conflicts/proposal.md)
@@ -31,7 +31,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 The [trial results](../../../contract/graphql-trial/README.md) support generated read models and explicit write commands.
 24c.2 publishes the database-backed query, reviewed schema and example responses consumed by 24c.3.
 After 24c.3, Compose Web adoption (24c.4) and Android alignment (24c.5) can proceed in parallel.
-Mobile authentication (24c.6) restricts the 24c.2 query to Dan on the phone.
+Mobile authentication (24c.6) adds a read-only MyWeek operation for Dan through Tailscale Serve.
 The first Android connection (24c.7) requires the Android mappings and mobile authentication.
 Uploads remain in 24d.
 

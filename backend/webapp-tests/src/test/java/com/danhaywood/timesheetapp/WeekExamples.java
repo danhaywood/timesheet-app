@@ -36,8 +36,11 @@ final class WeekExamples {
         return identified(n, new Ticket(client, number).describe("Review", "Review café rota"));
     }
 
-    static void persist(EntityManager em) {
+    static void persist(EntityManager em) { persist(em, null); }
+
+    static void persist(EntityManager em, String login) {
         var dan = identified(1, new TimesheetOwner("Dan", new BigDecimal("0.25")));
+        dan.assignTailscaleLogin(login);
         var seb = identified(50, new TimesheetOwner("Seb", new BigDecimal("0.50")));
         var andi = identified(40, TimesheetOwner.wholeMinutes("Andi"));
         var dsp = identified(2, new Client("DSP", true, Client.TicketPolicy.ITEMISED));

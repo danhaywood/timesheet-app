@@ -16,6 +16,10 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.ContentCachingRequestWrapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.databind.DeserializationFeature;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.graphql.server.*;
 import reactor.core.publisher.Mono;
@@ -50,11 +54,70 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
               }
             }
             """;
+    static final String MY_WEEK = TYPED_WEEK
+            .replace("TypedWeek($owner: String!, ", "MyWeek(")
+            .replace("typedWeek(owner: $owner, ", "typedWeek: myWeek(");
+    private static final String MOBILE_DOCUMENT = compact(MY_WEEK);
+    private static final String MOBILE = "X-Timesheet-Mobile";
+    private static final String IDENTITY = "Tailscale-User-Login";
     private static final String TYPED_DOCUMENT = compact(TYPED_WEEK);
     static final String OPERATOR = EditorAccess.class.getName();
+    private static final JsonMapper ENVELOPE = JsonMapper.builder()
+            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private final HttpServletRequest request;
+    private final MobileAccess mobile;
 
-    public EditorAccess(HttpServletRequest request) { this.request = request; }
+    public EditorAccess(HttpServletRequest request, MobileAccess mobile) {
+        this.request = request;
+        this.mobile = mobile;
+    }
+
+    private static boolean single(HttpServletRequest req, String name, String value) {
+        return Collections.list(req.getHeaders(name)).equals(java.util.List.of(value));
+    }
+
+    private static boolean loopback(HttpServletRequest req) {
+        // ForwardedHeaderFilter can replace the peer with a forwarded address.
+        ServletRequest peer = req;
+        while (peer instanceof ServletRequestWrapper wrapper) peer = wrapper.getRequest();
+        return "127.0.0.1".equals(peer.getRemoteAddr()) || "0:0:0:0:0:0:0:1".equals(peer.getRemoteAddr());
+    }
+
+    private void mobileRequest(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws IOException, ServletException {
+        res.setHeader("Cache-Control", "no-store");
+        if (!mobile.enabled() || !loopback(req) || !"/graphql".equals(req.getRequestURI())
+                || !"POST".equals(req.getMethod()) || req.getQueryString() != null
+                || !single(req, MOBILE, "1") || req.getHeader("X-Timesheet") != null
+                || req.getHeader("Origin") != null || req.getHeader("Cookie") != null
+                || req.getHeader("Authorization") != null || req.getRequestedSessionId() != null
+                || req.getContentType() == null
+                || !"application/json".equalsIgnoreCase(req.getContentType().split(";", 2)[0].trim())) {
+            res.setStatus(403);
+            return;
+        }
+        var login = req.getHeader(IDENTITY);
+        if (login == null || login.isBlank()) { res.setStatus(401); return; }
+        if (!single(req, IDENTITY, login)) { res.setStatus(403); return; }
+        // Spring GraphQL discards unknown envelope fields before the operation interceptor.
+        var body = new ContentCachingRequestWrapper(req, 16385);
+        req.setAttribute(MOBILE, body);
+        chain.doFilter(body, res);
+    }
+
+    private boolean mobileEnvelope() {
+        if (!(request.getAttribute(MOBILE) instanceof ContentCachingRequestWrapper body)) return false;
+        var bytes = body.getContentAsByteArray();
+        if (bytes.length > 16384) return false;
+        try {
+            var json = ENVELOPE.readTree(bytes);
+            return json.isObject() && json.size() == 3 && json.has("operationName")
+                    && json.has("variables") && json.has("query");
+        } catch (tools.jackson.core.JacksonException invalid) {
+            return false;
+        }
+    }
 
     // The SimpleRealm configured by this application has exactly one operator.
     private static boolean signedIn(HttpServletRequest req) {
@@ -66,6 +129,10 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
 
     @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
+        if (req.getHeader(MOBILE) != null) {
+            mobileRequest(req, res, chain);
+            return;
+        }
         String path = req.getServletPath();
         // The Wicket sign-in form can save a remember-me cookie even with its checkbox hidden.
         if (path.startsWith("/wicket")) {
@@ -111,12 +178,13 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
         chain.doFilter(req, res);
     }
 
-    private static boolean allowed(HttpServletRequest req) {
+    private boolean allowed(HttpServletRequest req) {
         // Browser requests require a custom header and an exact same-origin POST.
         var origin = req.getHeader("Origin");
         String url = req.getRequestURL().toString();
         return "POST".equals(req.getMethod()) && "1".equals(req.getHeader("X-Timesheet"))
-                && origin != null && url.equals(origin + req.getRequestURI());
+                && origin != null && single(req, "Origin", origin)
+                && (mobile.origin.isEmpty() ? url.equals(origin + req.getRequestURI()) : mobile.origin.equals(origin));
     }
 
     // Allow comments and formatting from GraphiQL without accepting other selections or actions.
@@ -150,6 +218,23 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
     }
 
     @Override public Mono<WebGraphQlResponse> intercept(WebGraphQlRequest graph, Chain chain) {
+        if (request.getHeader(MOBILE) != null) {
+            try {
+                var monday = graph.getVariables().get("monday");
+                if (!mobileEnvelope() || !graph.getExtensions().isEmpty()
+                        || !"MyWeek".equals(graph.getOperationName()) || graph.getDocument().length() > 4096
+                        || !MOBILE_DOCUMENT.equals(compact(graph.getDocument()))
+                        || graph.getVariables().size() != 1 || !(monday instanceof String date)
+                        || date.length() != 10 || LocalDate.parse(date).getDayOfWeek() != DayOfWeek.MONDAY)
+                    return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
+                var grant = mobile.resolve(request.getHeader(IDENTITY));
+                graph.configureExecutionInput((original, builder) -> builder.graphQLContext(ctx ->
+                        ctx.put(OPERATOR, UserMemento.ofNameAndRoleNames(grant.principal(), "mobile"))).build());
+            } catch (graphql.parser.InvalidSyntaxException | SecurityException | IllegalArgumentException | DateTimeParseException invalid) {
+                return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
+            }
+            return chain.next(graph);
+        }
         if (!signedIn(request) || !allowed(request)
                 || !permittedOperation(graph))
             return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));

@@ -14,6 +14,13 @@ class RequestsTest {
                 expected.getValue("query").jsonPrimitive.content.parseAsGQLDocument().getOrThrow().toUtf8()
     }
 
+    @Test fun approvedMobileRequest() {
+        val approved = Json.parseToJsonElement(samples.getValue("mobile.request.json")).jsonObject
+        val body = MyWeekRequest("2026-12-14").body()
+        assertTrue(matches(Json.parseToJsonElement(body).jsonObject, approved))
+        assertEquals(samples.getValue("mobile.apollo.json").trimEnd(), body)
+    }
+
     @Test fun approvedRequests() {
         for (owner in listOf("dan", "andi", "seb")) {
             val approved = Json.parseToJsonElement(samples.getValue("$owner.request.json")).jsonObject

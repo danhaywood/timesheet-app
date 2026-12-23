@@ -11,7 +11,7 @@ The current Wicket operator signs in before issuing a same-origin POST to `/grap
 Use operation name TypedWeek and supply exactly two variables, a canonical lowercase owner UUID and a local Monday in YYYY-MM-DD form.
 The present operator administers all owners.
 Restricted server grants are exercised with synthetic data in [PersistedWeekTest](../../backend/webapp-tests/src/test/java/com/danhaywood/timesheetapp/PersistedWeekTest.java).
-Mobile authentication comes later.
+See the separate [mobile operation](#private-mobile-read) for Tailscale access.
 No capture contains session credentials.
 
 | Persisted example | Request | Response | Checks |
@@ -70,3 +70,26 @@ cp backend/webapp-tests/target/graphql/TypedWeek.graphql backend/webapp-tests/ta
 cp backend/webapp-tests/target/graphql/samples/*.json contract/graphql/samples/
 mvn -B -f backend/pom.xml -Pviewer-trial clean verify
 ```
+
+## Private mobile read
+
+Use [MyWeek](MyWeek.graphql) with only the local Monday variable.
+The [approved request](samples/mobile.request.json) and [generated Apollo body](samples/mobile.apollo.json) select the same fields.
+POST the generated body to the private HTTPS origin at `/graphql` as JSON with `X-Timesheet-Mobile: 1`.
+[Setup and curl rehearsal](../../backend/runbook-backend-deploy.md) cover Tailscale sign-in and revocation.
+The marker selects a request policy and supplies no credentials.
+
+[MobileAccessTest](../../backend/webapp-tests/src/test/java/com/danhaywood/timesheetapp/MobileAccessTest.java) exercises the [captured result](samples/mobile.response.json) and denials against the application.
+Run `mvn -f backend/pom.xml -Dtest=MobileAccessTest -Dsurefire.failIfNoSpecifiedTests=false verify` from the root with JDK 21.
+
+| Outcome | Client handling |
+| --- | --- |
+| HTTP 200 with a complete week | Validate the original bytes with `MyWeekRequest(monday, expectedOwner).decode(bytes)` and retain the owner ID for subsequent reads. |
+| HTTP 200 with GraphQL errors or partial data | Reject the response and retain local work. |
+| HTTP 401 | Check the Tailscale connection and user identity on the source device. |
+| HTTP 403 | Check enablement, owner binding, client codes and the exact approved request. |
+| No HTTP response | Check connectivity or device expiry and never fall back to a public endpoint. |
+
+Only the first read without an existing binding may omit expectedOwner.
+An empty week contains seven validated dates and the permitted catalogue.
+The fixed response alias keeps the browser adapter compatible while the server authorises the two operations independently.

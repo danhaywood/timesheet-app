@@ -111,6 +111,7 @@ type Mutation {
   timesheet_Ticket__clearHints(_target: rich__timesheet_Ticket__gqlv_input): String
   timesheet_Ticket__describe(_target: rich__timesheet_Ticket__gqlv_input, description: String, summary: String): rich__timesheet_Ticket
   timesheet_TimesheetOwner__assignLogin(_target: rich__timesheet_TimesheetOwner__gqlv_input, login: String): rich__timesheet_TimesheetOwner
+  timesheet_TimesheetOwner__assignTailscaleLogin(_target: rich__timesheet_TimesheetOwner__gqlv_input, email: String): rich__timesheet_TimesheetOwner
   timesheet_TimesheetOwner__clearHints(_target: rich__timesheet_TimesheetOwner__gqlv_input): String
   timesheet_TimesheetOwner__delete(_target: rich__timesheet_TimesheetOwner__gqlv_input, removeRelatedDataAlso: Boolean!): String
   timesheet_TimesheetOwner__toggleActive(_target: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
@@ -4012,6 +4013,8 @@ type rich__timesheet_TimesheetOwner {
   active: rich__timesheet_TimesheetOwner__active__gqlv_property
   "Assign Login"
   assignLogin: rich__timesheet_TimesheetOwner__assignLogin__gqlv_action
+  "Assign Tailscale Login"
+  assignTailscaleLogin: rich__timesheet_TimesheetOwner__assignTailscaleLogin__gqlv_action
   "Booking Increment"
   bookingIncrement: rich__timesheet_TimesheetOwner__bookingIncrement__gqlv_property
   "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
@@ -4026,6 +4029,8 @@ type rich__timesheet_TimesheetOwner {
   name: rich__timesheet_TimesheetOwner__name__gqlv_property
   "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
   objectIdentifier: rich__timesheet_TimesheetOwner__objectIdentifier__gqlv_property
+  "Tailscale Login"
+  tailscaleLogin: rich__timesheet_TimesheetOwner__tailscaleLogin__gqlv_property
   "Toggle Active"
   toggleActive: rich__timesheet_TimesheetOwner__toggleActive__gqlv_action
   "Uuid"
@@ -4061,6 +4066,27 @@ type rich__timesheet_TimesheetOwner__assignLogin__login__gqlv_action_parameter {
   disabled(login: String): String
   hidden: Boolean
   validity: String
+}
+
+type rich__timesheet_TimesheetOwner__assignTailscaleLogin__email__gqlv_action_parameter {
+  datatype: String
+  default: String
+  disabled(email: String): String
+  hidden: Boolean
+  validity: String
+}
+
+type rich__timesheet_TimesheetOwner__assignTailscaleLogin__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  "Parameters of this action"
+  params: rich__timesheet_TimesheetOwner__assignTailscaleLogin__gqlv_action_params
+  validate(email: String): String
+}
+
+type rich__timesheet_TimesheetOwner__assignTailscaleLogin__gqlv_action_params {
+  "Email"
+  email: rich__timesheet_TimesheetOwner__assignTailscaleLogin__email__gqlv_action_parameter
 }
 
 type rich__timesheet_TimesheetOwner__bookingIncrement__gqlv_property {
@@ -4140,6 +4166,14 @@ type rich__timesheet_TimesheetOwner__objectIdentifier__gqlv_property {
   get: String
   hidden: Boolean
   validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_TimesheetOwner__tailscaleLogin__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(tailscaleLogin: String): String
 }
 
 type rich__timesheet_TimesheetOwner__toggleActive__gqlv_action {
@@ -4958,12 +4992,46 @@ type rich__timesheet_WeekTicket__ticketNumber__gqlv_property {
 }
 
 type rich__timesheet_WeeklyEditor {
+  "My Week"
+  myWeek: rich__timesheet_WeeklyEditor__myWeek__gqlv_action
   "Owner Choices"
   ownerChoices: rich__timesheet_WeeklyEditor__ownerChoices__gqlv_action
   "Submit"
   submit: rich__timesheet_WeeklyEditor__submit__gqlv_action
   "Typed Week"
   typedWeek: rich__timesheet_WeeklyEditor__typedWeek__gqlv_action
+}
+
+type rich__timesheet_WeeklyEditor__myWeek__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  invoke(monday: String!): rich__timesheet_WeeklyEditor__myWeek__gqlv_action_invoke
+  "Parameters of this action"
+  params: rich__timesheet_WeeklyEditor__myWeek__gqlv_action_params
+  validate(monday: String): String
+}
+
+type rich__timesheet_WeeklyEditor__myWeek__gqlv_action_args {
+  monday: String
+}
+
+type rich__timesheet_WeeklyEditor__myWeek__gqlv_action_invoke {
+  "Arguments used to invoke this action"
+  args: rich__timesheet_WeeklyEditor__myWeek__gqlv_action_args
+  results: rich__timesheet_TypedWeek
+  target: String
+}
+
+type rich__timesheet_WeeklyEditor__myWeek__gqlv_action_params {
+  "Monday"
+  monday: rich__timesheet_WeeklyEditor__myWeek__monday__gqlv_action_parameter
+}
+
+type rich__timesheet_WeeklyEditor__myWeek__monday__gqlv_action_parameter {
+  datatype: String
+  disabled(monday: String): String
+  hidden: Boolean
+  validity: String
 }
 
 type rich__timesheet_WeeklyEditor__ownerChoices__gqlv_action {
@@ -6118,6 +6186,7 @@ type simple__timesheet_TimesheetOwner {
   login: String
   name: String!
   objectIdentifier: String
+  tailscaleLogin: String
   uuid: String!
   wholeMinutes: Boolean!
 }
@@ -6312,6 +6381,8 @@ type simple__timesheet_WeekTicket__gqlv_meta {
 }
 
 type simple__timesheet_WeeklyEditor {
+  "My Week"
+  myWeek(monday: String!): simple__timesheet_TypedWeek
   "Owner Choices"
   ownerChoices: String
   "Submit"
