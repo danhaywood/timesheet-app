@@ -4,12 +4,12 @@
 
 Open `android/` in Android Studio and build the debug app with `./gradlew :app:assembleDebug` there.
 Use the API 37 Medium Phone emulator for local checks and a user-owned Pixel 6 Pro on API 36 or later for Serve.
-Use the [device selection procedure](../../../docs/android-agent-workflow.md) and install the debug APK with `adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk` from `android/`.
+Use the [device selection procedure](../../../../docs/android-agent-workflow.md) and install the debug APK with `adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk` from `android/`.
 Launch normally in working mode and open **About → Connection**.
 Keep the working database intact.
 Use a test installation for any scenario that requires changing the saved origin or creating disposable entries.
 
-For live checks follow the [deployment runbook](../../../backend/runbook-backend-deploy.md) through mobile enablement.
+For live checks follow the [deployment runbook](../../../../backend/runbook-backend-deploy.md) through mobile enablement.
 Copy the exact HTTPS origin from the mini's `tailscale serve status` output, omitting the path.
 The address `https://mini.example.ts.net` below illustrates the format only.
 On the Mac use the runbook's `my_week` helper to verify the binding and check the owner name under `data.simple.timesheet_WeeklyEditor.typedWeek.owner.name`.

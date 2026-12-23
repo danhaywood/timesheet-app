@@ -1,8 +1,8 @@
 ## Context
 
 The working app maps offline fixtures with an explicit owner through `previewWeek`.
-The [mobile operation](../../../shared/src/commonMain/kotlin/WeekRequest.kt) can establish the owner on the first read and validate that owner on subsequent reads.
-The [deployment runbook](../../../backend/runbook-backend-deploy.md) supplies the Serve origin and independent checks for the Pixel.
+The [mobile operation](../../../../shared/src/commonMain/kotlin/WeekRequest.kt) can establish the owner on the first read and validate that owner on subsequent reads.
+The [deployment runbook](../../../../backend/runbook-backend-deploy.md) supplies the Serve origin and independent checks for the Pixel.
 
 ## Goals / Non-Goals
 

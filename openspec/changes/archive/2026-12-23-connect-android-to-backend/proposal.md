@@ -1,7 +1,7 @@
 ## Why
 
 Dan needs to verify that his Pixel can reach the private backend and recognise his timesheet before comparing server data with work on the phone.
-[24c.6](../archive/2026-12-23-introduce-mobile-authentication/proposal.md) now provides an owner-scoped read through Tailscale Serve.
+[24c.6](../2026-12-23-introduce-mobile-authentication/proposal.md) now provides an owner-scoped read through Tailscale Serve.
 
 ## What Changes
 
@@ -23,5 +23,5 @@ None.
 ## Impact
 
 Activity 24c.7a changes the Android manifest, Compose navigation, local connection settings, HTTP transport and tests.
-It consumes the existing [mobile contract](../../../contract/graphql/README.md#private-mobile-read) and shared Kotlin decoder without changing the backend, weekly mapper or timesheet schema.
+It consumes the existing [mobile contract](../../../../contract/graphql/README.md#private-mobile-read) and shared Kotlin decoder without changing the backend, weekly mapper or timesheet schema.
 Live acceptance needs a configured Serve origin, enabled mobile access and an authorised Pixel.
