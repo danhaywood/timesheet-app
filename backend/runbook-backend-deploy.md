@@ -2,7 +2,8 @@
 
 Start here with an SSH login and sudo on the mini.
 You will build from a copy of this repository, run a single systemd service and reach it from your Mac and Pixel over private HTTPS.
-The Mac pushes the selected Git commit and its history directly over SSH, so the mini needs no GitHub credentials or Android SDK.
+The mini builds the latest commit on GitHub’s `main` branch using your existing GitHub SSH credentials.
+Make sure the intended release has been merged into `main` and pushed to GitHub before installing or upgrading.
 Allow outbound Internet access for Ubuntu packages, build dependencies and Tailscale.
 You will need a browser and permission to administer your Tailscale network (tailnet).
 If starting from scratch, create your own tailnet during step 2.
@@ -24,18 +25,14 @@ Keep both terminals open.
 Run blocks in order and stop at the first unexpected result.
 Examples target Ubuntu Server 24.04 LTS with systemd and Java 21.
 
-## 1. Check the host and send the release
+## 1. Check the host and clone the repository
 
 **Mac** — connect to the mini using your existing SSH login.
 
 ```sh
 MINI=danhaywood@dans-mac-mini-ubuntu
-git rev-parse --show-object-format
 ssh "$MINI"
 ```
-
-Note the Git object format printed before SSH connects.
-This checkout uses `sha256`.
 
 **Mini** — verify sudo, OS, disk, memory and listeners.
 
@@ -57,64 +54,35 @@ Investigate existing listeners before proceeding.
 Leave the current SSH route available and verify a second SSH login before changing any network policy.
 No router port forwarding, inbound firewall opening or Tailscale SSH configuration is needed.
 
-### Prepare Git on the mini once
+### Clone main from GitHub once
 
-**Mini** — install the build tools and create a private bare repository as your SSH user.
-It stores Git history separately from build directories and the running service.
-If the Mac printed `sha1`, substitute `--object-format=sha1` below.
-If you already extracted a source archive, leave it in place.
-The Git checkout uses a different path.
+**Mini** — install the build tools, then clone as your SSH user so Git uses your existing credentials.
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y git ca-certificates curl less openssl python3 unzip openjdk-21-jdk-headless maven
-mkdir -m 0700 "$HOME/timesheet-deploy"
-git init --bare --object-format=sha256 "$HOME/timesheet-deploy/repo.git"
-git --git-dir="$HOME/timesheet-deploy/repo.git" rev-parse --show-object-format
 ```
 
-Check the printed format matches the Mac.
-If the directory already exists, inspect it and verify the existing repository with the last command before reusing it.
-
-### Push and check out a release
-
-**Mac, second terminal** — open the worktree you want to deploy and check the branch and latest commit.
-Only committed changes on that history will reach the mini.
-This works even when the commit has yet to reach GitHub.
-
-```sh
-MINI=danhaywood@dans-mac-mini-ubuntu
-git status -sb
-git log -1 --oneline
-```
-
-Push a tag named for the full commit ID directly to the mini.
-This leaves the Mac’s tags and GitHub remote unchanged.
-
-```sh
-REV=$(git rev-parse HEAD)
-git push "${MINI}:timesheet-deploy/repo.git" "${REV}:refs/tags/deploy-${REV}" &&
-    printf 'REV=%s\n' "$REV"
-```
-
-**Mini** — paste the printed `REV=...` assignment into the SSH shell.
-Create a detached Git worktree for that exact release.
-If you reconnect or repeat this step for the same commit, the commands reuse its checkout and verify it.
+If `~/timesheet-app` is already your deployment clone, skip the clone command and use the [upgrade commands](#11-upgrade-or-roll-back) to bring it up to date.
+Keep this checkout dedicated to deployment.
 
 ```bash
-REPO="$HOME/timesheet-deploy/repo.git"
-SRC="$HOME/timesheet-deploy/${REV:?Paste the REV assignment first}"
-if [[ ! -e "$SRC" ]]; then
-    git --git-dir="$REPO" worktree add --detach "$SRC" "refs/tags/deploy-$REV"
-fi
-git -C "$SRC" rev-parse HEAD
-git -C "$SRC" status --short
-ls "$SRC/backend/deploy" "$SRC/web/gradlew"
+git clone --branch main git@github.com:danhaywood/timesheet-app.git "$HOME/timesheet-app"
 ```
 
-The printed commit must match `$REV`, the status must be empty and the listing must include `backup.sh`, `timesheet.service` and `gradlew`.
-If any check fails, stop and inspect the checkout before building.
-For an upgrade, continue at [step 4](#4-build-and-stage-the-release).
+Check the repository and release before continuing.
+
+```bash
+cd "$HOME/timesheet-app"
+git remote get-url origin
+git status -sb
+git log -1 --oneline
+ls backend/deploy web/gradlew
+```
+
+Expect `git@github.com:danhaywood/timesheet-app.git`, a clean `main...origin/main` and the intended release commit.
+The listing should include `backup.sh`, `timesheet.service` and `gradlew`.
+If the release is missing, check what has been pushed to GitHub before continuing.
 
 ## 2. Join the private network
 
@@ -195,8 +163,17 @@ The web wrapper downloads Gradle automatically.
 The Kotlin build uses a Gradle heap of up to 3 GiB, so check available memory if the build is killed.
 
 ```bash
+SRC="$HOME/timesheet-app"
 cd "$SRC"
-test "$(git rev-parse HEAD)" = "$REV" && git status --short
+REV=$(git rev-parse HEAD)
+git status -sb
+git log -1 --oneline
+```
+
+Confirm the checkout is clean and on `main` at the intended `origin/main` commit before building.
+The full commit ID in `$REV` names the installed release directory.
+
+```bash
 export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture)"
 export PATH="$JAVA_HOME/bin:$PATH"
 java -version
@@ -546,8 +523,28 @@ sudo mv -T /var/lib/timesheet-rehearsal "$RESTORE/tested-data"
 
 **Mini** — keep the existing SSH session and a maintenance window until checks pass.
 
-1. [Push and check out the new commit](#push-and-check-out-a-release) and stage it using [step 4](#4-build-and-stage-the-release).
-   Reuse the existing bare repository on the mini.
+Check the deployment clone before pulling.
+
+```bash
+cd "$HOME/timesheet-app"
+git status -sb
+git remote get-url origin
+```
+
+Expect a clean `main` tracking `origin/main` from `git@github.com:danhaywood/timesheet-app.git`.
+Stop if you see local changes, local commits or a different branch.
+
+```bash
+git pull --ff-only
+git log -1 --oneline
+readlink -f /opt/timesheet/current
+```
+
+If Git refuses to fast-forward, stop and investigate the divergence before deploying.
+The running service still uses the previously installed JAR.
+If the current release directory already ends in the full ID from `git rev-parse HEAD`, that commit is already deployed.
+
+1. Build and stage the updated checkout using [step 4](#4-build-and-stage-the-release).
    Leave the old service running during the build.
 2. Review schema changes, the unit, the backup helper and the configuration before switching.
    If you installed the earlier backup helper that accepts only 40-character IDs, update it before switching to a 64-character release.
@@ -639,7 +636,7 @@ Retain displaced files securely until the recovered bookings and any later edits
 
 | Symptom | Checks |
 | --- | --- |
-| Build stops or SSH drops | Check `free -h`, `df -h` and `sudo journalctl -k -g 'Out of memory'`. Reconnect, paste the same `REV=...` and repeat the [mini checkout](#push-and-check-out-a-release) and build before staging. |
+| Build stops or SSH drops | Check `free -h`, `df -h` and `sudo journalctl -k -g 'Out of memory'`. Reconnect and repeat [step 4](#4-build-and-stage-the-release) from the start to restore `SRC` and `REV` before staging. |
 | Service restart loop | Inspect `sudo journalctl -u timesheet.service -b -n 100 --no-pager`. Check Java 21, the release link, credential file and origin. After fixing the cause run `sudo systemctl reset-failed timesheet.service` and restart. |
 | Database appears empty | Stop writes. Check the production profile, data path, file size and any systemd overrides before creating new records. |
 | Database locked | Look for a second Java process using the same file. Do not delete lock files while another process may be running. |
