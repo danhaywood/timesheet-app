@@ -54,14 +54,88 @@ Investigate existing listeners before proceeding.
 Leave the current SSH route available and verify a second SSH login before changing any network policy.
 No router port forwarding, inbound firewall opening or Tailscale SSH configuration is needed.
 
-### Clone main from GitHub once
+### Prerequisites on the mini
 
-**Mini** — install the build tools, then clone as your SSH user so Git uses your existing credentials.
+Install the Ubuntu utilities, including the tools SDKMAN needs.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git ca-certificates curl less openssl python3 unzip openjdk-21-jdk-headless maven
+sudo apt-get install -y git ca-certificates curl less openssl python3 zip unzip
 ```
+
+Use [SDKMAN](https://sdkman.io/install/) as your SSH user.
+If `sdk version` already works, skip the installer.
+
+```bash
+curl -fsSL https://get.sdkman.io | bash
+source "$HOME/.sdkman/bin/sdkman-init.sh"
+sdk version
+```
+
+Use [SDKMAN’s version lists](https://sdkman.io/usage/) to choose a current Temurin JDK 21 identifier ending in `-tem` and a stable Maven 3.9.x version.
+Press `q` to leave each list.
+If both are already your defaults, skip to the version checks.
+
+```bash
+sdk list java
+sdk list maven
+```
+
+Enter the two identifiers when prompted.
+Skip the corresponding install command for a version you already have.
+
+```bash
+read -rp 'Temurin JDK 21 identifier> ' JDK
+read -rp 'Maven 3.9.x version> ' MVN
+sdk install java "$JDK"
+sdk install maven "$MVN"
+sdk default java "$JDK"
+sdk default maven "$MVN"
+sdk use java "$JDK"
+sdk use maven "$MVN"
+```
+
+Verify that both Java and Maven report Java 21.
+SDKMAN loads the defaults in subsequent SSH sessions.
+
+```bash
+java -version
+mvn -version
+```
+
+### Prepare the service runtime
+
+The systemd service runs as `timesheet` with `ProtectHome=yes`, so it cannot use the JDK inside your home directory.
+Copy the selected SDKMAN JDK once into a root-owned directory and point the service at it.
+Maven stays in your SSH account.
+
+```bash
+JDK_DIR=$(readlink -f "$SDKMAN_DIR/candidates/java/current")
+printf 'Selected JDK: %s\n' "$JDK_DIR"
+```
+
+Check the path points to the selected SDKMAN Java 21 installation.
+For a new version, run the following block once.
+The commands reuse an existing copy of the same version.
+
+```bash
+RUNTIME="/opt/timesheet/jdks/${JDK_DIR##*/}"
+sudo install -d -m 0755 /opt/timesheet/jdks
+if [[ ! -d "$RUNTIME" ]]; then
+    sudo cp -RT "$JDK_DIR" "$RUNTIME"
+fi
+"$RUNTIME/bin/java" -version
+sudo ln -sfnT "$RUNTIME" /opt/timesheet/java
+```
+
+Repeat this runtime step when you update Java through SDKMAN.
+Restart an existing service during a maintenance window to pick up the new JDK.
+Application upgrades reuse this runtime.
+On a replacement host, prepare it again before restoring a backup.
+
+### Clone main from GitHub once
+
+Clone as your SSH user so Git uses your existing credentials.
 
 If `~/repos/github/danhaywood/timesheet-app` is already your deployment clone, skip the clone command and use the [upgrade commands](#11-upgrade-or-roll-back) to bring it up to date.
 Keep this checkout dedicated to deployment.
@@ -224,15 +298,10 @@ Confirm the checkout is clean and on `main` at the intended `origin/main` commit
 The full commit ID in `$REV` names the installed release directory.
 
 ```bash
-export JAVA_HOME="/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture)"
-export PATH="$JAVA_HOME/bin:$PATH"
-java -version
-/usr/bin/java -version
-mvn -version
 mvn -B -f backend/pom.xml -Peditor clean verify
 ```
 
-Check all three commands report Java 21 and wait for Maven to print `BUILD SUCCESS`.
+Wait for Maven to print `BUILD SUCCESS`.
 The `editor` profile includes the Compose Web distribution in the executable.
 Use the executable ending in `-exec.jar`.
 Do not select the demo profile.
@@ -263,6 +332,7 @@ Create a dedicated account and point the service at this release.
 
 ```bash
 sudo useradd --system --user-group --home-dir /var/lib/timesheet --no-create-home --shell /usr/sbin/nologin timesheet
+sudo -u timesheet /opt/timesheet/java/bin/java -version
 sudo ln -s "/opt/timesheet/releases/$REV" /opt/timesheet/current
 sudo install -d -m 0700 /etc/timesheet
 sudo install -m 0644 "$SRC/backend/deploy/timesheet.service" /etc/systemd/system/timesheet.service
@@ -597,9 +667,11 @@ If the current release directory already ends in the full ID from `git rev-parse
 1. Build and stage the updated checkout using [step 4](#4-build-and-stage-the-release).
    Leave the old service running during the build.
 2. Review schema changes, the unit, the backup helper and the configuration before switching.
+   If the installed unit still uses `/usr/bin/java`, complete the [SDKMAN prerequisites](#prerequisites-on-the-mini) and [service runtime setup](#prepare-the-service-runtime) before switching.
+   After taking the backup in step 3 below, install the reviewed unit with `sudo install -m 0644 "$SRC/backend/deploy/timesheet.service" /etc/systemd/system/timesheet.service` and run `sudo systemctl daemon-reload`.
    If you installed the earlier backup helper that accepts only 40-character IDs, update it before switching to a 64-character release.
    Run `sudo install -m 0755 "$SRC/backend/deploy/backup.sh" /usr/local/sbin/timesheet-backup` after reviewing the script.
-   The following switch assumes a compatible database and unchanged service configuration.
+   The following switch assumes a compatible database and a working service configuration.
    Table creation does not migrate old columns.
    Stop here if a release requires a migration without a tested migration and recovery plan.
 3. Pause writes, take and verify a cold backup as in step 10 and set `SNAP` to its directory.
@@ -677,6 +749,8 @@ recover_timesheet() (
 recover_timesheet
 ```
 
+Check the restored unit’s `ExecStart` path before starting.
+If an older backup references `/usr/bin/java`, change that path to `/opt/timesheet/java/bin/java` with `sudoedit /etc/systemd/system/timesheet.service` and run `sudo systemctl daemon-reload`.
 Review `sudoedit /etc/timesheet/access.env` before starting.
 Confirm the current private origin and disable mobile reads until you recheck restored owner bindings and client codes.
 Run `sudo systemctl enable --now timesheet.service`, then repeat steps 6–9.
