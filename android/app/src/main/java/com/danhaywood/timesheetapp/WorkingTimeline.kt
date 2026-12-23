@@ -21,6 +21,7 @@ internal class WorkingTimeline(
     val connection: BackendConnection? = null,
     private val clock: () -> Clock = { Clock.systemDefaultZone() }
 ) {
+    var viewport: TimelineZoom? = null
     var today by mutableStateOf(LocalDate.now(clock()))
         private set
     var date by mutableStateOf(today)
@@ -83,6 +84,7 @@ internal class WorkingTimeline(
     fun select(target: LocalDate) {
         if (!canNavigate || date == target) return
         date = target
+        connection?.preview?.takeIf { it.server }?.show(target)
         day = null
         status = StorageStatus.Loading
         observe()

@@ -65,8 +65,16 @@ internal fun StorageBar(screen: WorkingTimeline, actions: Boolean = false, enabl
         StorageStatus.Refreshed -> if (screen.editorConflict) "Day changed · Edit not saved. Reopen to review."
             else "Day changed · Reloaded from this device"
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    val switchable = actions && screen.editable && screen.connection != null
+    if (switchable) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            SourceSelector(screen, enabled)
+            LocalActions(screen, enabled)
+        }
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = if (switchable) 0.dp else 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.labelMedium,
                 color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -77,11 +85,18 @@ internal fun StorageBar(screen: WorkingTimeline, actions: Boolean = false, enabl
                     color = if (count == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
             }
         }
-        if (actions && screen.editable) {
-            TextButton(enabled = enabled && screen.canReport, onClick = screen::openTotals) { Text("Totals") }
-            TextButton(enabled = enabled && screen.canManage, onClick = screen::openProjects) { Text("Projects") }
+        if (actions && screen.editable && !switchable) {
+            LocalActions(screen, enabled)
         }
         if (failed) TextButton(onClick = screen::retry) { Text("Retry") }
         if (status == StorageStatus.SaveFailed) TextButton(onClick = screen::discard) { Text("Discard") }
+    }
+}
+
+@Composable
+private fun LocalActions(screen: WorkingTimeline, enabled: Boolean) {
+    Row {
+        TextButton(enabled = enabled && screen.canReport, onClick = screen::openTotals) { Text("Totals") }
+        TextButton(enabled = enabled && screen.canManage, onClick = screen::openProjects) { Text("Projects") }
     }
 }

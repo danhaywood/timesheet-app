@@ -55,15 +55,24 @@ internal fun DailyTimeline(
     screen: WorkingTimeline? = null
 ) {
     val density = LocalDensity.current
-    val zoom = remember(density) {
+    val zoom = remember(density, screen) {
         with(density) {
-            TimelineZoom(maxOf(20.dp.toPx(), 18.sp.toPx() + 2.dp.toPx()), 14.sp.roundToPx())
+            val unit = maxOf(20.dp.toPx(), 18.sp.toPx() + 2.dp.toPx())
+            val inset = 14.sp.roundToPx()
+            val previous = screen?.viewport
+            TimelineZoom(unit, inset).also { next ->
+                if (previous != null) next.change(previous.factor, 0f,
+                    previous.axis.anchor(previous.scroll.value, 0f), 0)
+                screen?.viewport = next
+            }
         }
     }
     val scroll = zoom.scroll
     val paletteScroll = rememberScrollState()
     val gestures = remember(day, screen) { TimelineGestures(day, screen, paletteScroll) }
-    val editable = screen?.editable != false
+    val preview = screen?.connection?.preview
+    val server = preview?.server == true
+    val editable = !server && screen?.editable != false
     LaunchedEffect(screen?.status) {
         if (screen?.status == StorageStatus.SaveFailed || screen?.status == StorageStatus.ReadFailed) {
             gestures.dismiss()
@@ -88,7 +97,17 @@ internal fun DailyTimeline(
     Column(modifier.fillMaxSize().gridZoom(gestures, zoom)) {
         Header(zoom, gestures, screen)
         HorizontalDivider()
-        Row(Modifier.weight(1f).then(if (editable) Modifier.timelineGestures(gestures, zoom) else Modifier)) {
+        if (server) {
+            val week = preview.cached
+            if (week == null) {
+                PreviewStatus(preview, screen.date)
+            } else {
+                val entries = remember(week, screen.date) { week.activities(screen.date) }
+                TimeGrid(zoom.axis, scroll, gestures, Modifier.weight(1f).fillMaxWidth()) {
+                    ServerCards(zoom.axis, entries)
+                }
+            }
+        } else Row(Modifier.weight(1f).then(if (editable) Modifier.timelineGestures(gestures, zoom) else Modifier)) {
             TimeGrid(zoom.axis, scroll, gestures, Modifier.weight(1f))
             VerticalDivider()
             Palette(gestures)
@@ -122,6 +141,7 @@ private fun TimeChoices(gestures: TimelineGestures) {
 
 @Composable
 private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: WorkingTimeline?) {
+    val preview = screen?.connection?.preview
     val navigate = screen?.canNavigate == true && !gestures.touching && !gestures.moving &&
         gestures.preview == null && gestures.handover == null && gestures.editing == null
     val percentage = "${(zoom.factor * 100).roundToInt()}%"
@@ -147,14 +167,10 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
             val available = gestures.editable && !gestures.touching && !gestures.moving &&
                 gestures.preview == null && gestures.handover == null && gestures.editing == null
             Row {
-                IconButton(enabled = available && day.canUndo, onClick = {
-                    gestures.dismiss()
-                    day.undo()
-                }) { Icon(painterResource(R.drawable.ic_undo), "Undo") }
-                IconButton(enabled = available && day.canRedo, onClick = {
-                    gestures.dismiss()
-                    day.redo()
-                }) { Icon(painterResource(R.drawable.ic_redo), "Redo") }
+                if (preview?.server == true) {
+                    TextButton(enabled = preview.cached != null,
+                        onClick = { preview.show(screen.date, refresh = true) }) { Text("Refresh") }
+                } else LocalHistory(gestures, available, day)
                 AboutButton(screen?.connection, enabled = !gestures.touching && gestures.editing == null)
             }
         }
@@ -212,11 +228,25 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
                 }
             }
         }
-        if (screen != null && (!screen.editable || (gestures.range == null && gestures.preview == null &&
+        if (screen != null && preview?.server == true) {
+            ServerBar(screen, preview)
+        } else if (screen != null && (!screen.editable || (gestures.range == null && gestures.preview == null &&
                 gestures.handover == null && gestures.selected == null && gestures.message == null))) {
-            StorageBar(screen, actions = true, enabled = !gestures.touching && gestures.editing == null)
+            StorageBar(screen, actions = true, enabled = navigate && gestures.choices.isEmpty())
         } else EditBar(gestures)
     }
+}
+
+@Composable
+private fun LocalHistory(gestures: TimelineGestures, available: Boolean, day: TimelineDay) {
+    IconButton(enabled = available && day.canUndo, onClick = {
+        gestures.dismiss()
+        day.undo()
+    }) { Icon(painterResource(R.drawable.ic_undo), "Undo") }
+    IconButton(enabled = available && day.canRedo, onClick = {
+        gestures.dismiss()
+        day.redo()
+    }) { Icon(painterResource(R.drawable.ic_redo), "Redo") }
 }
 
 @Composable
@@ -319,7 +349,9 @@ private fun PaletteItem(project: Project, gestures: TimelineGestures) {
 }
 
 @Composable
-private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGestures, modifier: Modifier) {
+private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGestures, modifier: Modifier,
+    serverCards: (@Composable () -> Unit)? = null
+) {
     val colors = MaterialTheme.colorScheme
     val gutter = with(LocalDensity.current) { 54.sp.toDp() }
     val densityScope = LocalDensity.current
@@ -350,7 +382,7 @@ private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGest
                         }
                     }
                 }
-        ) {
+        ) grid@{
             for (minute in GridHours.start..GridHours.end step 60) {
                 if (axis.slotPx * 4 < axis.insetPx * 2 && minute % 120 != 0 &&
                     minute != GridHours.start) continue
@@ -362,6 +394,10 @@ private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGest
                     Text(time(minute), style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant)
                 }
+            }
+            if (serverCards != null) {
+                Box(Modifier.fillMaxSize().padding(start = gutter, end = 8.dp)) { serverCards() }
+                return@grid
             }
             gestures.range?.let { range ->
                 val top = axis.y(range.start)

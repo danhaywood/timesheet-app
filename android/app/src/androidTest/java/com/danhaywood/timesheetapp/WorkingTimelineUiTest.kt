@@ -53,7 +53,12 @@ class WorkingTimelineUiTest {
                 entries[before.date] = next
             }
         }
-        val screen = WorkingTimeline(store, CoroutineScope(Dispatchers.Main.immediate))
+        val scope = CoroutineScope(Dispatchers.Main.immediate)
+        val settings = object : ConnectionSettings {
+            override suspend fun read(): Binding? = null
+            override suspend fun write(binding: Binding?) = error("Unexpected settings write")
+        }
+        val screen = WorkingTimeline(store, scope, BackendConnection(scope, settings, { emptyList() }))
         compose.runOnUiThread { screen.start() }
         compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
         fun button(name: String) = compose.onNodeWithContentDescription(name)
@@ -68,11 +73,14 @@ class WorkingTimelineUiTest {
         compose.onRoot().performTouchInput { click(Offset(center.x, top + 20)) }
         text("ALPHA").performClick()
         text("Saving…").assertIsDisplayed()
+        text("Server").assertDoesNotExist()
         button("Previous day").assertIsNotEnabled()
         compose.runOnIdle { blocked.complete(Unit) }
         text("Couldn’t save edit").assertIsDisplayed()
+        text("Server").assertDoesNotExist()
         button("Next day").assertIsNotEnabled()
         text("Retry").performClick()
+        text("Server").assertIsEnabled()
         button("ALPHA, 07:00–07:15").assertIsDisplayed()
         compose.onNodeWithContentDescription("Undo").assertIsEnabled()
         button("Next day").performClick()
