@@ -1,8 +1,8 @@
 ## 1. Establish keys and migration examples
 
-- [ ] 1.1 Define one starter catalogue table with confirmed Android and Causeway codes, including both ECP spelling differences, and test independent initialisation.
-- [ ] 1.2 Add shared examples for code cleaning, Unicode expansion, leading zeros, shorthand, invalid delimiters, duplicate numbers and cross-client collisions.
-- [ ] 1.3 Build populated legacy fixtures with retired records, period references, timed and unscheduled bookings, old receipts, undo history and pending edits.
+- [x] 1.1 Define one starter catalogue table with confirmed Android and Causeway codes, including both ECP spelling differences, and test independent initialisation.
+- [x] 1.2 Add shared examples for code cleaning, Unicode expansion, leading zeros, shorthand, invalid delimiters, duplicate numbers and cross-client collisions.
+- [x] 1.3 Build populated legacy fixtures with retired records, period references, timed and unscheduled bookings, old receipts, undo history and pending edits.
 - [ ] 1.4 Implement read-only preflight and actionable collision and ambiguity reports for both stores, with tests proving sources remain intact.
 
 ## 2. Update Causeway and imports
