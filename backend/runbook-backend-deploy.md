@@ -241,18 +241,6 @@ Expect `dans-mac-mini-ubuntu`.
 If the connection fails, use the open LAN session to check SSH and restore the saved policy if needed.
 Step 7 checks MacBook HTTPS after enabling Serve and step 9 checks the Pixel over cellular.
 
-**Mini** — obtain the exact origin for the browser protection check.
-
-```bash
-FQDN=$(tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')
-ORIGIN="https://$FQDN"
-printf 'ORIGIN=%s\n' "$ORIGIN"
-```
-
-Expect a full name like `https://mini.example.ts.net` without a path or trailing slash.
-Keep the printed assignment for the Mac.
-If the name is empty, check MagicDNS and enrolment before continuing.
-
 ## 4. Build and stage the release
 
 **Mini** — run the [build script](deploy/build.sh) as your SSH user so it uses SDKMAN.
@@ -287,24 +275,23 @@ For later upgrades, use [step 11](#11-upgrade-or-roll-back) instead of running t
 ## 5. Install the service and set its password
 
 **Mini, first installation only** — use the same checkout you built in step 4.
-The installer reads the current Git commit itself and selects its staged JAR.
-If you opened another SSH session, repeat the [private origin lookup in step 3](#3-restrict-who-can-connect).
+The [installer](deploy/install-service.sh) selects the staged JAR for the checked-out Git commit.
+It reads the mini’s DNS name from `tailscale status --json` and prints the private HTTPS origin.
+You can run it in a fresh SSH session without setting any variables.
 
 ```bash
 cd "$HOME/repos/github/danhaywood/timesheet-app"
-printf 'Origin %s\n' "$ORIGIN"
-```
-
-Run the [installer](deploy/install-service.sh) once.
-
-```bash
-sudo backend/deploy/install-service.sh "$ORIGIN" &&
+sudo backend/deploy/install-service.sh &&
     sudo journalctl -u timesheet.service -n 40 -f
 ```
 
 Once the installer prints `Startup requested`, wait for `Started TimesheetApplication` and use Ctrl+C to leave the log view.
 To check progress from another SSH session, run `sudo systemctl status timesheet.service --no-pager` and `sudo journalctl -u timesheet.service -n 40 --no-pager`.
 Closing the log view leaves the service running.
+
+If the [origin lookup](deploy/tailscale-origin.sh) fails, check Tailscale sign-in and MagicDNS in [step 2](#2-join-the-private-network).
+Run `sudo backend/deploy/tailscale-origin.sh` to verify the result before retrying installation.
+Expect a URL like `https://mini.example.ts.net` without a path or trailing slash.
 
 If `/opt/timesheet/java/bin/java` is missing or inaccessible, repeat [Prepare the service runtime](#prepare-the-service-runtime) and retry step 5.
 This check runs before account creation and does not require a rebuild.
@@ -377,11 +364,12 @@ sudo backend/deploy/serve.sh
 ```
 
 Follow the approval link if prompted.
-Confirm that the private HTTPS URL matches `$ORIGIN` exactly and proxies the root path to `http://127.0.0.1:8080`.
+Confirm that the private HTTPS URL matches the private origin printed by the installer and proxies the root path to `http://127.0.0.1:8080`.
 There must be no public Funnel route.
 Allow time for the first certificate to issue.
 
-**Mac** — paste the real `ORIGIN=...` from step 3.
+**Mac** — paste the `ORIGIN=...` assignment printed by `serve.sh` on the mini into your Mac terminal.
+If the route already exists, set `ORIGIN` to the private HTTPS URL shown by `sudo tailscale serve status`, without a trailing slash.
 Before enabling mobile access, run the [HTTPS check](deploy/check-https.sh) from the Mac checkout.
 The check expects the editor link, a Wicket redirect on the same HTTPS origin and HTTP 403 for mobile.
 If mobile access is already enabled after an upgrade, skip this check and use the authorised `my_week` request in step 9 instead.

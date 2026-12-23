@@ -2,9 +2,7 @@
 # First installation only. Never replace an existing service or credentials.
 set -euo pipefail
 die() { echo "$*" >&2; exit 1; }
-(( EUID == 0 && $# == 1 )) || die 'Run sudo backend/deploy/install-service.sh "$ORIGIN"'
-origin=$1
-[[ $origin =~ ^https://[a-z0-9-]+[.][a-z0-9.-]+[.]ts[.]net$ ]] || die "Expected the private HTTPS origin from step 3."
+(( EUID == 0 && $# == 0 )) || die "Run sudo backend/deploy/install-service.sh with no arguments."
 cd "$(dirname "$0")"
 # Read the checkout as its owner, without relying on sudo's Git ownership rules.
 rev=$(runuser -u "${SUDO_USER:-root}" -- git rev-parse --verify 'HEAD^{commit}') ||
@@ -29,6 +27,8 @@ java=/opt/timesheet/java/bin/java
 if ! (cd / && runuser -u nobody -- "$java" -version 2>&1) | grep -E 'version "21[."]' >/dev/null; then
     die "Expected Java 21 accessible to the service at $java. Check the runtime and directory permissions in step 1."
 fi
+origin=$(./tailscale-origin.sh)
+echo "Private origin: $origin"
 systemd-analyze verify "$PWD/timesheet.service"
 useradd --system --user-group --home-dir /var/lib/timesheet --no-create-home --shell /usr/sbin/nologin timesheet
 runuser -u timesheet -- "$java" -version
