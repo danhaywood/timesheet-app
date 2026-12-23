@@ -286,12 +286,24 @@ printf 'Origin %s\nRelease %s\n' "$ORIGIN" "$REV"
 Run the [installer](deploy/install-service.sh) once.
 
 ```bash
-sudo backend/deploy/install-service.sh "$REV" "$ORIGIN"
-sudo journalctl -u timesheet.service -n 40 -f
+sudo backend/deploy/install-service.sh "$REV" "$ORIGIN" &&
+    sudo journalctl -u timesheet.service -n 40 -f
 ```
 
-Wait for `Started TimesheetApplication` and use Ctrl+C to leave the log view.
-The service remains running.
+Once the installer prints `Startup requested`, wait for `Started TimesheetApplication` and use Ctrl+C to leave the log view.
+To check progress from another SSH session, run `sudo systemctl status timesheet.service --no-pager` and `sudo journalctl -u timesheet.service -n 40 --no-pager`.
+Closing the log view leaves the service running.
+
+If the installer reports a missing file, check the following in the original shell before retrying.
+
+```bash
+printf 'Requested %s\nCheckout  %s\n' "$REV" "$(git rev-parse HEAD)"
+ls -lh "/opt/timesheet/releases/$REV/timesheet.jar" backend/deploy/{backup.sh,timesheet.service}
+ls -l /opt/timesheet/releases/
+```
+
+Use the full revision printed after `Staged` in step 4.
+If you have only a Maven build under `backend/webapp/target`, complete step 4 to stage the intended release.
 If installation stops partway through, inspect the reported path or account before retrying.
 The installer refuses to overwrite an existing installation, service account, database directory or credentials.
 

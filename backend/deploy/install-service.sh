@@ -8,7 +8,11 @@ die() { echo "$*" >&2; exit 1; }
 cd "$(dirname "$0")"
 release="/opt/timesheet/releases/$1"
 unit=/etc/systemd/system/timesheet.service
-[[ -s $release/timesheet.jar && -x backup.sh && -s timesheet.service ]] || die "Check the staged release and deployment files."
+[[ -f $release/timesheet.jar && -s $release/timesheet.jar ]] ||
+    die "Missing or empty $release/timesheet.jar. Check the Staged revision from step 4."
+for file in backup.sh timesheet.service; do
+    [[ -f $file && -s $file ]] || die "Missing or empty $PWD/$file. Check the deployment checkout."
+done
 for path in /opt/timesheet/current /etc/timesheet /var/lib/timesheet "$unit" "$unit.d" /usr/local/sbin/timesheet-backup; do
     [[ ! -e $path && ! -L $path ]] || die "Already exists: $path. Inspect the installation before continuing."
 done
