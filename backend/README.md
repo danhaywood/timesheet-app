@@ -300,6 +300,39 @@ The database checks references across all weeks and owners.
 Keep the tab open after a lost reply and choose Retry to use the same operation ID.
 If an edit conflicts, compare the current day with the draft and refresh the draft before submitting a new operation.
 Cancel discards the local draft and cannot undo a committed command.
+## Backend schema migrations
+
+Flyway runs the [versioned SQL](webapp/src/main/resources/db/migration/) on the configured H2 datasource before EclipseLink starts.
+Demo fixtures run afterwards and stay out of production.
+Keep `DATABASE_TO_UPPER=false` because the mappings use mixed-case identifiers.
+The initial SQL preserves the EclipseLink table generator and its SEQ_GEN row.
+An empty schema can start directly.
+For an existing rehearsal database follow the [first switch](runbook-backend-deploy.md#first-switch-to-flyway) before starting this JAR.
+
+Use `Vyyyymmdd_hhMM__xxxx.sql` with a real UTC calendar date, a 24-hour time to the minute and a short description using letters, digits and underscores.
+For example, `V20261224_0657__create_timesheet_schema.sql` is the initial migration.
+Choose a unique minute later than the last released version and recheck after merging branches.
+Never edit, rename or remove released files.
+Correct a released change in a later migration.
+Verify the upgrade on a closed disposable copy and check that the previous snapshot restores with its matching release.
+Keep additional test migrations outside the production resource directory.
+
+From the repository root run these checks with Java 21 and Python 3.
+
+```bash
+mvn -B -f backend/pom.xml -Peditor clean verify
+python3 backend/deploy/check_migrations.py backend/webapp/target/*-exec.jar
+PYTHONPATH=backend/deploy python3 -B -m unittest discover -s backend/deploy/tests
+```
+
+Pass the previous Flyway JAR as the second argument to compare released SQL byte for byte and reject earlier additions.
+The deployment scripts check packaged SQL even when Maven tests are skipped.
+With Docker available run `bash backend/deploy/tests/upgrade.sh` to exercise activation against simulated services in an isolated Linux container.
+The file-backed EditorRestartTest checks a later migration, restart, full database copy recovery and receipt replay.
+MigrationTest checks rejection of unmanaged schemas, invalid history and failing SQL.
+Flyway 11.14.1 reports that H2 2.4.240 is newer than its verified range.
+Keep the H2 upgrade and recovery tests in the release checks.
+
 ## Start with fresh test stores for 24c.5a
 
 Deploy the backend, web editor and Android builds together and close older editor tabs.

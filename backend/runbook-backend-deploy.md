@@ -271,7 +271,7 @@ Test compilation, editor packaging and JAR checks still run.
 The script checks for a clean `main` at the local `origin/main` revision before and after running `mvn -B -f backend/pom.xml -Peditor clean verify`.
 The first build downloads dependencies, including Gradle through the web wrapper.
 The Kotlin build can use up to 3 GiB of heap.
-After Maven succeeds, the script checks the executable JAR and embedded editor, then uses sudo to stage and compare the copy under `/opt/timesheet/releases/<commit>`.
+After Maven succeeds, the script checks the executable JAR, migration filenames and embedded editor, then uses sudo to stage and compare the copy under `/opt/timesheet/releases/<commit>`.
 Wait for the checksum and the `Staged` message.
 An existing release directory is never overwritten.
 If staging was interrupted, inspect the release directory for a partial copy before retrying.
@@ -333,7 +333,22 @@ Keep a separate recoverable copy because backups omit the password.
 
 ## 6. Check the mini before enabling Serve
 
-**Mini** — these checks use plain HTTP only on loopback.
+**Mini** — check the migration log for the current service invocation first.
+
+```bash
+sudo journalctl "_SYSTEMD_INVOCATION_ID=$(systemctl show timesheet.service -p InvocationID --value)" --no-pager |
+    grep -Ei 'flyway|migrat|version of schema|up to date|started TimesheetApplication'
+```
+
+On a new store expect Flyway to apply the packaged SQL before application startup.
+The first version is `20261224.0657` and a fresh store has no business records.
+On a subsequent restart expect validation and an up-to-date schema without repeating applied migrations.
+Compare the version with `python3 backend/deploy/check_migrations.py /opt/timesheet/current/timesheet.jar` (the filename uses an underscore in place of the dot).
+If inspecting an offline test copy with H2, use `SELECT version, script, success FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank` to exclude the history table marker.
+Stop on a failed migration or validation error and follow step 11.
+Never baseline, repair or delete history to bypass an error.
+
+These checks use plain HTTP only on loopback.
 Do not enter the password over plain HTTP.
 
 ```bash
@@ -402,7 +417,7 @@ If another tailnet device is available, verify it cannot open the site.
 Choose Europe/London if prompted.
 A fresh production instance contains no owners, clients or activities.
 Use disposable rehearsal data only.
-Complete [Flyway migrations](../openspec/changes/introduce-flyway-migrations/proposal.md) and the recovery rehearsal in step 10 before recording or importing real timesheets.
+Verify [Flyway migrations](README.md#backend-schema-migrations) in step 6 and complete the recovery rehearsal in step 10 before recording or importing real timesheets.
 
 1. Under **Owners → Create Owner**, create Dan with an hour increment of `0.25`.
    On Dan choose **Assign Login** and enter `owner` to make him the default in the editor.
@@ -636,31 +651,67 @@ For recovery after restarting, follow the full restore procedure in step 11.
 
 ## 11. Upgrade or roll back
 
-**Mini** — use the [upgrade script](deploy/upgrade.sh) for releases that can share the same H2 database and service configuration.
-Review schema and configuration changes before proceeding.
-If either release needs a migration or cannot read the other release’s data, stop and prepare a tested migration and recovery plan.
-The script can switch back to the previous JAR but cannot undo database changes.
+### First switch to Flyway
 
-**Before switching**, review every owner’s Tailscale login in Wicket, including inactive owners who might be reactivated.
-Even if `TIMESHEET_MOBILE_ENABLED=false` or `TIMESHEET_MOBILE_CLIENTS` restricted the catalogue, both settings are ignored by this release.
-Clear any login that should lack full catalogue access or stop the upgrade if narrower access is essential.
-Keep the original environment intact for the cold backup and automatic rollback.
+Skip this section if the active JAR already contains the initial migration and step 6 confirms Flyway history.
+Use this procedure only for a **disposable pre-Flyway rehearsal**.
+Any existing application tables without migration history will stop startup, even when they contain zero rows.
+If you need to retain any data, stop here and plan a separate conversion.
+Do not run an ordinary upgrade for this first switch.
 
-Run as your SSH user from the deployment clone on `main`.
-For the first upgrade to this release, check that `git status -sb` shows a clean `main` tracking `origin/main` and run `git pull --ff-only` before launching the script.
-This loads the new confirmation prompt and the HTTPS support.
-If the old script stops with “Expected the deployment clone on main tracking GitHub origin/main”, it stopped before pulling.
-Once the fix is on GitHub, keep your existing HTTPS remote and run these commands from the clean deployment clone.
+**Mini** — restrict HTTPS access to the operator, pause edits and keep the old service running while staging the new release.
+Confirm a clean `main` tracking `origin/main` and use the HTTPS or SSH clone from step 1.
+Pull manually to load the new scripts.
 
 ```bash
 cd "$HOME/repos/github/danhaywood/timesheet-app"
-git pull --ff-only && backend/deploy/upgrade.sh
+git status -sb
+git pull --ff-only && backend/deploy/build.sh
 ```
 
-If an older script pulls this release itself, activation stops before service shutdown with “Old upgrade prompt”.
-Review bindings and rerun the command without sudo to reuse the staged release.
+If this release is already staged, check the staged JAR and revision against the intended release.
+Complete step 10 including the cold backup, checksum verification and protected off-machine copy.
+Finish any restore rehearsal and retain the separately saved owner password.
+Keep `SNAP` set to that verified backup directory.
+The following function checks the snapshot against the running release, then invokes the guarded reset from step 10.
+Answer both confirmations only for disposable fixtures.
+It selects the new JAR before starting the empty store.
+Do not start the previous JAR between the reset and the switch.
 
-For subsequent upgrades the script pulls automatically.
+```bash
+first_flyway_switch() (
+    set -euo pipefail
+    rev=$(git rev-parse HEAD)
+    release="/opt/timesheet/releases/$rev"
+    [[ $rev == "$(git rev-parse origin/main)" && -z $(git status --porcelain) ]]
+    [[ $(readlink -f /opt/timesheet/current) == "/opt/timesheet/releases/$(sudo cat "$SNAP/revision")" ]]
+    sudo bash -ec 'cd "$1" && sha256sum -c SHA256SUMS' _ "$SNAP"
+    unzip -tq "$release/timesheet.jar"
+    python3 backend/deploy/check_migrations.py "$release/timesheet.jar"
+    sudo backend/deploy/reset-h2.sh
+    sudo ln -sfnT "$release" /opt/timesheet/current
+    sudo systemctl start timesheet.service
+)
+first_flyway_switch
+```
+
+If any check fails, stop and inspect the service and release link before retrying.
+Check startup and history with step 6.
+On a startup failure stop the service with `sudo systemctl stop timesheet.service` and use full recovery below.
+On success repeat steps 7–9 to recreate the owners, catalogue and login bindings before restoring normal access.
+Back up the new store separately.
+
+### Subsequent upgrades
+
+Use the [upgrade script](deploy/upgrade.sh) once both releases use Flyway.
+Review new migrations and rehearse recovery on disposable data first.
+Review Tailscale bindings because every active bound owner can see the full catalogue.
+Keep the original environment for recovery and the owner password separately.
+
+Run as your SSH user from the clean deployment clone on `main`.
+An older launcher can stop with “Old upgrade prompt” before shutdown.
+If so, review these instructions and rerun the updated script without sudo.
+If the old checkout rejects HTTPS before pulling, verify the remote from step 1 and run `git pull --ff-only` manually.
 
 ```bash
 cd "$HOME/repos/github/danhaywood/timesheet-app"
@@ -674,24 +725,26 @@ backend/deploy/upgrade.sh --skip-tests
 ```
 
 The flag applies only to the build.
-The confirmation, cold backup, checksum verification, startup checks and automatic rollback still apply.
+The confirmation, migration comparison, cold backup, checksum verification and startup checks still apply.
 When reusing a staged JAR, neither command runs Maven, even if the original build skipped tests.
 
-1. The script checks for a clean `main` tracking GitHub’s `origin/main`, runs `git pull --ff-only` and exits early if the release is already selected.
+1. The script checks for a clean `main` tracking GitHub’s `origin/main`, runs `git pull --ff-only` and exits early only if the selected release passes its health checks.
    If the pull fails, inspect the local branch and upstream before retrying.
 2. It calls the [build script](deploy/build.sh) while the old service runs, or checks and reuses a previously staged JAR for the same commit.
    It uses sudo for staging and activation.
 3. At the prompt, check the current and new release IDs, close editor tabs and pause writes.
    Press Enter to cancel without switching or answer `y` to proceed.
    Rerun the same command to resume after cancellation.
-4. The script checks the installed unit, takes a cold backup under the maintenance lock, verifies the checksum and revision, then switches `/opt/timesheet/current` and starts the new release.
+4. The script checks the installed unit and verifies that the new JAR preserves every released SQL file and only adds later versions, takes a cold backup under the maintenance lock, verifies the checksum and revision, then switches `/opt/timesheet/current` and starts the new release.
    Keep the printed backup path for recovery.
 5. It waits up to two minutes for the editor link and HTTP 401 on anonymous GraphQL requests.
    A backup failure prevents the switch.
-   If the new release fails to start or pass those checks, the script attempts to restart and check the previous release and exits with an error.
+   If startup or readiness fails after switching, the script stops the service to cancel retries, reports the backup path and exits with an error.
 
 Inspect the service after any error.
-If automatic rollback fails, keep writes paused and use the recovery instructions below.
+Once a new JAR may have run, keep writes paused and use full recovery below.
+Even failed SQL may have changed H2.
+Never point an older JAR at that database.
 
 ```bash
 readlink -f /opt/timesheet/current
@@ -699,9 +752,9 @@ sudo systemctl status timesheet.service --no-pager
 sudo journalctl -u timesheet.service -n 60 --no-pager
 ```
 
-Before resuming writes, check the loopback binding and private HTTPS route in steps 6 and 7.
+After a successful upgrade, check migration history, the loopback binding and private HTTPS route in steps 6 and 7.
 Refresh cached editor tabs, sign in and verify an existing week and the expected mobile permissions.
-After successful verification, use `sudoedit /etc/timesheet/access.env` to remove both obsolete mobile lines if present.
+After successful verification, use `sudoedit /etc/timesheet/access.env` to remove obsolete `TIMESHEET_MOBILE_ENABLED` and `TIMESHEET_MOBILE_CLIENTS` lines if present.
 Keep `TIMESHEET_SERVE_ORIGIN` and retain the original backup for rollback.
 
 ### Updating older installations
@@ -718,26 +771,7 @@ sudo install -m 0755 backend/deploy/backup.sh /usr/local/sbin/timesheet-backup
 sudo systemctl daemon-reload
 ```
 
-### Manual rollback
-
-For a later rollback with a compatible database, pause writes and set `SNAP` to the verified backup directory printed by the upgrade.
-Check that the saved revision names the intended previous release and that no backup or reset is in progress.
-
-```bash
-SNAP=/var/backups/timesheet/REPLACE_WITH_PRINTED_DIRECTORY_NAME
-OLD=$(sudo cat "$SNAP/revision")
-printf 'Previous release %s\n' "$OLD"
-```
-
-```bash
-[[ $OLD =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ && -s /opt/timesheet/releases/$OLD/timesheet.jar ]] &&
-    sudo systemctl stop timesheet.service &&
-    sudo tar -xf "$SNAP/backup.tar" -C / etc/timesheet/access.env &&
-    sudo ln -sfnT "/opt/timesheet/releases/$OLD" /opt/timesheet/current &&
-    sudo systemctl start timesheet.service
-```
-
-Verify startup, the saved week and the previous release’s mobile restrictions again.
+### Full recovery
 
 **Full recovery** replaces the active data with an earlier copy.
 Any later edits need reconciliation.
@@ -749,28 +783,25 @@ Restore the saved password separately or generate a new one.
 Adjust the saved private origin if the hostname has changed.
 
 **Mini** — set `SNAP` to the directory containing `backup.tar`, `revision` and `SHA256SUMS`.
-Use a fresh recovery directory and verify before stopping the service.
-
-```bash
-sudo bash -c 'cd "$1" && sha256sum -c SHA256SUMS' _ "$SNAP"
-REC=$(sudo mktemp -d /var/backups/timesheet/recovery.XXXXXXXX)
-sudo tar -xf "$SNAP/backup.tar" -C "$REC"
-OLD=$(sudo cat "$SNAP/revision")
-sudo ls -lh "$REC/opt/timesheet/releases/$OLD/timesheet.jar" "$REC/var/lib/timesheet/bookings.mv.db"
-```
-
-Stop if either file is absent or empty, or if a rehearsal override is still active.
 Run the following function only when you are ready to restore.
-It keeps the displaced data, release, service file and settings under `$REC`.
-If any command fails, leave the service stopped and inspect the saved paths before proceeding.
+It verifies the checksum, extracts into a new directory and checks both the database and JAR before stopping the service.
+Save the printed recovery directory for inspection of the displaced data, release, service file and settings.
+If recovery fails after shutdown, keep the service stopped and inspect those paths before proceeding.
 
 ```bash
 recover_timesheet() (
     set -euo pipefail
+    sudo bash -ec 'cd "$1" && sha256sum -c SHA256SUMS' _ "$SNAP"
+    OLD=$(sudo cat "$SNAP/revision")
+    REC=$(sudo mktemp -d /var/backups/timesheet/recovery.XXXXXXXX)
+    echo "Recovery directory: $REC"
+    sudo tar -xf "$SNAP/backup.tar" -C "$REC"
     [[ $REC =~ ^/var/backups/timesheet/recovery[.][[:alnum:]]{8}$ ]]
     [[ $OLD =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]
     sudo test -s "$REC/var/lib/timesheet/bookings.mv.db"
     sudo test -s "$REC/opt/timesheet/releases/$OLD/timesheet.jar"
+    sudo test -s "$REC/etc/systemd/system/timesheet.service"
+    sudo test -s "$REC/etc/timesheet/access.env"
     sudo test ! -e /etc/systemd/system/timesheet.service.d/rehearsal.conf
     sudo systemctl stop timesheet.service
     sudo mkdir "$REC/displaced"
@@ -799,7 +830,11 @@ Review `sudoedit /etc/timesheet/access.env` before starting.
 Confirm the current private origin and restrict HTTPS grants to the trusted operator’s Mac before starting.
 For this release remove both retired mobile lines from the working copy.
 For an older release keep its matching settings.
-Run `sudo systemctl enable --now timesheet.service` and repeat steps 6 and 7 from the Mac.
+Run `sudo systemctl enable --now timesheet.service` on the mini and repeat steps 6 and 7 from the indicated hosts.
+For a pre-Flyway snapshot expect the old release without migration history.
+For a migrated snapshot confirm the previous schema version.
+Verify a known saved week, ticket numbers and owner binding against your pre-upgrade record.
+On a disposable rehearsal with a retained save request, retry the same operation UUID and payload and confirm the original receipt and unchanged booking count.
 Review all restored bindings in Wicket and clear unintended grants before reopening access to other devices.
 Verify the saved week and permissions using steps 8 and 9.
 Retain displaced files securely until the recovered bookings and any later edits have been reconciled.

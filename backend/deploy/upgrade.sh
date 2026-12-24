@@ -9,8 +9,9 @@ die() { echo "$*" >&2; exit 1; }
 ready() {
     local url=http://127.0.0.1:8080 deadline=$((SECONDS + 120))
     while (( SECONDS < deadline )); do
-        if systemctl is-active --quiet timesheet.service &&
-           curl --noproxy '*' -fs --max-time 3 "$url/" | grep 'href="/timesheet/index.html"' >/dev/null &&
+        # Type=exec has already started. Stop failed units before the restart timer fires.
+        systemctl is-active --quiet timesheet.service || return 1
+        if curl --noproxy '*' -fs --max-time 3 "$url/" | grep 'href="/timesheet/index.html"' >/dev/null &&
            [[ $(curl --noproxy '*' -s --max-time 3 -o /dev/null -w '%{http_code}' \
                -H 'Content-Type: application/json' --data '{}' "$url/graphql") == 401 ]]; then
             return 0
@@ -20,14 +21,10 @@ ready() {
     return 1
 }
 
-rollback() {
+stop_failed_release() {
     trap - EXIT
-    echo "Switch failed. Restoring $old. Check sudo journalctl -u timesheet.service." >&2
-    systemctl stop timesheet.service &&
-        ln -sfnT "$old" "$current" &&
-        systemctl start timesheet.service && ready ||
-        die "Rollback failed. Inspect the service before accepting writes. Backup: $snapshot"
-    echo "Previous release is responding. Check the stored week before accepting writes." >&2
+    echo "Upgrade failed. Keep writes paused. Restore the complete snapshot from $snapshot (step 11)." >&2
+    systemctl stop timesheet.service || echo "Stop failed. Check timesheet.service immediately." >&2
     exit 1
 }
 
@@ -39,12 +36,14 @@ activate() {
     [[ -L $current && -s $next/timesheet.jar && $old != "$next" ]] || die "Check the release paths."
     cmp backend/deploy/timesheet.service /etc/systemd/system/timesheet.service ||
         die "Review the installed unit against the new release before upgrading."
+    python3 backend/deploy/check_migrations.py "$next/timesheet.jar" "$old/timesheet.jar"
     source backend/deploy/backup.sh
     cold_snapshot "$old"
     echo "Backup: $snapshot"
     sha256sum -c SHA256SUMS
     [[ $(cat revision) == "${old##*/}" ]] || die "Unexpected backup revision."
-    trap rollback EXIT
+    # Replace cold_snapshot's restart trap before the new JAR can touch H2.
+    trap stop_failed_release EXIT
     ln -sfnT "$next" "$current"
     systemctl start timesheet.service
     echo "Waiting up to two minutes for the editor and anonymous GraphQL check."
@@ -83,6 +82,7 @@ upgrade() {
     expected=$(git rev-parse origin/main)
     [[ $rev == "$expected" ]] || die "Revision: expected origin/main at $expected, got main at $rev."
     if [[ $previous == "$releases/$rev" ]]; then
+        ready || die "Release $rev is selected but unhealthy. Inspect the journal and follow step 11 recovery."
         echo "Already deployed: $rev"
         return
     fi
@@ -97,18 +97,18 @@ upgrade() {
     actual=$(git rev-parse HEAD)
     [[ $actual == "$rev" ]] || die "Checkout changed during staging: expected $rev, got $actual."
     printf 'Current: %s\nNew: %s\n' "$previous" "$releases/$rev"
-    echo "Pause writes. Continue only if both releases can use the same database without migration."
+    echo "Pause writes. Flyway may change the database. Recovery requires restoring the complete backup."
     echo "Review Tailscale bindings first. Every active bound owner can read the entire catalogue."
     echo "Old mobile switches and client lists have no effect. See runbook step 11."
     read -r -p "Take a cold backup and switch now? [y/N] " answer
     [[ $answer == y || $answer == Y ]] || die "Cancelled. The staged release is available for retry."
-    sudo backend/deploy/upgrade.sh --activate-reviewed "${previous##*/}" "$rev"
+    sudo backend/deploy/upgrade.sh --activate-migrations "${previous##*/}" "$rev"
 }
 
-# An older caller may have pulled this file without showing the binding warning.
-if (( EUID == 0 )) && [[ ${1:-} == --activate ]]; then
-    die "Old upgrade prompt. Review Tailscale bindings in step 11 and rerun upgrade.sh without sudo before switching."
-elif (( EUID == 0 )) && [[ $# == 3 && $1 == --activate-reviewed ]]; then
+# An older caller may have pulled this file without showing the migration warning.
+if (( EUID == 0 )) && [[ ${1:-} == --activate || ${1:-} == --activate-reviewed ]]; then
+    die "Old upgrade prompt. Review migrations in step 11 and rerun upgrade.sh without sudo before switching."
+elif (( EUID == 0 )) && [[ $# == 3 && $1 == --activate-migrations ]]; then
     activate "$2" "$3"
 else
     (( EUID != 0 )) || die "Run backend/deploy/upgrade.sh without sudo."
