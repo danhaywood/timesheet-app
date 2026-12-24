@@ -89,30 +89,33 @@ internal suspend fun <T> readMobileWeek(
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     try {
         val week = MyWeekRequest(monday.toString(), owners.singleOrNull())
-        val request = Request.Builder().url("$origin/graphql")
-            .header("X-Timesheet-Mobile", "1")
-            .post(week.body().toRequestBody("application/json".toMediaType()))
-            .build()
-        val reply = try {
-            transport.post(request)
-        } catch (_: IOException) {
-            throw CheckException(CheckFailure.Network)
-        }
-        when (reply.status) {
-            200 -> {
-                val decoded = week.decode(reply.bytes)
-                require(decoded.owner.incrementSeconds == 900L)
-                convert(decoded)
-            }
-            401 -> throw CheckException(CheckFailure.Identity)
-            403 -> throw CheckException(CheckFailure.Denied)
-            else -> throw CheckException(CheckFailure.Network)
-        }
+        val decoded = week.decode(transport.read(origin, week.body()))
+        require(decoded.owner.incrementSeconds == 900L)
+        convert(decoded)
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: CheckException) {
         throw e
     } catch (_: Exception) {
         throw CheckException(CheckFailure.Invalid)
+    }
+}
+
+internal suspend fun MobileTransport.read(origin: String, body: String): ByteArray {
+    require(serveOrigin(origin) == origin)
+    val request = Request.Builder().url("$origin/graphql")
+        .header("X-Timesheet-Mobile", "1")
+        .post(body.toRequestBody("application/json".toMediaType()))
+        .build()
+    val reply = try {
+        post(request)
+    } catch (_: IOException) {
+        throw CheckException(CheckFailure.Network)
+    }
+    when (reply.status) {
+        200 -> return reply.bytes
+        401 -> throw CheckException(CheckFailure.Identity)
+        403 -> throw CheckException(CheckFailure.Denied)
+        else -> throw CheckException(CheckFailure.Network)
     }
 }
