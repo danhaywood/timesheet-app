@@ -1,9 +1,9 @@
 ## Context
 
-The [proposal](proposal.md) replaces the operational parts of the [PostgreSQL design](../archive/2026-12-24-migrate-backend-to-postgresql/design.md).
+The [proposal](proposal.md) replaces the operational parts of the [PostgreSQL design](../2026-12-24-migrate-backend-to-postgresql/design.md).
 The mini still runs a disposable H2 service.
-The existing [mobile access filter](../../../backend/webapp/src/main/java/com/danhaywood/timesheetapp/EditorAccess.java) checks the actual peer before accepting Serve identity headers.
-The [production configuration](../../../backend/webapp/src/main/java/com/danhaywood/timesheetapp/ProductionDatabase.java) requires PostgreSQL on IPv4 loopback.
+The existing [mobile access filter](../../../../backend/webapp/src/main/java/com/danhaywood/timesheetapp/EditorAccess.java) checks the actual peer before accepting Serve identity headers.
+The [production configuration](../../../../backend/webapp/src/main/java/com/danhaywood/timesheetapp/ProductionDatabase.java) requires PostgreSQL on IPv4 loopback.
 
 ## Goals / Non-Goals
 
@@ -56,7 +56,7 @@ Keep schema creation with Flyway and business data with the existing startup run
 
 ### Upgrade and recover as one release
 
-Keep the existing [upgrade entry point](../../../backend/deploy/upgrade.sh), repository checks, fast-forward pull and maintenance lock.
+Keep the existing [upgrade entry point](../../../../backend/deploy/upgrade.sh), repository checks, fast-forward pull and maintenance lock.
 Build and verify the candidate while the previous service runs.
 Check the running image, database and volume against saved settings before stopping the backend.
 Keep PostgreSQL running and use its matching client tools to dump the selected database.

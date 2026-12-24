@@ -3,19 +3,28 @@
 ## Purpose
 
 Define how to provision, seed, upgrade and recover the private PostgreSQL deployment on the Ubuntu Mac mini.
-
 ## Requirements
-
 ### Requirement: Run PostgreSQL privately on the mini
 
-The production backend SHALL use a dedicated local PostgreSQL database and a non-superuser role with privileges confined to the application schema.
-The service SHALL load database credentials separately from the Wicket password and SHALL keep both outside the repository, command lines and logs.
+The production backend SHALL use a dedicated PostgreSQL 16 container with a persistent named volume and a non-superuser role with privileges confined to the application schema.
+The service SHALL load database credentials from protected files separately from the Wicket password and SHALL keep both outside the repository, command lines and logs.
 
 #### Scenario: Private installation
 
 - **WHEN** the operator installs the service on Ubuntu
 - **THEN** PostgreSQL accepts the local application connection and exposes no database listener to the LAN, tailnet or public Internet
 - **AND** the application remains on loopback behind private Tailscale Serve
+
+#### Scenario: Initialise the data volume
+
+- **WHEN** installation starts PostgreSQL on a new volume
+- **THEN** bootstrap creates a dedicated database and restricted login before the backend starts
+- **AND** the application receives no PostgreSQL administrator credential
+
+#### Scenario: Protect an existing installation
+
+- **WHEN** a routine upgrade encounters missing or unexpected storage, incomplete bootstrap or a missing fixture marker
+- **THEN** it stops without provisioning a replacement database or starting a new backend
 
 #### Scenario: Production connection fails
 
@@ -27,11 +36,16 @@ The service SHALL load database credentials separately from the Wicket password 
 The first switch SHALL support either a legacy or Flyway-managed rehearsal installation without an H2 upgrade, backup, conversion or import.
 The operator SHALL be able to discard the disposable H2 database without disturbing unrelated files, Wicket credentials or the private HTTPS route.
 
+#### Scenario: Cancel the first switch
+
+- **WHEN** the operator declines confirmation or the host, file or service checks fail
+- **THEN** no H2 file is removed and no container takes over the backend port
+
 #### Scenario: Replace a rehearsal deployment
 
 - **WHEN** the operator stops the existing application and switches to an empty PostgreSQL database
 - **THEN** no H2 owners, catalogue changes, bookings, tickets, receipts or bindings are transferred
-- **AND** the service uses only the new database on subsequent starts
+- **AND** the old systemd unit stays disabled and the Compose backend uses only the new database on subsequent starts
 
 #### Scenario: Destination already contains data
 
@@ -41,13 +55,19 @@ The operator SHALL be able to discard the disposable H2 database without disturb
 ### Requirement: Recover the matching PostgreSQL release
 
 The deployment SHALL support a verified PostgreSQL dump and matching release bundle under the maintenance lock.
+The bundle SHALL include the exact backend image archive and image ID, revision, Compose definition, PostgreSQL image identity, nonsecret settings and checksums.
 The service SHALL preserve failed data and block writes until recovery has been checked.
 
 #### Scenario: Prepare a routine upgrade
 
 - **WHEN** the operator upgrades a populated PostgreSQL installation
 - **THEN** the helper pauses writes, dumps the configured database and checks the dump catalogue, checksums and release revision before switching
-- **AND** a missing or invalid backup prevents activation
+- **AND** a missing or invalid backup or image identity mismatch prevents activation
+
+#### Scenario: Recover after local image pruning
+
+- **WHEN** the matching backend image is no longer cached
+- **THEN** recovery verifies and loads the saved image without rebuilding from the current checkout
 
 #### Scenario: Restore to a separate empty database
 

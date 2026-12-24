@@ -5,13 +5,13 @@ Building the editor and backend together in Docker removes the need to maintain 
 
 ## What Changes
 
-- **BREAKING** Replace the [native deployment procedure](../../../backend/runbook-backend-deploy.md) with Docker Compose for the backend and PostgreSQL 16.
+- **BREAKING** Replace the [native deployment procedure](../../../../backend/runbook-backend-deploy.md) with Docker Compose for the backend and PostgreSQL 16.
   Support fresh installations and a guarded one-time switch from the existing H2 service.
 - Build a revision-labelled Java 21 image from the deployment clone, including the weekly editor and both Flyway histories.
   Keep the familiar build and upgrade commands, including optional test skipping.
 - Keep Tailscale Serve on Ubuntu and both application and database ports private.
   Preserve the existing Wicket password, Serve origin and mobile identity checks during cutover.
-- Initialise a persistent PostgreSQL volume with restricted application credentials and keep the existing once-only [reference fixture](../archive/2026-12-24-migrate-backend-to-postgresql/reference-data.md).
+- Initialise a persistent PostgreSQL volume with restricted application credentials and keep the existing once-only [reference fixture](../2026-12-24-migrate-backend-to-postgresql/reference-data.md).
 - Preserve verified pre-upgrade dumps, guarded activation and recovery into a separate database using the exact saved image and configuration.
 - Add a separate runbook step and guarded `backend/deploy/decommission-native.sh` command to retire the old installation after verifying Compose.
   Preserve credentials, Tailscale, backups, the deployment clone and personal SDKMAN installations.
