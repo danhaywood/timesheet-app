@@ -38,6 +38,15 @@ public enum ClientPersona implements Persona<Client, ClientPersona.Builder> {
                 .filter(client -> client.getName().equals(name)).findFirst().orElseThrow();
     }
 
+    public Client create(Projects projects) {
+        var client = projects.createClient(name, included, policy);
+        int index = projects.listAll().size();
+        for (String code : codes) {
+            projects.create(client, code, Builder.COLOURS.get(index++ % Builder.COLOURS.size()), null);
+        }
+        return client;
+    }
+
     public static class Builder extends BuilderScriptWithResult<Client> {
         private static final List<String> COLOURS = List.of(
                 "#4772E8", "#009579", "#E18A19", "#9153D6", "#DA526C", "#64778C");
@@ -47,12 +56,7 @@ public enum ClientPersona implements Persona<Client, ClientPersona.Builder> {
         Builder(ClientPersona persona) { this.persona = persona; }
 
         @Override protected Client buildResult(ExecutionContext ec) {
-            var client = projects.createClient(persona.name, persona.included, persona.policy);
-            int index = projects.listAll().size();
-            for (String code : persona.codes) {
-                projects.create(client, code, COLOURS.get(index++ % COLOURS.size()), null);
-            }
-            return client;
+            return persona.create(projects);
         }
     }
 }

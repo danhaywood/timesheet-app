@@ -21,8 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class EditorRestartTest {
     static ConfigurableApplicationContext start(Path dir, String... options) {
-        var args = new java.util.ArrayList<>(java.util.List.of("--spring.profiles.active=production",
-                "--TIMESHEET_DATABASE=" + dir.resolve("bookings"), "--timesheet.password=fixture-restart",
+        var args = new java.util.ArrayList<>(java.util.List.of("--spring.profiles.active=h2-test",
+                "--spring.datasource.url=jdbc:h2:file:" + dir.resolve("bookings") + ";DATABASE_TO_UPPER=false", "--timesheet.password=fixture-restart",
                 "--spring.datasource.username=sa", "--spring.datasource.password=", "--server.port=0", "--eclipselink.session-name=" + UUID.randomUUID()));
         args.addAll(java.util.List.of(options));
         return SpringApplication.run(TimesheetApplication.class, args.toArray(String[]::new));
@@ -134,7 +134,7 @@ class EditorRestartTest {
                 Files.move(dir.resolve("bookings.mv.db"), dir.resolve("upgraded.mv.db"));
                 Files.copy(snapshot, dir.resolve("bookings.mv.db"));
             }
-            String locations = "classpath:db/migration" + (restore ? "" : ",filesystem:" + extra);
+            String locations = "classpath:db/migration/h2" + (restore ? "" : ",filesystem:" + extra);
             try (var app = start(dir, "--spring.flyway.locations=" + locations)) {
                 var info = app.getBean(Flyway.class).info();
                 assertThat(info.applied()).hasSize(initialCount + (restore ? 0 : 1));

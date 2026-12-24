@@ -12,13 +12,15 @@ If starting from scratch, create your own tailnet during step 2.
 | Where | What runs there |
 | --- | --- |
 | Mac | Repository checkout, SSH client, Tailscale and browser |
-| Ubuntu Mac mini | Tailscale Serve on private HTTPS port 443 → Spring Boot on 127.0.0.1 port 8080 → local H2 file |
-| Pixel | Tailscale and a browser for the rehearsal, with native Android preview planned for 24c.7 |
+| Ubuntu Mac mini | Tailscale Serve on private HTTPS port 443 → Spring Boot on 127.0.0.1 port 8080 → local PostgreSQL 16 |
+| Pixel | Tailscale and a browser for the rehearsal, and the Android app |
 
-**Stop before assigning any Tailscale login if the mini runs untrusted local software.**
+**Stop before installing if the mini runs untrusted local software.**
 Any process able to call the loopback listener can supply an identity header.
 Only use the mobile feature on a trusted machine with Serve as its sole ingress.
-You can finish through [browser verification](#8-create-the-first-week) and leave all Tailscale logins blank.
+Initial setup grants `dan@haywood-associates.co.uk` mobile access automatically.
+For an existing H2 mini, update the checkout in step 1, keep the existing private route and follow steps 4–9 including [Replace disposable H2](#replace-disposable-h2).
+Restrict access to the operator and pause writes throughout the switch.
 
 Commands marked **Mac** start at the worktree root.
 Commands marked **Mini** run as your usual SSH user in Bash.
@@ -50,7 +52,8 @@ sudo ls -ld /opt/timesheet /etc/timesheet /var/lib/timesheet
 ```
 
 Missing Timesheet paths are expected on first installation.
-If Timesheet is already installed, use [upgrades](#11-upgrade-or-roll-back).
+For an existing H2 installation use [the first switch](#replace-disposable-h2).
+For an existing PostgreSQL installation use [upgrades](#11-upgrade-or-roll-back).
 Investigate existing listeners before proceeding.
 Leave the current SSH route available and verify a second SSH login before changing any network policy.
 No router port forwarding, inbound firewall opening or Tailscale SSH configuration is needed.
@@ -280,6 +283,68 @@ For later upgrades, use [step 11](#11-upgrade-or-roll-back) instead of running t
 
 ## 5. Install the service and set its password
 
+### Provision the local database
+
+On the mini use PostgreSQL 16 and its matching client tools.
+Use the dedicated local cluster on port 5432.
+If that cluster, role or database already exists, inspect it before making changes.
+Never reuse a database with data or change another application's credentials.
+
+```bash
+sudo apt-get install -y postgresql-16 postgresql-client-16
+sudo systemctl enable --now postgresql
+pg_lsclusters
+sudo -u postgres psql -X -p 5432 -c 'SHOW listen_addresses' -c 'SHOW hba_file'
+sudo -u postgres psql -X -p 5432 -c 'SELECT type,database,user_name,address,auth_method,error FROM pg_hba_file_rules'
+sudo ss -ltnp '( sport = :5432 )'
+```
+
+Expect `localhost`, only loopback listeners and local socket peer authentication for the administrator.
+Require `scram-sha-256` for application TCP connections from `127.0.0.1/32` and no remote rules.
+If needed use `sudoedit` on the cluster's `postgresql.conf` and `pg_hba.conf`, restart `postgresql@16-main` and repeat these checks.
+Do not open a firewall port or expose the database through Serve.
+
+Use a new random alphanumeric password from your password manager for the `timesheet` role.
+Keep it separate from the Wicket password.
+Enter it twice for `createuser` and once more for the private systemd credential.
+The database stays owned by the administrator.
+Only the application schema needs [schema creation privileges](https://www.postgresql.org/docs/16/ddl-schemas.html).
+
+```bash
+sudo -u postgres createuser -p 5432 --login --no-superuser --no-createdb --no-createrole --pwprompt timesheet
+sudo -u postgres createdb -p 5432 -T template0 timesheet
+sudo -u postgres psql -X -p 5432 -v ON_ERROR_STOP=1 timesheet \
+    -c 'REVOKE ALL ON DATABASE timesheet FROM PUBLIC' \
+    -c 'GRANT CONNECT ON DATABASE timesheet TO timesheet' \
+    -c 'GRANT CREATE, USAGE ON SCHEMA public TO timesheet'
+sudo bash -ec 'umask 077; set -C; read -rs -p "Database password: " pw; echo; test -n "$pw"; printf %s "$pw" > /etc/timesheet-postgresql.password'
+```
+
+The unit delivers this file as `spring.datasource.password` through the configuration tree.
+The installer tests the application connection and requires an empty public schema.
+Choose exactly one installation path below.
+
+### Replace disposable H2
+
+Use this path for either the original EclipseLink installation or the later Flyway H2 installation.
+Confirm that the mini holds disposable test data only.
+The installer checks the hostname, service settings, file path and destination, requests a typed confirmation, stops Timesheet and repeats the database check.
+It removes only `/var/lib/timesheet/bookings.mv.db` and keeps the Wicket password and Serve origin.
+There is no H2 backup, conversion or intermediate upgrade.
+On failure keep writes paused, stop the service, inspect the journal and PostgreSQL, and correct the cause before continuing.
+Never force another initial installation over a populated store.
+
+```bash
+cd "$HOME/repos/github/danhaywood/timesheet-app"
+sudo backend/deploy/install-service.sh --replace-h2 &&
+    sudo journalctl -u timesheet.service -n 40 -f
+```
+
+After startup skip the fresh installation and continue with step 6.
+Keep the existing Serve configuration in step 7 and repeat its checks.
+
+### Fresh installation
+
 **Mini, first installation only** — use the same checkout you built in step 4.
 The [installer](deploy/install-service.sh) selects the staged JAR for the checked-out Git commit.
 It reads the mini’s DNS name from `tailscale status --json` and prints the private HTTPS origin.
@@ -316,9 +381,7 @@ If installation stops partway through, inspect the reported path or account befo
 The installer refuses to overwrite an existing installation, service account, database directory or credentials.
 
 The installer creates the `timesheet` account, selects the staged release, installs the [unit](deploy/timesheet.service) and [backup helper](deploy/backup.sh), then enables and starts the service.
-The production profile uses embedded H2 at `/var/lib/timesheet/bookings.mv.db`.
-The installer writes only the private origin to `/etc/timesheet/access.env`.
-Step 9 covers assigning a Tailscale login.
+The installer writes the private origin and `TIMESHEET_PG_DATABASE=timesheet` to `/etc/timesheet/access.env`.
 
 Save the randomly generated Wicket password for user `owner` in your password manager.
 Display it only in a private terminal and protect the terminal scrollback.
@@ -341,10 +404,23 @@ sudo journalctl "_SYSTEMD_INVOCATION_ID=$(systemctl show timesheet.service -p In
 ```
 
 On a new store expect Flyway to apply the packaged SQL before application startup.
-The first version is `20261224.0657` and a fresh store has no business records.
+The first version is `20261224.0743` and the starter fixture runs after migration.
 On a subsequent restart expect validation and an up-to-date schema without repeating applied migrations.
 Compare the version with `python3 backend/deploy/check_migrations.py /opt/timesheet/current/timesheet.jar` (the filename uses an underscore in place of the dot).
-If inspecting an offline test copy with H2, use `SELECT version, script, success FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank` to exclude the history table marker.
+Check the selected store and record the owner UUIDs for comparison after restart.
+
+```bash
+DB=$(sudo sed -n 's/^TIMESHEET_PG_DATABASE=//p' /etc/timesheet/access.env)
+sudo -u postgres psql -X -p 5432 -v ON_ERROR_STOP=1 "$DB" \
+    -c 'SELECT current_database(),current_schema()' \
+    -c 'SELECT version,script,success FROM flyway_schema_history ORDER BY installed_rank' \
+    -c 'TABLE startup_fixture' \
+    -c 'SELECT name,uuid,records_times,login,tailscale_login FROM timesheetowner' \
+    -c 'SELECT code,period_start,enddate,label FROM invoicingperiod JOIN client ON client.id=client_id ORDER BY code,period_start'
+```
+
+Expect `reference-v1` and seven whole months each for DSP and ECP from December 2026 through June 2027 on first start.
+Later starts preserve edits, deletions and revoked bindings.
 Stop on a failed migration or validation error and follow step 11.
 Never baseline, repair or delete history to bypass an error.
 
@@ -354,13 +430,12 @@ Do not enter the password over plain HTTP.
 ```bash
 sudo systemctl status timesheet.service --no-pager
 sudo ss -ltnp '( sport = :8080 )'
-sudo ls -lh /var/lib/timesheet/bookings.mv.db
 curl -fsS http://127.0.0.1:8080/ | grep 'href="/timesheet/index.html"'
 curl -sS -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
   --data '{}' http://127.0.0.1:8080/graphql
 ```
 
-Expect an active service, a nonempty database file, an editor link and HTTP 401.
+Expect an active service, an editor link and HTTP 401.
 Check the **Local Address:Port** column for exactly one listener, either `127.0.0.1:8080` or its IPv4-mapped IPv6 form `[::ffff:127.0.0.1]:8080`.
 A wildcard in the **Peer Address:Port** column is normal for a listening socket.
 If the local address is anything else or additional listeners appear on port 8080, stop the service and investigate before continuing.
@@ -394,7 +469,7 @@ Confirm that the private HTTPS URL matches the private origin printed by the ins
 There must be no public Funnel route.
 Allow time for the first certificate to issue.
 
-**Mac** — with an unbound Tailscale login, run the [HTTPS check](deploy/check-https.sh) from the Mac checkout with Tailscale connected.
+**Mac** — as Dan with Python 3 installed, run the [HTTPS check](deploy/check-https.sh) from the Mac checkout with Tailscale connected.
 
 ```sh
 backend/deploy/check-https.sh
@@ -404,8 +479,10 @@ The [origin helper](deploy/tailscale-origin.sh) uses the Tailscale CLI on your p
 It reads the private DNS name of the peer at `100.69.13.119`, the mini’s Tailscale address from step 3.
 If the mini’s address changes, update the peer lookup and the policy in step 3.
 Check that the printed URL matches the Serve URL on the mini.
-The check expects the editor link, a Wicket redirect on the same HTTPS origin and HTTP 403 for mobile.
-If the login already belongs to an active owner, skip this check and use the authorised `my_week` request in step 9 instead.
+The check expects the editor link, a Wicket redirect on the same HTTPS origin and HTTP 200 for Dan’s seven-day mobile week.
+For upgrades and restores compare the original UUID recorded before maintenance with step 6.
+Run `EXPECTED_OWNER_ID=the-recorded-uuid backend/deploy/check-https.sh` with that UUID to check identity even after a rename.
+For a deliberately unbound account use `my_week` in step 9 and expect HTTP 403.
 
 Never use `curl -k`.
 Both the MacBook and Pixel have HTTPS access.
@@ -415,26 +492,21 @@ If another tailnet device is available, verify it cannot open the site.
 
 **Mac browser** — open the private origin, choose **Wicket administration** and sign in as `owner` with the saved password.
 Choose Europe/London if prompted.
-A fresh production instance contains no owners, clients or activities.
-Use disposable rehearsal data only.
-Verify [Flyway migrations](README.md#backend-schema-migrations) in step 6 and complete the recovery rehearsal in step 10 before recording or importing real timesheets.
+Use only disposable work until the step 10 restore succeeds.
 
-1. Under **Owners → Create Owner**, create Dan with an hour increment of `0.25` and select **Records Times**.
-   On Dan choose **Assign Login** and enter `owner` to make him the default in the editor.
-   Leave **Tailscale Login** blank for now.
-2. Create Seb with `0.50` and **Records Times** cleared for the isolation check.
-   Optionally create Andi with **Records Times** selected and the increment blank for whole minutes.
-   Leave both login fields blank for them.
-   These are timesheet records and need no Tailscale accounts.
-3. Under **Clients, Projects & Tickets → Create Client**, create DSP with code `DSP`, client totals enabled and itemised ticket policy.
-   Check the default ticket prefix is `WI#`.
-   Create project TDA1 for DSP with code `TDA1` and colour `#4772E8`.
-4. Return to the home page and open the weekly editor.
+1. Verify Dan has a 15-minute increment, records times, defaults to `owner` and has the exact Tailscale login from the Tailscale console.
+   Seb records durations in 30-minute increments and Andi records times in whole minutes.
+   Both have blank logins.
+2. Check DSP, ECP, HAL and Home, the 13 projects and 14 periods.
+   DSP uses itemised tickets and prefix `WI#`.
+   Home is excluded from totals.
+   There should be no tickets or working days yet.
+3. Return to the home page and open the weekly editor.
    Select Dan and the week beginning 14 December 2026.
    Record 09:00–10:00 on Monday for TDA1, enter notes `Mini rehearsal`, add ticket `001` and save.
    Check that one hour and `WI#001` survive a refresh.
    To check separation, add an activity for Seb on the same project with notes `Seb only`.
-5. On the mini run `sudo systemctl restart timesheet.service` and wait for the new startup message.
+4. On the mini run `sudo systemctl restart timesheet.service` and wait for the new startup message.
    Sign back in and check the same week, ticket, duration and notes.
    Sign out, then verify the editor requires sign-in again.
    The browser operator can manage every owner.
@@ -472,26 +544,29 @@ Keep working bindings intact during routine upgrades.
 
 For the fresh rehearsal with step 8 data, follow these steps.
 
-1. Run `my_week` while Dan has no binding and confirm 403.
-2. In Wicket open Dan and use **Assign Tailscale Login** to set the exact email reported for your user in the Tailscale admin console.
+1. In Wicket open Dan and use **Assign Tailscale Login** only if you need to correct the exact email reported for your user in the Tailscale admin console.
    This binding takes effect on the next request.
-3. Run `my_week` again.
+2. Run `my_week`.
    Expect HTTP 200, no GraphQL errors, seven dates under `data.simple.timesheet_WeeklyEditor.typedWeek`, Dan’s 3600-second booking and no `Seb only`.
    Inspect the [contract](../contract/graphql/README.md#private-mobile-read) for the precise response.
-4. Run `my_week -H 'Tailscale-User-Login: other@example.org'` through the same HTTPS origin.
+3. Run `my_week -H 'Tailscale-User-Login: other@example.org'` through the same HTTPS origin.
    [Serve replaces incoming identity headers](https://tailscale.com/docs/features/tailscale-serve#identity-headers).
    You should still receive Dan’s result.
    Never supply a real login header directly to the loopback listener as proof of authentication.
-5. Create client ECP with code `ECP` and totals off.
+4. Find ECP in the catalogue.
    Repeat `my_week` and check ECP appears immediately without adding a booking.
-6. Clear Dan’s Tailscale login, verify 403, then restore it.
+5. Clear Dan’s Tailscale login, verify 403, then restore it.
    Signing out of Wicket leaves this mobile grant unchanged.
 
 **Pixel** — turn off Wi-Fi, leave Tailscale connected and open the private URL over cellular.
 Expect Wicket sign-in for browser access.
 Disconnect Tailscale and verify that refreshing a private page cannot reach the service, then reconnect.
 In the Android app enter the private HTTPS origin in the backend connection dialog and tap **Check connection**.
-Verify Dan appears.
+Verify Dan appears and compare his UUID with step 6 where available.
+After replacing H2 disconnect the old backend connection, reconnect to the private origin and check the owner again.
+An existing Android reference to the previous Dan UUID must remain a visible mismatch.
+Stop if you see a mismatch and preserve the local work and pending edits for reconciliation.
+Do not clear app data or automatically reassign bookings.
 On a rehearsal instance clear his Tailscale login, check for active owner guidance, then reassign it and retry.
 Local entries should remain unchanged.
 
@@ -504,343 +579,80 @@ Keep Serve and the private origin for browser access.
 
 ## 10. Back up and prove you can recover
 
-**Mini** — close editor tabs and arrange a brief pause in writes.
-The [backup helper](deploy/backup.sh) requires a running service and the verified directory layout.
-It stops the service, copies the entire closed H2 directory, release, unit and settings, then starts the service again.
-It leaves the password and Tailscale credentials out.
-Schedule or run it regularly while recording real work.
-The [upgrade script](deploy/upgrade.sh) takes its own verified snapshot before switching releases.
+Keep both passwords in the password manager.
+The root-only backup directory contains personal data and no credential files.
+Keep an encrypted copy off the mini.
+Pause writes before backup and leave them paused throughout a restore rehearsal.
+On the mini record the path printed on the final line.
 
 ```bash
 sudo /usr/local/sbin/timesheet-backup
 ```
 
-Copy the printed directory into `SNAP` and verify it.
-A directory with no checksum file is incomplete.
+The helper locks maintenance, checks the live database name and fixture, stops Timesheet and takes a PostgreSQL custom dump.
+It checks the catalogue, SHA-256 checksums, JAR and revision before restarting the same release.
+Keep the entire directory together, including `timesheet.service` and `access.env`.
+A verified catalogue alone cannot prove recovery.
 
-```bash
-SNAP=/var/backups/timesheet/REPLACE_WITH_PRINTED_DIRECTORY_NAME
-sudo bash -c 'cd "$1" && sha256sum -c SHA256SUMS && cat revision' _ "$SNAP"
-sudo systemctl status timesheet.service --no-pager
-```
+### Full recovery
 
-Expect `backup.tar: OK` and the release revision.
-Keep an off-machine copy on encrypted storage.
-For example, on the mini stage a private copy for your SSH user.
-
-```bash
-EXPORT=$(mktemp -d "$HOME/timesheet-export.XXXXXXXX")
-sudo tar -C "$SNAP" -cf - backup.tar SHA256SUMS revision | tar -C "$EXPORT" -xf -
-printf '%s\n' "$EXPORT"
-```
-
-**Mac** — from an encrypted backup location, replace the remote path with the one printed above.
-Use a new directory per backup.
-
-```sh
-umask 077
-DEST=$(mktemp -d ./timesheet-backup.XXXXXXXX)
-REMOTE=/home/danhaywood/timesheet-export.REPLACE
-for file in backup.tar SHA256SUMS revision; do
-    scp "$MINI:$REMOTE/$file" "$DEST/" || break
-done
-(cd "$DEST" && shasum -a 256 -c SHA256SUMS)
-```
-
-Protect or remove the temporary export on the mini after verifying the copy.
-Keep a separate record of the password and private origin.
-
-**Mini** — rehearse restoration with disposable records before taking real bookings.
-Use the exact backup just verified and stop if its checksum or contents differ.
-This exercise runs the saved JAR against a separate copy of H2 while the original data stays intact.
-Keep traffic paused.
-
-```bash
-RESTORE=$(sudo mktemp -d /var/backups/timesheet/rehearsal.XXXXXXXX)
-sudo tar -xf "$SNAP/backup.tar" -C "$RESTORE"
-OLD=$(sudo cat "$SNAP/revision")
-sudo test -s "$RESTORE/opt/timesheet/releases/$OLD/timesheet.jar"
-sudo test -s "$RESTORE/var/lib/timesheet/bookings.mv.db"
-sudo install -d -m 0700 /etc/systemd/system/timesheet.service.d
-```
-
-For a same-release rehearsal, first check that `readlink -f /opt/timesheet/current` ends in `$OLD` and the two JAR hashes match.
-The running release and its configuration must match the backup.
-If they differ, follow step 11 instead.
-
-```bash
-sudo sha256sum /opt/timesheet/current/timesheet.jar "$RESTORE/opt/timesheet/releases/$OLD/timesheet.jar"
-sudo diff /etc/timesheet/access.env "$RESTORE/etc/timesheet/access.env"
-sudo diff /etc/systemd/system/timesheet.service "$RESTORE/etc/systemd/system/timesheet.service"
-```
-
-Before starting a restored copy, restrict HTTPS access in step 3 to the trusted operator’s Mac alone.
-Check the restored Tailscale logins in Wicket before allowing any other devices to connect.
-Keep the restriction until you return to the reviewed live database.
-
-Use a temporary systemd override to select the restored copy.
-Check there is no previous rehearsal directory or override before continuing.
-
-```bash
-sudo test ! -e /var/lib/timesheet-rehearsal &&
-sudo test ! -e /etc/systemd/system/timesheet.service.d/rehearsal.conf &&
-sudo systemctl stop timesheet.service &&
-sudo cp -aT "$RESTORE/var/lib/timesheet" /var/lib/timesheet-rehearsal &&
-sudo chown -R timesheet:timesheet /var/lib/timesheet-rehearsal &&
-sudo tee /etc/systemd/system/timesheet.service.d/rehearsal.conf >/dev/null <<'UNIT'
-[Service]
-Environment=TIMESHEET_DATABASE=/var/lib/timesheet-rehearsal/bookings
-StateDirectory=
-StateDirectory=timesheet-rehearsal
-ReadOnlyPaths=/var/lib/timesheet
-UNIT
-sudo systemctl daemon-reload
-sudo systemctl start timesheet.service
-```
-
-Verify the saved week, owner login, ticket and notes through Wicket.
-Changes made during this check belong only to the rehearsal copy.
-Never run the backup helper during this exercise.
-Return to the normal database even if the test fails.
-
-```bash
-sudo systemctl stop timesheet.service
-sudo mv /etc/systemd/system/timesheet.service.d/rehearsal.conf "$RESTORE/"
-sudo systemctl daemon-reload
-sudo systemctl start timesheet.service
-sudo systemctl show timesheet.service -p Environment
-```
-
-Confirm the database path is back to `/var/lib/timesheet/bookings` and repeat the browser check.
-Move the rehearsal copy into the protected backup area once the live path is confirmed.
-
-```bash
-sudo mv -T /var/lib/timesheet-rehearsal "$RESTORE/tested-data"
-```
-
-### Optional reset of the live H2 database
-
-**Mini** — only do this when you intend to discard all live timesheet data, for example after a disposable rehearsal.
-This is separate from normal upgrades and restores.
-First finish any restore rehearsal, pause edits and verify a full backup as described above.
-If you installed the backup helper before the reset script was added, update it first so both commands use the same lock.
-Run `sudo install -m 0755 backend/deploy/backup.sh /usr/local/sbin/timesheet-backup` from the repository root.
-Install `psmisc` with `sudo apt-get install -y psmisc` if this host predates the updated prerequisites.
+Use a trusted snapshot from the mini and the matching credentials.
+Restrict private access to the operator first.
+For a rehearsal save a disposable week and keep its Save request and response from the browser network panel before taking the backup.
+Keep only the JSON body locally, without cookies or headers.
+Use a new destination name for every attempt.
+Replace the example directory below with the actual backup path.
 
 ```bash
 cd "$HOME/repos/github/danhaywood/timesheet-app"
-sudo backend/deploy/reset-h2.sh
+SNAP=/var/backups/timesheet/20261224T090000Z-abcdef
+sudo backend/deploy/restore.sh "$SNAP" "timesheet_restore_$(date -u +%Y%m%d%H%M%S)"
+sudo cat /etc/timesheet/access.env
+readlink -f /opt/timesheet/current
+sudo cat "$SNAP/revision"
 ```
 
-The [reset script](deploy/reset-h2.sh) displays the host and database path.
-Press Enter to cancel or answer `y` and then type `RESET bookings.mv.db` exactly.
-After both confirmations it stops the service, checks that the database is closed and moves only `bookings.mv.db` into a private `/var/backups/timesheet/reset.*` directory.
-It leaves the service stopped and preserves credentials, configuration and existing backups.
-The saved database alone is not a full release backup.
-
-If you change your mind before restarting, move the saved file back to its original location while the service is stopped, after checking the destination is absent.
-Otherwise start the service to create an empty database.
+The helper verifies the backup, stops the service, creates a separate database and runs [pg_restore](https://www.postgresql.org/docs/16/app-pgrestore.html) in one transaction with exit on error.
+It checks table ownership, Flyway history and the fixture marker before selecting the matching release, unit and settings with the new database name.
+It leaves Timesheet stopped and preserves the previous database for inspection.
+If any command fails, keep writes closed and inspect the reported error before retrying with another fresh name.
 
 ```bash
 sudo systemctl start timesheet.service
-sudo journalctl -u timesheet.service -n 40 -f
+sudo journalctl -u timesheet.service -n 40 --no-pager
 ```
 
-Recreate the owners, catalogue and login bindings using steps 8 and 9.
-For recovery after restarting, follow the full restore procedure in step 11.
+Repeat steps 6–9 against the restored data without recreating it.
+Compare owner UUIDs, bindings, recording rules, project codes, periods, ticket membership, notes and durations with your saved week.
+In a signed-in editor tab on the same origin, replay the exact saved GraphQL body once with `Content-Type: application/json` and `X-Timesheet: 1`.
+Check the operation ID and revision are unchanged and no duplicate activity appears.
+Save a second disposable activity and check it receives a different ID.
+The automated equivalent is `bash backend/deploy/tests/postgresql.sh` on the development machine.
+Resume writes only after these checks pass.
+The restored database stays selected for subsequent backups and upgrades.
 
 ## 11. Upgrade or roll back
 
-### First switch to Flyway
-
-Skip this section if the active JAR already contains the initial migration and step 6 confirms Flyway history.
-Use this procedure only for a **disposable pre-Flyway rehearsal**.
-Any existing application tables without migration history will stop startup, even when they contain zero rows.
-If you need to retain any data, stop here and plan a separate conversion.
-Do not run an ordinary upgrade for this first switch.
-
-**Mini** — restrict HTTPS access to the operator, pause edits and keep the old service running while staging the new release.
-Confirm a clean `main` tracking `origin/main` and use the HTTPS or SSH clone from step 1.
-Pull manually to load the new scripts.
-
-```bash
-cd "$HOME/repos/github/danhaywood/timesheet-app"
-git status -sb
-git pull --ff-only && backend/deploy/build.sh
-```
-
-If this release is already staged, check the staged JAR and revision against the intended release.
-Complete step 10 including the cold backup, checksum verification and protected off-machine copy.
-Finish any restore rehearsal and retain the separately saved owner password.
-Keep `SNAP` set to that verified backup directory.
-The following function checks the snapshot against the running release, then invokes the guarded reset from step 10.
-Answer both confirmations only for disposable fixtures.
-It selects the new JAR before starting the empty store.
-Do not start the previous JAR between the reset and the switch.
-
-```bash
-first_flyway_switch() (
-    set -euo pipefail
-    rev=$(git rev-parse HEAD)
-    release="/opt/timesheet/releases/$rev"
-    [[ $rev == "$(git rev-parse origin/main)" && -z $(git status --porcelain) ]]
-    [[ $(readlink -f /opt/timesheet/current) == "/opt/timesheet/releases/$(sudo cat "$SNAP/revision")" ]]
-    sudo bash -ec 'cd "$1" && sha256sum -c SHA256SUMS' _ "$SNAP"
-    unzip -tq "$release/timesheet.jar"
-    python3 backend/deploy/check_migrations.py "$release/timesheet.jar"
-    sudo backend/deploy/reset-h2.sh
-    sudo ln -sfnT "$release" /opt/timesheet/current
-    sudo systemctl start timesheet.service
-)
-first_flyway_switch
-```
-
-If any check fails, stop and inspect the service and release link before retrying.
-Check startup and history with step 6.
-On a startup failure stop the service with `sudo systemctl stop timesheet.service` and use full recovery below.
-On success repeat steps 7–9 to recreate the owners, catalogue and login bindings before restoring normal access.
-Back up the new store separately.
-
-### Subsequent upgrades
-
-For a Flyway store with existing owners or bookings that predates 24c.7c, complete the [recording rules migration](README.md#upgrade-recording-rules-for-24c7c) before starting the new release.
-Coordinate Android and browser versions with the backend because approved GraphQL selections changed.
-
-Use the [upgrade script](deploy/upgrade.sh) once both releases use Flyway.
-Review new migrations and rehearse recovery on disposable data first.
-Review Tailscale bindings because every active bound owner can see the full catalogue.
-Keep the original environment for recovery and the owner password separately.
-
-Run as your SSH user from the clean deployment clone on `main`.
-An older launcher can stop with “Old upgrade prompt” before shutdown.
-If so, review these instructions and rerun the updated script without sudo.
-If the old checkout rejects HTTPS before pulling, verify the remote from step 1 and run `git pull --ff-only` manually.
+Use this procedure only after the PostgreSQL installation.
+For either H2 release use [step 5](#replace-disposable-h2).
+Pause writes and review the new release and Tailscale bindings.
+Run as your SDKMAN user from the clean deployment clone on `main` tracking `origin/main`.
 
 ```bash
 cd "$HOME/repos/github/danhaywood/timesheet-app"
 backend/deploy/upgrade.sh
 ```
 
-To skip Maven test execution when building a new release, use this alternative.
-
-```bash
-backend/deploy/upgrade.sh --skip-tests
-```
-
-The flag applies only to the build.
-The confirmation, migration comparison, cold backup, checksum verification and startup checks still apply.
-When reusing a staged JAR, neither command runs Maven, even if the original build skipped tests.
-
-1. The script checks for a clean `main` tracking GitHub’s `origin/main`, runs `git pull --ff-only` and exits early only if the selected release passes its health checks.
-   If the pull fails, inspect the local branch and upstream before retrying.
-2. It calls the [build script](deploy/build.sh) while the old service runs, or checks and reuses a previously staged JAR for the same commit.
-   It uses sudo for staging and activation.
-3. At the prompt, check the current and new release IDs, close editor tabs and pause writes.
-   Press Enter to cancel without switching or answer `y` to proceed.
-   Rerun the same command to resume after cancellation.
-4. The script checks the installed unit and verifies that the new JAR preserves every released SQL file and only adds later versions, takes a cold backup under the maintenance lock, verifies the checksum and revision, then switches `/opt/timesheet/current` and starts the new release.
-   Keep the printed backup path for recovery.
-5. It waits up to two minutes for the editor link and HTTP 401 on anonymous GraphQL requests.
-   A backup failure prevents the switch.
-   If startup or readiness fails after switching, the script stops the service to cancel retries, reports the backup path and exits with an error.
-
-Inspect the service after any error.
-Once a new JAR may have run, keep writes paused and use full recovery below.
-Even failed SQL may have changed H2.
-Never point an older JAR at that database.
-
-```bash
-readlink -f /opt/timesheet/current
-sudo systemctl status timesheet.service --no-pager
-sudo journalctl -u timesheet.service -n 60 --no-pager
-```
-
-After a successful upgrade, check migration history, the loopback binding and private HTTPS route in steps 6 and 7.
-Refresh cached editor tabs, sign in and verify an existing week and the expected mobile permissions.
-After successful verification, use `sudoedit /etc/timesheet/access.env` to remove obsolete `TIMESHEET_MOBILE_ENABLED` and `TIMESHEET_MOBILE_CLIENTS` lines if present.
-Keep `TIMESHEET_SERVE_ORIGIN` and retain the original backup for rollback.
-
-### Updating older installations
-
-If the installed unit differs, the script stops before taking the service down.
-Review the differences and take a [manual backup](#10-back-up-and-prove-you-can-recover) before changing service files.
-For a unit using `/usr/bin/java`, first complete the [SDKMAN prerequisites](#prerequisites-on-the-mini) and [service runtime setup](#prepare-the-service-runtime).
-If the repository unit matches your installation requirements, install it and the current backup helper, then retry the upgrade.
-The standalone helper shares a maintenance lock with upgrades and H2 resets.
-
-```bash
-sudo install -m 0644 backend/deploy/timesheet.service /etc/systemd/system/timesheet.service
-sudo install -m 0755 backend/deploy/backup.sh /usr/local/sbin/timesheet-backup
-sudo systemctl daemon-reload
-```
-
-### Full recovery
-
-**Full recovery** replaces the active data with an earlier copy.
-Any later edits need reconciliation.
-Preserve the failed state first and use only a trusted, verified archive.
-On a replacement mini, first complete steps 1–6 with a fresh database to recreate the service account, paths, unit and settings.
-Leave Serve off until recovery is complete.
-Copy the three saved files back to a private directory on the mini with scp and install them under a new root-only directory in `/var/backups/timesheet`.
-Restore the saved password separately or generate a new one.
-Adjust the saved private origin if the hostname has changed.
-
-**Mini** — set `SNAP` to the directory containing `backup.tar`, `revision` and `SHA256SUMS`.
-Run the following function only when you are ready to restore.
-It verifies the checksum, extracts into a new directory and checks both the database and JAR before stopping the service.
-Save the printed recovery directory for inspection of the displaced data, release, service file and settings.
-If recovery fails after shutdown, keep the service stopped and inspect those paths before proceeding.
-
-```bash
-recover_timesheet() (
-    set -euo pipefail
-    sudo bash -ec 'cd "$1" && sha256sum -c SHA256SUMS' _ "$SNAP"
-    OLD=$(sudo cat "$SNAP/revision")
-    REC=$(sudo mktemp -d /var/backups/timesheet/recovery.XXXXXXXX)
-    echo "Recovery directory: $REC"
-    sudo tar -xf "$SNAP/backup.tar" -C "$REC"
-    [[ $REC =~ ^/var/backups/timesheet/recovery[.][[:alnum:]]{8}$ ]]
-    [[ $OLD =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]]
-    sudo test -s "$REC/var/lib/timesheet/bookings.mv.db"
-    sudo test -s "$REC/opt/timesheet/releases/$OLD/timesheet.jar"
-    sudo test -s "$REC/etc/systemd/system/timesheet.service"
-    sudo test -s "$REC/etc/timesheet/access.env"
-    sudo test ! -e /etc/systemd/system/timesheet.service.d/rehearsal.conf
-    sudo systemctl stop timesheet.service
-    sudo mkdir "$REC/displaced"
-    sudo cp -a /etc/timesheet/access.env /etc/systemd/system/timesheet.service "$REC/displaced/"
-    readlink -f /opt/timesheet/current | sudo tee "$REC/displaced/previous-release"
-    if sudo test -d /var/lib/timesheet; then
-        sudo mv /var/lib/timesheet "$REC/displaced/data"
-    fi
-    sudo cp -a "$REC/var/lib/timesheet" /var/lib/timesheet
-    sudo chown -R timesheet:timesheet /var/lib/timesheet
-    if sudo test -d "/opt/timesheet/releases/$OLD"; then
-        sudo mv "/opt/timesheet/releases/$OLD" "$REC/displaced/release"
-    fi
-    sudo cp -a "$REC/opt/timesheet/releases/$OLD" /opt/timesheet/releases/
-    sudo ln -sfnT "/opt/timesheet/releases/$OLD" /opt/timesheet/current
-    sudo install -m 0644 "$REC/etc/systemd/system/timesheet.service" /etc/systemd/system/timesheet.service
-    sudo install -m 0600 "$REC/etc/timesheet/access.env" /etc/timesheet/access.env
-    sudo systemctl daemon-reload
-)
-recover_timesheet
-```
-
-Check the restored unit’s `ExecStart` path before starting.
-If an older backup references `/usr/bin/java`, change that path to `/opt/timesheet/java/bin/java` with `sudoedit /etc/systemd/system/timesheet.service` and run `sudo systemctl daemon-reload`.
-Review `sudoedit /etc/timesheet/access.env` before starting.
-Confirm the current private origin and restrict HTTPS grants to the trusted operator’s Mac before starting.
-For this release remove both retired mobile lines from the working copy.
-For an older release keep its matching settings.
-Run `sudo systemctl enable --now timesheet.service` on the mini and repeat steps 6 and 7 from the indicated hosts.
-For a pre-Flyway snapshot expect the old release without migration history.
-For a migrated snapshot confirm the previous schema version.
-Verify a known saved week, ticket numbers and owner binding against your pre-upgrade record.
-On a disposable rehearsal with a retained save request, retry the same operation UUID and payload and confirm the original receipt and unchanged booking count.
-Review all restored bindings in Wicket and clear unintended grants before reopening access to other devices.
-Verify the saved week and permissions using steps 8 and 9.
-Retain displaced files securely until the recovered bookings and any later edits have been reconciled.
+Use `backend/deploy/upgrade.sh --skip-tests` only for a previously tested revision.
+The script pulls with `--ff-only`, stages or reuses the JAR and prompts before switching.
+Check the old and new revisions.
+It verifies both packaged migration histories, checks the installed unit and takes the step 10 backup under the maintenance lock.
+Keep the printed backup path.
+If backup verification fails, the candidate never starts.
+After a switch failure the helper stops the service.
+Keep writes closed and use [full recovery](#full-recovery) with the pre-upgrade bundle.
+Never point an older JAR at a potentially migrated store.
+After success repeat the checks in steps 6–9, preserving the existing data and bindings.
 
 ## Troubleshooting
 
@@ -849,8 +661,8 @@ Retain displaced files securely until the recovered bookings and any later edits
 | Upgrade reports Branch, Upstream, Origin or Checkout | Compare the expected and actual values with [step 1](#clone-main-from-github-once). Check `git status -sb`, `git branch -vv` and `git remote get-url origin` on the mini. If only tracking is missing and `origin/main` exists, run `git branch --set-upstream-to=origin/main main`. |
 | Build stops or SSH drops | Check `free -h`, `df -h` and `sudo journalctl -k -g 'Out of memory'`. Reconnect and check the service and current release. For upgrades rerun [step 11](#11-upgrade-or-roll-back). For a first build resume [step 4](#4-build-and-stage-the-release). |
 | Service restart loop | Inspect `sudo journalctl -u timesheet.service -b -n 100 --no-pager`. Check Java 21, the release link, credential file and origin. After fixing the cause run `sudo systemctl reset-failed timesheet.service` and restart. |
-| Database appears empty | Stop writes. Check the production profile, data path, file size and any systemd overrides before creating new records. |
-| Database locked | Look for a second Java process using the same file. Do not delete lock files while another process may be running. |
+| Database appears empty | Stop writes. Check the production profile, database name, migration history and any systemd overrides before creating new records. |
+| PostgreSQL unavailable | Check `pg_lsclusters`, loopback listeners, role credentials and the PostgreSQL journal. |
 | Editor link missing | Check the executable includes `BOOT-INF/classes/static/timesheet/index.html` and was built with `-Peditor`. |
 | Sign-in redirects repeatedly or Save returns 403 | Use the full private HTTPS origin. Compare it with Serve status and the configured origin. Clear stale cookies and sign in again. |
 | No connection or certificate error | Check `tailscale status`, machine approval, key expiry, grants, DNS, Serve status and the Pixel’s active VPN. Never fall back to a public URL. |

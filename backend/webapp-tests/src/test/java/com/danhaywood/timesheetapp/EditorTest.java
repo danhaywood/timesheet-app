@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.*;
 
 @ActiveProfiles("demo")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"eclipselink.session-name=demo-test", "timesheet.password=fixture-test", "spring.datasource.url=jdbc:h2:mem:demo;DATABASE_TO_UPPER=false"})
+        properties = {"eclipselink.session-name=demo-test", "timesheet.password=fixture-test", "spring.datasource.url=${test.url.demo:jdbc:h2:mem:demo;DATABASE_TO_UPPER=false}"})
 class EditorTest {
     static final String WEEK = "query Week($input:String!){simple{timesheet_WeeklyEditor{week(request:$input)}}}";
     @Value("${local.server.port}") int port;

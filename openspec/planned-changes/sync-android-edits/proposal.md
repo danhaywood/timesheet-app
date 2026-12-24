@@ -4,7 +4,7 @@
 
 ## 24d.1 Baseline and catalogue
 
-Coordinate a fresh Android and backend baseline with the planned [PostgreSQL cutover](../migrate-backend-to-postgresql/proposal.md).
+Coordinate a fresh Android and backend baseline with the [PostgreSQL cutover](../../changes/archive/2026-12-24-migrate-backend-to-postgresql/proposal.md).
 The current test stores may be reset for this initialisation.
 Seed one agreed catalogue on the backend and download it on first connection.
 Preserve ordinary offline work and pending operations on subsequent reconnects and recovery.

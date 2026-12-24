@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Run the privileged activation branch only inside a disposable container.
+# Exercise privileged helper paths only inside a fresh, offline container.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-COPYFILE_DISABLE=1 tar -cf - backend/deploy | docker run --rm -i --network none \
-    maven:3.9-eclipse-temurin-21 bash -ec '
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+export POSTGRES_PASSWORD
+db=$(docker run -d --rm --network none -e POSTGRES_PASSWORD postgres:16)
+trap 'docker rm -f "$db" >/dev/null' EXIT
+COPYFILE_DISABLE=1 tar -cf - backend/deploy | docker exec -i "$db" bash -ec '
     mkdir /checkout
     cd /checkout
     tar -xf -

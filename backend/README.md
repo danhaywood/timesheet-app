@@ -35,7 +35,7 @@ The [demo scenario](webapp/src/main/java/com/danhaywood/timesheetapp/TimesheetDe
 | Andi | BA-CM (MAINT) | DEMO-103 | 05:55–09:30 |
 
 The scenario skips databases that already contain clients or owners.
-Either `prod` or `production` disables seeding even if `demo` is also active.
+Either `prod` or `production` selects the one-time PostgreSQL starters and disables demo seeding even if `demo` is also active.
 
 ## Record and review a working day
 
@@ -304,12 +304,13 @@ If an edit conflicts, compare the current day with the draft and refresh the dra
 Cancel discards the local draft and cannot undo a committed command.
 ## Backend schema migrations
 
-Flyway runs the [versioned SQL](webapp/src/main/resources/db/migration/) on the configured H2 datasource before EclipseLink starts.
+Flyway runs the [versioned SQL](webapp/src/main/resources/db/migration/) on the selected datasource before EclipseLink starts.
 Demo fixtures run afterwards and stay out of production.
-Keep `DATABASE_TO_UPPER=false` because the mappings use mixed-case identifiers.
+Use `db/migration/postgresql` for production and `db/migration/h2` for demos and fast tests.
+In H2 keep `DATABASE_TO_UPPER=false` because the mappings use mixed-case identifiers.
 The initial SQL preserves the EclipseLink table generator and its SEQ_GEN row.
 An empty schema can start directly.
-For an existing rehearsal database follow the [first switch](runbook-backend-deploy.md#first-switch-to-flyway) before starting this JAR.
+For an existing rehearsal database follow the [first switch](runbook-backend-deploy.md#replace-disposable-h2) before starting this JAR.
 
 Use `Vyyyymmdd_hhMM__xxxx.sql` with a real UTC calendar date, a 24-hour time to the minute and a short description using letters, digits and underscores.
 For example, `V20261224_0657__create_timesheet_schema.sql` is the initial migration.
@@ -327,9 +328,14 @@ python3 backend/deploy/check_migrations.py backend/webapp/target/*-exec.jar
 PYTHONPATH=backend/deploy python3 -B -m unittest discover -s backend/deploy/tests
 ```
 
-Pass the previous Flyway JAR as the second argument to compare released SQL byte for byte and reject earlier additions.
+Pass the previous PostgreSQL release JAR as the second argument to compare released SQL byte for byte and reject earlier additions.
 The deployment scripts check packaged SQL even when Maven tests are skipped.
-With Docker available run `bash backend/deploy/tests/upgrade.sh` to exercise activation against simulated services in an isolated Linux container.
+Run `bash backend/deploy/tests/postgresql.sh` from the repository root with Docker, Maven, Java 21 and Python 3 before release.
+It starts a disposable loopback PostgreSQL 16 instance, exercises both imports, mobile access and concurrent edits, then tests the packaged JAR with Wicket and GraphQL.
+It verifies rollback, concurrent seeding, refusal of unsafe starts, migration, dump, restore and receipt replay.
+It fails if Docker is unavailable.
+The test browser connects over local HTTP with secure cookies disabled for the test process only.
+With Docker available run `bash backend/deploy/tests/upgrade.sh` to exercise activation against a simulated systemd service and real PostgreSQL dump and restore in an isolated Linux container.
 The file-backed EditorRestartTest checks a later migration, restart, full database copy recovery and receipt replay.
 MigrationTest checks rejection of unmanaged schemas, invalid history and failing SQL.
 Flyway 11.14.1 reports that H2 2.4.240 is newer than its verified range.
@@ -340,50 +346,18 @@ Keep the H2 upgrade and recovery tests in the release checks.
 The approved browser and mobile weekly queries now require recordsTimes and creation origin.
 Stage matching backend, editor and Android builds together.
 Flyway creates the recording columns automatically on an empty store.
-For unmanaged stores follow the [first switch](runbook-backend-deploy.md#first-switch-to-flyway).
-For an existing Flyway store with owners or bookings, rehearse the following mapping on a disposable copy before the first recording rules upgrade.
-Repeat the verified steps on the stopped target with a fresh closed backup before starting the new release.
-Flyway checks the prepared columns and refuses unresolved rows.
-
-1. Stop the H2 service and take a closed copy of the database and its matching application release.
-   Open only the rehearsal copy with H2 and `DATABASE_TO_UPPER=false;IFEXISTS=TRUE`.
-2. Run [recording-prepare.sql](migrations/recording-prepare.sql) on that copy.
-   Inventory the rows with the following queries.
-
-   ```sql
-   SELECT UUID, NAME, records_times FROM TIMESHEETOWNER;
-   SELECT UUID, DAY_ID, STARTTIME, creation_origin FROM ACTIVITY;
-   ```
-
-3. Map each owner and each existing booking by UUID from verified configuration and creation history.
-   Set `records_times` to TRUE for Dan and Andi and FALSE for Seb.
-   Set `creation_origin` only when the original channel is established as ANDROID, WEB or IMPORT.
-   Never infer origin from the last correction, ticket number or presence of a time.
-   Leave uncertain rows unmapped and stop for explicit reconciliation.
-4. Run [recording-check.sql](migrations/recording-check.sql) with stop-on-error enabled.
-   A failed assertion means the mapping is incomplete or contradictory.
-   Check placement, revisions and receipt replay after restarting with the new binary.
-   In the event of a failure, close the copy and restore the original closed database and matching application together.
-5. Room 14 upgrades pre-sync local captures to ANDROID and preserves queued edits.
-   Unplaced legacy work needs separate review before migration.
-   Never reset a device to bypass a migration failure.
+For either H2 rehearsal release on the mini use the [direct PostgreSQL switch](runbook-backend-deploy.md#replace-disposable-h2).
+The new database starts with no bookings and the fixture sets Dan and Andi to record times and Seb to record durations.
+The scripts under `migrations/` are historical H2 test inputs only.
+Android Room upgrades preserve queued edits.
+Keep unresolved owner references for review and never reset a device to force a match.
 
 Use the period working-day reporting status to inspect outstanding issues.
 The backend checks intersections across clients before filtering.
 Provisional totals retain each booked duration and final report generation must use the current period's `finalReports()` check in the export transaction.
 The weekly `ready` flag still describes ticket eligibility only.
 
-## Start with fresh test stores for 24c.5a
-
-Deploy the backend, web editor and Android builds together and close older editor tabs.
-Restart the in-memory demo or set `TIMESHEET_DATABASE` to a new empty file path for persistent H2.
-Keep the previous database closed and separate.
-Android opens `timesheet-identity.db` and leaves the earlier test file alone.
-Previous test records, pending edits and receipts are outside this release.
-Reopen the same new store after saving a tagged booking and check that the booking occurs once.
-To roll back, use the previous builds with their original stores and keep the new stores separate for inspection.
-
 ## Single-server rehearsal
 
 Follow the [Ubuntu Mac mini installation and recovery runbook](runbook-backend-deploy.md) from a fresh SSH login through the first private weekly read.
-It covers the editor build, systemd, persistent H2, Tailscale Serve, Wicket setup, backups and rollback.
+It covers the editor build, systemd, PostgreSQL 16, Tailscale Serve, Wicket setup, backups and rollback.

@@ -8,7 +8,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ActiveProfiles({"demo", "prod"})
+@ActiveProfiles("h2-test")
 @SpringBootTest(properties = {"timesheet.password=test-only", "spring.datasource.url=jdbc:h2:mem:empty;DATABASE_TO_UPPER=false"})
 class TimesheetApplicationTest {
     @Autowired InteractionService interactions;

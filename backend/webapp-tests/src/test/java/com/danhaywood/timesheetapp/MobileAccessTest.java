@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.*;
 @ActiveProfiles("default")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"eclipselink.session-name=mobile", "timesheet.password=fixture-test",
-                "spring.datasource.url=jdbc:h2:mem:mobile;DATABASE_TO_UPPER=false",
+                "spring.datasource.url=${test.url.mobile:jdbc:h2:mem:mobile;DATABASE_TO_UPPER=false}",
                 "server.forward-headers-strategy=framework",
                 "timesheet.serve.origin=https://mini.example.ts.net"})
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)

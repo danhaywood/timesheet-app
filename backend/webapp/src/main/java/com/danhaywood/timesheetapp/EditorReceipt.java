@@ -6,9 +6,9 @@ import jakarta.persistence.*;
 class EditorReceipt {
     @Id @Column(length = 73)
     private String receiptKey;
-    @Lob @Column(nullable = false)
+    @Column(nullable = false)
     private String requestBody;
-    @Lob @Column(nullable = false)
+    @Column(nullable = false)
     private String responseBody;
 
     protected EditorReceipt() {}
