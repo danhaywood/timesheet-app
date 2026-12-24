@@ -26,7 +26,7 @@
 
 ## 5. Compact the working header after the first Pixel rehearsal
 
-- [ ] 5.1 Arrange date navigation, calendar Today, history or centred Refresh, the fixed phone / cloud switch (one current-source button on the Pixel and two segments where space permits) and overflow in row one, with zoom and status sharing row two approximately 75/25.
-- [ ] 5.2 Add source-specific overflow actions, direct Connection and About access, compact status with tappable details and second-row contextual controls while preserving edit and recovery guards.
-- [ ] 5.3 Add accessible icon names, tooltips, selected-state cues, 48 dp targets and responsive wrapping, update affected Compose tests and rerun the Android build, unit and emulator suites for layout, menus, editing, switching and viewport retention.
+- [x] 5.1 Arrange date navigation, calendar Today, history or centred Refresh, the fixed phone / cloud switch (one current-source button on the Pixel and two segments where space permits) and overflow in row one, with zoom and status sharing row two approximately 75/25.
+- [x] 5.2 Add source-specific overflow actions, direct Connection and About access, compact status with tappable details and second-row contextual controls while preserving edit and recovery guards.
+- [x] 5.3 Add accessible icon names, tooltips, selected-state cues, 48 dp targets and responsive wrapping, update affected Compose tests and rerun the Android build, unit and emulator suites for layout, menus, editing, switching and viewport retention.
 - [ ] 5.4 Update manual-tests.md and repeat the Pixel rehearsal in both sources, checking two-row alignment, off-grid access, status details, enlarged text, editing and unchanged pending work.

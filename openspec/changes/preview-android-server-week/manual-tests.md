@@ -5,7 +5,7 @@
 Open `android/` in Android Studio and run `./gradlew :app:assembleDebug` there.
 Use the [device selection guide](../../../docs/android-agent-workflow.md) for the API 37 Medium Phone emulator or a user-owned Pixel 6 Pro on API 36 or later.
 Install in place with `adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk` from `android/` and launch normally.
-Use About → Connection to verify the private Serve address on the Pixel as described in the [connection rehearsal](../archive/2026-12-23-connect-android-to-backend/manual-tests.md).
+Use More options → Connection to verify the private Serve address on the Pixel as described in the [connection rehearsal](../archive/2026-12-23-connect-android-to-backend/manual-tests.md).
 Use a disposable test account and store for edits, failure simulations and disconnection.
 Keep the private address and response data out of the repository.
 
@@ -39,7 +39,8 @@ Only the steps recorded in the live Pixel verification below have been confirmed
 Use an editable test day with an Undo step, for example a local 09:00–10:00 TDA1 entry.
 **When** you set 150% zoom, scroll to 09:00 and alternate Server and Local three times, watch the time labels.
 **Then** one tap changes the selected source without moving the visible time or changing the date or zoom.
-Server shows Read-only, Dan and the original fetch time.
+Server shows Read-only and the original fetch time.
+Tap status to confirm Dan and the complete fetch timestamp.
 Local keeps the pending count, palette and Undo step.
 Undo, switch twice and check Redo still works.
 
@@ -49,7 +50,7 @@ Result:
 
 **Given** a verified phone showing Sunday 20 December in Server, increase system font size.
 **When** you select Previous, zoom out to 25%, rotate and tap Local, inspect the header.
-**Then** Saturday 19 December and 25% remain selected and both source labels remain accessible.
+**Then** Saturday 19 December and 25% remain selected and the compact button announces its current source and destination or wider layouts identify the selected segment.
 Return to Server, pick Sunday and step to Monday 21 December.
 The new week loads without showing Sunday under Monday.
 Today returns to the current local date.
@@ -60,7 +61,7 @@ Result:
 ## MT-3 — Inspect read-only activities
 
 **Given** a server day with timed and unscheduled work from the query, use the example Sunday where available.
-**When** you tap the 10:00 entry, the final quarter-hour and Off grid, inspect the details and close each dialog.
+**When** you tap the 10:00 entry, the final quarter-hour and More options → Off grid, inspect the details and close each dialog.
 **Then** the code, time span, duration, notes and tickets match the server, including WI#001 and the midnight endpoint in the example.
 The unscheduled item shows 45m without a fabricated start time.
 At low zoom nearby activities can be chosen individually.
@@ -93,7 +94,7 @@ Result:
 ## MT-6 — Disconnect and reconnect
 
 **Given** a verified test device with downloaded activities, note the Serve origin for reconnection.
-**When** you start a refresh, open About → Connection, disconnect, close the dialogs and tap Server again, wait for any late reply.
+**When** you start a refresh, open More options → Connection, disconnect, close the dialogs and tap Server again, wait for any late reply.
 **Then** the old activities remain cleared and connection setup appears.
 Back leaves Local selected.
 Reconnect through the existing check and tap Server to obtain a fresh week.
@@ -105,10 +106,37 @@ Result:
 
 **Given** a working local day with a free quarter-hour, tap that gap.
 **When** you inspect the pending selection and then cancel it, compare the status area.
-**Then** the source selector gives way to the selection controls until cancellation.
+**Then** the source selector remains visible and disabled while selection controls replace row two until cancellation.
 A failed save retains Retry and Discard before switching is possible.
 Use WorkingTimelineUiTest.recoverSaveAndKeepViewAcrossDates for the controlled write failure.
 A separate debug sample launch retains its temporary editor without the source selector.
+
+Result:
+
+## MT-8 — Compare the compact header in both sources
+
+**Given** a connected Pixel 6 Pro in portrait at 1440 px and 560 dpi with default text, select Monday 14 December 2026.
+Record the pending count and the location of a visible hour label.
+**When** you tap the phone icon, then the cloud icon, compare the positions of the controls.
+**Then** both sources use exactly two rows.
+The first row contains Previous, date, Next, calendar Today, history or centred Refresh, the current source icon and More options.
+The second row contains the percentage reset, minus, slider and plus in approximately three quarters of the width with two lines of status at right.
+The source, menu and visible hour stay aligned.
+Long press each icon to confirm its tooltip and check the current source and switch destination with TalkBack.
+Open status and check the pending count in Local and owner and fetch time in Server.
+On a wider screen check the two individually selectable source icons and the selection indicator.
+
+Result:
+
+## MT-9 — Inspect menus and contextual editing
+
+**Given** a verified test installation on a day with a free slot and a server day containing unscheduled work, open More options in both sources.
+**When** you inspect each menu, try Connection directly and through About, then return to Local and select an empty slot.
+**Then** Projects and Totals appear only in Local and Off grid with the correct count appears in Server.
+Connection and About appear in both menus.
+The second row temporarily shows the selection and Cancel, and cancelling restores zoom and status without changing the pending count.
+Enlarge text on a test device, repeat navigation and verify wrapping preserves touch targets and status details.
+Restore the original font setting.
 
 Result:
 
@@ -117,7 +145,8 @@ Result:
 MT-1, MT-2 and MT-7 cover switching, navigation, accessibility and existing editing behaviour.
 MT-3 covers inspection and read-only gestures.
 MT-4 through MT-6 cover week reuse, refresh, failures, isolation and disconnection.
-All scenarios cover the Android timeline integration commit.
+MT-1 through MT-7 cover the original Android timeline integration.
+MT-8 and MT-9 cover the two-row header revision and the daily timeline accessibility requirement.
 
 ## Automated verification on 2026-12-23
 
@@ -138,3 +167,14 @@ Two subsequent Local and Server round trips preserved 14 December, 100% zoom, th
 Both Local views showed three pending edits.
 This verifies part of MT-1 and the refresh action in MT-4 without modifying the web booking.
 The remaining live scenarios are **unverified**.
+
+## Two-row header rehearsal on 23–24 December 2026
+
+The Pixel 6 Pro received the revised debug APK in place.
+The installed APK matched the local SHA-256 checksum `784a127857ef958db7b96d42c9d692c9a6717c97a95bf641a1f5088bb5b7b963`.
+The debug build and all 71 JVM tests passed at `f7d8d80`.
+The API 37 emulator passed all 90 instrumentation tests after the About test waited for the reopened dialog before pressing Back.
+The emulator's original animation settings were restored.
+MT-8 has automated coverage for compact control bounds and alignment, both status dialogs and the wider selected source.
+MT-9 has automated coverage for off-grid inspection with fixture data, large text at 140%, edit recovery and unchanged local records.
+The live two-row checks remain pending because the Pixel was locked after installation and wireless debugging subsequently lost the connection.
