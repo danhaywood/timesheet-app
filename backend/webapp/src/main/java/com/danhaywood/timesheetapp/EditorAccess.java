@@ -57,6 +57,26 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
     static final String MY_WEEK = TYPED_WEEK
             .replace("TypedWeek($owner: String!, ", "MyWeek(")
             .replace("typedWeek(owner: $owner, ", "typedWeek: myWeek(");
+    static final String CATALOGUE = """
+            query MyCatalogue {
+              simple {
+                timesheet_WeeklyEditor {
+                  myCatalogue {
+                    datasetId restoreId ownerId scope complete writable
+                    clients { clientCode generation revision name included ticketPolicy ticketPrefix }
+                    projects { projectCode generation revision clientCode name description aliases { value } colour palettePosition active }
+                    tickets { ticketNumber generation revision clientCode summary description }
+                    deletions { kind key generation clientCode }
+                  }
+                }
+              }
+            }
+            """;
+    static final String APPLY = """
+            mutation ApplyCatalogueChange($input: String!) {
+              timesheet_WeeklyEditor__applyCatalogueChange(command: $input)
+            }
+            """;
     private static final String MOBILE_DOCUMENT = compact(MY_WEEK);
     private static final String MOBILE = "X-Timesheet-Mobile";
     private static final String IDENTITY = "Tailscale-User-Login";
@@ -113,7 +133,7 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
         try {
             var json = ENVELOPE.readTree(bytes);
             return json.isObject() && json.size() == 3 && json.has("operationName")
-                    && json.has("variables") && json.has("query");
+                    && json.path("variables").isObject() && json.has("query");
         } catch (tools.jackson.core.JacksonException invalid) {
             return false;
         }
@@ -220,14 +240,22 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
     @Override public Mono<WebGraphQlResponse> intercept(WebGraphQlRequest graph, Chain chain) {
         if (request.getHeader(MOBILE) != null) {
             try {
-                var monday = graph.getVariables().get("monday");
-                if (!mobileEnvelope() || !graph.getExtensions().isEmpty()
-                        || !"MyWeek".equals(graph.getOperationName()) || graph.getDocument().length() > 4096
-                        || !MOBILE_DOCUMENT.equals(compact(graph.getDocument()))
-                        || graph.getVariables().size() != 1 || !(monday instanceof String date)
-                        || date.length() != 10 || LocalDate.parse(date).getDayOfWeek() != DayOfWeek.MONDAY)
+                if (!mobileEnvelope() || !graph.getExtensions().isEmpty() || graph.getDocument().length() > 4096)
+                    return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
+                var operation = compact(graph.getDocument());
+                var vars = graph.getVariables();
+                boolean write = "ApplyCatalogueChange".equals(graph.getOperationName()) && compact(APPLY).equals(operation)
+                        && vars.size() == 1 && vars.get("input") instanceof String input && !input.isBlank();
+                boolean catalogue = "MyCatalogue".equals(graph.getOperationName()) && compact(CATALOGUE).equals(operation)
+                        && vars.isEmpty();
+                boolean week = "MyWeek".equals(graph.getOperationName()) && MOBILE_DOCUMENT.equals(operation)
+                        && vars.size() == 1 && vars.get("monday") instanceof String date
+                        && date.length() == 10 && LocalDate.parse(date).getDayOfWeek() == DayOfWeek.MONDAY;
+                if (!week && !catalogue && !write)
                     return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
                 var grant = mobile.resolve(request.getHeader(IDENTITY));
+                if (write && !grant.writable())
+                    return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
                 graph.configureExecutionInput((original, builder) -> builder.graphQLContext(ctx ->
                         ctx.put(OPERATOR, UserMemento.ofNameAndRoleNames(grant.principal(), "mobile"))).build());
             } catch (graphql.parser.InvalidSyntaxException | SecurityException | IllegalArgumentException | DateTimeParseException invalid) {

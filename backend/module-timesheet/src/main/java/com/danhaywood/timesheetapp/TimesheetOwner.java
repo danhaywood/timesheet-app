@@ -25,6 +25,24 @@ public class TimesheetOwner extends RecordBase {
     @Column(name = "tailscale_login", unique = true)
     private String tailscaleLogin;
     private boolean active = true;
+    @Column(name = "catalogue_writes", nullable = false)
+    private boolean catalogueWrites;
+
+    public boolean isCatalogueWrites() { return catalogueWrites; }
+
+    @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)
+    public TimesheetOwner grantCatalogueWrites() {
+        if (!active || tailscaleLogin == null) throw new IllegalArgumentException("Bind an active owner first");
+        catalogueWrites = true;
+        return this;
+    }
+    public boolean hideGrantCatalogueWrites() { return catalogueWrites || !active || tailscaleLogin == null; }
+
+    @Action public TimesheetOwner revokeCatalogueWrites() {
+        catalogueWrites = false;
+        return this;
+    }
+    public boolean hideRevokeCatalogueWrites() { return !catalogueWrites; }
     @Column(name = "records_times", nullable = false, updatable = false)
     private boolean recordsTimes;
 
@@ -80,6 +98,7 @@ public class TimesheetOwner extends RecordBase {
             @Parameter(optionality = Optionality.OPTIONAL) String email) {
         if (email != null && !email.isBlank() && !validEmail(email))
             throw new IllegalArgumentException("Enter the exact Tailscale email");
+        if (!java.util.Objects.equals(tailscaleLogin, email)) catalogueWrites = false;
         tailscaleLogin = email == null || email.isBlank() ? null : email;
         return this;
     }
@@ -106,6 +125,7 @@ public class TimesheetOwner extends RecordBase {
     public boolean isActive() { return active; }
     @Action public TimesheetOwner toggleActive() {
         active = !active;
+        if (!active) catalogueWrites = false;
         return this;
     }
 

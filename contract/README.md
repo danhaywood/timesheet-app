@@ -100,3 +100,5 @@ Retain receipts across snapshot resets and never roll a newer base back on delay
 The Kotlin examples model transactions with in-memory state and simulate restart by reopening saved operations.
 They exercise selected exchanges and use fixed authorised fixtures.
 Production authorisation, transaction isolation, storage durability, retention policy, migrations and network scheduling still need integration tests.
+
+See the [mobile catalogue protocol](catalogue.md) for conditional catalogue writes, dataset continuity and recovery.

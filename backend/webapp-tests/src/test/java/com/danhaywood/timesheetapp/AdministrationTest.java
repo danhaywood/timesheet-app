@@ -168,6 +168,10 @@ class AdministrationTest {
                 projects.createTicket(projects.listAll().getFirst().getClient(), "GONE-24"));
         interactions.runAnonymous(() -> projects.deleteTicket(projects.tickets().stream()
                 .filter(t -> stale.getUuid().equals(t.getUuid())).findFirst().orElseThrow()));
+        try (var em = factory.createEntityManager()) {
+            assertThat(em.createNativeQuery("SELECT generation FROM catalogue_deletion WHERE business_key='GONE-24'")
+                    .getSingleResult()).isEqualTo(stale.getUuid());
+        }
         interactions.runAnonymous(() -> {
             var day = days.openDay(owner("Dan"), LocalDate.of(2029, 2, 15));
             var entry = day.addEntry(projects.listAll().getFirst(), 3600, LocalTime.NOON, null);

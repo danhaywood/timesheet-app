@@ -157,6 +157,11 @@ dump = subprocess.check_output(docker + ["pg_dump", "-Fc", "timesheet"])
 subprocess.run(docker + ["pg_restore", "--list"], input=dump, stdout=subprocess.DEVNULL, check=True)
 sql("CREATE DATABASE timesheet_recovered", "postgres")
 subprocess.run(docker + ["pg_restore", "-1", "-e", "-d", "timesheet_recovered"], input=dump, check=True)
+# Rehearse a populated backup from the immediately preceding schema on the disposable copy.
+identity = sql("SELECT dataset_id,restore_id FROM catalogue_identity")
+sql("""DROP TABLE catalogue_identity, catalogue_receipt, catalogue_deletion;
+       ALTER TABLE timesheetowner DROP COLUMN catalogue_writes;
+       DELETE FROM flyway_schema_history WHERE script='V20261224_1401__catalogue_sync.sql'""", "timesheet_recovered")
 extra = work / "extra"
 extra.mkdir()
 later = extra / "V20990101_0000__index.sql"
@@ -165,6 +170,9 @@ locations = "--spring.flyway.locations=classpath:db/migration/postgresql,filesys
 for database, options in [("timesheet", [locations]), ("timesheet_recovered", [])]:
     with application(*options, database=database) as root:
         assert sql(snapshot, database) == before
+        assert sql("SELECT count(*) FROM timesheetowner WHERE catalogue_writes", database) == "0"
+        current = sql("SELECT dataset_id,restore_id FROM catalogue_identity", database)
+        assert len(current) == 73 and (current == identity) == (database == "timesheet")
         assert sql("SELECT count(*),count(*) FILTER (WHERE label='Edited') FROM invoicingperiod", database) == "13|1"
         assert sql("SELECT active FROM project WHERE code='DOMESTIC'", database) == "f"
         assert sql("SELECT count(*) FROM flyway_schema_history WHERE version LIKE '2099%'", database) == str(len(options))
@@ -210,6 +218,7 @@ subprocess.run(docker + ["pg_restore", "-1", "-e", "-d", fresh], input=schema_du
 sql("INSERT INTO sequence VALUES ('SEQ_GEN',0)", fresh)
 history = subprocess.check_output(docker + ["pg_dump", "-a", "-t", "flyway_schema_history", "timesheet_recovered"])
 sql(history.decode(), fresh)
+sql("INSERT INTO catalogue_identity VALUES (1,gen_random_uuid(),gen_random_uuid())", fresh)
 sql("INSERT INTO editorreceipt VALUES ('x','a','b')", fresh)
 with application(database=fresh, failure="Unmarked business data"):
     pass

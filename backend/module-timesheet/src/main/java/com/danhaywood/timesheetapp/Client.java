@@ -35,6 +35,7 @@ public class Client extends RecordBase {
     private java.util.Set<String> retiredCodes = new java.util.HashSet<>();
 
     void reserve(String code) { retiredCodes.add(code); }
+    boolean hasReservedCodes() { return !retiredCodes.isEmpty(); }
     boolean reserved(String code) { return retiredCodes.contains(code); }
 
     @Inject @Transient InvoicingPeriods periods;

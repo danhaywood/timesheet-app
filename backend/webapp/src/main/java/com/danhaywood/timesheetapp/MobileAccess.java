@@ -23,21 +23,23 @@ final class MobileAccess {
         }
     }
 
-    record Grant(String principal, WeekGrants.Scope scope) {}
+    record Grant(String principal, WeekGrants.Scope scope, boolean writable) {}
 
     Grant resolve(String email) {
         if (origin.isEmpty() || !TimesheetOwner.validEmail(email)) throw denied();
         try (var em = factory.createEntityManager()) {
-            var owners = em.createQuery("select o from TimesheetOwner o where o.tailscaleLogin=:email", TimesheetOwner.class)
+            // Project the grant directly so the shared entity cache cannot prolong a revoked permission.
+            var owners = em.createQuery("""
+                    select o.uuid, o.catalogueWrites from TimesheetOwner o
+                    where o.active=true and o.tailscaleLogin=:email""", Object[].class)
                     .setParameter("email", email).getResultList();
-            if (owners.size() != 1 || !owners.getFirst().isActive()
-                    || !email.equals(owners.getFirst().getTailscaleLogin())) throw denied();
-            var owner = owners.getFirst().getUuid();
+            if (owners.size() != 1) throw denied();
+            var owner = (String) owners.getFirst()[0];
             var scope = new WeekGrants.Scope(false, Set.of(owner),
                     Set.copyOf(em.createQuery("select c.uuid from Client c", String.class).getResultList()),
                     Set.copyOf(em.createQuery("select p.uuid from Project p", String.class).getResultList()),
                     Set.copyOf(em.createQuery("select t.uuid from Ticket t", String.class).getResultList()));
-            return new Grant("mobile:" + owner + ":" + email, scope);
+            return new Grant("mobile:" + owner + ":" + email, scope, Boolean.TRUE.equals(owners.getFirst()[1]));
         }
     }
 

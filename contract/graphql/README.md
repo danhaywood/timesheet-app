@@ -96,3 +96,12 @@ The capture includes ECP and EXCLUDED, their tickets PF-001 and PRIVATE, and onl
 An [empty catalogue](samples/mobile-empty.response.json) is valid and still returns seven dates.
 EditorRestartTest verifies that example after normalising the generated owner ID.
 The fixed response alias keeps the browser adapter compatible while the server authorises the two operations independently.
+
+## Catalogue operations
+
+The [catalogue protocol](../catalogue.md) adds MyCatalogue and ApplyCatalogueChange.
+The HTTP examples use the same mobile headers and private endpoint as MyWeek.
+The write fixture is bound to a disposable test dataset and cannot be reused on the mini.
+MobileAccessTest normalises the newly allocated ticket generation when recording its receipt.
+Use `-DexportCatalogue=true` with MobileAccessTest on the default H2 test database to refresh the fixtures after reviewing the expected changes.
+Verify the production and trial schema snapshots separately and run the shared JVM and WasmJS checks before publishing changes.

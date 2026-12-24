@@ -8,6 +8,8 @@ import shutil
 import sys
 import subprocess
 import tempfile
+import json
+import uuid
 
 import stack
 from release import HERE, image_id, output, run, verify_image
@@ -29,6 +31,26 @@ def verify_bundle(folder):
     return stack.settings(folder)
 
 
+def catalogue_identity(database):
+    # A release predating this migration still needs its normal pre-upgrade backup.
+    if stack.sql("SELECT to_regclass('public.catalogue_identity') IS NULL", database) == "t":
+        require(not stack.sql("SELECT 1 FROM flyway_schema_history WHERE script = "
+                              "'V20261224_1401__catalogue_sync.sql'", database), "Missing catalogue identity.")
+        return None
+    pair = stack.sql("SELECT dataset_id, restore_id FROM catalogue_identity WHERE singleton=1", database)
+    dataset, restore = pair.split("|")
+    return [str(uuid.UUID(dataset)), str(uuid.UUID(restore))]
+
+
+def rotate_restored_identity(saved, target):
+    original = catalogue_identity(target)
+    require(original == saved.get("CATALOGUE"), "Backup catalogue identity mismatch.")
+    if original:
+        rotated = str(uuid.uuid4())
+        stack.sql(f"UPDATE catalogue_identity SET restore_id='{rotated}' WHERE singleton=1", target)
+        require(catalogue_identity(target) == [original[0], rotated], "Restore identity rotation failed.")
+
+
 def snapshot(data, resume):
     """Leave the backend stopped for activation. Only resume it on a pre-switch failure or standalone backup."""
     stack.BACKUPS.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -40,10 +62,12 @@ def snapshot(data, resume):
     run("docker", "image", "save", "-o", folder / "backend.tar", data["APP_ID"])
     stack.compose("stop", "backend")
     try:
+        manifest = dict(data, CATALOGUE=catalogue_identity(data["DATABASE"]))
+        (folder / "release.json").write_text(json.dumps(manifest, indent=2) + "\n")
         with (folder / "database.dump").open("wb") as dump:
             run(*stack.db_command("pg_dump", "-Fc", data["DATABASE"]), stdout=dump)
         (folder / "SHA256SUMS").write_text(checksums(folder))
-        require(verify_bundle(folder) == data, "Backup release changed.")
+        require(verify_bundle(folder) == manifest, "Backup release changed.")
         print("Verified backup", folder, flush=True)
     except BaseException:
         stack.compose("start", "backend")
@@ -95,6 +119,8 @@ def restore(folder, target):
     stack.sql(f"REVOKE ALL ON DATABASE {target} FROM PUBLIC; GRANT CONNECT ON DATABASE {target} TO timesheet")
     with (folder / "database.dump").open("rb") as dump:
         run(*stack.db_command("pg_restore", "-e", "-1", "-d", target), stdin=dump)
+    rotate_restored_identity(saved, target)
+    saved.pop("CATALOGUE", None)
     recovered = dict(saved, APP_IMAGE=tag, DATABASE=target)
     stack.check_database(recovered)
     shutil.copyfile(folder / "compose.yaml", stack.ROOT / "compose.yaml")

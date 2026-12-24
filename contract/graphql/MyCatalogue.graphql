@@ -1,0 +1,13 @@
+query MyCatalogue {
+  simple {
+    timesheet_WeeklyEditor {
+      myCatalogue {
+        datasetId restoreId ownerId scope complete writable
+        clients { clientCode generation revision name included ticketPolicy ticketPrefix }
+        projects { projectCode generation revision clientCode name description aliases { value } colour palettePosition active }
+        tickets { ticketNumber generation revision clientCode summary description }
+        deletions { kind key generation clientCode }
+      }
+    }
+  }
+}

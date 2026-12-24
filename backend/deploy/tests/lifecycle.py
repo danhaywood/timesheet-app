@@ -14,15 +14,17 @@ import stack
 from release import HERE, image_id, output, run, verify_image
 
 
-def mobile(user, expected):
+def mobile(user, expected, command=None):
     response = subprocess.check_output([
         "docker", "exec", "-i", stack.container("backend"), "curl", "-sS",
         "-H", "X-Timesheet-Mobile: 1", "-H", "Tailscale-User-Login: " + user,
         "-H", "Content-Type: application/json", "--data-binary", "@-",
         "-w", "\n%{http_code}", "http://127.0.0.1:8080/graphql"],
-        input=Path("contract/graphql/samples/mobile.apollo.json").read_bytes())
+        input=command or Path("contract/graphql/samples/mobile.apollo.json").read_bytes())
     body, code = response.rsplit(b"\n", 1)
     assert int(code) == expected, code
+    if command and expected == 200:
+        return json.loads(body)
     if expected == 200:
         return json.loads(body)["data"]["simple"]["timesheet_WeeklyEditor"]["typedWeek"]["owner"]["id"]
 
@@ -37,12 +39,32 @@ def exercise(data):
     assert stack.inspect("container", stack.container("backend"), ".HostConfig.RestartPolicy.Name") == "unless-stopped"
     stack.sql("INSERT INTO editorreceipt VALUES ('test','request','original')", "timesheet")
     assert stack.inspect("container", stack.container("db"), ".HostConfig.RestartPolicy.Name") == "unless-stopped"
+    original = maintenance.catalogue_identity("timesheet")
+    assert original
+    user = "dan@haywood-associates.co.uk"
+    envelope = json.loads(Path("contract/graphql/samples/catalogue-write.request.json").read_text())
+    command = json.loads(envelope["variables"]["input"])
+    parent, version = stack.sql("SELECT uuid,version FROM client WHERE code='DSP'", "timesheet").split("|")
+    command.update(datasetId=original[0], restoreId=original[1], ownerId=owner)
+    command["parent"].update(generation=parent, revision=int(version))
+    envelope["variables"]["input"] = json.dumps(command)
+    payload = json.dumps(envelope).encode()
+    stack.sql("UPDATE timesheetowner SET catalogue_writes=true WHERE name='Dan'", "timesheet")
+    receipt = mobile(user, 200, payload)
+    assert "ACCEPTED" in receipt["data"]["timesheet_WeeklyEditor__applyCatalogueChange"]
+    stack.sql("UPDATE timesheetowner SET catalogue_writes=false WHERE name='Dan'", "timesheet")
+    mobile(user, 403, payload)
+    mobile(user, 200)
+    stack.sql("UPDATE timesheetowner SET catalogue_writes=true WHERE name='Dan'", "timesheet")
+    assert mobile(user, 200, payload) == receipt
     stack.compose("restart", "db", "backend")
     for _ in range(60):
         if stack.ready():
             break
         time.sleep(2)
     assert mobile("dan@haywood-associates.co.uk", 200) == owner
+    assert mobile(user, 200, payload) == receipt
+    assert stack.sql("SELECT count(*) FROM catalogue_receipt", "timesheet") == "1"
     # Give the same executable a unique test release identity without touching any deployment tag.
     db = stack.container("db")
     candidate = secrets.token_hex(32)
@@ -83,7 +105,19 @@ def exercise(data):
     assert stack.sql("SELECT responsebody FROM editorreceipt", target) == "original"
     assert stack.sql("SELECT responsebody FROM editorreceipt", "timesheet") == "failed"
     assert mobile("dan@haywood-associates.co.uk", 200) == owner
+    assert maintenance.catalogue_identity("timesheet") == original
+    rotated = maintenance.catalogue_identity(target)
+    assert mobile(user, 200, payload).get("errors")
+    assert stack.sql("SELECT count(*) FROM catalogue_receipt", target) == "1"
+    assert rotated[0] == original[0] and rotated[1] != original[1]
+    try:
+        maintenance.rotate_restored_identity({"CATALOGUE": original}, target)
+    except SystemExit as exc:
+        assert "identity mismatch" in str(exc)
+    else:
+        raise AssertionError("accepted incorrect metadata")
     second = maintenance.snapshot(stack.verify_live(), resume=True)
+    assert maintenance.verify_bundle(second)["CATALOGUE"] == rotated
     assert maintenance.verify_bundle(second)["DATABASE"] == target
     print("Verified bootstrap, private reads, failed activation, restore and subsequent backup.")
 

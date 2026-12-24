@@ -28,6 +28,8 @@ class MobileAccessTest {
     @Value("${local.server.port}") int port;
     @Autowired EntityManagerFactory factory;
     @Autowired MobileAccess mobile;
+    @Autowired Projects projects;
+    @Autowired org.apache.causeway.applib.services.iactn.InteractionService interactions;
 
     @BeforeAll static void seed(@Autowired EntityManagerFactory factory) {
         factory.runInTransaction(em -> WeekExamples.persist(em, EMAIL));
@@ -165,6 +167,217 @@ class MobileAccessTest {
             assertThat(browser(client, "/timesheet/logout", ORIGIN, "").statusCode()).isEqualTo(204);
             assertThat(browser(client, "/graphql", ORIGIN, owners).statusCode()).isEqualTo(401);
             assertThat(send(phone(sample())).statusCode()).isEqualTo(200);
+        }
+    }
+
+    private String envelope(String name, Map<String,String> vars) throws Exception {
+        return JSON.writeValueAsString(Map.of("query", Files.readString(SAMPLES.getParent().resolve(name + ".graphql")),
+                "operationName", name, "variables", vars));
+    }
+
+    private void permission(boolean grant) {
+        factory.runInTransaction(em -> {
+            var owner = em.createQuery("select o from TimesheetOwner o where o.name='Dan'", TimesheetOwner.class)
+                    .getSingleResult();
+            if (grant) owner.grantCatalogueWrites();
+            else owner.revokeCatalogueWrites();
+        });
+    }
+
+    private String change(String body) throws Exception {
+        var response = send(phone(body));
+        assertThat(response.body()).doesNotContain("errors");
+        return JSON.readTree(response.body()).at("/data/timesheet_WeeklyEditor__applyCatalogueChange").asString();
+    }
+
+    private static void capture(String file, String content) throws Exception {
+        if (Boolean.getBoolean("exportCatalogue")) Files.writeString(SAMPLES.resolve(file), content);
+        else assertThat(JSON.readTree(content)).isEqualTo(JSON.readTree(SAMPLES.resolve(file).toFile()));
+    }
+
+    @Test @Order(3) void catalogue() throws Exception {
+        factory.runInTransaction(em -> em.createNativeQuery("UPDATE catalogue_identity SET dataset_id=?,restore_id=?")
+                .setParameter(1, WeekExamples.id(901)).setParameter(2, WeekExamples.id(902)).executeUpdate());
+        var query = envelope("MyCatalogue", Map.of());
+        var response = send(phone(query));
+        assertThat(response.body()).doesNotContain("errors", "Seb", "Dan", "activities").contains("ALL_CATALOGUE");
+        capture("catalogue.request.json", query);
+        capture("catalogue.response.json", response.body());
+        var snapshot = JSON.readTree(response.body()).at("/data/simple/timesheet_WeeklyEditor/myCatalogue");
+        assertThat(snapshot.get("writable").asBoolean()).isFalse();
+        var dsp = snapshot.get("clients").get(0);
+        var cmd = JSON.createObjectNode().put("datasetId", WeekExamples.id(901)).put("restoreId", WeekExamples.id(902))
+                .put("ownerId", WeekExamples.id(1)).put("operation", WeekExamples.id(903))
+                .put("kind", "TICKET").put("action", "CREATE").put("key", "002")
+                .putNull("generation").putNull("revision");
+        cmd.putObject("parent").put("clientCode", "DSP").put("generation", WeekExamples.id(2))
+                .put("revision", dsp.get("revision").asLong());
+        cmd.putObject("values").putNull("summary").put("description", "Offline");
+        var write = envelope("ApplyCatalogueChange", Map.of("input", cmd.toString()));
+        assertThat(send(phone(write)).statusCode()).isEqualTo(403);
+        permission(true);
+        try {
+            capture("catalogue-write.request.json", write);
+            String result;
+            try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+                var a = pool.submit(() -> change(write));
+                var b = pool.submit(() -> change(write));
+                result = a.get();
+                assertThat(b.get()).isEqualTo(result);
+            }
+            assertThat(result).contains("ACCEPTED");
+            var receipt = JSON.readTree(result);
+            var canonical = (tools.jackson.databind.node.ObjectNode) receipt.deepCopy();
+            canonical.put("generation", WeekExamples.id(904));
+            capture("catalogue-write.response.json", JSON.writeValueAsString(Map.of("data",
+                    Map.of("timesheet_WeeklyEditor__applyCatalogueChange", canonical.toString()))));
+            var principal = mobile.resolve(EMAIL).principal();
+            factory.runInTransaction(em -> em.createQuery("select t from Ticket t where t.number='002'", Ticket.class)
+                    .getSingleResult().describe("Web", null));
+            assertThat(change(write)).isEqualTo(result);
+            var stale = cmd.deepCopy().put("operation", WeekExamples.id(905)).put("action", "UPDATE")
+                    .put("generation", receipt.get("generation").asString()).put("revision", receipt.get("revision").asLong());
+            var conflict = CatalogueChanges.execute(factory, principal, stale.toString());
+            assertThat(conflict).contains("CONFLICT");
+            assertThat(CatalogueChanges.execute(factory, principal, stale.toString())).isEqualTo(conflict);
+            assertThatThrownBy(() -> CatalogueChanges.execute(factory, principal, stale.put("key","003").toString()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> CatalogueChanges.execute(factory, principal,
+                    cmd.deepCopy().put("restoreId", WeekExamples.id(999)).toString())).isInstanceOf(SecurityException.class);
+            var linked = factory.callInTransaction(em -> em.createQuery("select t from Ticket t where t.number='WI#001'",
+                    Ticket.class).getSingleResult());
+            var delete = cmd.deepCopy().put("operation", WeekExamples.id(906)).put("action", "DELETE")
+                    .put("key", linked.getNumber()).put("generation", linked.getUuid())
+                    .put("revision", linked.version()).putNull("values");
+            assertThat(CatalogueChanges.execute(factory, principal, delete.toString())).contains("IN_USE");
+            var current = factory.callInTransaction(em -> em.createQuery("select t from Ticket t where t.number='002'",
+                    Ticket.class).getSingleResult());
+            assertThat(current.getSummary()).isEqualTo("Web");
+            delete.put("operation", WeekExamples.id(907)).put("key","002").put("generation", current.getUuid())
+                    .put("revision",current.version());
+            assertThat(CatalogueChanges.execute(factory, principal, delete.toString())).contains("ACCEPTED");
+            assertThat(send(phone(query)).body()).contains(current.getUuid());
+            cmd.put("operation", WeekExamples.id(908));
+            assertThat(CatalogueChanges.execute(factory, principal, cmd.toString())).contains("CONFLICT");
+            cmd.put("operation", WeekExamples.id(909)).put("generation", current.getUuid());
+            assertThat(CatalogueChanges.execute(factory, principal, cmd.toString())).contains("ACCEPTED")
+                    .doesNotContain(current.getUuid());
+            assertThat(change(write)).isEqualTo(result);
+        } finally {
+            permission(false);
+        }
+        assertThat(send(phone(write)).statusCode()).isEqualTo(403);
+    }
+
+    @Test @Order(4) void clientAndProjectLifecycle() throws Exception {
+        var principal = mobile.resolve(EMAIL).principal();
+        permission(true);
+        try {
+            var cmd = JSON.createObjectNode().put("datasetId", WeekExamples.id(901)).put("restoreId", WeekExamples.id(902))
+                    .put("ownerId", WeekExamples.id(1)).put("operation", WeekExamples.id(920))
+                    .put("kind", "CLIENT").put("action", "CREATE").put("key", "NEW")
+                    .putNull("generation").putNull("revision").putNull("parent");
+            cmd.putObject("values").put("name","New client").put("included",true)
+                    .put("ticketPolicy","OPTIONAL").putNull("ticketPrefix");
+            for (var invalid : java.util.List.of(cmd.toString().replace("\"included\":true", "\"included\":1"),
+                    cmd.toString().replace("\"name\":", "\"name\":null,\"name\":"),
+                    cmd.toString().replace(",\"ticketPrefix\":null",""), cmd + "{}")) {
+                assertThatThrownBy(() -> CatalogueCommand.decode(invalid)).isInstanceOf(RuntimeException.class);
+            }
+            // Force a failure after the client flush and verify that the client and receipt both roll back.
+            factory.runInTransaction(em -> em.createNativeQuery(
+                    "ALTER TABLE catalogue_receipt ADD CONSTRAINT reject_operation CHECK(operation_id <> '"
+                    + WeekExamples.id(920) + "')").executeUpdate());
+            try {
+                assertThatThrownBy(() -> CatalogueChanges.execute(factory, principal, cmd.toString()))
+                        .isInstanceOf(jakarta.persistence.PersistenceException.class);
+            } finally {
+                factory.runInTransaction(em -> em.createNativeQuery(
+                        "ALTER TABLE catalogue_receipt DROP CONSTRAINT reject_operation").executeUpdate());
+            }
+            var client = JSON.readTree(CatalogueChanges.execute(factory, principal, cmd.toString()));
+            assertThat(client.get("status").asString()).isEqualTo("ACCEPTED");
+            var del = cmd.deepCopy().put("operation", WeekExamples.id(921)).put("action","DELETE")
+                    .put("generation",client.get("generation").asString()).put("revision",client.get("revision").asLong())
+                    .putNull("values");
+            cmd.put("kind","PROJECT").put("key","TDA3").put("operation",WeekExamples.id(922));
+            cmd.putObject("parent").put("clientCode","NEW").put("generation",client.get("generation").asString())
+                    .put("revision",client.get("revision").asLong());
+            cmd.putObject("values").put("name","TDA3").put("colour","#4772E8").put("palettePosition",Integer.MAX_VALUE)
+                    .put("active",true).put("description","Offline").putArray("aliases").add("Alias");
+            var recreate = cmd.deepCopy();
+            var created = JSON.readTree(CatalogueChanges.execute(factory, principal, cmd.toString()));
+            assertThat(created.get("status").asString()).isEqualTo("ACCEPTED");
+            interactions.runAnonymous(() -> {
+                var ecp = projects.clients().stream().filter(c -> c.getCode().equals("ECP")).findFirst().orElseThrow();
+                var next = projects.create(ecp, "AFTER-MAX", "#4772E8", null);
+                assertThat(next.getPalettePosition()).isEqualTo(Integer.MAX_VALUE);
+            });
+            assertThat(CatalogueChanges.execute(factory, principal, del.toString())).contains("IN_USE");
+            cmd.put("action","UPDATE").put("operation",WeekExamples.id(923))
+                    .put("generation",created.get("generation").asString()).put("revision",created.get("revision").asLong());
+            ((tools.jackson.databind.node.ObjectNode) cmd.get("values")).putNull("description").put("active",false);
+            var updated = JSON.readTree(CatalogueChanges.execute(factory, principal, cmd.toString()));
+            assertThat(updated.get("revision").asLong()).isGreaterThan(created.get("revision").asLong());
+            cmd.put("action","DELETE").put("operation",WeekExamples.id(924))
+                    .put("revision",updated.get("revision").asLong()).putNull("values");
+            assertThat(CatalogueChanges.execute(factory, principal, cmd.toString())).contains("ACCEPTED");
+            assertThat(CatalogueChanges.execute(factory, principal, del.toString())).contains("IN_USE");
+            var updatedParent = factory.callInTransaction(em -> em.createQuery(
+                    "select c from Client c where c.code='NEW'", Client.class).getSingleResult());
+            del.put("operation", WeekExamples.id(925)).put("revision", updatedParent.version());
+            assertThat(CatalogueChanges.execute(factory, principal, del.toString())).contains("IN_USE");
+            var other = factory.callInTransaction(em -> em.createQuery(
+                    "select c from Client c where c.code='ECP'", Client.class).getSingleResult());
+            recreate.put("operation", WeekExamples.id(926)).put("generation", created.get("generation").asString());
+            recreate.putObject("parent").put("clientCode", "ECP").put("generation", other.getUuid())
+                    .put("revision", other.version());
+            assertThat(CatalogueChanges.execute(factory, principal, recreate.toString())).contains("REJECTED");
+            factory.runInTransaction(em -> em.createQuery("select o from TimesheetOwner o where o.name='Dan'", TimesheetOwner.class)
+                    .getSingleResult().assignTailscaleLogin(null).assignTailscaleLogin(EMAIL));
+            assertThat(mobile.resolve(EMAIL).writable()).isFalse();
+            assertThatThrownBy(() -> CatalogueChanges.execute(factory, principal, cmd.toString()))
+                    .isInstanceOf(SecurityException.class);
+        } finally {
+            permission(false);
+        }
+    }
+
+    @Test @Order(5) void consistentReadAndCompetingCreate() throws Exception {
+        permission(true);
+        var principal = mobile.resolve(EMAIL).principal();
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+             var web = factory.createEntityManager()) {
+            var parent = web.createQuery("select c from Client c where c.code='DSP'", Client.class).getSingleResult();
+            var cmd = JSON.createObjectNode().put("datasetId", WeekExamples.id(901)).put("restoreId", WeekExamples.id(902))
+                    .put("ownerId", WeekExamples.id(1)).put("operation", WeekExamples.id(950))
+                    .put("kind", "TICKET").put("action", "CREATE").put("key", "RACE-24")
+                    .putNull("generation").putNull("revision");
+            cmd.putObject("parent").put("clientCode", parent.getCode()).put("generation", parent.getUuid())
+                    .put("revision", parent.version());
+            cmd.putObject("values").putNull("summary").putNull("description");
+            var first = cmd.toString();
+            var second = cmd.put("operation", WeekExamples.id(951)).toString();
+            var a = pool.submit(() -> CatalogueChanges.execute(factory, principal, first));
+            var b = pool.submit(() -> CatalogueChanges.execute(factory, principal, second));
+            assertThat(java.util.List.of(JSON.readTree(a.get()).get("status").asString(),
+                    JSON.readTree(b.get()).get("status").asString())).containsExactlyInAnyOrder("CONFLICT", "ACCEPTED");
+
+            web.getTransaction().begin();
+            try {
+                parent.rename("Uncommitted web edit");
+                web.flush();
+                var response = send(phone(envelope("MyCatalogue", Map.of())));
+                assertThat(response.body()).contains("Renamed client").doesNotContain("Uncommitted web edit");
+                var pending = pool.submit(() -> CatalogueChanges.execute(factory, principal,
+                        cmd.put("operation", WeekExamples.id(952)).put("key", "RACE-25").toString()));
+                web.getTransaction().commit();
+                assertThat(pending.get()).contains("CONFLICT", "PARENT");
+            } finally {
+                if (web.getTransaction().isActive()) web.getTransaction().rollback();
+            }
+        } finally {
+            permission(false);
         }
     }
 }

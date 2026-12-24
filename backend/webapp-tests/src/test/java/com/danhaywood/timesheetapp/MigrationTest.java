@@ -28,6 +28,28 @@ class MigrationTest {
         }).hasStackTraceContaining(message);
     }
 
+    @Test void emptyCatalogueRetainsIdentityAcrossStartup() throws Exception {
+        String url = "jdbc:h2:file:" + dir.resolve("empty") + ";DATABASE_TO_UPPER=false";
+        var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(url, "sa", "");
+        var flyway = Flyway.configure().dataSource(source).locations("classpath:db/migration/h2").load();
+        flyway.migrate();
+        var owner = WeekExamples.id(999);
+        try (var db = source.getConnection(); var statement = db.createStatement()) {
+            statement.execute("INSERT INTO TIMESHEETOWNER(ID,UUID,NAME,NAMEKEY,ACTIVE,records_times,tailscale_login) "
+                    + "VALUES(1,'" + owner + "','Dan','dan',TRUE,TRUE,'dan@example.org')");
+        }
+        String principal = "mobile:" + owner + ":dan@example.org";
+        var first = Catalogue.read(source, principal);
+        assertThat(first.complete()).isTrue();
+        assertThat(first.writable()).isFalse();
+        assertThat(first.clients()).isEmpty();
+        assertThat(first.projects()).isEmpty();
+        assertThat(first.tickets()).isEmpty();
+        assertThat(first.deletions()).isEmpty();
+        flyway.migrate();
+        assertThat(Catalogue.read(source, principal)).isEqualTo(first);
+    }
+
     @Test void unmanagedTablesAreNeverAdopted() throws Exception {
         try (var db = database(); var sql = db.createStatement()) {
             sql.execute("CREATE TABLE CLIENT (ID INT PRIMARY KEY)");
