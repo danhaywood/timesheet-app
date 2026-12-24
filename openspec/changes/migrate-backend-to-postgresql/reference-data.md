@@ -10,6 +10,7 @@ The [owner definitions](../../../backend/module-timesheet/src/main/java/com/danh
 | Seb | 30 minutes | Unassigned | Unassigned |
 | Andi | Whole minutes | Unassigned | Unassigned |
 
+Dan and Andi record times and Seb records durations only.
 The Wicket preference for Dan uses the existing account.
 Assign the Tailscale login only when the fixture first creates Dan.
 This grants private mobile access to Dan’s week and the full catalogue.
