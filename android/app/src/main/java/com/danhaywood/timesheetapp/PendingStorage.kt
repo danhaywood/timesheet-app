@@ -27,6 +27,9 @@ internal data class PendingRow(
 
 @Dao
 internal abstract class PendingDao {
+    @Query("SELECT * FROM pending_edits ORDER BY sequence")
+    abstract suspend fun all(): List<PendingRow>
+
     @Query("SELECT COUNT(*) FROM pending_edits")
     abstract fun count(): Flow<Int>
 

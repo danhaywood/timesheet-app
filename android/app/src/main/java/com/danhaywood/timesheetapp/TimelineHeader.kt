@@ -114,6 +114,12 @@ private fun TimelineMenu(screen: WorkingTimeline, enabled: Boolean) {
     if (listOpen) ActivityDetails(other) { listOpen = false }
     if (about) AboutDialog(connection) { about = false }
     if (configure && connection != null) ConnectionDialog(connection) { configure = false }
+    connection?.refreshStatus?.let { state ->
+        CatalogueDialog(state, connection::dismissRefresh, {
+            connection.dismissRefresh()
+            configure = true
+        }, screen::refreshCatalogue)
+    }
     Box {
         HeaderIcon(R.drawable.ic_more, "More options", enabled) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -127,6 +133,8 @@ private fun TimelineMenu(screen: WorkingTimeline, enabled: Boolean) {
             if (preview?.server != true) {
                 item("Projects", screen.canManage, screen::openProjects)
                 item("Totals", screen.canReport, screen::openTotals)
+                if (connection != null) item("Refresh catalogue",
+                    enabled && !connection.checking && !connection.updating, screen::refreshCatalogue)
             } else if (other.isNotEmpty()) item("Off grid (${other.size})") { listOpen = true }
             if (connection != null) item("Connection") { configure = true }
             item("About") { about = true }

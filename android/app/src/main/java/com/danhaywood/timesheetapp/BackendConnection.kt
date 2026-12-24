@@ -106,6 +106,7 @@ internal class BackendConnection(
 
     private fun verify(forSetup: Boolean) {
         if (checking || updating) return
+        dismissRefresh()
         val origin = serveOrigin(address) ?: return
         candidate = null
         val current = ++generation
@@ -174,8 +175,63 @@ internal class BackendConnection(
         }
     }
 
+    var refreshStatus by mutableStateOf<RefreshStatus?>(null)
+        private set
+
+    fun dismissRefresh() {
+        if (refreshStatus == RefreshStatus.Applying) return
+        if (refreshStatus == RefreshStatus.Downloading) {
+            generation++
+            job?.cancel()
+        }
+        refreshStatus = null
+    }
+
+    fun refresh(store: RoomDayStore, safe: () -> Boolean) {
+        if (updating || checking || preview.server || !safe() || refreshStatus == RefreshStatus.Downloading) return
+        if (legacy || !bound) {
+            refreshStatus = if (legacy) RefreshStatus.Legacy else RefreshStatus.Disconnected
+            return
+        }
+        val current = ++generation
+        val origin = address
+        refreshStatus = RefreshStatus.Downloading
+        job = scope.launch {
+            try {
+                val owner = requireNotNull(store.installedOwner())
+                val binding = Binding(origin, owner)
+                require(settings.read() == binding && ownerIds() == listOf(owner))
+                val snapshot = checkCatalogue(origin, setOf(owner), today(), transport)
+                writes.withLock {
+                    if (current != generation) return@launch
+                    require(settings.read() == binding)
+                    if (current != generation) return@launch
+                    if (!safe() || preview.server) {
+                        refreshStatus = RefreshStatus.Failed("Finish editing before refreshing.")
+                        return@launch
+                    }
+                    // No further cancellation or binding changes once the transaction starts.
+                    updating = true
+                    refreshStatus = RefreshStatus.Applying
+                    refreshStatus = RefreshStatus.Complete(store.refresh(snapshot))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (current == generation) refreshStatus = RefreshStatus.Failed(when (e) {
+                    is CheckException -> e.reason.message
+                    is IllegalArgumentException -> "Could not verify the catalogue or connection. Check your server and retry."
+                    else -> "Could not save the catalogue. Check local storage and retry."
+                })
+            } finally {
+                if (current == generation) updating = false
+            }
+        }
+    }
+
     fun disconnect() {
         if (updating) return
+        dismissRefresh()
         candidate = null
         generation++
         preview.invalidate()

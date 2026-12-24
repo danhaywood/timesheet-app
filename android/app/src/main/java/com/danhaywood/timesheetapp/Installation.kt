@@ -50,6 +50,7 @@ internal interface InstallationDao {
         OR EXISTS(SELECT 1 FROM week_owners) OR EXISTS(SELECT 1 FROM catalogue_baseline)""")
     suspend fun populated(): Boolean
 
+    @Update suspend fun update(row: AgreedRecord)
     @Insert suspend fun insert(rows: List<AgreedRecord>)
     @Update suspend fun update(row: Installation)
 }

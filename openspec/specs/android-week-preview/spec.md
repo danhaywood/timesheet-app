@@ -38,7 +38,8 @@ The debug sample SHALL remain isolated without the selector.
 
 - **WHEN** Dan opens overflow
 - **THEN** both sources offer Connection and About and About still leads to Connection
-- **AND** only Local offers Projects and Totals
+- **AND** only Local offers Projects, Totals and Refresh catalogue
+- **AND** the Server toolbar Refresh updates only the read-only week and leaves the working catalogue and baseline untouched
 - **AND** Server offers Off grid with the count when there are activities outside the grid
 
 #### Scenario: Protect an unfinished edit

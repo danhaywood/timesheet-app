@@ -1,0 +1,168 @@
+package com.danhaywood.timesheetapp
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestRule
+
+class CatalogueRefreshTest {
+    private val fixture = SetupFixture(established = true)
+    @get:Rule val storage: TestRule = fixture
+    @get:Rule val compose = createEmptyComposeRule()
+    private val screen get() = fixture.model.screen!!
+    private val connection get() = screen.connection!!
+    private val binding = Binding(setupOrigin, "00000000-0000-0000-0000-000000000001")
+
+    private fun launch(bound: Boolean = true, exercise: (ActivityScenario<MainActivity>) -> Unit) {
+        if (bound) runBlocking { fixture.settings.write(binding) }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            waitFor("Saved locally")
+            compose.waitUntil(5000) { !connection.updating }
+            exercise(it)
+        }
+    }
+
+    private fun waitFor(label: String) {
+        compose.waitUntil(10000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun refresh() {
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Refresh catalogue").assertIsEnabled().performClick()
+    }
+
+    @Test fun refreshAcrossRotationThenRestart() {
+        val gate = CompletableDeferred<Unit>()
+        fixture.beforeReply = { gate.await() }
+        fixture.reply = MobileReply(200, revisedCatalogue().toByteArray())
+        launch { scenario ->
+            refresh()
+            waitFor("Downloading catalogue…")
+            compose.onNodeWithText("Cancel").assertIsDisplayed()
+            compose.runOnIdle { screen.refreshCatalogue() }
+            scenario.recreate()
+            waitFor("Downloading catalogue…")
+            gate.complete(Unit)
+            waitFor("3 added · 1 updated · 0 deferred")
+            compose.onNodeWithText("Done").performClick()
+            assertEquals(1, fixture.calls.get())
+            compose.waitUntil(5000) { screen.day!!.activeProjects.any { it.code == "NEW" } }
+            compose.onNodeWithText("0 pending").assertExists()
+        }
+        launch {
+            assertTrue(screen.day!!.activeProjects.any { it.code == "NEW" })
+            assertEquals(1, fixture.calls.get())
+            refresh()
+            waitFor("Catalogue already up to date")
+        }
+    }
+
+    @Test fun partialRefreshAndServerIsolation() {
+        fixture.database { db ->
+            val store = RoomDayStore(db)
+            val project = store.observe(setupMonday).first().projects.single { it.code == "TDA1" }
+            store.saveProject(project, project.copy(description = "Local"))
+        }
+        launch {
+            compose.runOnIdle { screen.select(setupMonday) }
+            compose.waitUntil(5000) { screen.editable }
+            compose.onNodeWithContentDescription("Local, switch to Server").performClick()
+            compose.waitUntil(5000) { connection.preview.cached != null }
+            val week = connection.preview.cached
+            compose.onNodeWithContentDescription("Server, switch to Local").performClick()
+            fixture.reply = MobileReply(200, revisedCatalogue().toByteArray())
+            refresh()
+            waitFor("3 added · 0 updated · 1 deferred")
+            compose.onNodeWithText("project TDA1 · Local change preserved").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Done").performClick()
+            compose.onNodeWithText("1 pending").assertExists()
+            assertSame(week, connection.preview.cached)
+            assertEquals(setupMonday, screen.date)
+        }
+    }
+
+    @Test fun keepBookingHistoryWhenItsProjectIsRetired() {
+        launch {
+            compose.runOnIdle {
+                val day = screen.day!!
+                val project = day.projects.single { it.code == "TDA1" }
+                assertNull(day.save(Allocation(project, 540, 600)))
+            }
+            compose.waitUntil(5000) { screen.day!!.canUndo && screen.editable }
+            fixture.reply = MobileReply(200, revisedCatalogue().toByteArray())
+            refresh()
+            waitFor("Catalogue refreshed")
+            compose.onNodeWithText("Done").performClick()
+            compose.waitUntil(5000) { !screen.day!!.entries.single().project.active }
+            compose.onNodeWithContentDescription("Undo").performClick()
+            compose.waitUntil(5000) { screen.day!!.canRedo && screen.editable }
+            assertTrue(screen.day!!.entries.isEmpty())
+            compose.onNodeWithContentDescription("Redo").performClick()
+            compose.waitUntil(5000) { screen.day!!.entries.isNotEmpty() && screen.editable }
+            assertFalse(screen.day!!.entries.single().project.active)
+        }
+    }
+
+    @Test fun failedRefreshKeepsLocalWork() {
+        launch {
+            fixture.reply = MobileReply(403)
+            refresh()
+            for ((error, next) in listOf(CheckFailure.Denied to MobileReply(503),
+                CheckFailure.Network to MobileReply(200, "{}".toByteArray()),
+                CheckFailure.Invalid to MobileReply(200, mobileFixture().toByteArray()))) {
+                waitFor(error.message)
+                fixture.reply = next
+                compose.onNodeWithText("Retry").performClick()
+            }
+            waitFor("Catalogue already up to date")
+            assertTrue(screen.editable)
+        }
+    }
+
+    @Test fun missingConnectionAndLegacyDoNotDownload() {
+        launch(false) {
+            refresh()
+            waitFor("Check your connection before refreshing the catalogue.")
+            compose.onNodeWithText("Connection").performClick()
+            compose.onNodeWithText("Check connection").assertIsNotEnabled()
+        }
+        fixture.database { it.installation().update(Installation(state = SetupState.Legacy)) }
+        launch {
+            refresh()
+            waitFor("This installation has no shared catalogue baseline. You can keep working offline.")
+            assertEquals(0, fixture.calls.get())
+        }
+    }
+
+    @Test fun lateDownloadCannotSurviveRebindingOrDisruptAnEditor() {
+        val gate = CompletableDeferred<Unit>()
+        val finished = CompletableDeferred<Unit>()
+        fixture.beforeReply = { withContext(NonCancellable) { gate.await(); finished.complete(Unit) } }
+        fixture.reply = MobileReply(200, revisedCatalogue().toByteArray())
+        launch {
+            refresh()
+            compose.waitUntil(5000) { fixture.calls.get() == 1 }
+            compose.runOnIdle { connection.disconnect() }
+            compose.waitUntil(5000) { !connection.updating }
+            fixture.beforeReply = {}
+            compose.runOnIdle { connection.edit(setupOrigin); connection.check() }
+            compose.waitUntil(5000) { connection.bound }
+            gate.complete(Unit)
+            compose.waitUntil(5000) { finished.isCompleted }
+            compose.runOnIdle {
+                val day = screen.day!!
+                val draft = AllocationDraft(Allocation(day.activeProjects.first(), 540, 555), day.entries)
+                day.editor = draft
+                screen.refreshCatalogue()
+                assertSame(draft, day.editor)
+            }
+            assertEquals(2, fixture.calls.get())
+            fixture.database { assertEquals(5, it.projects().projects().size) }
+        }
+    }
+}

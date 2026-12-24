@@ -26,6 +26,11 @@ internal data class AliasRow(val projectId: String, val aliasKey: String, val al
 
 @Dao
 internal interface ProjectDao {
+    @Query("SELECT code FROM retired_clients")
+    suspend fun reservedCodes(): List<String>
+    @Query("DELETE FROM project_aliases WHERE projectId = :project")
+    suspend fun clearAliases(project: String)
+
     @Insert suspend fun reserve(client: RetiredClient)
     @Query("SELECT EXISTS(SELECT 1 FROM retired_clients WHERE code = :code)")
     suspend fun isReserved(code: String): Boolean

@@ -32,8 +32,8 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - **24c.7d** [Display and correct overlaps on Android](../../changes/archive/2026-12-24-show-android-overlaps/proposal.md) (completed 2026-12-24)
 - **24c.7e** [Display and correct overlaps in the web editor](../show-web-overlaps/proposal.md) on `backend`
 - **24d.1** [Establish a clean baseline and replicate the full catalogue](../sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
-  - **24d.1a** [First launch and baseline](../../changes/bootstrap-android-catalogue/proposal.md) (active proposal on `frontend`)
-  - **24d.1b** [Manual catalogue refresh](../sync-android-edits/proposal.md#24d1b-manual-catalogue-refresh)
+  - **24d.1a** [First launch and baseline](../../changes/archive/2026-12-24-bootstrap-android-catalogue/proposal.md) (completed 2026-12-24)
+  - **24d.1b** [Manual catalogue refresh](../../changes/archive/2026-12-24-refresh-android-catalogue/proposal.md) (completed 2026-12-24)
   - **24d.1c** [Catalogue writes and dataset identity](../sync-android-edits/proposal.md#24d1c-catalogue-writes-and-dataset-identity)
   - **24d.1d** [Bidirectional catalogue sync](../sync-android-edits/proposal.md#24d1d-bidirectional-catalogue-sync)
 - **24d.2** [Synchronise activities and merge concurrent edits](../sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits)
