@@ -4,7 +4,7 @@
 
 Use a clean checkout with Java 21, Maven, Docker and Python 3.
 Run commands from the repository root.
-Use a disposable installation of the [Ubuntu stack](../../../backend/runbook-backend-deploy.md) with private Serve access, Wicket credentials and test data only.
+Use a disposable installation of the [Ubuntu stack](../../../../backend/runbook-backend-deploy.md) with private Serve access, Wicket credentials and test data only.
 The examples use the 24 December 2026 PostgreSQL fixture in database `timesheet` with Dan bound and client DSP.
 Use the actual database selected in step 6 of the runbook after a restore.
 For Android compatibility use `android/` on an API 37 emulator or the Tailscale-connected Pixel with disposable local data.

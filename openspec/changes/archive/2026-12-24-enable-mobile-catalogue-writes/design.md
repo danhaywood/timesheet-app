@@ -1,6 +1,6 @@
 ## Context
 
-The [proposal](proposal.md) builds on the [private mobile read](../../../contract/graphql/README.md#private-mobile-read) and [existing sync contract](../../../contract/README.md).
+The [proposal](proposal.md) builds on the [private mobile read](../../../../contract/graphql/README.md#private-mobile-read) and [existing sync contract](../../../../contract/README.md).
 Android already holds agreed field values and revisions separately from local edits.
 A phone may have checked the address and owner successfully before the mini was rebuilt or restored.
 A request may also commit just before the phone loses connectivity.
