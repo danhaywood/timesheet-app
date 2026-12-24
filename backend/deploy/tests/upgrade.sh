@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
-# Exercise privileged helper paths only inside a fresh, offline container.
+# The disposable project uses Linux host networking and the deployment ports.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-POSTGRES_PASSWORD=$(openssl rand -hex 24)
-export POSTGRES_PASSWORD
-db=$(docker run -d --rm --network none -e POSTGRES_PASSWORD postgres:16)
-trap 'docker rm -f "$db" >/dev/null' EXIT
-COPYFILE_DISABLE=1 tar -cf - backend/deploy | docker exec -i "$db" bash -ec '
-    mkdir /checkout
-    cd /checkout
-    tar -xf -
-    bash backend/deploy/tests/activation.bash
-'
+rev=$(git rev-parse HEAD)
+image=${1:-timesheet-test:$rev}
+if (( $# == 0 )); then
+    docker build -f backend/deploy/Dockerfile --build-arg "REVISION=$rev" -t "$image" .
+fi
+PYTHONPATH=backend/deploy python3 -B backend/deploy/tests/lifecycle.py "$image" "$rev"

@@ -245,7 +245,7 @@ For an empty database build with `mvn clean verify` or pass `--spring.profiles.a
 You can also pass `--spring.profiles.active=demo` to a normal build.
 The server binds to loopback for development.
 Use the demo password only for local testing.
-Deployment and synchronization are future [roadmap work](../openspec/planned-changes/README.md).
+See the [Ubuntu deployment runbook](runbook-backend-deploy.md) and future synchronization [roadmap work](../openspec/planned-changes/README.md).
 The [shared contract](../contract/) will define synchronization independently of the web domain.
 
 ## Explore the editor API
@@ -335,7 +335,8 @@ It starts a disposable loopback PostgreSQL 16 instance, exercises both imports, 
 It verifies rollback, concurrent seeding, refusal of unsafe starts, migration, dump, restore and receipt replay.
 It fails if Docker is unavailable.
 The test browser connects over local HTTP with secure cookies disabled for the test process only.
-With Docker available run `bash backend/deploy/tests/upgrade.sh` to exercise activation against a simulated systemd service and real PostgreSQL dump and restore in an isolated Linux container.
+On a dedicated Linux Docker test host with idle ports 5432 and 8080, run `bash backend/deploy/tests/upgrade.sh` to build the image and rehearse the Compose lifecycle.
+This uses a unique disposable project and volume, exercises failed activation and restores a real PostgreSQL dump with the saved backend image.
 The file-backed EditorRestartTest checks a later migration, restart, full database copy recovery and receipt replay.
 MigrationTest checks rejection of unmanaged schemas, invalid history and failing SQL.
 Flyway 11.14.1 reports that H2 2.4.240 is newer than its verified range.
@@ -360,4 +361,4 @@ The weekly `ready` flag still describes ticket eligibility only.
 ## Single-server rehearsal
 
 Follow the [Ubuntu Mac mini installation and recovery runbook](runbook-backend-deploy.md) from a fresh SSH login through the first private weekly read.
-It covers the editor build, systemd, PostgreSQL 16, Tailscale Serve, Wicket setup, backups and rollback.
+It covers the Docker Compose build, PostgreSQL 16, Tailscale Serve, Wicket setup, backups and rollback.
