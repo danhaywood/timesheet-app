@@ -3,10 +3,10 @@
 ## Setup
 
 Open `android/` in Android Studio with Java 25 and a disposable Medium Phone API 37 emulator.
-Follow the [emulator workflow](../../../docs/android-agent-workflow.md) for installation and device selection.
+Follow the [emulator workflow](../../../../docs/android-agent-workflow.md) for installation and device selection.
 Use the debug variant and run individual methods of `ConnectionDialogTest` under `app/src/androidTest/java/com/danhaywood/timesheetapp/`.
 Each run uses its own disposable Room store, synthetic connection and Sunday 20 December 2026.
-The only data needed comes from the test methods and the [mobile response](../../../contract/graphql/samples/mobile.response.json).
+The only data needed comes from the test methods and the [mobile response](../../../../contract/graphql/samples/mobile.response.json).
 For interactive checks use a disposable source copy and insert `repeat(2400) { compose.waitForIdle(); Thread.sleep(100) }` on the test thread immediately after `zoomOut()` in `correctOverlaps` or after `openWeek()` in `inspectConcurrentLanes`.
 Run the chosen method and interact during the four-minute pause.
 The harness resumes its original scripted steps afterwards, so use an unmodified copy to check automation.

@@ -1,7 +1,7 @@
 ## Why
 
-[24c.7c](../archive/2026-12-24-define-activity-recording-rules/proposal.md) preserves concurrent bookings and their creation origins, but Android still assumes one booking at a time when loading and editing a local day.
-[24c.7d](../../planned-changes/README.md#android-and-web-synchronisation) lets someone see every booking, compare sources and correct a clash without losing another activity.
+[24c.7c](../2026-12-24-define-activity-recording-rules/proposal.md) preserves concurrent bookings and their creation origins, but Android still assumes one booking at a time when loading and editing a local day.
+[24c.7d](../../../planned-changes/README.md#android-and-web-synchronisation) lets someone see every booking, compare sources and correct a clash without losing another activity.
 
 ## What Changes
 

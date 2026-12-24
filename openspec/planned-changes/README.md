@@ -116,7 +116,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **24c.7a** [Check the Android connection to the backend](../changes/archive/2026-12-23-connect-android-to-backend/proposal.md) (completed 2026-12-23)
 - **24c.7b** [Preview a read-only server week on Android](../changes/archive/2026-12-24-preview-android-server-week/proposal.md) (completed 2026-12-24)
 - **24c.7c** [Define owner time rules, activity origin and overlap reporting](../changes/archive/2026-12-24-define-activity-recording-rules/proposal.md) (completed 2026-12-24)
-- **24c.7d** [Display and correct overlaps on Android](../changes/show-android-overlaps/proposal.md) (active proposal on `frontend`)
+- **24c.7d** [Display and correct overlaps on Android](../changes/archive/2026-12-24-show-android-overlaps/proposal.md) (completed 2026-12-24)
 - **24c.7e** [Display and correct overlaps in the web editor](show-web-overlaps/proposal.md) on `backend`
 - **24d.1** [Establish a clean baseline and replicate the full catalogue](sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
 - **24d.2** [Synchronise activities and merge concurrent edits](sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits)
