@@ -9,7 +9,7 @@ import okio.Buffer
 import timesheet.shared.graphql.ApplyCatalogueChangeMutation
 import timesheet.shared.graphql.MyCatalogueQuery
 
-private fun <D : Operation.Data> Operation<D>.checked(bytes: ByteArray): D {
+internal fun <D : Operation.Data> Operation<D>.checked(bytes: ByteArray): D {
     val response = parseResponse(BufferedSourceJsonReader(Buffer().write(bytes)))
     require(response.exception == null && !response.hasErrors())
     return requireNotNull(response.data)
