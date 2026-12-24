@@ -32,6 +32,8 @@ internal enum class CheckFailure(val message: String) {
     Identity("Check your Tailscale sign-in on this device."),
     Denied("Access denied. Check that your Tailscale login is assigned to an active owner in Wicket."),
     Network("Cannot reach the service. Check Tailscale and the HTTPS address, then retry."),
+    WrongOwner("Catalogue owner changed. Reconnect with the original account and review the connection."),
+    CatalogueDenied("Catalogue access denied. Check the owner binding and that the server supports MyCatalogue."),
     Invalid("Could not verify the owner or week. Check the configured server and owner."),
     Storage("Could not read or save connection settings. Check device storage and retry.")
 }
