@@ -41,7 +41,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
     - **24d.1d.3** [Durable delivery](../sync-android-edits/proposal.md#24d1d3-durable-delivery)
     - **24d.1d.4** [Bidirectional reconciliation](../sync-android-edits/proposal.md#24d1d4-bidirectional-reconciliation)
     - **24d.1d.5** [Sync experience and recovery](../sync-android-edits/proposal.md#24d1d5-sync-experience-and-recovery)
-- **24d.2** [Synchronise activities and merge concurrent edits](../sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits)
+- **24d.2** [Synchronise activities and merge concurrent edits](../../changes/sync-timesheet-activities/proposal.md) (active proposal on `backend`)
 - **24e** [Run background sync and recover interrupted work](../resolve-sync-conflicts/proposal.md)
 
 The [trial results](../../../contract/graphql-trial/README.md) support generated read models and explicit write commands.
