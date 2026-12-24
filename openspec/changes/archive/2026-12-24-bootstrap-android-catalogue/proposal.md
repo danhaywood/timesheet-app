@@ -1,6 +1,6 @@
 ## Why
 
-[24d.1a](../../planned-changes/sync-android-edits/proposal.md#24d1a-first-launch-and-baseline) gives a new phone the same starting catalogue as the web editor, including any changes made since PostgreSQL was seeded.
+[24d.1a](../../../planned-changes/sync-android-edits/proposal.md#24d1a-first-launch-and-baseline) gives a new phone the same starting catalogue as the web editor, including any changes made since PostgreSQL was seeded.
 The last agreed values will let later sync distinguish an offline change from a web correction.
 
 ## What Changes

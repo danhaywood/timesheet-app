@@ -2,7 +2,7 @@
 
 The [proposal](proposal.md) replaces the production Room starter callback for new installations.
 Today MainActivity starts WorkingTimeline immediately, BackendConnection stores the verified origin and owner outside Room, and the weekly mapper creates temporary local keys and references for the entire week.
-The current [MyWeek selection](../../../contract/graphql/MyWeek.graphql) already carries the authorised catalogue even on a week with no bookings.
+The current [MyWeek selection](../../../../contract/graphql/MyWeek.graphql) already carries the authorised catalogue even on a week with no bookings.
 
 ## Goals / Non-Goals
 

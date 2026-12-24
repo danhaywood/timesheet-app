@@ -21,8 +21,14 @@ The repository SHALL document how to locate the SDK tools, identify and boot the
 - **THEN** the guide identifies the ambiguity before deployment and explains how to isolate the intended target without changing unrelated devices
 
 ### Requirement: Verify the running screen independently
-The guide SHALL distinguish the normal offline launch from the debug sample launch and document both.
+The guide SHALL distinguish first-launch setup, offline relaunch after setup and explicit debug sample launch.
+It SHALL describe how to exercise setup with a disposable fixture without private credentials or a live database.
 The workflow SHALL include a Compose instrumentation assertion on the launched activity and independent inspection of fresh screenshots of the sample timeline.
+
+#### Scenario: Prepare a working installation
+
+- **WHEN** the tester starts with a fresh disposable emulator database
+- **THEN** the guide verifies setup first and explains how to complete it before running offline working-day checks
 
 #### Scenario: Sample timeline appears
 - **WHEN** MainActivity explicitly opens the isolated debug sample day on the reference emulator

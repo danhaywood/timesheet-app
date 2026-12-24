@@ -54,7 +54,8 @@ Only a fully validated result SHALL establish a durable connection binding.
 ### Requirement: Recover from a failed check
 
 The app SHALL replace stale success with an actionable failure and allow an explicit retry.
-It SHALL keep local editing available and exclude response bodies and credentials from diagnostics.
+It SHALL keep local editing available on established stores and withhold confirmation during failed first-launch setup.
+It SHALL exclude response bodies and credentials from diagnostics.
 
 #### Scenario: Distinguish access failures
 
@@ -75,7 +76,9 @@ It SHALL keep local editing available and exclude response bodies and credential
 
 ### Requirement: Disconnect locally and preserve offline work
 
-Android SHALL discard weekly payloads after checking and leave local days, catalogue, totals, history, server references and pending operations untouched on every outcome.
+Android SHALL discard weekly payloads after checking and leave local days, catalogue, totals, history, server references and pending operations untouched by the check itself.
+Only first-launch setup MAY retain a validated owner and catalogue projection in memory for explicit confirmation.
+Disconnect SHALL invalidate any uncommitted candidate while preserving an installed baseline.
 Disconnect SHALL clear the local connection settings and displayed identity, invalidate outstanding results and leave Tailscale membership unchanged.
 
 #### Scenario: Disconnect during a recheck

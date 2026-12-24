@@ -5,13 +5,13 @@
 Show and edit a selected local day offline while keeping a separate sample for timeline demonstrations.
 ## Requirements
 ### Requirement: Display a scrollable sample day
-Normal launch SHALL open the current local date offline with its stored allocations and show the selected date and local save status.
+After setup or migration, normal launch SHALL open the current local date offline with its stored allocations and show the selected date and local save status.
 The complete date SHALL be available in the picker and accessible label even when the visible button uses an abbreviated date.
 An explicit debug launch SHALL provide an isolated, labelled sample day.
-Both modes SHALL provide a vertical quarter-hour grid, distinct hour marks and a single lane of editable allocations.
+Both modes SHALL provide a vertical quarter-hour grid, distinct hour marks and a main lane of editable allocations with secondary lanes for concurrent work.
 
 #### Scenario: Open the working day
-- **WHEN** the user launches normally without connectivity
+- **WHEN** the user launches an established working installation without connectivity
 - **THEN** the timeline opens at 06:00 on the current local date and shows only that date’s saved entries after loading
 - **AND** the sample badge and temporary-edit hint are absent
 
@@ -252,7 +252,7 @@ Pending submissions SHALL block repeat actions and failed writes SHALL offer rec
 
 ### Requirement: Keep edits during the session
 The working timeline SHALL retain the selected date across scrolling, zoom, palette scrolling and activity recreation.
-A fresh process SHALL open today and restore earlier saved work when the user revisits its date.
+A fresh process with an established working store SHALL open today and restore earlier saved work when the user revisits its date.
 The debug sample SHALL identify its edits as temporary and use isolated in-memory data.
 
 #### Scenario: Review an edit at another scale

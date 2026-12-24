@@ -3,9 +3,9 @@
 ## Setup
 
 Open `android/` in Android Studio with JDK 25 and a Medium Phone API 37 emulator.
-Follow [the disposable store guide](../../../docs/android-agent-workflow.md#verify-first-launch-on-a-disposable-store) to build and install both APKs and select the emulator serial.
+Follow [the disposable store guide](../../../../docs/android-agent-workflow.md#verify-first-launch-on-a-disposable-store) to build and install both APKs and select the emulator serial.
 The interactive command runs `FirstLaunchTest#confirmAndCheckOfflineRelaunch` with `-e walkthrough true`.
-It injects [the synthetic MyWeek response](../../../contract/graphql/samples/mobile.response.json) for the week of 14 December 2026 at `https://mini.example.ts.net`.
+It injects [the synthetic MyWeek response](../../../../contract/graphql/samples/mobile.response.json) for the week of 14 December 2026 at `https://mini.example.ts.net`.
 No personal credentials or device reset are needed.
 Start a fresh test for each scenario.
 For scripted checks, run the named method from Android Studio and pause at its assertions to inspect the local state.
