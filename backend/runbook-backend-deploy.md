@@ -411,7 +411,8 @@ If another tailnet device is available, verify it cannot open the site.
 
 ## 8. Create the first week
 
-**Mac browser** — open the private origin, choose **Wicket administration** and sign in as `owner` with the saved password.
+On the MacBook, connect to Tailscale and open the [home page](https://dans-mac-mini-ubuntu.tail480ec.ts.net/).
+Choose [Wicket administration](https://dans-mac-mini-ubuntu.tail480ec.ts.net/wicket/) and sign in as `owner` with the saved password.
 Choose Europe/London if prompted.
 Use only disposable work until the step 10 restore succeeds.
 
@@ -422,7 +423,7 @@ Use only disposable work until the step 10 restore succeeds.
    DSP uses itemised tickets and prefix `WI#`.
    Home is excluded from totals.
    There should be no tickets or working days yet.
-3. Return to the home page and open the weekly editor.
+3. Open the [weekly editor](https://dans-mac-mini-ubuntu.tail480ec.ts.net/timesheet/index.html).
    Select Dan and the week beginning 14 December 2026.
    Record 09:00–10:00 on Monday for TDA1, enter notes `Mini rehearsal`, add ticket `001` and save.
    Check that one hour and `WI#001` survive a refresh.
