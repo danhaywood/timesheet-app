@@ -47,7 +47,7 @@ class MigrationTest {
 
     @Test void rejectChangedMissingAndFutureMigrations() throws Exception {
         var extra = Files.createDirectory(dir.resolve("extra"));
-        String locations = "--spring.flyway.locations=classpath:db/migration,filesystem:" + extra;
+        String locations = "--spring.flyway.locations=classpath:db/migration/h2,filesystem:" + extra;
         var first = extra.resolve("V20990101_0001__first.sql");
         Files.writeString(first, "CREATE TABLE FIRST_CHANGE (ID INT);");
         Files.writeString(extra.resolve("V20990101_0002__second.sql"), "CREATE TABLE SECOND_CHANGE (ID INT);");
@@ -69,6 +69,6 @@ class MigrationTest {
     @Test void failedSqlAbortsStartup() throws Exception {
         var extra = Files.createDirectory(dir.resolve("extra"));
         Files.writeString(extra.resolve("V20990101_0001__broken.sql"), "INSERT INTO NO_SUCH_TABLE VALUES (1);");
-        refuses("NO_SUCH_TABLE", "--spring.flyway.locations=classpath:db/migration,filesystem:" + extra);
+        refuses("NO_SUCH_TABLE", "--spring.flyway.locations=classpath:db/migration/h2,filesystem:" + extra);
     }
 }

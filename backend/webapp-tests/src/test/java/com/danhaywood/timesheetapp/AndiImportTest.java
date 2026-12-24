@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.*;
 @ActiveProfiles("default")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"eclipselink.session-name=andi-test", "timesheet.password=fixture-test",
-                "spring.datasource.url=jdbc:h2:mem:andi;DATABASE_TO_UPPER=false"})
+                "spring.datasource.url=${test.url.andi:jdbc:h2:mem:andi;DATABASE_TO_UPPER=false}"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AndiImportTest {
     @Autowired AndiImport importer;

@@ -30,7 +30,7 @@ public class Activity extends RecordBase {
     private LocalTime startTime;
     @Column(length = 2000)
     private String notes;
-    @Lob @Column(nullable = false)
+    @Column(nullable = false)
     private String ticketNumbers = "";
 
     @jakarta.inject.Inject @Transient Projects catalogue;

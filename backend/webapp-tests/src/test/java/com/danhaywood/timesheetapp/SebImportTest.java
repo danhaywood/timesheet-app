@@ -18,7 +18,7 @@ import static com.danhaywood.timesheetapp.ImportSession.Resolution.*;
 @ActiveProfiles("default")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"eclipselink.session-name=import-test", "timesheet.password=fixture-test",
-                "spring.datasource.url=jdbc:h2:mem:imports;DATABASE_TO_UPPER=false"})
+                "spring.datasource.url=${test.url.imports:jdbc:h2:mem:imports;DATABASE_TO_UPPER=false}"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SebImportTest {
     @Autowired SebImport importer;
