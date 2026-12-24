@@ -1,17 +1,19 @@
-# Resolve conflicts and synchronise in the background
+# Run background sync and recover interrupted work
 
-[Activity 24e on the roadmap](../README.md) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Outline proposal
+[Roadmap](../README.md#android-and-web-synchronisation) · 24e · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Outline proposal
 
 ## Scope
 
-Offer explicit resolution for overlaps, delete-versus-edit conflicts, stale references, ambiguous identities and changed allocations.
-Show the attempted and current values and retain the local version until the user chooses a resolution.
-Accept the server state or submit a corrected edit with a new operation UUID and current revisions.
-Keep unresolved work visible in the count while unrelated edits continue.
-Evaluate WorkManager for durable background retries with connectivity constraints, backoff and coordination with manual sync.
-Pause on expired credentials or unresolved conflicts without blocking offline entry.
+Reuse [manual sync](../sync-android-edits/proposal.md) and its reconciliation rules in background work.
+Evaluate WorkManager for durable retries, connectivity constraints, backoff and coordination with manual sync.
+Pause delivery when authorisation expires while preserving offline editing.
+Keep blocked operations and their attempted values available for review when references are stale or ownership is incompatible.
+Allow unrelated changes to proceed and submit a corrected operation with a new UUID and current revisions.
+Keep reporting warnings separate from delivery failures.
 
 ## Demonstration
 
-Create overlapping bookings independently, reconnect and resolve the conflict without losing unrelated entries.
-Interrupt background sync, restart, reconnect and verify convergence and a zero pending count with no duplicate writes.
+Interrupt a background upload, restart offline, edit another day and reconnect.
+Verify convergence without duplicate writes or loss of a later web correction.
+Recover from an expired cursor with pending work intact.
+Show that a reporting overlap never triggers repeated uploads.

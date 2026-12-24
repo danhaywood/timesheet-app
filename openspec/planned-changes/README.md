@@ -14,11 +14,17 @@ The voice experiment can inform later conversational changes when it resumes.
 ## Agreed constraints
 
 - Use Kotlin, Compose and Material 3 on Android. Keep manual entry available offline and save completed edits locally once persistence lands.
-- Keep Dan's timed activities on a non-overlapping 15-minute grid.
+- Require start times for Dan and Andi and duration-only bookings for Seb.
+  Keep Dan's activities on a 15-minute grid.
   Short breaks may remain blank.
   Longer chores can be recorded as Domestic.
 - Keep Seb's DSP bookings in half-hour increments without inventing time slots.
 - Preserve Andi's ECP start and end times to the minute and round only reporting totals to 0.01 h.
+- Prevent new overlaps during manual entry but preserve overlapping activities received through sync.
+  Warn in provisional reports and block final reporting until affected overlaps are resolved.
+- Use Android for primary capture and the web for corrections.
+  Replicate the full authorised catalogue and preserve each activity's creation origin.
+  Merge compatible edits and prefer the web correction when the same data changes incompatibly.
 - Archive a project by marking it inactive in [Projects](../specs/project-management/spec.md).
   This hides it from the palette while retaining recorded time and ticket links.
   Individual activities have no archive status in the sync contract.
@@ -108,10 +114,13 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **24c.6** [Introduce owner-scoped mobile authentication](../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.6a** [Make all clients available to authenticated mobile reads by default](../changes/archive/2026-12-23-simplify-mobile-access/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.7a** [Check the Android connection to the backend](../changes/archive/2026-12-23-connect-android-to-backend/proposal.md) (completed 2026-12-23)
-- **24c.7b** [Preview a read-only server week on Android](../changes/preview-android-server-week/proposal.md) (active proposal)
-- **24c.7c** Compare local and server records before the first sync
-- **24d** [Upload edits and synchronise incremental changes](sync-android-edits/proposal.md)
-- **24e** [Resolve conflicts and synchronise in the background](resolve-sync-conflicts/proposal.md)
+- **24c.7b** [Preview a read-only server week on Android](../changes/archive/2026-12-24-preview-android-server-week/proposal.md) (completed 2026-12-24)
+- **24c.7c** [Define owner time rules, activity origin and overlap reporting](../changes/define-activity-recording-rules/proposal.md) (active proposal)
+- **24c.7d** [Display and correct overlaps on Android](show-android-overlaps/proposal.md) on `frontend`
+- **24c.7e** [Display and correct overlaps in the web editor](show-web-overlaps/proposal.md) on `backend`
+- **24d.1** [Establish a clean baseline and replicate the full catalogue](sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
+- **24d.2** [Synchronise activities and merge concurrent edits](sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits)
+- **24e** [Run background sync and recover interrupted work](resolve-sync-conflicts/proposal.md)
 
 ### Client reporting in the backend web app only
 
