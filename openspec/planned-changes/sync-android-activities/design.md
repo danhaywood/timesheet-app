@@ -1,7 +1,7 @@
 ## Context
 
 The [proposal](proposal.md) connects the 24b Room queue to the [day exchange](../../../contract/README.md) and [private catalogue](../../../contract/catalogue.md).
-Use the [24d.2a operations, shared comparison and receipt codecs](../../changes/sync-timesheet-activities/design.md).
+Use the [24d.2a operations, shared comparison and receipt codecs](../../changes/archive/2026-12-24-sync-timesheet-activities/design.md).
 PendingEdit stores before and after maps including mixed activity and ticket saves.
 A weekly absence cannot establish deletion, and a later web edit can arrive before a phone learns that its earlier upload committed.
 

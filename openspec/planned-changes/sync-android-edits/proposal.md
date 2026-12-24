@@ -121,7 +121,7 @@ Verify a second sync after convergence makes no changes and leaves no pending ca
 
 ## 24d.2 Activities and concurrent edits
 
-[24d.2a](../../changes/sync-timesheet-activities/proposal.md) supplies the backend and shared comparison.
+[24d.2a](../../changes/archive/2026-12-24-sync-timesheet-activities/proposal.md) supplies the backend and shared comparison.
 [24d.2b](../sync-android-activities/proposal.md) integrates Android after 24d.1d.5 and owns the following end-to-end checks.
 
 Complete [24c.7e web overlap editing](../show-web-overlaps/proposal.md) and exercise both Android and web editors with overlapping fixtures before enabling activity uploads.

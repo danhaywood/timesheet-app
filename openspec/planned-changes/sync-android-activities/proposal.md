@@ -1,6 +1,6 @@
 ## Why
 
-24d.2b brings saved bookings into the Android timeline and delivers offline edits through the [24d.2a backend and shared contract](../../changes/sync-timesheet-activities/proposal.md).
+24d.2b brings saved bookings into the Android timeline and delivers offline edits through the [24d.2a backend and shared contract](../../changes/archive/2026-12-24-sync-timesheet-activities/proposal.md).
 
 ## What Changes
 

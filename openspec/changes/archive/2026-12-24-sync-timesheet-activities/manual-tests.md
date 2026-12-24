@@ -3,9 +3,9 @@
 ## Setup
 
 Use the repository root, Java 21, Maven and Docker with the checkout’s Gradle wrappers.
-For HTTP inspection on a disposable mini follow [the runbook](../../../backend/runbook-backend-deploy.md) through section 9.
+For HTTP inspection on a disposable mini follow [the runbook](../../../../backend/runbook-backend-deploy.md) through section 9.
 Use only test bookings, a bound active Dan and a verified private origin.
-Keep activity writes disabled outside disposable integration tests until 24c.7e is complete and both editors have passed [MT-6 in 24d.2b](../../planned-changes/sync-android-activities/manual-tests.md).
+Keep activity writes disabled outside disposable integration tests until 24c.7e is complete and both editors have passed [MT-6 in 24d.2b](../../../planned-changes/sync-android-activities/manual-tests.md).
 The Wicket placement and live Serve route are *unverified*.
 
 ## MT-1 Private scope and grants
@@ -27,7 +27,7 @@ Result:
 ## MT-2 Atomic day updates, snapshots and cursors
 
 **Given** the ActivitySyncTest fixture with Dan’s TDA1 at 10:00 and TDA2 at 11:00 on 20 December 2026.
-**When** run `mvn -B -f backend/pom.xml -Dtest=ActivitySyncTest -Dsurefire.failIfNoSpecifiedTests=false test` and inspect the [captured delta](../../../contract/graphql/samples/activity-changes.response.json).
+**When** run `mvn -B -f backend/pom.xml -Dtest=ActivitySyncTest -Dsurefire.failIfNoSpecifiedTests=false test` and inspect the [captured delta](../../../../contract/graphql/samples/activity-changes.response.json).
 **Then** the phone booking at 10:15 retains ANDROID origin alongside the existing WEB entry.
 The 10:45 boundary moves both sides in one revision and a stale attempt cannot overwrite them.
 A missing TDA2 reference or a stale TDA2 revision leaves both intervals untouched.

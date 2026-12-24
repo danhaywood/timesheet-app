@@ -25,6 +25,6 @@ A lost reply or a concurrent web correction must never silently erase work.
 ## Impact
 
 The backend owns the protocol, Causeway domain and GraphQL changes, Flyway migrations, shared Kotlin codecs and comparison rules.
-[24d.2b](../../planned-changes/sync-android-activities/proposal.md) owns Android integration and end-to-end acceptance after 24d.1d.5.
-Keep activity writes disabled until [24c.7e](../../planned-changes/show-web-overlaps/proposal.md) and the shared overlap rehearsal in 24d.2b are complete.
+[24d.2b](../../../planned-changes/sync-android-activities/proposal.md) owns Android integration and end-to-end acceptance after 24d.1d.5.
+Keep activity writes disabled until [24c.7e](../../../planned-changes/show-web-overlaps/proposal.md) and the shared overlap rehearsal in 24d.2b are complete.
 Catalogue uploads remain independent.

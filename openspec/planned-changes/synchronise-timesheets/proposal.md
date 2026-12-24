@@ -41,7 +41,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
     - **24d.1d.3** [Durable delivery](../sync-android-edits/proposal.md#24d1d3-durable-delivery)
     - **24d.1d.4** [Bidirectional reconciliation](../sync-android-edits/proposal.md#24d1d4-bidirectional-reconciliation)
     - **24d.1d.5** [Sync experience and recovery](../sync-android-edits/proposal.md#24d1d5-sync-experience-and-recovery)
-- **24d.2a** [Activity replication and shared comparison](../../changes/sync-timesheet-activities/proposal.md) (backend)
+- **24d.2a** [Activity replication and shared comparison](../../changes/archive/2026-12-24-sync-timesheet-activities/proposal.md) (archived on backend)
 - **24d.2b** [Android activity sync and end-to-end acceptance](../sync-android-activities/proposal.md) on `frontend` after 24d.1d.5
 - **24e** [Run background sync and recover interrupted work](../resolve-sync-conflicts/proposal.md)
 

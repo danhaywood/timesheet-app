@@ -1,12 +1,12 @@
 ## Context
 
-24d.2a provides the [day exchange](../../../contract/README.md) for the verified owner alongside the [private catalogue](../../../contract/catalogue.md).
+24d.2a provides the [day exchange](../../../../contract/README.md) for the verified owner alongside the [private catalogue](../../../../contract/catalogue.md).
 A weekly absence cannot establish deletion, and a lost reply may outlive a later correction.
 
 ## Goals / Non-Goals
 
 Provide consistent reads, safe retries and a shared comparison that preserves independent edits.
-[24d.2b](../../planned-changes/sync-android-activities/design.md) owns Room, the manual sync pass, history and recovery UI.
+[24d.2b](../../../planned-changes/sync-android-activities/design.md) owns Room, the manual sync pass, history and recovery UI.
 
 ## Decisions
 
