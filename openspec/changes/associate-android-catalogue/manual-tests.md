@@ -125,7 +125,16 @@ Reopen offline, then repeat the refresh online.
 **Then** Local opens without a connection, previously saved work survives and only eligible changes download.
 A missing BA-M-ESTUIX stays available locally if still absent.
 No upload or grant is needed.
-Live association and offline relaunch are *unverified*.
+
+On 24 December 2026 the Pixel 6 Pro upgraded in place from 24d.1b without a reset.
+The installed APK matched the tested debug build by SHA-256.
+The operator confirmed Dan and the mini as the intended owner and server and chose to keep unresolved records locally.
+The phone associated 17 matches with no new records and no upload.
+Only project BA-M-ESTUIX was missing from the download.
+Local showed that project and zero pending items both before the upgrade and after association.
+After a force-stop, the operator confirmed that Local opened offline with zero pending items and BA-M-ESTUIX still visible.
+Back online, Refresh catalogue reported zero added, zero updated and one deferred because BA-M-ESTUIX was missing from the download.
+Local still showed BA-M-ESTUIX and zero pending items after the refresh.
 
 Result:
 

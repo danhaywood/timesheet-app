@@ -21,4 +21,4 @@
 
 - [x] 4.1 Update disposable fixtures and the Android guide for both reads and exercise setup, association, missing records and recovery with rotation, large text and accessibility checks on API 37.
 - [x] 4.2 Verify the debug build, JVM and emulator suites, including zero mutations with either permission, restart safety, pending counts, Undo and Redo and idempotent repeat refresh.
-- [ ] 4.3 Rehearse the Pixel upgrade against the mini with the existing baseline, recording any missing or changed references and confirming offline relaunch without a reset or upload.
+- [x] 4.3 Rehearse the Pixel upgrade against the mini with the existing baseline, recording any missing or changed references and confirming offline relaunch without a reset or upload.
