@@ -1,7 +1,7 @@
 ## Context
 
 The [proposal](proposal.md) replaces the mini’s disposable file database before real use.
-The [Flyway change](../archive/2026-12-24-introduce-flyway-migrations/design.md) introduced a timestamped H2 schema, a JAR verifier and an upgrade path that requires a cold H2 snapshot.
+The [Flyway change](../2026-12-24-introduce-flyway-migrations/design.md) introduced a timestamped H2 schema, a JAR verifier and an upgrade path that requires a cold H2 snapshot.
 The mini may still run the earlier EclipseLink release.
 Both starting points lead directly to the same PostgreSQL installation.
 
@@ -31,7 +31,7 @@ A failed connection must never lead to an empty H2 application.
 Package the PostgreSQL JDBC driver and Flyway database module alongside the development H2 dependencies.
 Use explicit sibling migration locations and select exactly one for the datasource.
 Keep the released H2 filename and contents intact when relocating it.
-Use the existing UTC `Vyyyymmdd_hhMM__xxxx.sql` convention and compare migrations within each engine in the [JAR verifier](../../../backend/deploy/check_migrations.py).
+Use the existing UTC `Vyyyymmdd_hhMM__xxxx.sql` convention and compare migrations within each engine in the [JAR verifier](../../../../backend/deploy/check_migrations.py).
 Reject a missing production history in a candidate JAR and changes to previously released scripts.
 Use PostgreSQL’s native mappings and verify identifier case, generator allocation, uniqueness, foreign keys, date and time precision, optimistic locking and nullable logins.
 Round-trip long ticket lists and both receipt bodies through EclipseLink, checking the current `@Lob` mappings with PostgreSQL.
@@ -40,7 +40,7 @@ Keep the fast H2 tests under a separate test configuration.
 
 ### Protect the first PostgreSQL release and subsequent upgrades
 
-Replace H2-specific checks, reset instructions and backup paths in the [runbook](../../../backend/runbook-backend-deploy.md), service and scripts together.
+Replace H2-specific checks, reset instructions and backup paths in the [runbook](../../../../backend/runbook-backend-deploy.md), service and scripts together.
 Use a one-time procedure for a fresh target with the old service stopped and writes paused.
 Refuse to overwrite an existing PostgreSQL store.
 Allow only the known disposable H2 files to be removed after confirming the host, path and stopped service.
@@ -68,7 +68,7 @@ Use the existing `InvoicingPeriods.createMonth` domain logic after creating DSP 
 For each client iterate seven months starting with `YearMonth.of(2026, 12)`, independent of the startup date.
 Use the existing English month labels and inclusive first and last dates, with a distinct key per client and start date.
 Keep December whole for both clients and skip HAL and Home.
-Automatic creation during booking and split or merge actions remain [backlog work](../../planned-changes/README.md).
+Automatic creation during booking and split or merge actions remain [backlog work](../../../planned-changes/README.md).
 
 The fixture checks a durable, uniquely keyed fixture marker on each startup.
 Use one transaction for claiming the marker and creating all rows, so rollback leaves no partial catalogue and concurrent initializers cannot duplicate it.

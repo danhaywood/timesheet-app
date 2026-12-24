@@ -1,6 +1,6 @@
 # Startup reference data
 
-The [owner definitions](../../../backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/fixture/OwnerPersona.java), [client definitions](../../../backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/fixture/ClientPersona.java) and [Android starters](../../../android/app/src/main/java/com/danhaywood/timesheetapp/StarterCatalogue.kt) supply the defaults below.
+The [owner definitions](../../../../backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/fixture/OwnerPersona.java), [client definitions](../../../../backend/module-timesheet/src/main/java/com/danhaywood/timesheetapp/fixture/ClientPersona.java) and [Android starters](../../../../android/app/src/main/java/com/danhaywood/timesheetapp/StarterCatalogue.kt) supply the defaults below.
 
 ## Owners
 

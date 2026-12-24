@@ -4,13 +4,13 @@ Use a disposable deployment and test phone data only.
 The examples use the [reviewed fixture](reference-data.md) and the 24 December 2026 PostgreSQL 16 rehearsal, independent of the current date.
 For mobile tests open `android/` in Android Studio with an API 37 test emulator or use a dedicated test Pixel.
 Start commands at the repository root with Java 21, Maven, Python 3 and Docker.
-The [runbook](../../../backend/runbook-backend-deploy.md) supplies Ubuntu provisioning, service commands, the step 6 database queries and the step 9 mobile request.
+The [runbook](../../../../backend/runbook-backend-deploy.md) supplies Ubuntu provisioning, service commands, the step 6 database queries and the step 9 mobile request.
 Run each scenario on a fresh copy of the specified initial state.
 Keep the operator as the only user until recovery has been proved.
 
 ## MT-1 Independent migrations and unchanged H2 demo
 
-**Given** a clean checkout and no database overrides, use the [backend checks](../../../backend/README.md#backend-schema-migrations).
+**Given** a clean checkout and no database overrides, use the [backend checks](../../../../backend/README.md#backend-schema-migrations).
 
 **When** running the editor build, JAR verifier and Python tests, inspect the packaged paths with `jar tf backend/webapp/target/*-exec.jar | grep db/migration`.
 

@@ -135,7 +135,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 - **Before the first real booking or import** [Introduce Flyway migrations](../changes/archive/2026-12-24-introduce-flyway-migrations/proposal.md) on `backend` (completed 2026-12-24).
 - Use [private Tailscale access](../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) and the [deployment runbook](../../backend/runbook-backend-deploy.md).
-- [Replace H2 with PostgreSQL](../changes/migrate-backend-to-postgresql/proposal.md) on the mini (active proposal).
+- [Replace H2 with PostgreSQL](../changes/archive/2026-12-24-migrate-backend-to-postgresql/proposal.md) for the mini (implementation completed 2026-12-24).
   Discard the H2 fixtures, seed reference data on startup and rehearse PostgreSQL backup and recovery before real use.
 - [Schedule regular backups with crontab](schedule-timesheet-backups/proposal.md) and report missed or failed runs.
 - [Copy verified backups to Google Drive with rclone](back-up-timesheets-to-google-drive/proposal.md) and test off-site recovery.

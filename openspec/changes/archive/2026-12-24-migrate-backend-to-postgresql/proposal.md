@@ -29,6 +29,6 @@ Starting fresh on PostgreSQL now lets us establish the production database and p
 
 ## Impact
 
-Affects backend dependencies, mappings, integration tests, deployment helpers, systemd and the [runbook](../../../backend/runbook-backend-deploy.md).
+Affects backend dependencies, mappings, integration tests, deployment helpers, systemd and the [runbook](../../../../backend/runbook-backend-deploy.md).
 The GraphQL contract, Web and Android code, local Android data and Tailscale policy stay unchanged.
-The [deployment roadmap](../../planned-changes/README.md#deployment-on-the-ubuntu-mac-mini) keeps scheduled backups and Google Drive replication separate.
+The [deployment roadmap](../../../planned-changes/README.md#deployment-on-the-ubuntu-mac-mini) keeps scheduled backups and Google Drive replication separate.
