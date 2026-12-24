@@ -33,7 +33,18 @@ public class Projects {
         String reason = validateDeleteTicket(ticket);
         if (reason != null) throw new IllegalArgumentException(reason);
         // Membership writes lock the same ticket before attaching its number.
+        deletion(em, "TICKET", ticket.getNumber(), ticket.getUuid(), ticket.getClient().getCode());
         repository.removeAndFlush(ticket);
+    }
+
+    void deleting(Project project) {
+        deletion(em, "PROJECT", project.getCode(), project.getUuid(), project.getClient().getCode());
+    }
+
+    static void deletion(jakarta.persistence.EntityManager em, String kind, String key, String generation, String client) {
+        em.createNativeQuery("INSERT INTO catalogue_deletion(kind,business_key,generation,parent_code) VALUES (?,?,?,?)")
+                .setParameter(1, kind).setParameter(2, key).setParameter(3, generation).setParameter(4, client)
+                .executeUpdate();
     }
 
     public Projects(RepositoryService repository) {
@@ -49,7 +60,9 @@ public class Projects {
             @Parameter(optionality = Optionality.OPTIONAL) String code) {
         String problem = validateCreate(client, name, colour, aliases, code);
         if (problem != null) throw new IllegalArgumentException(problem);
-        int next = listAll().stream().mapToInt(Project::getPalettePosition).max().orElse(-1) + 1;
+        int last = listAll().stream().mapToInt(Project::getPalettePosition).max().orElse(-1);
+        // Replicated positions can occupy the entire nonnegative Int range. Ties use UUID order.
+        int next = last == Integer.MAX_VALUE ? last : last + 1;
         return repository.persist(new Project(client, name, colour, aliases, next, code));
     }
     public String default2Create() { return "#4772E8"; }

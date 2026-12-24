@@ -40,4 +40,6 @@ mvn -B -Peditor -f backend/pom.xml -Dtest.url.andi="${TEST_PG_URL}andi" \
 jar=(backend/webapp/target/*-exec.jar)
 [[ ${#jar[@]} == 1 ]]
 python3 backend/deploy/check_migrations.py "$jar"
-python3 backend/deploy/tests/production.py "$db" "$jar" "$d"
+# Keep the tested artefact stable while restarting it across recovery scenarios.
+cp "$jar" "$d/verified.jar"
+python3 backend/deploy/tests/production.py "$db" "$d/verified.jar" "$d"

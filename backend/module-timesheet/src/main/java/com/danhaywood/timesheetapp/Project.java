@@ -39,6 +39,10 @@ public class Project extends RecordBase {
 
     @Inject @Transient RepositoryService repository;
 
+    @Inject @Transient Projects catalogue;
+
+    void position(int value) { palettePosition = value; }
+
     protected Project() {}
 
     Project(Client client, String name, String colour, String aliases, int position) {
@@ -129,6 +133,7 @@ public class Project extends RecordBase {
         if (!removeRelatedDataAlso && !children.isEmpty())
             throw new IllegalArgumentException("Remove related data first.");
         for (var item : children) item.remove();
+        catalogue.deleting(this);
         client.reserve(code);
         repository.removeAndFlush(this);
     }

@@ -499,6 +499,33 @@ Clear the owner binding before changing or reassigning the email.
 To suspend mobile access for everyone, clear every Tailscale login in Wicket.
 Keep Serve and the private origin for browser access.
 
+### Catalogue access for synchronisation
+
+Existing and newly bound owners start with read-only mobile access to the shared catalogue.
+Android setup, refresh and preview need no write permission.
+This release supplies the [catalogue protocol](../contract/catalogue.md) for 24d.1d and leaves Android uploads disabled.
+From the Mac with Tailscale connected, inspect the new read on the upgraded server.
+
+```bash
+origin=$(backend/deploy/tailscale-origin.sh --mini)
+curl -fsS -H 'Content-Type: application/json' -H 'X-Timesheet-Mobile: 1' \
+  --data-binary @contract/graphql/samples/catalogue.request.json "$origin/graphql" |
+  python3 -m json.tool
+```
+
+Expect no GraphQL errors, scope ALL_CATALOGUE, complete true and writable false before granting access.
+Record ownerId, datasetId and restoreId privately alongside the Serve origin.
+On first association compare the original Android owner and agreed catalogue values, resolve unexplained differences and explicitly confirm the association before any upload.
+Stop if the address, owner or dataset changes or the history goes backwards.
+Preserve offline changes and pending operations until the new baseline has been reviewed.
+
+For a rehearsal only, open Dan in Wicket and choose **Grant Catalogue Writes** after checking his binding.
+This allows every device using that identity through Serve to change shared records for all owners.
+Repeat the query and verify writable true.
+Use **Revoke Catalogue Writes** to return to read-only access and verify the next query.
+Removing or replacing the binding or deactivating the owner also clears this permission.
+Keep grants off for normal use until the Android reconciliation and overlap checks are complete.
+
 ## 10. Back up and prove you can recover
 
 Keep the three step 5 passwords in the password manager.
@@ -537,6 +564,19 @@ Recovery requires the original healthy database container and volume, unchanged 
 The helper verifies checksums and the dump catalogue, loads the saved image, stops the backend and restores into a new database with [pg_restore](https://www.postgresql.org/docs/16/app-pgrestore.html) in one transaction.
 It checks table ownership, Flyway history and the marker before starting the saved release against the new database.
 The previous database remains available for inspection.
+For catalogue-aware backups, the helper compares the saved dataset and restore UUIDs with the recovered database and changes only the recovered restore UUID before activation.
+Repeat the step 9 catalogue query and expect the same datasetId and a different restoreId.
+Treat any earlier phone baseline as requiring explicit review before uploads resume.
+A backup from before this migration receives its first identifiers on upgrade.
+For manual PostgreSQL recovery keep the backend stopped, check both UUIDs against the CATALOGUE pair in the verified backup release.json and run the following SQL only in the verified restored copy.
+
+```sql
+UPDATE catalogue_identity SET restore_id=gen_random_uuid()::text WHERE singleton=1
+RETURNING dataset_id,restore_id;
+```
+
+Require one returned row and verify the new identifier before starting the backend.
+For an independent clone generate a fresh dataset UUID as well and revoke all catalogue write grants before allowing access.
 If recovery fails, keep writes closed, inspect the logs and use a fresh name for any retry.
 
 Repeat steps 6–9 against the restored data without recreating it.

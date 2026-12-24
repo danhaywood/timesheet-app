@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define how Tailscale Serve identifies a mobile user and limits weekly reads to the bound timesheet owner and permitted clients.
+Define how the backend uses Tailscale Serve identity to restrict weekly reads to the bound owner and control access to the shared catalogue.
 
 ## Requirements
 
@@ -40,7 +40,7 @@ The application SHALL resolve the trusted Serve email against a unique optional 
 
 ### Requirement: Restricted mobile GraphQL access
 
-The backend SHALL allow the mapped mobile principal only the approved MyWeek request for its bound owner with the complete catalogue.
+The backend SHALL allow the mapped mobile principal only the approved MyWeek read for its bound owner, MyCatalogue read and separately authorised ApplyCatalogueChange mutation.
 It SHALL enforce the grant independently of the request marker and preserve browser authentication and request protections.
 
 #### Scenario: Shared project
@@ -51,7 +51,7 @@ It SHALL enforce the grant independently of the request marker and preserve brow
 
 #### Scenario: Reject broader operations
 
-- **WHEN** a mobile request supplies an email or owner UUID, invokes TypedWeek, changes the document or variable shape, requests owner choices, attempts Save or requests a receipt
+- **WHEN** a mobile request supplies an email or owner selector, invokes TypedWeek, changes the document or variable shape, requests owner choices, attempts browser Save or requests a standalone receipt
 - **THEN** it receives no protected data and creates no bookings or receipts
 
 #### Scenario: Separate browser access
@@ -110,3 +110,31 @@ Mobile responses SHALL use no-store caching and SHALL NOT create browser session
 - **WHEN** a request through Serve has an identity header but no mobile marker and no authenticated Wicket session
 - **THEN** the server does not grant browser access
 - **AND** a forged forwarded host cannot make a cross-origin browser write pass the origin check
+
+### Requirement: Explicit catalogue write permission
+
+The server SHALL require a unique active Serve binding and explicit catalogue write permission on that owner for each mutation including retries.
+Only Wicket administration SHALL grant or revoke this permission for an active binding.
+The permission SHALL default to false on upgrade and creation and clear on login removal or replacement.
+The server SHALL enforce the mobile request protections before dispatch and recheck authorisation inside the transaction before accessing receipts.
+
+#### Scenario: Keep existing readers read-only
+
+- **WHEN** a bound owner without write permission reads MyWeek and MyCatalogue and then submits a valid change
+- **THEN** both reads succeed and the mutation returns 403 without modifying data or recording a receipt
+
+#### Scenario: Withdraw a grant before retry
+
+- **WHEN** the operator revokes permission or changes the binding after a successful write and the original phone retries
+- **THEN** the retry cannot read the receipt or alter the catalogue and the new binding inherits no write permission
+
+#### Scenario: Reject invalid request contexts
+
+- **WHEN** a mutation lacks a trusted login, carries browser credentials or an Origin, duplicates a marker or alters the approved document or variable shape
+- **THEN** it executes no action and discloses no catalogue or receipt
+- **AND** a missing identity on the configured private route returns 401
+
+#### Scenario: Reject another owner's precondition
+
+- **WHEN** Dan has permission and submits a command expecting Seb’s owner UUID
+- **THEN** the server rejects the command before looking up any receipt and cannot switch to Seb

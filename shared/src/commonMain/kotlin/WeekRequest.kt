@@ -40,7 +40,7 @@ private fun localMonday(monday: String) = LocalDate.parse(monday).also {
     require(monday.length == 10 && it.toString() == monday && it.dayOfWeek == DayOfWeek.MONDAY)
 }
 
-private fun Operation<*>.requestBody(): String {
+internal fun Operation<*>.requestBody(): String {
     val buffer = Buffer()
     composeJsonRequest(BufferedSinkJsonWriter(buffer))
     return buffer.readUtf8()

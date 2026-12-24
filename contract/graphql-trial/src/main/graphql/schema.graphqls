@@ -87,6 +87,11 @@ type Mutation {
   timesheet_AndiImportView__confirm(_target: rich__timesheet_AndiImportView__gqlv_input): rich__timesheet_AndiImportView
   timesheet_AndiImportView__preview(_target: rich__timesheet_AndiImportView__gqlv_input, cells: String!): rich__timesheet_AndiImportView
   timesheet_AndiImportView__resolveConflict(_target: rich__timesheet_AndiImportView__gqlv_input, date: String!, resolution: rich__com_danhaywood_timesheetapp_ImportSession_Resolution__gqlv_enum!): rich__timesheet_AndiImportView
+  timesheet_CatalogueClient__clearHints(_target: rich__timesheet_CatalogueClient__gqlv_input): String
+  timesheet_CatalogueDeletion__clearHints(_target: rich__timesheet_CatalogueDeletion__gqlv_input): String
+  timesheet_CatalogueProject__clearHints(_target: rich__timesheet_CatalogueProject__gqlv_input): String
+  timesheet_CatalogueTicket__clearHints(_target: rich__timesheet_CatalogueTicket__gqlv_input): String
+  timesheet_Catalogue__clearHints(_target: rich__timesheet_Catalogue__gqlv_input): String
   timesheet_Client__changeTicketPrefix(_target: rich__timesheet_Client__gqlv_input, prefix: String): rich__timesheet_Client
   timesheet_Client__clearHints(_target: rich__timesheet_Client__gqlv_input): String
   timesheet_Client__configure(_target: rich__timesheet_Client__gqlv_input, includeInClientTotals: Boolean!, policy: rich__com_danhaywood_timesheetapp_Client_TicketPolicy__gqlv_enum!): rich__timesheet_Client
@@ -121,6 +126,8 @@ type Mutation {
   timesheet_TimesheetOwner__assignTailscaleLogin(_target: rich__timesheet_TimesheetOwner__gqlv_input, email: String): rich__timesheet_TimesheetOwner
   timesheet_TimesheetOwner__clearHints(_target: rich__timesheet_TimesheetOwner__gqlv_input): String
   timesheet_TimesheetOwner__delete(_target: rich__timesheet_TimesheetOwner__gqlv_input, removeRelatedDataAlso: Boolean!): String
+  timesheet_TimesheetOwner__grantCatalogueWrites(_target: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
+  timesheet_TimesheetOwner__revokeCatalogueWrites(_target: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
   timesheet_TimesheetOwner__toggleActive(_target: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
   timesheet_TypedWeek__clearHints(_target: rich__timesheet_TypedWeek__gqlv_input): String
   timesheet_WeekActivity__clearHints(_target: rich__timesheet_WeekActivity__gqlv_input): String
@@ -130,6 +137,7 @@ type Mutation {
   timesheet_WeekOwner__clearHints(_target: rich__timesheet_WeekOwner__gqlv_input): String
   timesheet_WeekProject__clearHints(_target: rich__timesheet_WeekProject__gqlv_input): String
   timesheet_WeekTicket__clearHints(_target: rich__timesheet_WeekTicket__gqlv_input): String
+  timesheet_WeeklyEditor__applyCatalogueChange(command: String!): String
   timesheet_WeeklyEditor__submit(command: String!): String
   timesheet_WorkingDay__changeDay(_target: rich__timesheet_WorkingDay__gqlv_input, date: String!): rich__timesheet_WorkingDay
   timesheet_WorkingDay__changeOwner(_target: rich__timesheet_WorkingDay__gqlv_input, owner: rich__timesheet_TimesheetOwner__gqlv_input!): rich__timesheet_WorkingDay
@@ -184,6 +192,11 @@ type RICHSchema {
   org_apache_causeway_testing_fixtures_applib_fixturescripts_FixtureScript(object: rich__org_apache_causeway_testing_fixtures_applib_fixturescripts_FixtureScript__gqlv_input): rich__org_apache_causeway_testing_fixtures_applib_fixturescripts_FixtureScript
   timesheet_Activity(object: rich__timesheet_Activity__gqlv_input): rich__timesheet_Activity
   timesheet_AndiImportView(object: rich__timesheet_AndiImportView__gqlv_input): rich__timesheet_AndiImportView
+  timesheet_Catalogue(object: rich__timesheet_Catalogue__gqlv_input): rich__timesheet_Catalogue
+  timesheet_CatalogueClient(object: rich__timesheet_CatalogueClient__gqlv_input): rich__timesheet_CatalogueClient
+  timesheet_CatalogueDeletion(object: rich__timesheet_CatalogueDeletion__gqlv_input): rich__timesheet_CatalogueDeletion
+  timesheet_CatalogueProject(object: rich__timesheet_CatalogueProject__gqlv_input): rich__timesheet_CatalogueProject
+  timesheet_CatalogueTicket(object: rich__timesheet_CatalogueTicket__gqlv_input): rich__timesheet_CatalogueTicket
   timesheet_Client(object: rich__timesheet_Client__gqlv_input): rich__timesheet_Client
   timesheet_InvoicingPeriod(object: rich__timesheet_InvoicingPeriod__gqlv_input): rich__timesheet_InvoicingPeriod
   timesheet_InvoicingPeriods: rich__timesheet_InvoicingPeriods
@@ -249,6 +262,11 @@ type SIMPLESchema {
   org_apache_causeway_testing_fixtures_applib_fixturescripts_FixtureScript(object: simple__org_apache_causeway_testing_fixtures_applib_fixturescripts_FixtureScript__gqlv_input): simple__org_apache_causeway_testing_fixtures_applib_fixturescripts_FixtureScript
   timesheet_Activity(object: simple__timesheet_Activity__gqlv_input): simple__timesheet_Activity
   timesheet_AndiImportView(object: simple__timesheet_AndiImportView__gqlv_input): simple__timesheet_AndiImportView
+  timesheet_Catalogue(object: simple__timesheet_Catalogue__gqlv_input): simple__timesheet_Catalogue
+  timesheet_CatalogueClient(object: simple__timesheet_CatalogueClient__gqlv_input): simple__timesheet_CatalogueClient
+  timesheet_CatalogueDeletion(object: simple__timesheet_CatalogueDeletion__gqlv_input): simple__timesheet_CatalogueDeletion
+  timesheet_CatalogueProject(object: simple__timesheet_CatalogueProject__gqlv_input): simple__timesheet_CatalogueProject
+  timesheet_CatalogueTicket(object: simple__timesheet_CatalogueTicket__gqlv_input): simple__timesheet_CatalogueTicket
   timesheet_Client(object: simple__timesheet_Client__gqlv_input): simple__timesheet_Client
   timesheet_InvoicingPeriod(object: simple__timesheet_InvoicingPeriod__gqlv_input): simple__timesheet_InvoicingPeriod
   timesheet_InvoicingPeriods: simple__timesheet_InvoicingPeriods
@@ -2755,6 +2773,596 @@ type rich__timesheet_AndiImportView__warnings__gqlv_property {
   validate(warnings: String): String
 }
 
+type rich__timesheet_Catalogue {
+  "Object metadata"
+  _meta: rich__timesheet_Catalogue__gqlv_meta
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_Catalogue__clearHints__gqlv_action
+  "Clients"
+  clients: rich__timesheet_Catalogue__clients__gqlv_collection
+  "Complete"
+  complete: rich__timesheet_Catalogue__complete__gqlv_property
+  "Dataset Id"
+  datasetId: rich__timesheet_Catalogue__datasetId__gqlv_property
+  "Deletions"
+  deletions: rich__timesheet_Catalogue__deletions__gqlv_collection
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_Catalogue__logicalTypeName__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_Catalogue__objectIdentifier__gqlv_property
+  "Owner Id"
+  ownerId: rich__timesheet_Catalogue__ownerId__gqlv_property
+  "Projects"
+  projects: rich__timesheet_Catalogue__projects__gqlv_collection
+  "Restore Id"
+  restoreId: rich__timesheet_Catalogue__restoreId__gqlv_property
+  "Scope"
+  scope: rich__timesheet_Catalogue__scope__gqlv_property
+  "Tickets"
+  tickets: rich__timesheet_Catalogue__tickets__gqlv_collection
+  "Writable"
+  writable: rich__timesheet_Catalogue__writable__gqlv_property
+}
+
+type rich__timesheet_CatalogueClient {
+  "Object metadata"
+  _meta: rich__timesheet_CatalogueClient__gqlv_meta
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_CatalogueClient__clearHints__gqlv_action
+  "Client Code"
+  clientCode: rich__timesheet_CatalogueClient__clientCode__gqlv_property
+  "Generation"
+  generation: rich__timesheet_CatalogueClient__generation__gqlv_property
+  "Included"
+  included: rich__timesheet_CatalogueClient__included__gqlv_property
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_CatalogueClient__logicalTypeName__gqlv_property
+  "Name"
+  name: rich__timesheet_CatalogueClient__name__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_CatalogueClient__objectIdentifier__gqlv_property
+  "Revision"
+  revision: rich__timesheet_CatalogueClient__revision__gqlv_property
+  "Ticket Policy"
+  ticketPolicy: rich__timesheet_CatalogueClient__ticketPolicy__gqlv_property
+  "Ticket Prefix"
+  ticketPrefix: rich__timesheet_CatalogueClient__ticketPrefix__gqlv_property
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_CatalogueClient__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_CatalogueClient__clientCode__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(clientCode: String): String
+}
+
+type rich__timesheet_CatalogueClient__generation__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(generation: String): String
+}
+
+type rich__timesheet_CatalogueClient__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type rich__timesheet_CatalogueClient__included__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(included: Boolean): String
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_CatalogueClient__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+type rich__timesheet_CatalogueClient__name__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(name: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_CatalogueClient__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_CatalogueClient__revision__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(revision: Long): String
+}
+
+type rich__timesheet_CatalogueClient__ticketPolicy__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(ticketPolicy: String): String
+}
+
+type rich__timesheet_CatalogueClient__ticketPrefix__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(ticketPrefix: String): String
+}
+
+type rich__timesheet_CatalogueDeletion {
+  "Object metadata"
+  _meta: rich__timesheet_CatalogueDeletion__gqlv_meta
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_CatalogueDeletion__clearHints__gqlv_action
+  "Client Code"
+  clientCode: rich__timesheet_CatalogueDeletion__clientCode__gqlv_property
+  "Generation"
+  generation: rich__timesheet_CatalogueDeletion__generation__gqlv_property
+  "Key"
+  key: rich__timesheet_CatalogueDeletion__key__gqlv_property
+  "Kind"
+  kind: rich__timesheet_CatalogueDeletion__kind__gqlv_property
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_CatalogueDeletion__logicalTypeName__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_CatalogueDeletion__objectIdentifier__gqlv_property
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_CatalogueDeletion__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_CatalogueDeletion__clientCode__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(clientCode: String): String
+}
+
+type rich__timesheet_CatalogueDeletion__generation__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(generation: String): String
+}
+
+type rich__timesheet_CatalogueDeletion__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type rich__timesheet_CatalogueDeletion__key__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(key: String): String
+}
+
+type rich__timesheet_CatalogueDeletion__kind__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(kind: String): String
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_CatalogueDeletion__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_CatalogueDeletion__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_CatalogueProject {
+  "Object metadata"
+  _meta: rich__timesheet_CatalogueProject__gqlv_meta
+  "Active"
+  active: rich__timesheet_CatalogueProject__active__gqlv_property
+  "Aliases"
+  aliases: rich__timesheet_CatalogueProject__aliases__gqlv_collection
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_CatalogueProject__clearHints__gqlv_action
+  "Client Code"
+  clientCode: rich__timesheet_CatalogueProject__clientCode__gqlv_property
+  "Colour"
+  colour: rich__timesheet_CatalogueProject__colour__gqlv_property
+  "Description"
+  description: rich__timesheet_CatalogueProject__description__gqlv_property
+  "Generation"
+  generation: rich__timesheet_CatalogueProject__generation__gqlv_property
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_CatalogueProject__logicalTypeName__gqlv_property
+  "Name"
+  name: rich__timesheet_CatalogueProject__name__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_CatalogueProject__objectIdentifier__gqlv_property
+  "Palette Position"
+  palettePosition: rich__timesheet_CatalogueProject__palettePosition__gqlv_property
+  "Project Code"
+  projectCode: rich__timesheet_CatalogueProject__projectCode__gqlv_property
+  "Revision"
+  revision: rich__timesheet_CatalogueProject__revision__gqlv_property
+}
+
+type rich__timesheet_CatalogueProject__active__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(active: Boolean): String
+}
+
+type rich__timesheet_CatalogueProject__aliases__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_WeekAlias]
+  hidden: Boolean
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_CatalogueProject__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_CatalogueProject__clientCode__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(clientCode: String): String
+}
+
+type rich__timesheet_CatalogueProject__colour__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(colour: String): String
+}
+
+type rich__timesheet_CatalogueProject__description__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(description: String): String
+}
+
+type rich__timesheet_CatalogueProject__generation__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(generation: String): String
+}
+
+type rich__timesheet_CatalogueProject__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_CatalogueProject__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+type rich__timesheet_CatalogueProject__name__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(name: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_CatalogueProject__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_CatalogueProject__palettePosition__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Int!
+  hidden: Boolean
+  validate(palettePosition: Int): String
+}
+
+type rich__timesheet_CatalogueProject__projectCode__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(projectCode: String): String
+}
+
+type rich__timesheet_CatalogueProject__revision__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(revision: Long): String
+}
+
+type rich__timesheet_CatalogueTicket {
+  "Object metadata"
+  _meta: rich__timesheet_CatalogueTicket__gqlv_meta
+  "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+  clearHints: rich__timesheet_CatalogueTicket__clearHints__gqlv_action
+  "Client Code"
+  clientCode: rich__timesheet_CatalogueTicket__clientCode__gqlv_property
+  "Description"
+  description: rich__timesheet_CatalogueTicket__description__gqlv_property
+  "Generation"
+  generation: rich__timesheet_CatalogueTicket__generation__gqlv_property
+  "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+  logicalTypeName: rich__timesheet_CatalogueTicket__logicalTypeName__gqlv_property
+  "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+  objectIdentifier: rich__timesheet_CatalogueTicket__objectIdentifier__gqlv_property
+  "Revision"
+  revision: rich__timesheet_CatalogueTicket__revision__gqlv_property
+  "Summary"
+  summary: rich__timesheet_CatalogueTicket__summary__gqlv_property
+  "Ticket Number"
+  ticketNumber: rich__timesheet_CatalogueTicket__ticketNumber__gqlv_property
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_CatalogueTicket__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_CatalogueTicket__clientCode__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(clientCode: String): String
+}
+
+type rich__timesheet_CatalogueTicket__description__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(description: String): String
+}
+
+type rich__timesheet_CatalogueTicket__generation__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(generation: String): String
+}
+
+type rich__timesheet_CatalogueTicket__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_CatalogueTicket__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_CatalogueTicket__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_CatalogueTicket__revision__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Long!
+  hidden: Boolean
+  validate(revision: Long): String
+}
+
+type rich__timesheet_CatalogueTicket__summary__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(summary: String): String
+}
+
+type rich__timesheet_CatalogueTicket__ticketNumber__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(ticketNumber: String): String
+}
+
+"Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
+type rich__timesheet_Catalogue__clearHints__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
+type rich__timesheet_Catalogue__clients__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_CatalogueClient]
+  hidden: Boolean
+}
+
+type rich__timesheet_Catalogue__complete__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(complete: Boolean): String
+}
+
+type rich__timesheet_Catalogue__datasetId__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(datasetId: String): String
+}
+
+type rich__timesheet_Catalogue__deletions__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_CatalogueDeletion]
+  hidden: Boolean
+}
+
+type rich__timesheet_Catalogue__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+"The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
+type rich__timesheet_Catalogue__logicalTypeName__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(logicalTypeName: String): String
+}
+
+"The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
+type rich__timesheet_Catalogue__objectIdentifier__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String
+  hidden: Boolean
+  validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_Catalogue__ownerId__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(ownerId: String): String
+}
+
+type rich__timesheet_Catalogue__projects__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_CatalogueProject]
+  hidden: Boolean
+}
+
+type rich__timesheet_Catalogue__restoreId__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(restoreId: String): String
+}
+
+type rich__timesheet_Catalogue__scope__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(scope: String): String
+}
+
+type rich__timesheet_Catalogue__tickets__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_CatalogueTicket]
+  hidden: Boolean
+}
+
+type rich__timesheet_Catalogue__writable__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(writable: Boolean): String
+}
+
 type rich__timesheet_Client {
   "Object metadata"
   _meta: rich__timesheet_Client__gqlv_meta
@@ -4290,10 +4898,14 @@ type rich__timesheet_TimesheetOwner {
   assignTailscaleLogin: rich__timesheet_TimesheetOwner__assignTailscaleLogin__gqlv_action
   "Booking Increment"
   bookingIncrement: rich__timesheet_TimesheetOwner__bookingIncrement__gqlv_property
+  "Catalogue Writes"
+  catalogueWrites: rich__timesheet_TimesheetOwner__catalogueWrites__gqlv_property
   "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
   clearHints: rich__timesheet_TimesheetOwner__clearHints__gqlv_action
   "Delete"
   delete: rich__timesheet_TimesheetOwner__delete__gqlv_action
+  "Grant Catalogue Writes"
+  grantCatalogueWrites: rich__timesheet_TimesheetOwner__grantCatalogueWrites__gqlv_action
   "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
   logicalTypeName: rich__timesheet_TimesheetOwner__logicalTypeName__gqlv_property
   "Login"
@@ -4304,6 +4916,8 @@ type rich__timesheet_TimesheetOwner {
   objectIdentifier: rich__timesheet_TimesheetOwner__objectIdentifier__gqlv_property
   "Records Times"
   recordsTimes: rich__timesheet_TimesheetOwner__recordsTimes__gqlv_property
+  "Revoke Catalogue Writes"
+  revokeCatalogueWrites: rich__timesheet_TimesheetOwner__revokeCatalogueWrites__gqlv_action
   "Tailscale Login"
   tailscaleLogin: rich__timesheet_TimesheetOwner__tailscaleLogin__gqlv_property
   "Toggle Active"
@@ -4372,6 +4986,14 @@ type rich__timesheet_TimesheetOwner__bookingIncrement__gqlv_property {
   validate(bookingIncrement: String): String
 }
 
+type rich__timesheet_TimesheetOwner__catalogueWrites__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(catalogueWrites: Boolean): String
+}
+
 "Resets the presentation of the displayed object/page to its initial form. (table sorting, tab selection, etc.)"
 type rich__timesheet_TimesheetOwner__clearHints__gqlv_action {
   disabled: String
@@ -4407,6 +5029,12 @@ type rich__timesheet_TimesheetOwner__gqlv_meta {
   saveAs(ref: String): String
   title: String!
   version: String
+}
+
+type rich__timesheet_TimesheetOwner__grantCatalogueWrites__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
 }
 
 "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
@@ -4449,6 +5077,12 @@ type rich__timesheet_TimesheetOwner__recordsTimes__gqlv_property {
   get: Boolean!
   hidden: Boolean
   validate(recordsTimes: Boolean): String
+}
+
+type rich__timesheet_TimesheetOwner__revokeCatalogueWrites__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
 }
 
 type rich__timesheet_TimesheetOwner__tailscaleLogin__gqlv_property {
@@ -5295,6 +5929,10 @@ type rich__timesheet_WeekTicket__ticketNumber__gqlv_property {
 }
 
 type rich__timesheet_WeeklyEditor {
+  "Apply Catalogue Change"
+  applyCatalogueChange: rich__timesheet_WeeklyEditor__applyCatalogueChange__gqlv_action
+  "My Catalogue"
+  myCatalogue: rich__timesheet_WeeklyEditor__myCatalogue__gqlv_action
   "My Week"
   myWeek: rich__timesheet_WeeklyEditor__myWeek__gqlv_action
   "Owner Choices"
@@ -5303,6 +5941,38 @@ type rich__timesheet_WeeklyEditor {
   submit: rich__timesheet_WeeklyEditor__submit__gqlv_action
   "Typed Week"
   typedWeek: rich__timesheet_WeeklyEditor__typedWeek__gqlv_action
+}
+
+type rich__timesheet_WeeklyEditor__applyCatalogueChange__command__gqlv_action_parameter {
+  datatype: String
+  disabled(command: String): String
+  hidden: Boolean
+  validity: String
+}
+
+type rich__timesheet_WeeklyEditor__applyCatalogueChange__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  "Parameters of this action"
+  params: rich__timesheet_WeeklyEditor__applyCatalogueChange__gqlv_action_params
+  validate(command: String): String
+}
+
+type rich__timesheet_WeeklyEditor__applyCatalogueChange__gqlv_action_params {
+  "Command"
+  command: rich__timesheet_WeeklyEditor__applyCatalogueChange__command__gqlv_action_parameter
+}
+
+type rich__timesheet_WeeklyEditor__myCatalogue__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  invoke: rich__timesheet_WeeklyEditor__myCatalogue__gqlv_action_invoke
+  validate: String
+}
+
+type rich__timesheet_WeeklyEditor__myCatalogue__gqlv_action_invoke {
+  results: rich__timesheet_Catalogue
+  target: String
 }
 
 type rich__timesheet_WeeklyEditor__myWeek__gqlv_action {
@@ -7463,6 +8133,128 @@ type simple__timesheet_AndiImportView__gqlv_meta {
   title: String!
 }
 
+type simple__timesheet_Catalogue {
+  "Object metadata"
+  _meta: simple__timesheet_Catalogue__gqlv_meta
+  "Clients"
+  clients: [simple__timesheet_CatalogueClient]
+  complete: Boolean!
+  datasetId: String!
+  "Deletions"
+  deletions: [simple__timesheet_CatalogueDeletion]
+  logicalTypeName: String
+  objectIdentifier: String
+  ownerId: String!
+  "Projects"
+  projects: [simple__timesheet_CatalogueProject]
+  restoreId: String!
+  scope: String!
+  "Tickets"
+  tickets: [simple__timesheet_CatalogueTicket]
+  writable: Boolean!
+}
+
+type simple__timesheet_CatalogueClient {
+  "Object metadata"
+  _meta: simple__timesheet_CatalogueClient__gqlv_meta
+  clientCode: String!
+  generation: String!
+  included: Boolean!
+  logicalTypeName: String
+  name: String!
+  objectIdentifier: String
+  revision: Long!
+  ticketPolicy: String!
+  ticketPrefix: String
+}
+
+type simple__timesheet_CatalogueClient__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_CatalogueDeletion {
+  "Object metadata"
+  _meta: simple__timesheet_CatalogueDeletion__gqlv_meta
+  clientCode: String
+  generation: String!
+  key: String!
+  kind: String!
+  logicalTypeName: String
+  objectIdentifier: String
+}
+
+type simple__timesheet_CatalogueDeletion__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_CatalogueProject {
+  "Object metadata"
+  _meta: simple__timesheet_CatalogueProject__gqlv_meta
+  active: Boolean!
+  "Aliases"
+  aliases: [simple__timesheet_WeekAlias]
+  clientCode: String!
+  colour: String!
+  description: String
+  generation: String!
+  logicalTypeName: String
+  name: String!
+  objectIdentifier: String
+  palettePosition: Int!
+  projectCode: String!
+  revision: Long!
+}
+
+type simple__timesheet_CatalogueProject__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_CatalogueTicket {
+  "Object metadata"
+  _meta: simple__timesheet_CatalogueTicket__gqlv_meta
+  clientCode: String!
+  description: String
+  generation: String!
+  logicalTypeName: String
+  objectIdentifier: String
+  revision: Long!
+  summary: String
+  ticketNumber: String!
+}
+
+type simple__timesheet_CatalogueTicket__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
+type simple__timesheet_Catalogue__gqlv_meta {
+  cssClass: String
+  id: String!
+  layout: String
+  logicalTypeName: String!
+  saveAs(ref: String): String
+  title: String!
+}
+
 type simple__timesheet_Client {
   "Object metadata"
   _meta: simple__timesheet_Client__gqlv_meta
@@ -7648,6 +8440,7 @@ type simple__timesheet_TimesheetOwner {
   _meta: simple__timesheet_TimesheetOwner__gqlv_meta
   active: Boolean!
   bookingIncrement: String
+  catalogueWrites: Boolean!
   logicalTypeName: String
   login: String
   name: String!
@@ -7850,6 +8643,10 @@ type simple__timesheet_WeekTicket__gqlv_meta {
 }
 
 type simple__timesheet_WeeklyEditor {
+  "Apply Catalogue Change"
+  applyCatalogueChange(command: String!): String
+  "My Catalogue"
+  myCatalogue: simple__timesheet_Catalogue
   "My Week"
   myWeek(monday: String!): simple__timesheet_TypedWeek
   "Owner Choices"
@@ -8181,6 +8978,16 @@ enum logicalTypeNames__gqlv_enum {
   timesheet_Activity
   "timesheet.AndiImportView"
   timesheet_AndiImportView
+  "timesheet.Catalogue"
+  timesheet_Catalogue
+  "timesheet.CatalogueClient"
+  timesheet_CatalogueClient
+  "timesheet.CatalogueDeletion"
+  timesheet_CatalogueDeletion
+  "timesheet.CatalogueProject"
+  timesheet_CatalogueProject
+  "timesheet.CatalogueTicket"
+  timesheet_CatalogueTicket
   "timesheet.Client"
   timesheet_Client
   "timesheet.InvoicingPeriod"
@@ -8507,6 +9314,51 @@ input rich__timesheet_Activity__gqlv_input {
 }
 
 input rich__timesheet_AndiImportView__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_CatalogueClient__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_CatalogueDeletion__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_CatalogueProject__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_CatalogueTicket__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input rich__timesheet_Catalogue__gqlv_input {
   "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
   id: ID
   "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
@@ -8993,6 +9845,51 @@ input simple__timesheet_Activity__gqlv_input {
 }
 
 input simple__timesheet_AndiImportView__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_CatalogueClient__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_CatalogueDeletion__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_CatalogueProject__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_CatalogueTicket__gqlv_input {
+  "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
+  id: ID
+  "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"
+  logicalTypeName: logicalTypeNames__gqlv_enum
+  "Use either 'ref' or 'id'; looks up an object previously saved to the execution context using 'saveAs(ref: ...)'"
+  ref: String
+}
+
+input simple__timesheet_Catalogue__gqlv_input {
   "Use either 'id' or 'ref'; looks up an entity from the persistent data store, or if a view model, then recreates using the id as a memento of the object's state"
   id: ID
   "If object identified by 'id', then optionally specifies concrete type.  This is only required if the parameter type defines a super class"

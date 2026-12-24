@@ -1,0 +1,3 @@
+mutation ApplyCatalogueChange($input: String!) {
+  timesheet_WeeklyEditor__applyCatalogueChange(command: $input)
+}

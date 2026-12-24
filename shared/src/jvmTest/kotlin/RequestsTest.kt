@@ -14,6 +14,14 @@ class RequestsTest {
                 expected.getValue("query").jsonPrimitive.content.parseAsGQLDocument().getOrThrow().toUtf8()
     }
 
+    @Test fun approvedCatalogueRequests() {
+        fun sample(name: String) = Json.parseToJsonElement(samples.getValue("$name.request.json")).jsonObject
+        assertTrue(matches(Json.parseToJsonElement(MyCatalogueRequest.body()).jsonObject, sample("catalogue")))
+        val write = sample("catalogue-write")
+        val cmd = Json.decodeFromString<CatalogueCommand>(write.getValue("variables").jsonObject.getValue("input").jsonPrimitive.content)
+        assertTrue(matches(Json.parseToJsonElement(CatalogueWriteRequest(cmd).body()).jsonObject, write))
+    }
+
     @Test fun approvedMobileRequest() {
         val approved = Json.parseToJsonElement(samples.getValue("mobile.request.json")).jsonObject
         val body = MyWeekRequest("2026-12-14").body()

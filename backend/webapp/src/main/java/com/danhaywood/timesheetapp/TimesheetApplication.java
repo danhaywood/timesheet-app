@@ -93,10 +93,12 @@ public class TimesheetApplication {
         return new SimpleRealm()
                 .addRole("owner", id -> SimpleRealm.Grant.CHANGE)
                 .addRole("mobile", id -> switch (id.logicalTypeName()) {
-                    // SimpleRealm requires CHANGE to invoke even a SAFE action. Only myWeek is callable.
-                    case "timesheet.WeeklyEditor" -> "myWeek".equals(id.memberLogicalName())
+                    // SimpleRealm requires CHANGE to invoke even a SAFE action. Restrict the action names here too.
+                    case "timesheet.WeeklyEditor" -> java.util.Arrays.asList("myWeek", "myCatalogue", "applyCatalogueChange").contains(id.memberLogicalName())
                             ? SimpleRealm.Grant.CHANGE : SimpleRealm.Grant.NONE;
-                    case "timesheet.TypedWeek", "timesheet.WeekOwner", "timesheet.WeekClient",
+                    case "timesheet.Catalogue", "timesheet.CatalogueClient", "timesheet.CatalogueProject",
+                         "timesheet.CatalogueTicket", "timesheet.CatalogueDeletion",
+                         "timesheet.TypedWeek", "timesheet.WeekOwner", "timesheet.WeekClient",
                          "timesheet.WeekProject", "timesheet.WeekTicket", "timesheet.WeekAlias",
                          "timesheet.WeekDay", "timesheet.WeekActivity" -> SimpleRealm.Grant.READ;
                     default -> SimpleRealm.Grant.NONE;

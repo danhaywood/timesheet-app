@@ -65,6 +65,22 @@ public class WeeklyEditor {
         return result.toString();
     }
 
+    @jakarta.inject.Inject javax.sql.DataSource source;
+    @jakarta.inject.Inject jakarta.persistence.EntityManagerFactory factory;
+
+    public boolean hideMyCatalogue() { return hideOwnerChoices(); }
+    public boolean hideApplyCatalogueChange() { return hideOwnerChoices(); }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public Catalogue myCatalogue() {
+        return Catalogue.read(source, users.currentUserName().orElseThrow());
+    }
+
+    @Action
+    public String applyCatalogueChange(@Parameter(maxLength = 16384) String command) {
+        return CatalogueChanges.execute(factory, users.currentUserName().orElseThrow(), command);
+    }
+
     public boolean hideMyWeek() { return hideOwnerChoices(); }
 
     @Action(semantics = SemanticsOf.SAFE)
