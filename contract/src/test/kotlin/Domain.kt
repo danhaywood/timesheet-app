@@ -103,14 +103,10 @@ class Day(private val initial: Rows = fixture(), val catalogue: Catalogue = Cata
     val rows get() = history.last()
 
     private fun valid(candidate: Rows): Boolean {
-        var end = 0
-        for (b in candidate.values.sortedBy { it.start }) {
+        for (b in candidate.values) {
             val project = catalogue.projects[b.project] ?: return false
             if (b.ticks <= 0) return false
-            if (b.start != null) {
-                if (b.start < end || b.start % 15 != 0 || b.start + 15L * b.ticks > 1440) return false
-                end = b.end!!
-            }
+            if (b.start == null || b.start < 0 || b.start % 15 != 0 || b.start + 15L * b.ticks > 1440) return false
             if (b.ticketNumbers.distinct().size != b.ticketNumbers.size) return false
             if (b.ticketNumbers.any { catalogue.tickets[it]?.client != project.client }) return false
         }

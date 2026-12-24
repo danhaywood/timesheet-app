@@ -5,7 +5,8 @@
     "name": "Andi",
     "active": true,
     "incrementSeconds": 60,
-    "wholeMinutes": true
+    "wholeMinutes": true,
+    "recordsTimes": true
   },
   "clients": [
     {
@@ -88,7 +89,8 @@
           "notes": null,
           "ready": true,
           "projectCode": "BA-CM",
-          "ticketNumbers": []
+          "ticketNumbers": [],
+          "origin": "WEB"
         }
       ],
       "persisted": true

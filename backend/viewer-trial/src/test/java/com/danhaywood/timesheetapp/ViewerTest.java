@@ -49,7 +49,7 @@ class ViewerTest {
                 var days = ctx.getBean(WorkingDays.class);
                 tx.runAnonymous(() -> {
                     // Keep this one-day comparison independent of the multi-owner demo.
-                    var owner = projects.createOwner("Dan", new BigDecimal("0.25"));
+                    var owner = projects.createOwner("Dan", new BigDecimal("0.25"), true);
                     var dsp = projects.createClient("DSP", true, Client.TicketPolicy.ITEMISED);
                     var one = projects.create(dsp, "TDA1", "#4772E8", null);
                     var two = projects.create(dsp, "TDA2", "#009579", null);

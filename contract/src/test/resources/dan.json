@@ -5,7 +5,8 @@
     "name": "Dan",
     "active": true,
     "incrementSeconds": 900,
-    "wholeMinutes": false
+    "wholeMinutes": false,
+    "recordsTimes": true
   },
   "clients": [
     {
@@ -147,6 +148,17 @@
       "revision": 1,
       "activities": [
         {
+          "id": "00000000-0000-0000-0000-00000000000c",
+          "revision": 1,
+          "startSecond": 14400,
+          "durationSeconds": 2700,
+          "notes": null,
+          "ready": false,
+          "projectCode": "TDA2",
+          "ticketNumbers": [],
+          "origin": "WEB"
+        },
+        {
           "id": "00000000-0000-0000-0000-000000000006",
           "revision": 1,
           "startSecond": 36000,
@@ -156,7 +168,8 @@
           "projectCode": "TDA1",
           "ticketNumbers": [
             "WI#001"
-          ]
+          ],
+          "origin": "WEB"
         },
         {
           "id": "00000000-0000-0000-0000-000000000007",
@@ -166,7 +179,8 @@
           "notes": "Build",
           "ready": false,
           "projectCode": "TDA2",
-          "ticketNumbers": []
+          "ticketNumbers": [],
+          "origin": "WEB"
         },
         {
           "id": "00000000-0000-0000-0000-00000000000b",
@@ -176,17 +190,8 @@
           "notes": "Done",
           "ready": false,
           "projectCode": "TDA1",
-          "ticketNumbers": []
-        },
-        {
-          "id": "00000000-0000-0000-0000-00000000000c",
-          "revision": 1,
-          "startSecond": null,
-          "durationSeconds": 2700,
-          "notes": null,
-          "ready": false,
-          "projectCode": "TDA2",
-          "ticketNumbers": []
+          "ticketNumbers": [],
+          "origin": "WEB"
         }
       ],
       "persisted": true

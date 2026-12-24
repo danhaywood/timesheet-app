@@ -258,7 +258,7 @@ public class SebImport {
                 em.persist(created);
                 return created;
             });
-            day.addEntry(project, owner.decimalSeconds(row.hours()), null, row.notes()).addTicket(ticket);
+            day.addEntry(project, owner.decimalSeconds(row.hours()), null, row.notes(), Activity.Origin.IMPORT).addTicket(ticket);
         }
     }
 }

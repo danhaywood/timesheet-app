@@ -24,23 +24,36 @@ class AndroidWeekTest {
         assertTrue(week.references.all { it.owner == dan.toString() })
         val sunday = week.days.last()
         assertEquals(1440, sunday.entries.single { it.start == 1425 }.end)
-        assertTrue(sunday.entries.single { it.unscheduledSeconds == 2700L }.nullNotes)
-        assertEquals("WI#001", sunday.entries.first().ticketNumbers)
+        assertTrue(sunday.entries.single { it.start == 240 && it.end == 285 }.nullNotes)
+        assertEquals("WI#001", sunday.entries.single { it.start == 600 }.ticketNumbers)
     }
 
     @Test fun twoTicketsCountOnceAndNeedReview() {
         val text = raw.replaceFirst(""""ready":true,"ticketNumbers":[{"value":"WI#001"}]""",
             """"ready":false,"ticketNumbers":[{"value":"WI#001"},{"value":"001"}]""")
         val day = read(text).days.last()
-        val entry = day.entries.first()
+        val entry = day.entries.single { it.start == 600 }
         assertEquals("WI#001,001", entry.ticketNumbers)
         assertEquals(3600, (entry.end - entry.start) * 60)
         assertEquals(false, day.ready[entry.id])
         assertEquals(true, read(raw).days.last().ready[entry.id])
     }
 
+    @Test fun overlappingOriginsSurviveMapping() {
+        val week = read(raw.replace("39600", "37800")
+            .replace("\"origin\":\"WEB\",\"projectCode\":\"TDA1\"", "\"origin\":\"ANDROID\",\"projectCode\":\"TDA1\""))
+        assertTrue(week.owner.recordsTimes)
+        val entries = week.days.last().entries
+        assertEquals(ActivityOrigin.ANDROID, entries.single { it.start == 600 }.origin)
+        assertEquals(ActivityOrigin.WEB, entries.single { it.start == 630 }.origin)
+        assertEquals(4, entries.map { it.id }.distinct().size)
+    }
+
     @Test fun rejectEntireResponse() {
         for (input in listOf(sample("seb"), sample("andi"),
+            raw.replace("recordsTimes\":true", "recordsTimes\":false"),
+            raw.replace("14400", "null"),
+            raw.replace("\"WEB\"", "\"INVALID\""),
             raw.replaceFirst("{", "{\"errors\":[{\"message\":\"partial\"}],"),
             raw.replaceFirst("\"notes\":null,", ""),
             raw.replaceFirst("\"incrementSeconds\":900", "\"incrementSeconds\":300"))) {

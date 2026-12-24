@@ -11,13 +11,13 @@ class DomainTest {
 
     @Test fun scope() {
         val late = Booking(tda1, 1425, 1)
-        val unscheduled = Booking(tda2, null, 3)
-        val day = Day(fixture() + mapOf(id(11) to late, id(12) to unscheduled))
+        val early = Booking(tda2, 240, 3)
+        val day = Day(fixture() + mapOf(id(11) to late, id(12) to early))
         val note = Edit(id(100), 0, mapOf(id(11) to late.copy(notes = "Done")))
         assertThrows<IllegalArgumentException> { day.apply(note, id(50)) }
-        check(day.apply(note).status == "ACK" && day.rows[id(12)] == unscheduled)
+        check(day.apply(note).status == "ACK" && day.rows[id(12)] == early)
         check(day.rows[id(11)]!!.end == 1440)
-        check(day.rows[id(11)]!!.notes == resource("dan").sunday.activities.row(2)["notes"].asText())
+        check(day.rows[id(11)]!!.notes == resource("dan").sunday.activities.row(3)["notes"].asText())
     }
 
     @Test fun clientPrefixPatch() {
@@ -72,13 +72,14 @@ class DomainTest {
         val d = Day(emptyMap())
         val web = Edit(id(51),0,mapOf(second to b.copy(start=630)))
         d.apply(Edit(id(50),0,mapOf(first to a)))
-        val conflict = d.apply(web)
-        check(conflict.status == "CONFLICT" && conflict.current!![first] == a && conflict.attempted == web)
-        check(d.apply(Edit(id(52),1,mapOf(second to b.copy(ticks=2)))).status == "ACK")
+        val replicated = d.apply(web)
+        check(replicated.status == "ACK" && d.apply(web) == replicated)
+        check(d.rows[first] == a && d.rows[second]?.start == 630)
+        check(d.apply(Edit(id(52),2,mapOf(second to b.copy(ticks=2)))).status == "ACK")
         val deletion = Edit(id(53),1,mapOf(first to null))
-        d.apply(Edit(id(54),2,mapOf(first to a.copy(notes="Web"))))
+        d.apply(Edit(id(54),3,mapOf(first to a.copy(notes="Web"))))
         check(d.apply(deletion).status == "CONFLICT" && d.rows[first]!!.notes == "Web")
-        d.apply(deletion.copy(op=id(55),base=3))
+        d.apply(deletion.copy(op=id(55),base=4))
         check(first !in d.rows)
     }
 

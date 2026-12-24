@@ -11,7 +11,7 @@ class SharedWeekTest {
             "2027-01-01", "2027-01-02", "2027-01-03")
         val days = dates.joinToString { """{"date":"$it","persisted":false,"revision":0,"activities":[]}""" }
         val response = """{"data":{"simple":{"timesheet_WeeklyEditor":{"typedWeek":{
-            "owner":{"id":"$owner","revision":1,"name":"Dan","active":true,"incrementSeconds":900,"wholeMinutes":false},
+            "owner":{"id":"$owner","revision":1,"name":"Dan","active":true,"incrementSeconds":900,"wholeMinutes":false,"recordsTimes":true},
             "clients":[],"projects":[],"tickets":[],"days":[$days]
         }}}}}"""
         val week = request.decode(response.encodeToByteArray())

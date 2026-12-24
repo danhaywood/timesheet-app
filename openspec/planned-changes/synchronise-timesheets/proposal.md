@@ -27,24 +27,32 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - **24c.6** [Introduce owner-scoped mobile authentication](../../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.6a** [Make all clients available to authenticated mobile reads by default](../../changes/archive/2026-12-23-simplify-mobile-access/proposal.md) on `backend` (completed 2026-12-23)
 - **24c.7a** [Check the Android connection to the backend](../../changes/archive/2026-12-23-connect-android-to-backend/proposal.md) (completed 2026-12-23)
-- **24c.7b** [Preview a read-only server week on Android](../../changes/preview-android-server-week/proposal.md) (active proposal)
-- **24c.7c** Compare local and server records before the first sync
-- 24d — [Upload edits and synchronise incremental changes](../sync-android-edits/proposal.md)
-- 24e — [Resolve conflicts and synchronise in the background](../resolve-sync-conflicts/proposal.md)
+- **24c.7b** [Preview a read-only server week on Android](../../changes/archive/2026-12-24-preview-android-server-week/proposal.md) (completed 2026-12-24)
+- **24c.7c** [Define owner time rules, activity origin and overlap reporting](../../changes/define-activity-recording-rules/proposal.md) (active proposal)
+- **24c.7d** [Display and correct overlaps on Android](../show-android-overlaps/proposal.md) on `frontend`
+- **24c.7e** [Display and correct overlaps in the web editor](../show-web-overlaps/proposal.md) on `backend`
+- **24d.1** [Establish a clean baseline and replicate the full catalogue](../sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
+- **24d.2** [Synchronise activities and merge concurrent edits](../sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits)
+- **24e** [Run background sync and recover interrupted work](../resolve-sync-conflicts/proposal.md)
 
 The [trial results](../../../contract/graphql-trial/README.md) support generated read models and explicit write commands.
 24c.2 publishes the database-backed query, reviewed schema and example responses consumed by 24c.3.
 After 24c.3, Compose Web adoption (24c.4) and Android alignment (24c.5) can proceed in parallel.
 Mobile authentication (24c.6) adds a read-only MyWeek operation for Dan through Tailscale Serve.
 24c.7a verifies the connection and owner using the 24c.6 mobile contract.
-Revisit the [deferred preview draft](../connect-android-read-only/proposal.md) for 24c.7c using the 24c.5a business keys and ticket membership.
-Uploads remain in 24d.
+The [earlier comparison draft](../connect-android-read-only/proposal.md) is superseded.
+A clean baseline removes the need for a one-off identity matching screen.
+24c.7c revises the current non-overlap and optional placement rules before the two editors adopt them.
+24c.7d and 24c.7e can proceed in parallel once the contract is agreed.
+Exercise both editors with overlapping fixtures before enabling uploads in 24d.
 
 ## End-to-end scope
 
-Implement incremental project and allocation synchronization, including deletions and safe retries.
-Evaluate WorkManager for background reconciliation.
-Surface conflicts for explicit resolution while keeping local editing available.
+Dan primarily captures work offline on Android and makes occasional corrections on the web.
+Keep creation origin immutable even when the other application corrects the activity.
+Use the last shared state to merge compatible edits and prefer the web correction for incompatible changes to the same data.
+Retain both distinct activities when their times clash.
+A day can be fully synchronised while still needing attention before final reporting.
 
 Synchronise [clients](../../changes/archive/2026-12-20-manage-clients/proposal.md) and preserve the required client reference on creation and all subsequent edits.
 Preserve permanent client ownership through catalogue reconciliation.
@@ -63,14 +71,16 @@ Require operation receipts and revision checks so a retry cannot overwrite a lat
 Keep the count distinct from local saving and error indicators.
 Include deletions and count a shared boundary adjustment once, even though it changes two entries.
 Exclude drafts, failed local writes and duplicate delivery attempts.
-Keep unresolved conflicts visible and pending until resolved.
+Keep operations blocked by structural errors visible and pending.
+Show reporting issues separately from the pending count.
 Refresh the count after restart, reconciliation, Undo, Redo and acknowledgements.
 
 ## Demonstration
 
 Edit offline on the phone and independently on the web.
 Reconnect, interrupt and retry sync.
-Resolve an overlap, verify both views converge, then repeat sync and check that nothing changes.
+Verify that both views converge with an overlap, zero pending edits and a reporting warning.
+Correct the overlap, synchronise again and verify that a further pass changes nothing.
 
 Deactivate TDA1 on the web and sync the phone.
 Verify TDA1 disappears from the palette while its saved time, tickets and totals remain unchanged.

@@ -10,7 +10,7 @@ class SebSheetTest {
     private static final String ROW = "07/12/2026\t 001abc \tTitle\t1.5";
 
     private SebSheet parse(String text) {
-        return SebSheet.parse(text, new TimesheetOwner("Seb", new BigDecimal("0.50")),
+        return SebSheet.parse(text, new TimesheetOwner("Seb", new BigDecimal("0.50"), false),
                 new InvoicingPeriod.Scope(1L, "dsp", "Part 1",
                         LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 11)));
     }

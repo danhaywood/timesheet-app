@@ -12,7 +12,7 @@ class SharedWeekTest {
         val week = request.decode(bytes)
         val retired = week.projects!!.requireNoNulls().single { it.name == "OLD" }
         assertEquals(listOf("Old", "Historic"), retired.aliasValues)
-        val entry = week.days!!.last()!!.activities!!.first()!!
+        val entry = week.days!!.last()!!.activities!!.requireNoNulls().single { it.startSecond == 36000 }
         assertEquals("WI#001", entry.ticketNumbers!!.single()!!.value)
     }
 }

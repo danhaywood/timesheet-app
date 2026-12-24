@@ -35,7 +35,7 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
               simple {
                 timesheet_WeeklyEditor {
                   typedWeek(owner: $owner, monday: $monday) {
-                    owner { id revision name active incrementSeconds wholeMinutes }
+                    owner { id revision name active incrementSeconds wholeMinutes recordsTimes }
                     clients { clientCode revision name included ticketPolicy ticketPrefix }
                     projects {
                       projectCode revision clientCode name description aliases { value }
@@ -45,7 +45,7 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
                     days {
                       date persisted revision
                       activities {
-                        id revision projectCode startSecond durationSeconds notes ready
+                        id revision origin projectCode startSecond durationSeconds notes ready
                         ticketNumbers { value }
                       }
                     }

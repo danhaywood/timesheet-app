@@ -423,9 +423,9 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
                     if (row != null && draft.tickets.isNotEmpty()) Text("Remove links before switching clients.", color = muted)
                     if (row != null) Text(row.status, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(draft.from, { change(draft.copy(from = it)) }, Modifier.weight(1f),
-                            label = { Text("Start (optional)") }, singleLine = true)
-                        if (draft.from.isNotBlank()) {
+                        if (week.owner.recordsTimes) {
+                            OutlinedTextField(draft.from, { change(draft.copy(from = it)) }, Modifier.weight(1f),
+                                label = { Text("Start") }, singleLine = true)
                             OutlinedTextField(draft.until, { change(draft.copy(until = it)) }, Modifier.weight(1f),
                                 label = { Text("End") }, singleLine = true)
                         } else {
@@ -433,7 +433,6 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
                                 label = { Text(if (week.minuteRule) "Minutes" else "Hours") }, singleLine = true)
                         }
                     }
-                    Text("Leave start blank for unscheduled work.", color = muted, fontSize = 12.sp)
                     OutlinedTextField(draft.notes, { change(draft.copy(notes = it)) }, Modifier.fillMaxWidth(),
                         label = { Text("Notes") }, minLines = 3, maxLines = 6)
                     val incompatible = draft.incompatibleTickets(week)

@@ -59,7 +59,8 @@
         "name",
         "active",
         "incrementSeconds",
-        "wholeMinutes"
+        "wholeMinutes",
+        "recordsTimes"
       ],
       "properties": {
         "id": {
@@ -82,6 +83,9 @@
           "maximum": 9223372036854775807
         },
         "wholeMinutes": {
+          "type": "boolean"
+        },
+        "recordsTimes": {
           "type": "boolean"
         }
       }
@@ -286,7 +290,8 @@
         "durationSeconds",
         "notes",
         "ready",
-        "ticketNumbers"
+        "ticketNumbers",
+        "origin"
       ],
       "properties": {
         "id": {
@@ -331,6 +336,13 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100
+        },
+        "origin": {
+          "enum": [
+            "ANDROID",
+            "WEB",
+            "IMPORT"
+          ]
         }
       }
     }

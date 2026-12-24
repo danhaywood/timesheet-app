@@ -131,10 +131,10 @@ public class Projects {
 
     @Action public TimesheetOwner createOwner(String name,
             @Parameter(optionality = Optionality.OPTIONAL)
-            @ParameterLayout(named = "Hour increment (blank for whole minutes)") BigDecimal increment) {
+            @ParameterLayout(named = "Hour increment (blank for whole minutes)") BigDecimal increment, boolean recordsTimes) {
         checkOwnerName(name);
-        return repository.persist(increment == null ? TimesheetOwner.wholeMinutes(name)
-                : new TimesheetOwner(name, increment));
+        return repository.persist(increment == null ? TimesheetOwner.wholeMinutes(name, recordsTimes)
+                : new TimesheetOwner(name, increment, recordsTimes));
     }
 
     private void checkOwnerName(String name) {
@@ -143,10 +143,10 @@ public class Projects {
             throw new IllegalArgumentException("An owner with this name already exists.");
     }
 
-    public String validateCreateOwner(String name, BigDecimal increment) {
+    public String validateCreateOwner(String name, BigDecimal increment, boolean recordsTimes) {
         try {
             checkOwnerName(name);
-            if (increment != null) new TimesheetOwner(name, increment);
+            if (increment != null) new TimesheetOwner(name, increment, recordsTimes);
             return null;
         } catch (IllegalArgumentException ex) {
             return ex.getMessage();

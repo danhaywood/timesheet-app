@@ -28,7 +28,8 @@ Keep one day per owner and ISO local date, even for competing first writes.
 Keep UUIDs for activities, operations and the browser owner selector.
 Identify days by owner and local date and track persisted state separately from revision.
 Keep independent catalogue and activity revisions and count duration once in integer seconds.
-Dan books multiples of 0.25 and starts on quarter-hour wall-clock minutes, or null for unscheduled work.
+Dan books multiples of 0.25 and starts on quarter-hour wall-clock minutes.
+Dan and Andi always record times and Seb always records duration only.
 An exclusive end of 86400 belongs to the recorded day.
 Preserve unscheduled and off-screen entries and never convert through UTC.
 Omit the legacy backend activity archive flag and retain the booking.
@@ -68,7 +69,9 @@ DSP requires exactly one number for reporting and permits several during capture
 
 Validate changed rows against retained base values and recheck dependencies and the entire resulting day at commit.
 Reapply a stale command only when touched inputs are unchanged and all invariants still hold.
-Allow touching intervals and reject overlaps, duplicate ticket numbers, cross-client references and nonpositive durations.
+Allow touching intervals and retain intersecting activities from independent sources during replication.
+Reject new or increased clashes during manual editing.
+Reject duplicate ticket numbers, cross-client references and nonpositive durations on all paths.
 Commit all affected rows, a single day revision advance and the receipt atomically.
 A conflict returns the attempted edit, base and current state including blocking intervals for resolution.
 Freeze the conflict receipt just like an acknowledgement and require a new operation UUID for corrections.

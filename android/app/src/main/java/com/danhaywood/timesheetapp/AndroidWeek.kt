@@ -27,8 +27,8 @@ internal fun previewWeek(dan: UUID, monday: LocalDate, bytes: ByteArray): Androi
 
 internal fun mapAndroidWeek(week: timesheet.shared.graphql.TypedWeekQuery.TypedWeek): AndroidWeek {
     val owner = with(week.owner) {
-        require(incrementSeconds == 900L) { "Unsupported timeline increment" }
-        WeekOwner(id, revision, name, active, incrementSeconds, wholeMinutes)
+        require(recordsTimes && incrementSeconds == 900L) { "Unsupported timeline increment" }
+        WeekOwner(id, revision, name, active, incrementSeconds, wholeMinutes, recordsTimes)
     }
     val keys = mutableMapOf<String, String>()
     val refs = mutableListOf<ServerReference>()
@@ -60,11 +60,11 @@ internal fun mapAndroidWeek(week: timesheet.shared.graphql.TypedWeekQuery.TypedW
         val entries = day.activities!!.requireNoNulls().map { activity ->
             val key = local("entry", activity.id, activity.revision)
             ready[key] = activity.ready
-            val start = activity.startSecond
+            val start = requireNotNull(activity.startSecond)
             AllocationRow(key, keys.getValue("project/${activity.projectCode}"), day.date,
-                if (start == null) 0 else (start / 60).toInt(),
-                if (start == null) 0 else ((start + activity.durationSeconds) / 60).toInt(),
-                activity.notes.orEmpty(), activity.durationSeconds.takeIf { start == null }, activity.notes == null, activity.numbers.storedNumbers())
+                start / 60, ((start + activity.durationSeconds) / 60).toInt(),
+                activity.notes.orEmpty(), nullNotes = activity.notes == null,
+                ticketNumbers = activity.numbers.storedNumbers(), origin = ActivityOrigin.valueOf(activity.origin))
         }
         AndroidDay(day.date, entries, ready)
     }

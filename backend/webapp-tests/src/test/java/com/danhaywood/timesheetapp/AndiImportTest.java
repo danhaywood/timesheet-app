@@ -36,7 +36,7 @@ class AndiImportTest {
 
     @BeforeAll void catalogue() {
         write(em -> {
-            var andi = TimesheetOwner.wholeMinutes("Andi");
+            var andi = TimesheetOwner.wholeMinutes("Andi", true);
             var ecp = new Client("ECP", true, Client.TicketPolicy.OPTIONAL);
             var dsp = new Client("DSP", true, Client.TicketPolicy.ITEMISED);
             var target = new Project(ecp, "BA-CM (MAINT)", "#123456", null, 0);
@@ -49,7 +49,7 @@ class AndiImportTest {
             for (var entity : List.of(andi, ecp, dsp, target, other, ticket, range, wrong, day)) em.persist(entity);
             day.addEntry(target, 3600, LocalTime.of(10, 0), "protected").addTicket(ticket);
             day.addEntry(other, 3600, LocalTime.of(11, 0), "other");
-            day.addEntry(target, 600, null, "unscheduled");
+            day.addEntry(other, 600, LocalTime.NOON, "later");
             em.flush();
             scope = range.scope();
             dspScope = wrong.scope();
@@ -66,6 +66,11 @@ class AndiImportTest {
         assertThat(review.blockedReason()).isNull();
         save(review);
         assertThatIllegalArgumentException().isThrownBy(() -> save(review));
+        try (var em = factory.createEntityManager()) {
+            assertThat(em.createQuery("select a from Activity a where a.day.date < :may", Activity.class)
+                    .setParameter("may", LocalDate.of(2026, 5, 1)).getResultList())
+                    .hasSize(57).allMatch(a -> a.getOrigin() == Activity.Origin.IMPORT);
+        }
         var reversed = source.lines().skip(1)
                 .map(line -> String.join("\t", Arrays.copyOf(line.split("\t"), 4))).toList().reversed();
         var repeat = preview(String.join("\n", reversed));
@@ -92,7 +97,7 @@ class AndiImportTest {
         save(preview(source).resolve(date, SKIP));
         var days = preview(source).preview().days();
         assertThat(days.getFirst().existing()).extracting(AndiImport.Existing::notes)
-                .containsExactlyInAnyOrder("protected", "other", "unscheduled");
+                .containsExactlyInAnyOrder("protected", "other", "later");
         assertThat(days.getLast().existing().getFirst().seconds()).isEqualTo(3600);
     }
 

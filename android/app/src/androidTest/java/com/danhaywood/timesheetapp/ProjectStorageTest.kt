@@ -167,6 +167,8 @@ class ProjectStorageTest {
             assertEquals(listOf("TWO", "TWO"), after.projects.map { it.name })
             assertEquals(listOf("Old"), after.projects.first().aliases)
             assertEquals(setOf(TicketLink(ticket)), after.entries.single().links)
+            assertEquals(ActivityOrigin.ANDROID, after.entries.single().origin)
+            assertTrue(db.identities().owners().single().recordsTimes)
             assertEquals(17L, after.context.references.getValue("project/ONE").revision)
             assertEquals(payload, db.pending().head()!!.replacement)
             val total = store.totals(java.time.YearMonth.from(date)).first().single()

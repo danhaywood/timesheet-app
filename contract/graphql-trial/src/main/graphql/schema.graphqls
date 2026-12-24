@@ -107,7 +107,7 @@ type Mutation {
   timesheet_Project__toggleActive(_target: rich__timesheet_Project__gqlv_input): rich__timesheet_Project
   timesheet_Projects__create(aliases: String, client: rich__timesheet_Client__gqlv_input!, code: String, colour: String!, name: String!): rich__timesheet_Project
   timesheet_Projects__createClient(code: String, includeInClientTotals: Boolean!, name: String!, policy: rich__com_danhaywood_timesheetapp_Client_TicketPolicy__gqlv_enum!): rich__timesheet_Client
-  timesheet_Projects__createOwner(increment: String, name: String!): rich__timesheet_TimesheetOwner
+  timesheet_Projects__createOwner(increment: String, name: String!, recordsTimes: Boolean!): rich__timesheet_TimesheetOwner
   timesheet_Projects__createTicket(client: rich__timesheet_Client__gqlv_input!, defaultPrefix: String, number: String!): rich__timesheet_Ticket
   timesheet_Projects__deleteTicket(ticket: rich__timesheet_Ticket__gqlv_input!): String
   timesheet_SebImportView__cancel(_target: rich__timesheet_SebImportView__gqlv_input): rich__timesheet_SebImportView
@@ -2233,6 +2233,8 @@ type rich__timesheet_Activity {
   notes: rich__timesheet_Activity__notes__gqlv_property
   "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
   objectIdentifier: rich__timesheet_Activity__objectIdentifier__gqlv_property
+  "Origin"
+  origin: rich__timesheet_Activity__origin__gqlv_property
   "Project"
   project: rich__timesheet_Activity__project__gqlv_property
   "Remove"
@@ -2484,6 +2486,15 @@ type rich__timesheet_Activity__objectIdentifier__gqlv_property {
   get: String
   hidden: Boolean
   validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_Activity__origin__gqlv_property {
+  choices(origin: rich__com_danhaywood_timesheetapp_Activity_Origin__gqlv_enum): [rich__com_danhaywood_timesheetapp_Activity_Origin__gqlv_enum]
+  datatype: String
+  disabled: String
+  get: rich__com_danhaywood_timesheetapp_Activity_Origin__gqlv_enum!
+  hidden: Boolean
+  validate(origin: rich__com_danhaywood_timesheetapp_Activity_Origin__gqlv_enum): String
 }
 
 type rich__timesheet_Activity__project__gqlv_property {
@@ -3369,6 +3380,8 @@ type rich__timesheet_PeriodWorkingDay {
   logicalTypeName: rich__timesheet_PeriodWorkingDay__logicalTypeName__gqlv_property
   "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
   objectIdentifier: rich__timesheet_PeriodWorkingDay__objectIdentifier__gqlv_property
+  "Reporting Status"
+  reportingStatus: rich__timesheet_PeriodWorkingDay__reportingStatus__gqlv_property
 }
 
 type rich__timesheet_PeriodWorkingDay__activityCount__gqlv_property {
@@ -3419,6 +3432,14 @@ type rich__timesheet_PeriodWorkingDay__objectIdentifier__gqlv_property {
   get: String
   hidden: Boolean
   validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_PeriodWorkingDay__reportingStatus__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(reportingStatus: String): String
 }
 
 type rich__timesheet_Project {
@@ -3742,7 +3763,7 @@ type rich__timesheet_Projects__createOwner__gqlv_action {
   hidden: Boolean
   "Parameters of this action"
   params: rich__timesheet_Projects__createOwner__gqlv_action_params
-  validate(increment: String, name: String): String
+  validate(increment: String, name: String, recordsTimes: Boolean): String
 }
 
 type rich__timesheet_Projects__createOwner__gqlv_action_params {
@@ -3750,6 +3771,8 @@ type rich__timesheet_Projects__createOwner__gqlv_action_params {
   increment: rich__timesheet_Projects__createOwner__increment__gqlv_action_parameter
   "Name"
   name: rich__timesheet_Projects__createOwner__name__gqlv_action_parameter
+  "Records Times"
+  recordsTimes: rich__timesheet_Projects__createOwner__recordsTimes__gqlv_action_parameter
 }
 
 type rich__timesheet_Projects__createOwner__increment__gqlv_action_parameter {
@@ -3763,6 +3786,13 @@ type rich__timesheet_Projects__createOwner__name__gqlv_action_parameter {
   datatype: String
   disabled(name: String): String
   hidden: Boolean
+  validity: String
+}
+
+type rich__timesheet_Projects__createOwner__recordsTimes__gqlv_action_parameter {
+  datatype: String
+  disabled(increment: String, name: String, recordsTimes: Boolean): String
+  hidden(increment: String, name: String): Boolean
   validity: String
 }
 
@@ -4272,6 +4302,8 @@ type rich__timesheet_TimesheetOwner {
   name: rich__timesheet_TimesheetOwner__name__gqlv_property
   "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
   objectIdentifier: rich__timesheet_TimesheetOwner__objectIdentifier__gqlv_property
+  "Records Times"
+  recordsTimes: rich__timesheet_TimesheetOwner__recordsTimes__gqlv_property
   "Tailscale Login"
   tailscaleLogin: rich__timesheet_TimesheetOwner__tailscaleLogin__gqlv_property
   "Toggle Active"
@@ -4411,6 +4443,14 @@ type rich__timesheet_TimesheetOwner__objectIdentifier__gqlv_property {
   validate(objectIdentifier: String): String
 }
 
+type rich__timesheet_TimesheetOwner__recordsTimes__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(recordsTimes: Boolean): String
+}
+
 type rich__timesheet_TimesheetOwner__tailscaleLogin__gqlv_property {
   datatype: String
   disabled: String
@@ -4547,6 +4587,8 @@ type rich__timesheet_WeekActivity {
   notes: rich__timesheet_WeekActivity__notes__gqlv_property
   "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
   objectIdentifier: rich__timesheet_WeekActivity__objectIdentifier__gqlv_property
+  "Origin"
+  origin: rich__timesheet_WeekActivity__origin__gqlv_property
   "Project Code"
   projectCode: rich__timesheet_WeekActivity__projectCode__gqlv_property
   "Ready"
@@ -4615,6 +4657,14 @@ type rich__timesheet_WeekActivity__objectIdentifier__gqlv_property {
   get: String
   hidden: Boolean
   validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_WeekActivity__origin__gqlv_property {
+  datatype: String
+  disabled: String
+  get: String!
+  hidden: Boolean
+  validate(origin: String): String
 }
 
 type rich__timesheet_WeekActivity__projectCode__gqlv_property {
@@ -4917,6 +4967,8 @@ type rich__timesheet_WeekOwner {
   name: rich__timesheet_WeekOwner__name__gqlv_property
   "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
   objectIdentifier: rich__timesheet_WeekOwner__objectIdentifier__gqlv_property
+  "Records Times"
+  recordsTimes: rich__timesheet_WeekOwner__recordsTimes__gqlv_property
   "Revision"
   revision: rich__timesheet_WeekOwner__revision__gqlv_property
   "Whole Minutes"
@@ -4987,6 +5039,14 @@ type rich__timesheet_WeekOwner__objectIdentifier__gqlv_property {
   get: String
   hidden: Boolean
   validate(objectIdentifier: String): String
+}
+
+type rich__timesheet_WeekOwner__recordsTimes__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(recordsTimes: Boolean): String
 }
 
 type rich__timesheet_WeekOwner__revision__gqlv_property {
@@ -7362,6 +7422,7 @@ type simple__timesheet_Activity {
   logicalTypeName: String
   notes: String
   objectIdentifier: String
+  origin: rich__com_danhaywood_timesheetapp_Activity_Origin__gqlv_enum!
   project: simple__timesheet_Project!
   startTime: String!
   ticketNumbers: String!
@@ -7477,6 +7538,7 @@ type simple__timesheet_PeriodWorkingDay {
   day: simple__timesheet_WorkingDay!
   logicalTypeName: String
   objectIdentifier: String
+  reportingStatus: String!
 }
 
 type simple__timesheet_PeriodWorkingDay__gqlv_meta {
@@ -7522,7 +7584,7 @@ type simple__timesheet_Projects {
   "Create Client"
   createClient(code: String, includeInClientTotals: Boolean!, name: String!, policy: rich__com_danhaywood_timesheetapp_Client_TicketPolicy__gqlv_enum!): simple__timesheet_Client
   "Create Owner"
-  createOwner(increment: String, name: String!): simple__timesheet_TimesheetOwner
+  createOwner(increment: String, name: String!, recordsTimes: Boolean!): simple__timesheet_TimesheetOwner
   "Create Ticket"
   createTicket(client: simple__timesheet_Client__gqlv_input!, defaultPrefix: String, number: String!): simple__timesheet_Ticket
   "Delete Ticket"
@@ -7590,6 +7652,7 @@ type simple__timesheet_TimesheetOwner {
   login: String
   name: String!
   objectIdentifier: String
+  recordsTimes: Boolean!
   tailscaleLogin: String
   uuid: String!
   wholeMinutes: Boolean!
@@ -7638,6 +7701,7 @@ type simple__timesheet_WeekActivity {
   logicalTypeName: String
   notes: String
   objectIdentifier: String
+  origin: String!
   projectCode: String!
   ready: Boolean!
   revision: Long!
@@ -7724,6 +7788,7 @@ type simple__timesheet_WeekOwner {
   logicalTypeName: String
   name: String!
   objectIdentifier: String
+  recordsTimes: Boolean!
   revision: Long!
   wholeMinutes: Boolean!
 }
@@ -8180,6 +8245,12 @@ enum rich__causeway_applib_annotation_SemanticsOf__gqlv_enum {
   NOT_SPECIFIED
   SAFE
   SAFE_AND_REQUEST_CACHEABLE
+}
+
+enum rich__com_danhaywood_timesheetapp_Activity_Origin__gqlv_enum {
+  ANDROID
+  IMPORT
+  WEB
 }
 
 enum rich__com_danhaywood_timesheetapp_Client_TicketPolicy__gqlv_enum {

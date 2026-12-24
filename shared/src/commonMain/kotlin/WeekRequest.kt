@@ -33,7 +33,7 @@ class MyWeekRequest(monday: String, private val expectedOwner: String? = null) {
     fun body(): String = query.requestBody()
 
     fun decode(bytes: ByteArray): TypedWeekQuery.TypedWeek =
-        decodeWeek(bytes, start, expectedOwner).also { require(it.owner.active) }
+        decodeWeek(bytes, start, expectedOwner).also { require(it.owner.active && it.owner.recordsTimes) }
 }
 
 private fun localMonday(monday: String) = LocalDate.parse(monday).also {

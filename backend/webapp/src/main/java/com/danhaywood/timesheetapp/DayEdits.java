@@ -177,6 +177,7 @@ public class DayEdits {
         var patch = cmd.patch();
         var start = activity == null ? null : activity.getStartTime();
         if (patch == null || !patch.isObject()) throw new IllegalArgumentException("Supply an activity");
+        if (patch.has("origin")) throw new IllegalArgumentException("Origin is immutable");
         if (patch.has("seconds") && (!patch.get("seconds").isIntegralNumber() || !patch.get("seconds").canConvertToLong())
                 || patch.has("start") && !patch.get("start").isNull()
                     && (!patch.get("start").isIntegralNumber() || !patch.get("start").canConvertToInt()))

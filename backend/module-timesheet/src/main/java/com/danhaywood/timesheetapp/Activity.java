@@ -19,6 +19,13 @@ public class Activity extends RecordBase {
     private WorkingDay day;
     @ManyToOne(optional = false)
     private Project project;
+    public enum Origin { ANDROID, WEB, IMPORT }
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "creation_origin", nullable = false, updatable = false, length = 16)
+    private Origin origin;
+    public Origin getOrigin() { return origin; }
+
     private long durationSeconds;
     private LocalTime startTime;
     @Column(length = 2000)
@@ -30,7 +37,10 @@ public class Activity extends RecordBase {
 
     protected Activity() {}
 
-    Activity(WorkingDay day, Project project, long durationSeconds, LocalTime start, String notes) {
+    Activity(WorkingDay day, Project project, long durationSeconds, LocalTime start, String notes,
+             java.util.UUID uuid, Origin origin) {
+        super(uuid);
+        this.origin = java.util.Objects.requireNonNull(origin);
         this.day = day;
         this.project = project;
         replace(durationSeconds, start, notes);

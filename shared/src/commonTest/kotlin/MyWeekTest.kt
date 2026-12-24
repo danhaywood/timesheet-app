@@ -37,7 +37,7 @@ class MyWeekTest {
                 """"ready":false,"ticketNumbers":[{"value":"WI#001"},{"value":"001"}]""")
         val week = mobile.decode(edited.encodeToByteArray())
         assertEquals(9007199254740993L, week.owner.revision)
-        val activity = week.days!!.last()!!.activities!!.first()!!
+        val activity = week.days!!.last()!!.activities!!.first { it!!.startSecond == 36000 }!!
         assertEquals(listOf("WI#001", "001"), activity.numbers)
         assertEquals(3600L, activity.durationSeconds)
     }

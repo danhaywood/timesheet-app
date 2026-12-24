@@ -79,7 +79,7 @@ class WeekStorageTest {
     @Test fun protectHiddenTimeAndRetainedLinks() = runBlocking {
         val week = fixture()
         seed(week)
-        val first = week.days.last().entries.first()
+        val first = week.days.last().entries.single { it.start == 600 }
         open { db ->
             val store = RoomDayStore(db)
             db.timesheet().insert(first.copy(id = UUID.randomUUID().toString(), start = 60, end = 75))
@@ -123,6 +123,7 @@ class WeekStorageTest {
         open { db ->
             val day = RoomDayStore(db).observe(date).first()
             assertEquals("Revised", day.entries.first().description)
+            assertEquals(ActivityOrigin.WEB, day.entries.first().origin)
             assertEquals(2, day.entries.first().links.size)
             assertEquals(3, day.context.hidden.size)
             assertEquals(week.references.toSet(), day.context.references.values.toSet())

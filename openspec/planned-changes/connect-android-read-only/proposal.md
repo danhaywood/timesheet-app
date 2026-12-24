@@ -1,13 +1,12 @@
 # Connect Android and download a read-only week
 
-[Activity 24c.7](../README.md#android-and-web-synchronisation) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Deferred on 2026-12-23
+[Activity 24c.7](../README.md#android-and-web-synchronisation) · [Mobile sync plan](../synchronise-timesheets/proposal.md) · Superseded on 2026-12-24
 
-## Before resuming
+## Historical scope
 
-Implementation has not started.
-The proposal, design, specification and tasks below reflect the earlier identity and authentication assumptions.
-Revisit UUID matching and ticket allocations using the business keys and ticket membership defined in [24c.5a](../../changes/archive/2026-12-23-simplify-timesheet-identity/proposal.md).
-Check the agreed 24c.6 contract against the current plan for Tailscale access, `myWeek(monday)` and local disconnect.
+24c.7a and 24c.7b delivered connection and preview separately.
+The [revised roadmap](../README.md#android-and-web-synchronisation) replaces first-sync comparison with a coordinated clean baseline in 24d.1.
+The original draft below is retained for context.
 
 ## Why
 

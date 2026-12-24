@@ -74,7 +74,12 @@ class WeekTest {
     }
 
     @Test fun invalidPlacementAndReadiness() {
-        reject("39600", "38700")
+        val overlapping = request.decode(body.replace("39600", "36000").encodeToByteArray())
+        assertEquals(2, overlapping.days!!.last()!!.activities!!.count { it!!.startSecond == 36000 })
+        reject("\"recordsTimes\":true", "\"recordsTimes\":false")
+        reject("\"recordsTimes\":true", "\"omitted\":true")
+        reject("\"origin\":\"WEB\"", "\"origin\":\"OTHER\"")
+        reject("\"startSecond\":14400", "\"startSecond\":null")
         reject("39600", "39601")
         reject("\"durationSeconds\":900", "\"durationSeconds\":1800")
         reject("\"durationSeconds\":3600", "\"durationSeconds\":1680")

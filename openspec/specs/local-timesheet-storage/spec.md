@@ -8,6 +8,7 @@ Keep completed timesheet edits on this device and recover each day consistently 
 The app SHALL store clients, projects and allocations on the device without requiring network access, an account or a backend.
 Clients and projects SHALL use immutable codes and each allocation SHALL retain its client-generated activity UUID independent of display name, position and time.
 An allocation SHALL reference an existing project and retain its description.
+Local creation SHALL record ANDROID origin and retain it with the activity UUID across edits, Undo, Redo and restarts.
 
 #### Scenario: Start offline on a fresh install
 - **WHEN** the user opens the normal app with no prior database in airplane mode
@@ -26,7 +27,7 @@ An allocation SHALL reference an existing project and retain its description.
 
 ### Requirement: Keep each interval on its recorded local date
 The app SHALL create and resize timeline intervals against its displayed local calendar date with quarter-hour wall-clock endpoints within 05:00–24:00.
-The app SHALL also preserve timed work outside the grid and unscheduled work with a null start and exact duration on the recorded date.
+The app SHALL also preserve timed work outside the grid with exact duration on the recorded date.
 An exclusive end at 24:00 SHALL belong to that date.
 Changes of device zone or daylight-saving offset SHALL preserve recorded dates and times.
 
@@ -41,9 +42,15 @@ Changes of device zone or daylight-saving offset SHALL preserve recorded dates a
 - **AND** the user can switch to today after resolving outstanding edits without shifting earlier times or carrying Undo into the new day
 
 #### Scenario: Edit a partially visible day
-- **WHEN** a visible entry changes on a day containing unscheduled work, an early entry and a 04:45–05:15 entry
-- **THEN** all three protected entries survive unchanged and each duration contributes once to applicable totals
+- **WHEN** a visible entry changes on a day containing an early entry and a 04:45–05:15 entry
+- **THEN** both protected entries survive unchanged and each duration contributes once to applicable totals
 - **AND** assigning 05:00–05:15 fails without changing the day or queue
+
+#### Scenario: Keep Android capture timed and identifiable
+
+- **WHEN** Dan creates a local activity, edits its notes and restarts
+- **THEN** the same UUID, ANDROID origin and timed interval survive
+- **AND** an attempt to clear its start fails without creating a pending operation
 
 ### Requirement: Save a complete edit atomically
 Every successful creation, range assignment, gap fill, move, resize, shared adjustment, detail change, immediate deletion and individual Undo or Redo step SHALL be committed locally as one transaction.

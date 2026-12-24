@@ -30,7 +30,13 @@ Retain source data that a local row cannot express until the client supports it.
 
 ## Values and identity
 
-Use integer wall-clock seconds since local midnight, null for unscheduled starts and positive durations in owner increments.
+Require owner recordsTimes independently of precision.
+Dan and Andi require integer local start seconds and Seb requires a null start.
+Keep positive durations in owner increments and immutable activity origin (ANDROID, WEB or IMPORT).
+Preserve intersecting bookings with distinct UUIDs on reads and replication.
+Interactive changes cannot increase any pairwise intersection.
+The ready field measures ticket readiness only.
+Check overlaps on the full owner day before final reporting.
 An exclusive end of 86400 stays on that date.
 Whole-minute mode uses 60 seconds and decimal-hour mode uses the configured step.
 

@@ -43,10 +43,12 @@ class WeekTest {
         check(unscheduled["startSecond"].isNull && unscheduled["durationSeconds"].asInt() == 1800)
         check(unscheduled["ready"].asBoolean())
         reject { sunday.activities.row(1).put("durationSeconds", 1680) }
-        reject { sunday.activities.row(1).put("startSecond", 36900) }
+        mobile.validate(resource("dan").apply { sunday.activities.row(2).put("startSecond", 37800) })
+        reject { sunday.activities.row(1).putNull("startSecond") }
+        reject { sunday.activities.row(1).put("origin", "OTHER") }
         reject { sunday.activities.row(1).put("startSecond", 39601) }
-        reject { sunday.activities.row(2).put("durationSeconds", 1800) }
-        reject { sunday.activities.row(0).rows("ticketNumbers").add("WI#001") }
+        reject { sunday.activities.row(3).put("durationSeconds", 1800) }
+        reject { sunday.activities.row(1).rows("ticketNumbers").add("WI#001") }
     }
 
     @Test fun roundTripDan() {
@@ -54,11 +56,11 @@ class WeekTest {
         val copy = json.readTree(json.writeValueAsBytes(week)) as ObjectNode
         mobile.validate(copy)
         check(copy == week)
-        val late = copy.sunday.activities.row(2)
+        val late = copy.sunday.activities.row(3)
         check(late["startSecond"].asInt() == 85500 && late["durationSeconds"].asInt() == 900)
-        val unscheduled = copy.sunday.activities.row(3)
-        check(unscheduled["startSecond"].isNull && unscheduled["durationSeconds"].asInt() == 2700)
-        check(copy.sunday.activities.row(0).rows("ticketNumbers").single().asText() == "WI#001")
+        val early = copy.sunday.activities.row(0)
+        check(early["startSecond"].asInt() == 14400 && early["durationSeconds"].asInt() == 2700)
+        check(copy.sunday.activities.row(1).rows("ticketNumbers").single().asText() == "WI#001")
     }
 
     @Test fun catalogue() {

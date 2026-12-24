@@ -24,7 +24,7 @@ public record TypedWeek(Owner owner, List<ClientRow> clients, List<ProjectRow> p
     @Named("timesheet.WeekOwner")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
     public record Owner(String id, long revision, String name, boolean active,
-                        long incrementSeconds, boolean wholeMinutes) implements Serializable {}
+                        long incrementSeconds, boolean wholeMinutes, boolean recordsTimes) implements Serializable {}
 
     @Named("timesheet.WeekClient")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
@@ -56,7 +56,7 @@ public record TypedWeek(Owner owner, List<ClientRow> clients, List<ProjectRow> p
 
     @Named("timesheet.WeekActivity")
     @DomainObject(nature = Nature.VIEW_MODEL, editing = Editing.DISABLED)
-    public record Booking(String id, long revision, String projectCode,
+    public record Booking(String id, long revision, String origin, String projectCode,
                           @Property(optionality = Optionality.OPTIONAL) Integer startSecond,
                           long durationSeconds, @Property(optionality = Optionality.OPTIONAL) String notes,
                           boolean ready, List<Alias> ticketNumbers) implements Serializable {
@@ -66,7 +66,7 @@ public record TypedWeek(Owner owner, List<ClientRow> clients, List<ProjectRow> p
                     throw new SecurityException("Ticket unavailable");
                 return new Alias(number);
             }).toList();
-            return new Booking(a.getUuid(), a.version(), a.getProject().getCode(),
+            return new Booking(a.getUuid(), a.version(), a.getOrigin().name(), a.getProject().getCode(),
                     a.getStartTime() == null ? null : a.getStartTime().toSecondOfDay(), a.durationSeconds(),
                     a.getNotes(), "Ready".equals(a.getExportStatus()), numbers);
         }
@@ -108,6 +108,6 @@ public record TypedWeek(Owner owner, List<ClientRow> clients, List<ProjectRow> p
             return new Day(date.toString(), true, day.version(), activities);
         }).toList();
         return new TypedWeek(new Owner(owner.getUuid(), owner.version(), owner.getName(), owner.isActive(),
-                owner.incrementSeconds(), owner.isWholeMinutes()), clients, projects, tickets, days);
+                owner.incrementSeconds(), owner.isWholeMinutes(), owner.isRecordsTimes()), clients, projects, tickets, days);
     }
 }

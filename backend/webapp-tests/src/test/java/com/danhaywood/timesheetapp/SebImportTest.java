@@ -31,8 +31,8 @@ class SebImportTest {
     @BeforeAll void catalogue() {
         try (var em = factory.createEntityManager()) {
             em.getTransaction().begin();
-            var seb = new TimesheetOwner("Seb", new BigDecimal("0.50"));
-            var dan = new TimesheetOwner("Dan", new BigDecimal("0.25"));
+            var seb = new TimesheetOwner("Seb", new BigDecimal("0.50"), false);
+            var dan = new TimesheetOwner("Dan", new BigDecimal("0.25"), true);
             var dsp = new Client("DSP", true, Client.TicketPolicy.ITEMISED);
             var ecp = new Client("ECP", true, Client.TicketPolicy.OPTIONAL);
             var tda = new Project(dsp, "TDA2", "#123456", null, 0);
@@ -47,7 +47,7 @@ class SebImportTest {
             var a = new WorkingDay(seb, date);
             var b = new WorkingDay(dan, date);
             a.addEntry(other, 1800, null, "ECP");
-            b.addEntry(tda, 1800, null, "Dan");
+            b.addEntry(tda, 1800, java.time.LocalTime.NOON, "Dan");
             em.persist(a);
             em.persist(b);
             em.getTransaction().commit();
@@ -81,6 +81,7 @@ class SebImportTest {
                     .setParameter("day", LocalDate.of(2026, 12, 7)).getSingleResult();
             assertThat(day.getTotalHours()).isEqualByComparingTo("8");
             assertThat(day.getActivities()).hasSize(2).allSatisfy(a -> {
+                assertThat(a.getOrigin()).isEqualTo(Activity.Origin.IMPORT);
                 assertThat(a.getStartTime()).isNull();
                 assertThat(a.getEndTime()).isNull();
                 assertThat(a.getExportStatus()).isEqualTo("Ready");

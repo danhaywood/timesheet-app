@@ -24,6 +24,8 @@ internal data class Project(
     }
 }
 
+internal enum class ActivityOrigin { ANDROID, WEB, IMPORT }
+
 internal data class Allocation(
     val project: Project,
     val start: Int,
@@ -31,7 +33,8 @@ internal data class Allocation(
     val description: String = "",
     val id: UUID = UUID.randomUUID(),
     val links: Set<TicketLink> = emptySet(),
-    val nullNotes: Boolean = false
+    val nullNotes: Boolean = false,
+    val origin: ActivityOrigin = ActivityOrigin.ANDROID
 ) {
     val ready: Boolean?
         get() = when (project.client?.ticketPolicy) {
