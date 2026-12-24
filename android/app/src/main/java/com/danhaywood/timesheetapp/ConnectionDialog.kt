@@ -24,6 +24,7 @@ internal fun ConnectionDialog(state: BackendConnection, back: () -> Unit) {
             val invalid = origin == null && state.address.isNotEmpty()
             val focus = LocalFocusManager.current
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (state.legacy) Text("Existing offline installation · No shared catalogue baseline")
                 Text(if (state.bound) "Disconnect to change the server. Your local work stays on this phone."
                     else "Sign in to Tailscale, then paste the private HTTPS address from Tailscale Serve.")
                 OutlinedTextField(

@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class MainActivityTest {
+    @get:Rule val fixture: org.junit.rules.TestRule = SetupFixture(established = true)
     @get:Rule
     val compose = createEmptyComposeRule()
 

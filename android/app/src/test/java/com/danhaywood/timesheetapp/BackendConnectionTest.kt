@@ -19,6 +19,68 @@ class BackendConnectionTest {
         while (checking || updating) delay(5)
     }
 
+    @Test fun setupReviewIsTransientAndNeverReusedByACheck() = runBlocking {
+        val file = ConnectionFile(folder.root.resolve("binding"))
+        var calls = 0
+        fun open() = BackendConnection(this, file, { emptyList() }, MobileTransport { calls++; success }) { monday }
+        val state = open()
+        state.idle()
+        state.edit(origin)
+        state.checkSetup()
+        state.checkSetup()
+        state.idle()
+        assertEquals(1, calls)
+        assertEquals(dan, state.candidate!!.owner.id)
+        assertNull(state.preview.cached)
+        val restart = open()
+        restart.idle()
+        assertNull(restart.candidate)
+        assertEquals(origin, restart.address)
+        assertEquals(1, calls)
+        state.disconnect()
+        state.idle()
+        assertNull(state.candidate)
+        assertNull(file.read())
+        state.edit(origin)
+        state.check()
+        state.idle()
+        assertNull(state.candidate)
+    }
+
+    @Test fun changingTheStoredOriginPreventsTheRequest() = runBlocking {
+        val file = ConnectionFile(folder.root.resolve("binding"))
+        var calls = 0
+        val state = BackendConnection(this, file, { emptyList() }, MobileTransport { calls++; success }) { monday }
+        state.idle()
+        state.edit(origin)
+        file.write(Binding("https://other.example.ts.net", dan))
+        state.checkSetup()
+        state.idle()
+        assertEquals(0, calls)
+        assertNull(state.candidate)
+        assertEquals(CheckFailure.Storage.message, state.message)
+    }
+
+    @Test fun cancelledSetupCannotPublishLateResponse() = runBlocking {
+        val file = ConnectionFile(folder.root.resolve("binding"))
+        val start = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val state = BackendConnection(this, file, { emptyList() }, MobileTransport {
+            start.complete(Unit)
+            withContext(NonCancellable) { finish.await(); success }
+        }) { monday }
+        state.idle()
+        state.edit(origin)
+        state.checkSetup()
+        start.await()
+        state.disconnect()
+        finish.complete(Unit)
+        state.idle()
+        assertNull(state.candidate)
+        assertFalse(state.bound)
+        assertNull(file.read())
+    }
+
     @Test fun restartRetryAndReconnect() = runBlocking {
         val file = ConnectionFile(folder.root.resolve("binding"))
         var ids = listOf<String>()
