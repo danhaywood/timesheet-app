@@ -129,9 +129,27 @@ public class WorkingDay extends RecordBase {
     }
 
     Activity addEntry(Project project, long duration, LocalTime startTime, String notes) {
+        return addEntry(project, duration, startTime, notes, Activity.Origin.WEB);
+    }
+
+    Activity addEntry(Project project, long duration, LocalTime startTime, String notes, Activity.Origin origin) {
         if (!owner.isActive() || !project.isActive()) throw new IllegalArgumentException("Owner or project is inactive");
         checkPlacement(duration, startTime, null);
-        var entry = new Activity(this, project, duration, startTime, notes);
+        return append(project, duration, startTime, notes, java.util.UUID.randomUUID(), origin);
+    }
+
+    // Package-private ingestion for already recorded work. Interactive callers must use addEntry.
+    Activity replicate(Project project, long duration, LocalTime start, String notes,
+                       java.util.UUID id, Activity.Origin origin) {
+        checkInterval(duration, start);
+        if (activities.stream().anyMatch(a -> a.getUuid().equals(id.toString())))
+            throw new IllegalArgumentException("Duplicate booking");
+        return append(project, duration, start, notes, id, origin);
+    }
+
+    private Activity append(Project project, long duration, LocalTime startTime, String notes,
+                            java.util.UUID id, Activity.Origin origin) {
+        var entry = new Activity(this, project, duration, startTime, notes, id, origin);
         activities.add(entry);
         changes++;
         return entry;
@@ -151,15 +169,31 @@ public class WorkingDay extends RecordBase {
         }
     }
 
-    private void checkPlacement(long duration, LocalTime start, Activity except) {
+    private void checkInterval(long duration, LocalTime start) {
+        if (owner.isRecordsTimes() != (start != null))
+            throw new IllegalArgumentException(owner.isRecordsTimes() ? "Enter a start time" : "Record duration only");
         owner.checkSeconds(duration);
         if (start == null) return;
         int from = checkStart(start);
         if (duration > BookingTime.END_OF_DAY - from) throw new IllegalArgumentException("Activity crosses midnight");
-        long until = from + duration;
+    }
+
+    private void checkPlacement(long duration, LocalTime start, Activity except) {
+        checkInterval(duration, start);
+        if (start != null) checkIntersections(start, duration, except, null);
+    }
+
+    private static long intersection(LocalTime start, long duration, Activity other) {
+        int from = start.toSecondOfDay();
+        return Math.max(0, Math.min(from + duration, other.endSecond())
+                - Math.max(from, other.getStartTime().toSecondOfDay()));
+    }
+
+    private void checkIntersections(LocalTime start, long duration, Activity original, Activity partner) {
         for (var other : activities) {
-            if (other == except || other.getStartTime() == null) continue;
-            if (from < other.endSecond() && other.getStartTime().toSecondOfDay() < until)
+            if (other == original || other == partner || other.getStartTime() == null) continue;
+            long previous = original == null ? 0 : intersection(original.getStartTime(), original.durationSeconds(), other);
+            if (intersection(start, duration, other) > previous)
                 throw new IllegalArgumentException("Overlaps " + other.getProject().getName());
         }
     }
@@ -189,14 +223,19 @@ public class WorkingDay extends RecordBase {
 
     void adjustBoundary(Activity left, LocalTime boundary) {
         if (left.getStartTime() == null) throw new IllegalArgumentException("Choose a timed activity");
-        var right = activities.stream().filter(a -> a.getStartTime() != null &&
-                a.getStartTime().toSecondOfDay() == left.endSecond()).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No adjacent activity"));
+        var adjacent = activities.stream().filter(a -> a.getStartTime() != null &&
+                a.getStartTime().toSecondOfDay() == left.endSecond()).toList();
+        if (adjacent.size() != 1 || activities.stream()
+                .filter(a -> a.getStartTime() != null && a.endSecond() == left.endSecond()).count() != 1)
+            throw new IllegalArgumentException("Choose an unambiguous adjacent pair");
+        var right = adjacent.getFirst();
         int at = checkStart(boundary);
         if (at <= left.getStartTime().toSecondOfDay() || at >= right.endSecond())
             throw new IllegalArgumentException("Leave at least one increment on each side");
         long before = owner.checkSeconds(at - left.getStartTime().toSecondOfDay());
         long after = owner.checkSeconds(right.endSecond() - at);
+        checkIntersections(left.getStartTime(), before, left, right);
+        checkIntersections(boundary, after, right, left);
         changed(left);
         left.replace(before, left.getStartTime(), left.getNotes());
         right.replace(after, boundary, right.getNotes());

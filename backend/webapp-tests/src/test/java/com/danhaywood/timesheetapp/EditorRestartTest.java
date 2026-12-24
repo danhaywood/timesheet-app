@@ -48,7 +48,7 @@ class EditorRestartTest {
         try (var app = start(dir, origin)) {
             var tx = app.getBean(InteractionService.class);
             var projects = app.getBean(Projects.class);
-            tx.runAnonymous(() -> projects.createOwner("Dan", new BigDecimal("0.25")));
+            tx.runAnonymous(() -> projects.createOwner("Dan", new BigDecimal("0.25"), true));
             readWeek(app, 403);
             tx.runAnonymous(() -> projects.owners().getFirst().assignTailscaleLogin("dan@example.org"));
             var empty = readWeek(app, 200);
@@ -88,7 +88,7 @@ class EditorRestartTest {
             var tx = app.getBean(InteractionService.class);
             tx.runAnonymous(() -> {
                 assertThat(projects.owners()).isEmpty();
-                var operator = projects.createOwner("Operator", new BigDecimal("0.25"));
+                var operator = projects.createOwner("Operator", new BigDecimal("0.25"), true);
                 assertThat(operator.getTailscaleLogin()).isNull();
                 operator.assignLogin("owner").assignTailscaleLogin("dan@example.org");
                 var client = projects.createClient("Private", true, Client.TicketPolicy.OPTIONAL);
@@ -107,7 +107,7 @@ class EditorRestartTest {
                 var project = projects.listAll().getFirst();
                 return new DayEdits.Command(UUID.randomUUID().toString(), owner.getUuid(), "create",
                         WeekView.Day.of(LocalDate.of(2027, 1, 1), null), new WeekView.Palette(project),
-                        null, null, null, WeeklyEditor.JSON.readTree("{\"seconds\":900}"));
+                        null, null, null, WeeklyEditor.JSON.readTree("{\"start\":36000,\"seconds\":900}"));
             });
             receipt = app.getBean(DayEdits.class).execute(command);
             assertThat(receipt).contains("accepted");
@@ -165,12 +165,20 @@ class EditorRestartTest {
         try (var db = DriverManager.getConnection(url, "sa", ""); var sql = db.createStatement()) {
             sql.execute("ALTER TABLE PROJECT DROP COLUMN project_description");
             sql.execute("ALTER TABLE ACTIVITY ADD ARCHIVED BOOLEAN DEFAULT FALSE");
+            sql.execute("ALTER TABLE ACTIVITY DROP COLUMN creation_origin");
+            sql.execute("ALTER TABLE TIMESHEETOWNER DROP COLUMN records_times");
             assertThat(sql.executeUpdate("UPDATE ACTIVITY SET ARCHIVED = TRUE")).isOne();
         }
         var file = dir.resolve("bookings.mv.db");
         var backup = Files.copy(file, dir.resolve("before.mv.db"));
         try (var db = DriverManager.getConnection(url, "sa", ""); var sql = db.createStatement()) {
             sql.execute(Files.readString(Path.of("../migrations/typed-week.sql")));
+            sql.execute(Files.readString(Path.of("../migrations/recording-prepare.sql")));
+            var finish = Files.readString(Path.of("../migrations/recording-check.sql"));
+            org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException.class, () -> sql.execute(finish));
+            assertThat(sql.executeUpdate("UPDATE TIMESHEETOWNER SET records_times=TRUE")).isOne();
+            assertThat(sql.executeUpdate("UPDATE ACTIVITY SET creation_origin='WEB'")).isOne();
+            sql.execute(finish);
         }
         try (var app = start(dir)) {
             assertThat(app.getBean(DayEdits.class).execute(command)).isEqualTo(receipt);
@@ -184,6 +192,8 @@ class EditorRestartTest {
                 assertThat(days).hasSize(1);
                 var day = days.getFirst();
                 assertThat(WeekView.Day.of(day.getDate(), day)).isEqualTo(before);
+                assertThat(operator.isRecordsTimes()).isTrue();
+                assertThat(day.getActivities().getFirst().getOrigin()).isEqualTo(Activity.Origin.WEB);
                 var project = day.getActivities().getFirst().getProject();
                 assertThat(project.isActive()).isFalse();
                 assertThat(project.getDescription()).isNull();
@@ -205,6 +215,7 @@ class EditorRestartTest {
              var rows = sql.executeQuery("SELECT ARCHIVED FROM ACTIVITY")) {
             assertThat(rows.next()).isTrue();
             assertThat(rows.getBoolean(1)).isTrue();
+            assertThat(db.getMetaData().getColumns(null, null, "ACTIVITY", "creation_origin").next()).isFalse();
             assertThat(db.getMetaData().getColumns(null, null, "PROJECT", "project_description").next()).isFalse();
         }
     }

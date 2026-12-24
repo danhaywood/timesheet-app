@@ -67,11 +67,13 @@ class ConnectedWeek(data: TypedWeek, val owners: Map<String, String>) {
         })
     }
     val entries = days.flatMap { it.entries }
+    // Keep read-only provenance outside the mutable Save payload.
+    val origins = data.days.rows().flatMap { it.activities.rows() }.associate { it.id to it.origin }
     val total = entries.sumOf { it.seconds }
     fun projectTotal(id: String) = entries.filter { it.project == id }.sumOf { it.seconds }
     fun eligible(project: String) = tickets.values.filter { it.clientCode == projects[project]?.client }
     fun adjacent(day: DayBase, row: EntryBase?) = row?.end?.let { end ->
-        day.entries.firstOrNull { it.start == end }
+        day.entries.singleOrNull { it.start == end }?.takeIf { day.entries.count { it.end == end } == 1 }
     }
 }
 
@@ -191,6 +193,7 @@ data class Draft(
 
     private fun patch(week: ConnectedWeek, selected: Draft): DayPatch {
         val start = from.takeIf { it.isNotBlank() }?.let(::parseTime)
+        require(week.owner.recordsTimes == (start != null)) { "Check the owner’s time recording policy" }
         val seconds = if (start != null) {
             (parseTime(until) - start).toLong()
         } else if (week.minuteRule) {

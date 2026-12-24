@@ -20,19 +20,27 @@ class ConnectedWeekTest {
     private fun sample(step: Long = 900, prefix: String? = "WI#", links: List<TicketNumber> = emptyList(),
                        vararg seconds: Long): ConnectedWeek {
         val rows = seconds.mapIndexed { index, amount ->
-            Activity("a$index", 4, "p", if (step == 60L) 21300 else null, amount, null,
+            Activity("a$index", 4, if (index == 0) "ANDROID" else "WEB", "p", if (step == 1800L) null else if (step == 60L) 21300 else 36000 + index * 900, amount, null,
                 false, if (index == 0) links else emptyList())
         }
         val projects = listOf("p", "q", "r").mapIndexed { i, id ->
             Project(id, 3, if (id == "r") "b" else "a", id, null, emptyList(), "#333333", i, id != "p")
         }
-        return ConnectedWeek(TypedWeek(Owner(owner, 1, "Dan", true, step, step == 60L),
+        return ConnectedWeek(TypedWeek(Owner(owner, 1, "Dan", true, step, step == 60L, step != 1800L),
             listOf(Client("a", 9, "DSP", true, "ITEMISED", prefix), Client("b", 1, "ECP", true, "OPTIONAL", null)),
             projects, listOf(Ticket("WI#001", 6, "a", null, null), Ticket("001", 5, "a", null, null)),
             listOf(Day("2026-12-14", true, revision, rows))), mapOf(owner to "Dan"))
     }
 
     private fun ConnectedWeek.draft() = Draft.open(this, days.single(), entries.first())
+
+    @Test fun coincidentBookingsKeepOriginsOutsideSave() {
+        val week = sample(60, null, emptyList(), 3600, 3600)
+        assertTrue(week.owner.recordsTimes)
+        assertEquals(mapOf("a0" to "ANDROID", "a1" to "WEB"), week.origins)
+        assertEquals(2, week.entries.size)
+        assertFalse("origin" in DaySave(week.draft().copy(notes = "Edited").command(week, op)).input)
+    }
 
     @Test fun exactTotalsAndDrafts() {
         val andi = sample(60, null, emptyList(), 5280, 4860, 3120, 1680)

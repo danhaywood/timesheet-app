@@ -16,6 +16,9 @@ public abstract class RecordBase {
     @Column(nullable = false, unique = true, updatable = false, length = 36)
     private String uuid = UUID.randomUUID().toString();
 
+    protected RecordBase() {}
+    RecordBase(UUID uuid) { this.uuid = uuid.toString(); }
+
     @PropertyLayout(hidden = Where.ALL_TABLES)
     public String getUuid() { return uuid; }
     long version() { return version; }

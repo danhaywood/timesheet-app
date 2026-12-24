@@ -223,6 +223,10 @@ class EditorTest {
             var entry = saved.days().getFirst().entries().getFirst();
             assertThat(entry.ticketNumbers()).hasSize(1);
             assertThat(saved.tickets()).extracting(WeekView.WorkItem::number).contains("WI#00426");
+            for (var invalid : new String[]{"{\"origin\":\"ANDROID\"}", "{\"start\":null}"}) {
+                var rejected = edit(saved, 0, "correct", entry.id(), invalid);
+                assertThat(send(client, rejected).path("status").asString()).isEqualTo("invalid");
+            }
             var notes = edit(saved, 0, "correct", entry.id(), "{\"notes\":\"Review\"}");
             assertThat(send(client, notes).path("status").asString()).isEqualTo("accepted");
             var current = week(client, dan.id(), monday);
@@ -341,7 +345,7 @@ class EditorTest {
             var view = week(client, dan.id(), monday);
             var ecp = view.tickets().stream().filter(t -> t.number().equals("DEMO-103")).findFirst().orElseThrow();
             var bad = edit(view, 0, "create", null, """
-                    {"seconds":3600,"ticketNumbers":["NeverSaved",%s]}
+                    {"seconds":3600,"start":36000,"ticketNumbers":["NeverSaved",%s]}
                     """.formatted(WeeklyEditor.JSON.writeValueAsString(ecp.number())));
             var response = send(client, bad);
             assertThat(response.required("status").asString()).isEqualTo("conflict");
@@ -349,7 +353,7 @@ class EditorTest {
             assertThat(unchanged.days().getFirst().persisted()).isFalse();
             assertThat(unchanged.tickets()).extracting(WeekView.WorkItem::number).doesNotContain("NeverSaved");
             var good = edit(view, 0, "create", null, """
-                    {"seconds":3600,"ticketNumbers":[" demo-101 ","DSP-NEW"]}
+                    {"seconds":3600,"start":36000,"ticketNumbers":[" demo-101 ","DSP-NEW"]}
                     """);
             assertThat(call(client, EditorAccess.SAVE, WeeklyEditor.JSON.writeValueAsString(good),
                     "https://elsewhere.invalid").statusCode()).isEqualTo(403);

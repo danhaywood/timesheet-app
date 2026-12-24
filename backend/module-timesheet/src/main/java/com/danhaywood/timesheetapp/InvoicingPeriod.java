@@ -61,6 +61,13 @@ public class InvoicingPeriod extends RecordBase {
 
     public List<PeriodWorkingDay> getWorkingDays() { return periods.workingDays(this); }
 
+    /** Re-read the complete selection in the export transaction, including days added since preview. */
+    @Programmatic
+    public List<DayReport> finalReports() {
+        return getWorkingDays().stream().map(row -> DayReport.finalise(row.getDay(),
+                a -> client.getUuid().equals(a.getProject().getClient().getUuid()))).toList();
+    }
+
     public List<Activity> getActivities() { return periods.activities(this); }
 
     @Action(semantics = SemanticsOf.SAFE)

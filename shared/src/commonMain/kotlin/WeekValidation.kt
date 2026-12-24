@@ -63,16 +63,16 @@ internal fun TypedWeek.validate(start: LocalDate) {
         require(day.date == start.plus(index, DateTimeUnit.DAY).toString())
         val entries = day.activities.rows()
         require(day.revision >= 0 && (day.persisted || day.revision == 0L && entries.isEmpty()))
-        var end = 0L
-        for (entry in entries.sortedBy { it.startSecond }) {
+        for (entry in entries) {
+            require(entry.origin in setOf("ANDROID", "WEB", "IMPORT"))
+            require(owner.recordsTimes == (entry.startSecond != null))
             register(entry.id, entry.revision)
             val project = requireNotNull(projectsById[entry.projectCode])
             val client = clientsById.getValue(project.clientCode)
             val duration = entry.durationSeconds
             require(duration > 0 && duration % step == 0L && entry.notes.orEmpty().length <= 2000)
             entry.startSecond?.let {
-                require(it in 0..86399 && it >= end && it % step == 0L && duration <= 86400 - it)
-                end = it + duration
+                require(it in 0..86399 && it % step == 0L && duration <= 86400 - it)
             }
             val numbers = entry.numbers
             require(numbers.distinct().size == numbers.size)

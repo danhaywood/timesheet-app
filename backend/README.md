@@ -41,6 +41,8 @@ Either `prod` or `production` disables seeding even if `demo` is also active.
 
 Use **Owners → Create Owner** and enter an hour increment such as 0.25 or 0.50.
 Leave the increment blank for whole minutes.
+Select **Records Times** for Dan and Andi and clear it for Seb.
+This creation setting is independent of precision and cannot be edited in place.
 Owner names must be unique across both kinds after trimming, collapsing whitespace and ignoring case.
 Use **Assign Login** beside Login to set the default owner for a login or clear the field to release the mapping.
 The demo maps `owner` to Dan.
@@ -63,7 +65,7 @@ These links follow the activity clients and date, so an empty day or a day witho
   Enter 1.50 h and leave the start blank for a duration-only DSP row.
   Keep separate rows even when they share a date and ticket.
 - Andi uses **Record Minutes** with a start and end such as 05:55 and 09:30.
-  Leave unscheduled minutes empty, or supply only unscheduled minutes for a duration without clock times.
+  Leave unscheduled minutes empty because Andi requires both endpoints.
   An end of 00:00 means 24:00 on that day.
   **Correct Minutes** restores the exact interval, so changing notes preserves all 215 minutes.
 
@@ -289,7 +291,7 @@ Select an activity on the timeline or in the list to edit it.
 Click ticket labels to toggle them and use **+ Add ticket** to stage as many new numbers as needed.
 Record or Save submits all changes together.
 Cancel discards staged labels and other draft changes.
-A blank start means unscheduled work.
+Timed owners must supply a start and end, while duration-only owners enter an amount.
 Use Wicket for catalogue changes and allocating amounts, then refresh the week.
 To correct a project, select another active project in the form.
 Remove incompatible ticket links explicitly before switching clients.
@@ -332,6 +334,44 @@ The file-backed EditorRestartTest checks a later migration, restart, full databa
 MigrationTest checks rejection of unmanaged schemas, invalid history and failing SQL.
 Flyway 11.14.1 reports that H2 2.4.240 is newer than its verified range.
 Keep the H2 upgrade and recovery tests in the release checks.
+
+## Upgrade recording rules for 24c.7c
+
+The approved browser and mobile weekly queries now require recordsTimes and creation origin.
+Stage matching backend, editor and Android builds together.
+Flyway creates the recording columns automatically on an empty store.
+For unmanaged stores follow the [first switch](runbook-backend-deploy.md#first-switch-to-flyway).
+For an existing Flyway store with owners or bookings, rehearse the following mapping on a disposable copy before the first recording rules upgrade.
+Repeat the verified steps on the stopped target with a fresh closed backup before starting the new release.
+Flyway checks the prepared columns and refuses unresolved rows.
+
+1. Stop the H2 service and take a closed copy of the database and its matching application release.
+   Open only the rehearsal copy with H2 and `DATABASE_TO_UPPER=false;IFEXISTS=TRUE`.
+2. Run [recording-prepare.sql](migrations/recording-prepare.sql) on that copy.
+   Inventory the rows with the following queries.
+
+   ```sql
+   SELECT UUID, NAME, records_times FROM TIMESHEETOWNER;
+   SELECT UUID, DAY_ID, STARTTIME, creation_origin FROM ACTIVITY;
+   ```
+
+3. Map each owner and each existing booking by UUID from verified configuration and creation history.
+   Set `records_times` to TRUE for Dan and Andi and FALSE for Seb.
+   Set `creation_origin` only when the original channel is established as ANDROID, WEB or IMPORT.
+   Never infer origin from the last correction, ticket number or presence of a time.
+   Leave uncertain rows unmapped and stop for explicit reconciliation.
+4. Run [recording-check.sql](migrations/recording-check.sql) with stop-on-error enabled.
+   A failed assertion means the mapping is incomplete or contradictory.
+   Check placement, revisions and receipt replay after restarting with the new binary.
+   In the event of a failure, close the copy and restore the original closed database and matching application together.
+5. Room 14 upgrades pre-sync local captures to ANDROID and preserves queued edits.
+   Unplaced legacy work needs separate review before migration.
+   Never reset a device to bypass a migration failure.
+
+Use the period working-day reporting status to inspect outstanding issues.
+The backend checks intersections across clients before filtering.
+Provisional totals retain each booked duration and final report generation must use the current period's `finalReports()` check in the export transaction.
+The weekly `ready` flag still describes ticket eligibility only.
 
 ## Start with fresh test stores for 24c.5a
 

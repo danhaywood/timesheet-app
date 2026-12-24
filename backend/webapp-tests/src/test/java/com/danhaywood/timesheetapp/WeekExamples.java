@@ -39,10 +39,10 @@ final class WeekExamples {
     static void persist(EntityManager em) { persist(em, null); }
 
     static void persist(EntityManager em, String login) {
-        var dan = identified(1, new TimesheetOwner("Dan", new BigDecimal("0.25")));
+        var dan = identified(1, new TimesheetOwner("Dan", new BigDecimal("0.25"), true));
         dan.assignTailscaleLogin(login);
-        var seb = identified(50, new TimesheetOwner("Seb", new BigDecimal("0.50")));
-        var andi = identified(40, TimesheetOwner.wholeMinutes("Andi"));
+        var seb = identified(50, new TimesheetOwner("Seb", new BigDecimal("0.50"), false));
+        var andi = identified(40, TimesheetOwner.wholeMinutes("Andi", true));
         var dsp = identified(2, new Client("DSP", true, Client.TicketPolicy.ITEMISED));
         var ecp = identified(10, new Client("ECP", true, Client.TicketPolicy.OPTIONAL));
         var unused = identified(32, new Client("Unused", false, Client.TicketPolicy.OPTIONAL));
@@ -64,7 +64,7 @@ final class WeekExamples {
         design.addTicket(work);
         identified(7, day.addEntry(two, 3600, LocalTime.of(11, 0), "Build"));
         identified(11, day.addEntry(one, 900, LocalTime.of(23, 45), "Done"));
-        identified(12, day.addEntry(two, 2700, null, null));
+        identified(12, day.addEntry(two, 2700, LocalTime.of(4, 0), null));
         em.persist(day);
         var other = identified(70, new WorkingDay(seb, sunday));
         var entry = identified(51, other.addEntry(two, 1800, null, login == null ? null : "Seb only"));

@@ -78,17 +78,16 @@ data class WeekScope(
         require(monday.dayOfWeek == DayOfWeek.MONDAY)
         week.rows("days").forEachIndexed { offset, day ->
             require(day["date"].asText() == monday.plusDays(offset.toLong()).toString())
-            var end = 0L
-            for (activity in day.rows("activities").sortedBy { it["startSecond"].asLong() }) {
+            for (activity in day.rows("activities")) {
                 register(activity)
                 val project = requireNotNull(projects[activity["projectCode"].asText()])
                 val client = clients.getValue(project["clientCode"].asText())
                 val duration = activity["durationSeconds"].bigIntegerValue().longValueExact()
                 require(duration % step == 0L)
+                require(owner["recordsTimes"].asBoolean() == !activity["startSecond"].isNull)
                 if (!activity["startSecond"].isNull) {
                     val start = activity["startSecond"].asLong()
-                    require(start % step == 0L && start >= end && duration <= 86400 - start)
-                    end = start + duration
+                    require(start % step == 0L && start >= 0 && duration <= 86400 - start)
                 }
                 val linked = mutableSetOf<String>()
                 for (item in activity.rows("ticketNumbers")) {

@@ -419,11 +419,11 @@ A fresh production instance contains no owners, clients or activities.
 Use disposable rehearsal data only.
 Verify [Flyway migrations](README.md#backend-schema-migrations) in step 6 and complete the recovery rehearsal in step 10 before recording or importing real timesheets.
 
-1. Under **Owners → Create Owner**, create Dan with an hour increment of `0.25`.
+1. Under **Owners → Create Owner**, create Dan with an hour increment of `0.25` and select **Records Times**.
    On Dan choose **Assign Login** and enter `owner` to make him the default in the editor.
    Leave **Tailscale Login** blank for now.
-2. Create Seb with `0.50` for the isolation check.
-   Optionally create Andi with the increment blank for whole minutes.
+2. Create Seb with `0.50` and **Records Times** cleared for the isolation check.
+   Optionally create Andi with **Records Times** selected and the increment blank for whole minutes.
    Leave both login fields blank for them.
    These are timesheet records and need no Tailscale accounts.
 3. Under **Clients, Projects & Tickets → Create Client**, create DSP with code `DSP`, client totals enabled and itemised ticket policy.
@@ -702,6 +702,9 @@ On success repeat steps 7–9 to recreate the owners, catalogue and login bindin
 Back up the new store separately.
 
 ### Subsequent upgrades
+
+For a Flyway store with existing owners or bookings that predates 24c.7c, complete the [recording rules migration](README.md#upgrade-recording-rules-for-24c7c) before starting the new release.
+Coordinate Android and browser versions with the backend because approved GraphQL selections changed.
 
 Use the [upgrade script](deploy/upgrade.sh) once both releases use Flyway.
 Review new migrations and rehearse recovery on disposable data first.

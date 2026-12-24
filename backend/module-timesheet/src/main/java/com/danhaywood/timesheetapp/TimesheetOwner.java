@@ -25,6 +25,10 @@ public class TimesheetOwner extends RecordBase {
     @Column(name = "tailscale_login", unique = true)
     private String tailscaleLogin;
     private boolean active = true;
+    @Column(name = "records_times", nullable = false, updatable = false)
+    private boolean recordsTimes;
+
+    public boolean isRecordsTimes() { return recordsTimes; }
     // Null selects whole minutes, which cannot be expressed in hundredths of an hour.
     @Column(precision = 6, scale = 2)
     private BigDecimal bookingIncrement;
@@ -33,7 +37,8 @@ public class TimesheetOwner extends RecordBase {
 
     protected TimesheetOwner() {}
 
-    TimesheetOwner(String name, BigDecimal increment) {
+    TimesheetOwner(String name, BigDecimal increment, boolean recordsTimes) {
+        this.recordsTimes = recordsTimes;
         this.name = name(name);
         this.nameKey = key(name);
         if (increment == null || increment.compareTo(BigDecimal.valueOf(10000)) >= 0)
@@ -41,8 +46,9 @@ public class TimesheetOwner extends RecordBase {
         bookingIncrement = BookingTime.hours(BookingTime.seconds(increment));
     }
 
-    static TimesheetOwner wholeMinutes(String name) {
+    static TimesheetOwner wholeMinutes(String name, boolean recordsTimes) {
         var owner = new TimesheetOwner();
+        owner.recordsTimes = recordsTimes;
         owner.name = name(name);
         owner.nameKey = key(name);
         return owner;

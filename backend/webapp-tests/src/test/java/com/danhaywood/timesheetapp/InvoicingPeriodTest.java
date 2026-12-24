@@ -127,13 +127,13 @@ class InvoicingPeriodTest {
 
             var dsp = projects.listAll().stream().filter(p -> p.getName().equals("TDA2")).findFirst().orElseThrow();
             var ecp = projects.listAll().stream().filter(p -> p.getClient().getName().equals("ECP")).findFirst().orElseThrow();
-            day.record(dsp, BigDecimal.ONE, null, "First");
-            day.record(dsp, BigDecimal.ONE, null, "Second");
+            day.record(dsp, BigDecimal.ONE, java.time.LocalTime.of(6, 0), "First");
+            day.record(dsp, BigDecimal.ONE, java.time.LocalTime.of(7, 0), "Second");
             assertThat(day.getInvoicingPeriod()).isSameAs(period("DSP April"));
             assertThat(day.hideInvoicingPeriod()).isFalse();
             assertThat(day.hideInvoicingPeriods()).isTrue();
 
-            day.record(ecp, BigDecimal.ONE, null, "Other client");
+            day.record(ecp, BigDecimal.ONE, java.time.LocalTime.of(8, 0), "Other client");
             assertThat(day.getInvoicingPeriods()).extracting(InvoicingPeriod::getLabel)
                     .containsExactly("DSP April", "ECP April");
             assertThat(day.hideInvoicingPeriod()).isTrue();
@@ -234,22 +234,26 @@ class InvoicingPeriodTest {
             var dan = projects.owners().stream().filter(o -> o.getName().equals("Dan")).findFirst().orElseThrow();
             var seb = projects.owners().stream().filter(o -> o.getName().equals("Seb")).findFirst().orElseThrow();
             var day = days.openDay(dan, first);
-            day.record(tda, BigDecimal.ONE, null, "first");
+            day.record(tda, BigDecimal.ONE, java.time.LocalTime.of(9, 0), "first");
             var activity = day.getActivities().getFirst();
             for (var number : new String[]{"ONE", "TWO"})
                 activity.addTicket(projects.createTicket(dsp, number));
-            day.record(other, BigDecimal.ONE, null, "other");
+            day.replicate(other, 3600, java.time.LocalTime.of(9, 30), "other",
+                    java.util.UUID.randomUUID(), Activity.Origin.ANDROID);
             days.openDay(seb, first).record(tda, BigDecimal.ONE, null, "second");
             days.openDay(seb, first).record(tda, BigDecimal.ONE, null, "third");
             days.openDay(seb, last).record(tda, BigDecimal.ONE, null, "last");
             days.openDay(seb, first.minusDays(1)).record(tda, BigDecimal.ONE, null, "before");
-            days.openDay(dan, last.plusDays(1)).record(tda, BigDecimal.ONE, null, "after");
+            days.openDay(dan, last.plusDays(1)).record(tda, BigDecimal.ONE, java.time.LocalTime.of(11, 0), "after");
         });
         record Saved(String activityId, org.apache.causeway.applib.services.bookmark.Bookmark summary) {}
         var original = interactions.callAnonymous(() -> {
             var period = period("Coverage");
             var work = period.getActivities();
             var rows = period.getWorkingDays();
+            assertThat(rows.getFirst().getReportingStatus()).isEqualTo("Overlapping bookings: 1, ticket issues: 1");
+            assertThat(rows.getFirst().preview().bookedSeconds()).isEqualTo(3600);
+            assertThatThrownBy(period::finalReports).isInstanceOf(IllegalStateException.class);
             assertThat(rows).extracting(PeriodWorkingDay::getActivityCount).containsExactly(1L, 2L, 1L);
             assertThat(rows).extracting(r -> r.getDay().getDate()).containsExactly(first, first, last);
             assertThat(rows).extracting(r -> r.toCalendarEvent().getTitle())
@@ -261,7 +265,9 @@ class InvoicingPeriodTest {
             return new Saved(work.getFirst().getUuid(), bookmark);
         });
         interactions.runAnonymous(() -> {
-            assertThat(bookmarks.lookup(original.summary(), PeriodWorkingDay.class).orElseThrow().getActivityCount()).isZero();
+            var stale = bookmarks.lookup(original.summary(), PeriodWorkingDay.class).orElseThrow();
+            assertThat(stale.getActivityCount()).isZero();
+            assertThat(stale.preview().bookedSeconds()).isZero();
             assertThat(period("Coverage").getWorkingDays()).singleElement().satisfies(row -> assertThat(row.getDay().getDate()).isEqualTo(last));
             assertThat(period("Coverage").getActivities()).extracting(Activity::getNotes).containsExactly("last");
             assertThat(days.listDays().stream().flatMap(d -> d.getActivities().stream())

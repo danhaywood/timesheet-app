@@ -156,7 +156,7 @@ class MobileAccessTest {
                 return new WeekView(java.util.List.of(), WeekExamples.id(1), java.util.List.of(new WeekView.Palette(project)),
                         java.util.List.of(), java.util.List.of(WeekView.Day.of(java.time.LocalDate.of(2028,1,3),null)));
             });
-            var command = EditorTest.edit(view,0,"create",null,"{\"seconds\":900}");
+            var command = EditorTest.edit(view,0,"create",null,"{\"seconds\":900,\"start\":36000}");
             var write = JSON.writeValueAsString(Map.of("query",EditorAccess.SAVE,
                     "variables",Map.of("input",JSON.writeValueAsString(command))));
             assertThat(send(phone(write)).statusCode()).isEqualTo(403);

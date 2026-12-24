@@ -40,6 +40,23 @@ public class PeriodWorkingDay implements ViewModel, CalendarEventable {
     @PropertyLayout(sequence = "2")
     public long getActivityCount() { return activityCount; }
 
+    private boolean includes(Activity activity) {
+        return period.scope().includes(day.getDate())
+                && period.getClient().getUuid().equals(activity.getProject().getClient().getUuid());
+    }
+
+    @Programmatic public DayReport preview() {
+        return DayReport.preview(day, this::includes);
+    }
+
+    @PropertyLayout(sequence = "3")
+    public String getReportingStatus() {
+        var report = preview();
+        if (report.overlapping().isEmpty() && report.missingAllocation().isEmpty()) return "Ready";
+        return "Overlapping bookings: " + report.overlapping().size()
+                + ", ticket issues: " + report.missingAllocation().size();
+    }
+
     @Override @Programmatic public String getCalendarName() { return "Work"; }
 
     @Override @Programmatic public CalendarEvent toCalendarEvent() {

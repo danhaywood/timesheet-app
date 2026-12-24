@@ -207,7 +207,8 @@ public class AndiImport {
                     em.persist(created);
                     return created;
                 });
-                day.recordMinutes(project, row.start(), row.end(), null, row.notes());
+                day.addEntry(project, owner.minuteBooking(row.start(), row.end(), null), row.start(),
+                        row.notes(), Activity.Origin.IMPORT);
             }
         }
     }

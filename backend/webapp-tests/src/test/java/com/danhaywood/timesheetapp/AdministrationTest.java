@@ -150,7 +150,7 @@ class AdministrationTest {
         interactions.runAnonymous(() -> {
             var ticket = projects.tickets().stream().filter(t -> number.equals(t.getNumber())).findFirst().orElseThrow();
             var day = days.openDay(owner("Dan"), LocalDate.of(2029, 2, 14));
-            day.addEntry(projects.listAll().getFirst(), 3600, null, null).addTicket(ticket);
+            day.addEntry(projects.listAll().getFirst(), 3600, LocalTime.NOON, null).addTicket(ticket);
             try (var competing = factory.createEntityManager()) {
                 competing.getTransaction().begin();
                 competing.createNativeQuery("SET LOCK_TIMEOUT 250").executeUpdate();
@@ -170,7 +170,7 @@ class AdministrationTest {
                 .filter(t -> stale.getUuid().equals(t.getUuid())).findFirst().orElseThrow()));
         interactions.runAnonymous(() -> {
             var day = days.openDay(owner("Dan"), LocalDate.of(2029, 2, 15));
-            var entry = day.addEntry(projects.listAll().getFirst(), 3600, null, null);
+            var entry = day.addEntry(projects.listAll().getFirst(), 3600, LocalTime.NOON, null);
             assertThatIllegalArgumentException().isThrownBy(() -> entry.addTicket(stale))
                     .withMessage("Ticket no longer exists");
             assertThat(entry.numbers()).isEmpty();
@@ -188,7 +188,7 @@ class AdministrationTest {
             interactions.runAnonymous(() -> {
                 var project = projects.listAll().getFirst();
                 var day = days.openDay(owner("Dan"), LocalDate.of(2029, 2, 12));
-                day.record(project, BigDecimal.ONE, null, null);
+                day.record(project, BigDecimal.ONE, LocalTime.NOON, null);
                 day.getActivities().getFirst().addTicket(projects.tickets().stream()
                         .filter(t -> id.equals(t.getUuid())).findFirst().orElseThrow());
             });
@@ -208,7 +208,7 @@ class AdministrationTest {
             var shortNumber = projects.createTicket(project.getClient(), "EXACT-1");
             var longNumber = projects.createTicket(project.getClient(), "EXACT-10");
             var day = days.openDay(owner("Dan"), LocalDate.of(2029, 2, 13));
-            day.record(project, BigDecimal.ONE, null, null);
+            day.record(project, BigDecimal.ONE, LocalTime.NOON, null);
             day.getActivities().getFirst().addTicket(longNumber);
             projects.deleteTicket(shortNumber);
             assertThat(day.getActivities().getFirst().getTicketNumbers()).isEqualTo("EXACT-10");
@@ -313,6 +313,32 @@ class AdministrationTest {
         });
     }
 
+    @Test void retainsReplicatedClashAndProvenanceAcrossTransactions() {
+        var date = LocalDate.of(2031, 6, 9);
+        var id = java.util.UUID.randomUUID();
+        interactions.runAnonymous(() -> {
+            var day = days.openDay(owner("Dan"), date);
+            var project = projects.listAll().stream().filter(p -> p.getCode().equals("TDA1")).findFirst().orElseThrow();
+            day.record(project, BigDecimal.ONE, LocalTime.of(9, 30), "Web");
+            day.replicate(project, 3600, LocalTime.of(9, 0), "Phone", id, Activity.Origin.ANDROID);
+        });
+        interactions.runAnonymous(() -> {
+            var day = days.openDay(owner("Dan"), date);
+            assertThat(DayReport.preview(day, a -> true).excessSeconds()).isEqualTo(1800);
+            var phone = day.getActivities().getFirst();
+            assertThat(phone.getUuid()).isEqualTo(id.toString());
+            phone.correct(new BigDecimal("0.50"), phone.getStartTime(), "Corrected on web");
+        });
+        interactions.runAnonymous(() -> {
+            var day = days.openDay(owner("Dan"), date);
+            assertThat(day.getActivities()).extracting(Activity::getOrigin)
+                    .containsExactly(Activity.Origin.ANDROID, Activity.Origin.WEB);
+            var report = DayReport.preview(day, a -> true);
+            assertThat(report.overlapping()).isEmpty();
+            assertThat(report.missingAllocation()).contains(id.toString());
+        });
+    }
+
     @Test void conflictingInsertsCannotBothCommit() {
         var date = LocalDate.of(2026, 12, 22);
         String id = interactions.callAnonymous(() -> days.openDay(owner("Dan"), date).getUuid());
@@ -336,9 +362,9 @@ class AdministrationTest {
     @Test void uniqueOwnersAndExplicitCascade() {
         var date = LocalDate.of(2027, 4, 1);
         interactions.runAnonymous(() -> {
-            var joe = projects.createOwner(" Joe ", new BigDecimal("0.25"));
-            assertThat(projects.validateCreateOwner(" jOE ", null)).contains("already exists");
-            assertThatThrownBy(() -> projects.createOwner("JOE", null)).isInstanceOf(IllegalArgumentException.class);
+            var joe = projects.createOwner(" Joe ", new BigDecimal("0.25"), true);
+            assertThat(projects.validateCreateOwner(" jOE ", null, true)).contains("already exists");
+            assertThatThrownBy(() -> projects.createOwner("JOE", null, true)).isInstanceOf(IllegalArgumentException.class);
             assertThat(TimesheetOwner.preferred(projects.owners(), "owner").getName()).isEqualTo("Dan");
             var shared = projects.tickets().stream().filter(t -> t.getNumber().equals("DEMO-101")).findFirst().orElseThrow();
             var temporary = projects.create(shared.getClient(), "TEMPORARY", "#112233", null);
@@ -371,7 +397,7 @@ class AdministrationTest {
             assertThat(days.listDays()).extracting(WorkingDay::getDate).doesNotContain(date);
             assertThat(projects.owners()).extracting(TimesheetOwner::getName).doesNotContain("Joe");
             assertThat(projects.tickets()).extracting(Ticket::getNumber).contains("DEMO-101");
-            projects.createOwner("Joe", null);
+            projects.createOwner("Joe", null, true);
             projects.create(projects.clients().getFirst(), "UNUSED", "#112233", null);
         });
         interactions.runAnonymous(() -> {

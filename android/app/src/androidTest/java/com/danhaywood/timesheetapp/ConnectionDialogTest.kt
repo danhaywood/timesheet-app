@@ -173,7 +173,7 @@ class ConnectionDialogTest {
         compose.onNodeWithText("Projects").assertDoesNotExist()
         compose.onNodeWithText("Totals").assertDoesNotExist()
         compose.onNodeWithText("Off grid (1)").performClick()
-        compose.onNodeWithText("Unscheduled", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("04:00", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithContentDescription("WI#001", substring = true)
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
