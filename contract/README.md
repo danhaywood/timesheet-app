@@ -75,7 +75,9 @@ Reject duplicate ticket numbers, cross-client references and nonpositive duratio
 Commit all affected rows, a single day revision advance and the receipt atomically.
 A conflict returns the attempted edit, base and current state including blocking intervals for resolution.
 Freeze the conflict receipt just like an acknowledgement and require a new operation UUID for corrections.
-Keep it pending until explicit acceptance of the server version or replacement with a corrected operation against current revisions.
+The browser keeps it pending until explicit acceptance or replacement against current revisions.
+For [mobile activity sync](activity-sync.md), record automatic web precedence for incompatible concurrent corrections, including delete versus edit in either direction.
+Keep structurally unsafe edits pending for review.
 The HTTP trial projects only the status and revision for conflicts.
 Reject invalid input, unauthorised scope and operation ID reuse with changed content without applying any part.
 

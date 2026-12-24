@@ -42,6 +42,10 @@
                     <cpt:action id="grantCatalogueWrites" position="BELOW"/>
                     <cpt:action id="revokeCatalogueWrites" position="BELOW"/>
                 </cpt:property>
+                <cpt:property id="activityWrites">
+                    <cpt:action id="grantActivityWrites" position="BELOW"/>
+                    <cpt:action id="revokeActivityWrites" position="BELOW"/>
+                </cpt:property>
                 <cpt:property id="active">
                     <cpt:action id="toggleActive" position="BELOW"/>
                 </cpt:property>

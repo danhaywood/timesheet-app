@@ -1,0 +1,1 @@
+{"query":"query MyActivityChanges($cursor: String!) { simple { timesheet_WeeklyEditor { myActivityChanges(cursor: $cursor) } } }\n","variables":{"cursor":"00000000-0000-0000-0000-0000000003b6"},"operationName":"MyActivityChanges"}

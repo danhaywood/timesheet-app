@@ -72,6 +72,9 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
               }
             }
             """;
+    static final String MYACTIVITYSNAPSHOT = "query MyActivitySnapshot { simple { timesheet_WeeklyEditor { myActivitySnapshot } } }";
+    static final String MYACTIVITYCHANGES = "query MyActivityChanges($cursor: String!) { simple { timesheet_WeeklyEditor { myActivityChanges(cursor: $cursor) } } }";
+    static final String APPLYACTIVITYCHANGE = "mutation ApplyActivityChange($input: String!) { timesheet_WeeklyEditor__applyActivityChange(command: $input) }";
     static final String APPLY = """
             mutation ApplyCatalogueChange($input: String!) {
               timesheet_WeeklyEditor__applyCatalogueChange(command: $input)
@@ -121,7 +124,7 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
         if (login == null || login.isBlank()) { res.setStatus(401); return; }
         if (!single(req, IDENTITY, login)) { res.setStatus(403); return; }
         // Spring GraphQL discards unknown envelope fields before the operation interceptor.
-        var body = new ContentCachingRequestWrapper(req, 16385);
+        var body = new ContentCachingRequestWrapper(req, 512001);
         req.setAttribute(MOBILE, body);
         chain.doFilter(body, res);
     }
@@ -129,10 +132,11 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
     private boolean mobileEnvelope() {
         if (!(request.getAttribute(MOBILE) instanceof ContentCachingRequestWrapper body)) return false;
         var bytes = body.getContentAsByteArray();
-        if (bytes.length > 16384) return false;
+        if (bytes.length > 512000) return false;
         try {
             var json = ENVELOPE.readTree(bytes);
-            return json.isObject() && json.size() == 3 && json.has("operationName")
+            return (bytes.length <= 16384 || "ApplyActivityChange".equals(json.path("operationName").asString("")))
+                    && json.isObject() && json.size() == 3 && json.has("operationName")
                     && json.path("variables").isObject() && json.has("query");
         } catch (tools.jackson.core.JacksonException invalid) {
             return false;
@@ -251,10 +255,18 @@ public class EditorAccess extends OncePerRequestFilter implements WebGraphQlInte
                 boolean week = "MyWeek".equals(graph.getOperationName()) && MOBILE_DOCUMENT.equals(operation)
                         && vars.size() == 1 && vars.get("monday") instanceof String date
                         && date.length() == 10 && LocalDate.parse(date).getDayOfWeek() == DayOfWeek.MONDAY;
-                if (!week && !catalogue && !write)
+                boolean snapshot = "MyActivitySnapshot".equals(graph.getOperationName())
+                        && compact(MYACTIVITYSNAPSHOT).equals(operation) && vars.isEmpty();
+                boolean changes = "MyActivityChanges".equals(graph.getOperationName())
+                        && compact(MYACTIVITYCHANGES).equals(operation) && vars.size() == 1
+                        && vars.get("cursor") instanceof String token && UUID.fromString(token).toString().equals(token);
+                boolean activity = "ApplyActivityChange".equals(graph.getOperationName())
+                        && compact(APPLYACTIVITYCHANGE).equals(operation) && vars.size() == 1
+                        && vars.get("input") instanceof String data && !data.isBlank() && data.length() <= 250000;
+                if (!week && !catalogue && !write && !snapshot && !changes && !activity)
                     return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
                 var grant = mobile.resolve(request.getHeader(IDENTITY));
-                if (write && !grant.writable())
+                if (write && !grant.writable() || activity && !grant.activityWritable())
                     return Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN));
                 graph.configureExecutionInput((original, builder) -> builder.graphQLContext(ctx ->
                         ctx.put(OPERATOR, UserMemento.ofNameAndRoleNames(grant.principal(), "mobile"))).build());

@@ -1,0 +1,1 @@
+{"query":"query MyActivitySnapshot { simple { timesheet_WeeklyEditor { myActivitySnapshot } } }\n","variables":{},"operationName":"MyActivitySnapshot"}

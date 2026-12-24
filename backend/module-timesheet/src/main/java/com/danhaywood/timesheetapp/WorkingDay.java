@@ -210,6 +210,12 @@ public class WorkingDay extends RecordBase {
         changes++;
     }
 
+    void replicateCorrection(Activity activity, long duration, LocalTime start, String notes) {
+        checkInterval(duration, start);
+        changed(activity);
+        activity.replace(duration, start, notes);
+    }
+
     void correct(Activity activity, long duration, LocalTime start, String notes) {
         checkPlacement(duration, start, activity);
         changed(activity);
@@ -222,6 +228,10 @@ public class WorkingDay extends RecordBase {
     }
 
     void adjustBoundary(Activity left, LocalTime boundary) {
+        adjustBoundary(left, boundary, false);
+    }
+
+    void adjustBoundary(Activity left, LocalTime boundary, boolean replication) {
         if (left.getStartTime() == null) throw new IllegalArgumentException("Choose a timed activity");
         var adjacent = activities.stream().filter(a -> a.getStartTime() != null &&
                 a.getStartTime().toSecondOfDay() == left.endSecond()).toList();
@@ -234,8 +244,10 @@ public class WorkingDay extends RecordBase {
             throw new IllegalArgumentException("Leave at least one increment on each side");
         long before = owner.checkSeconds(at - left.getStartTime().toSecondOfDay());
         long after = owner.checkSeconds(right.endSecond() - at);
-        checkIntersections(left.getStartTime(), before, left, right);
-        checkIntersections(boundary, after, right, left);
+        if (!replication) {
+            checkIntersections(left.getStartTime(), before, left, right);
+            checkIntersections(boundary, after, right, left);
+        }
         changed(left);
         left.replace(before, left.getStartTime(), left.getNotes());
         right.replace(after, boundary, right.getNotes());
