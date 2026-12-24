@@ -1,0 +1,74 @@
+package com.danhaywood.timesheetapp;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import static com.danhaywood.timesheetapp.EditorRestartTest.start;
+import static org.assertj.core.api.Assertions.*;
+
+class MigrationTest {
+    @TempDir Path dir;
+
+    private Connection database() throws Exception {
+        return DriverManager.getConnection("jdbc:h2:file:" + dir.resolve("bookings")
+                + ";DATABASE_TO_UPPER=false", "sa", "");
+    }
+
+    private void refuses(String message, String... args) {
+        assertThatThrownBy(() -> {
+            try (var ignored = start(dir, args)) {
+                fail("Unsafe database opened");
+            }
+        }).hasStackTraceContaining(message);
+    }
+
+    @Test void unmanagedTablesAreNeverAdopted() throws Exception {
+        try (var db = database(); var sql = db.createStatement()) {
+            sql.execute("CREATE TABLE CLIENT (ID INT PRIMARY KEY)");
+        }
+        refuses("non-empty schema");
+        try (var db = database(); var sql = db.createStatement()) {
+            sql.execute("INSERT INTO CLIENT VALUES (42)");
+        }
+        refuses("non-empty schema");
+        try (var db = database(); var sql = db.createStatement();
+             var rows = sql.executeQuery("SELECT ID FROM CLIENT")) {
+            assertThat(rows.next()).isTrue();
+            assertThat(rows.getInt(1)).isEqualTo(42);
+            assertThat(db.getMetaData().getTables(null, "PUBLIC", "flyway_schema_history", null).next()).isFalse();
+        }
+    }
+
+    @Test void rejectChangedMissingAndFutureMigrations() throws Exception {
+        var extra = Files.createDirectory(dir.resolve("extra"));
+        String locations = "--spring.flyway.locations=classpath:db/migration,filesystem:" + extra;
+        var first = extra.resolve("V20990101_0001__first.sql");
+        Files.writeString(first, "CREATE TABLE FIRST_CHANGE (ID INT);");
+        Files.writeString(extra.resolve("V20990101_0002__second.sql"), "CREATE TABLE SECOND_CHANGE (ID INT);");
+        try (var app = start(dir, locations)) {
+            assertThat(app.getBean(Flyway.class).info().current().getScript()).endsWith("__second.sql");
+        }
+        refuses("not resolved locally");
+        Files.writeString(first, "CREATE TABLE DIFFERENT (ID INT);");
+        refuses("checksum mismatch", locations);
+        Files.delete(first);
+        refuses("not resolved locally", locations);
+        try (var db = database(); var sql = db.createStatement();
+             var rows = sql.executeQuery("SELECT COUNT(*) FROM flyway_schema_history WHERE success AND version LIKE '2099%'")) {
+            rows.next();
+            assertThat(rows.getInt(1)).isEqualTo(2);
+        }
+    }
+
+    @Test void failedSqlAbortsStartup() throws Exception {
+        var extra = Files.createDirectory(dir.resolve("extra"));
+        Files.writeString(extra.resolve("V20990101_0001__broken.sql"), "INSERT INTO NO_SUCH_TABLE VALUES (1);");
+        refuses("NO_SUCH_TABLE", "--spring.flyway.locations=classpath:db/migration,filesystem:" + extra);
+    }
+}

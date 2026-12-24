@@ -11,6 +11,7 @@ import java.sql.DriverManager;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.apache.causeway.applib.services.iactn.InteractionService;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.SpringApplication;
@@ -19,7 +20,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EditorRestartTest {
-    private ConfigurableApplicationContext start(Path dir, String... options) {
+    static ConfigurableApplicationContext start(Path dir, String... options) {
         var args = new java.util.ArrayList<>(java.util.List.of("--spring.profiles.active=production",
                 "--TIMESHEET_DATABASE=" + dir.resolve("bookings"), "--timesheet.password=fixture-restart",
                 "--spring.datasource.username=sa", "--spring.datasource.password=", "--server.port=0", "--eclipselink.session-name=" + UUID.randomUUID()));
@@ -78,6 +79,8 @@ class EditorRestartTest {
 
     @Test void receiptAndDaySurviveUpgradeAndRestart(@TempDir Path dir) throws Exception {
         WeekView.Day before;
+        InvoicingPeriod.Scope period;
+        int initialCount;
         DayEdits.Command command;
         String receipt;
         try (var app = start(dir)) {
@@ -92,6 +95,13 @@ class EditorRestartTest {
                 projects.create(client, "Work", "#112233", "Legacy, Historic");
                 projects.createTicket(client, "001");
             });
+            var history = app.getBean(Flyway.class).info().applied();
+            initialCount = history.length;
+            assertThat(history[0].getScript()).isEqualTo("V20261224_0657__create_timesheet_schema.sql");
+            var periods = app.getBean(InvoicingPeriods.class);
+            tx.runAnonymous(() -> periods.createInvoicingPeriod(
+                    projects.clients().getFirst(), LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 31), "January"));
+            period = tx.callAnonymous(() -> periods.invoicingPeriods().getFirst().scope());
             command = tx.callAnonymous(() -> {
                 var owner = projects.owners().getFirst();
                 var project = projects.listAll().getFirst();
@@ -111,6 +121,43 @@ class EditorRestartTest {
                 var day = days.listDays().getFirst();
                 return WeekView.Day.of(day.getDate(), day);
             });
+        }
+
+        // Keep the migrated file for inspection and recover the original cold copy separately.
+        var snapshot = Files.copy(dir.resolve("bookings.mv.db"), dir.resolve("snapshot.mv.db"));
+        var extra = Files.createDirectory(dir.resolve("extra"));
+        Files.writeString(extra.resolve("V20990101_0001__index_activity_start.sql"),
+                "CREATE INDEX TEST_ACTIVITY_START ON ACTIVITY(STARTTIME);");
+        for (int attempt = 0; attempt < 3; attempt++) {
+            boolean restore = attempt == 2;
+            if (restore) {
+                Files.move(dir.resolve("bookings.mv.db"), dir.resolve("upgraded.mv.db"));
+                Files.copy(snapshot, dir.resolve("bookings.mv.db"));
+            }
+            String locations = "classpath:db/migration" + (restore ? "" : ",filesystem:" + extra);
+            try (var app = start(dir, "--spring.flyway.locations=" + locations)) {
+                var info = app.getBean(Flyway.class).info();
+                assertThat(info.applied()).hasSize(initialCount + (restore ? 0 : 1));
+                assertThat(info.pending()).isEmpty();
+                if (!restore) assertThat(info.current().getScript()).endsWith("__index_activity_start.sql");
+                assertThat(app.getBean(DayEdits.class).execute(command)).isEqualTo(receipt);
+                var projects = app.getBean(Projects.class);
+                app.getBean(InteractionService.class).runAnonymous(() -> {
+                    var owner = projects.owners().getFirst();
+                    assertThat(owner.getUuid()).isEqualTo(command.owner());
+                    assertThat(owner.getTailscaleLogin()).isEqualTo("dan@example.org");
+                    var days = app.getBean(WorkingDays.class).listDays();
+                    assertThat(days).hasSize(1);
+                    var day = days.getFirst();
+                    assertThat(WeekView.Day.of(day.getDate(), day)).isEqualTo(before);
+                    assertThat(day.getActivities()).hasSize(1);
+                    var activity = day.getActivities().getFirst();
+                    assertThat(activity.getTicketNumbers()).isEqualTo("001");
+                    assertThat(activity.getProject().getCode()).isEqualTo("WORK");
+                    assertThat(day.getInvoicingPeriod().scope()).isEqualTo(period);
+                    if (!restore) projects.createTicket(projects.clients().getFirst(), "NEXT-" + projects.tickets().size());
+                });
+            }
         }
 
         // Reconstruct the old columns on disk, including a flagged historical booking.

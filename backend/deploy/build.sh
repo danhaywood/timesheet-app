@@ -26,6 +26,7 @@ check_checkout
 jars=(backend/webapp/target/*-exec.jar)
 [[ ${#jars[@]} == 1 && -s ${jars[0]} ]] || die "Expected exactly one executable JAR."
 jar=${jars[0]}
+python3 backend/deploy/check_migrations.py "$jar"
 unzip -tq "$jar"
 unzip -p "$jar" BOOT-INF/classes/static/timesheet/index.html >/dev/null
 
