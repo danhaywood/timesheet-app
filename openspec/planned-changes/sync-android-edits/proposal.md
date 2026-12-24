@@ -56,18 +56,72 @@ Require explicit recovery for an owner or dataset mismatch and handle a restored
 
 ### 24d.1d Bidirectional catalogue sync
 
-Exercise both overlap editors before enabling uploads.
-Compare each full download and local state with the last agreed baseline.
-Keep one-sided changes, merge independent edits and prefer web corrections for incompatible changes to the same field.
-Surface incompatible ownership for review while permitting unrelated work to proceed.
-Publish clients before dependent projects and tickets, including dependencies with no queued creation operation.
-Confirm server revisions and agreed values before retiring pending operations.
+Use the [24d.1c catalogue protocol](../../../contract/catalogue.md) and shared Kotlin checks on Android.
+The first two steps are read-only on the server.
+Catalogue uploads can proceed independently of 24c.7e because they leave activities untouched.
 
-Demonstrate that an unused project created on Android reaches the web.
-Combine an Android colour change with a web description change and verify that competing descriptions favour the web.
-Interrupt delivery, retry with the same operation UUID and verify that another sync changes nothing.
+#### 24d.1d.1 Identity and association
+
+Use MyCatalogue for complete catalogue downloads and keep MyWeek for connection checks, recording policy and the independent Server timeline.
+Persist the private origin, owner, dataset and restore identifiers together with each record’s generation, revision and agreed values.
+Capture those identifiers during fresh setup and upgrade existing installations without a reset.
+For an existing baseline, verify the saved origin and owner, compare the full snapshot and require explicit confirmation before first association.
+Keep unexplained differences available for review and never upload during association.
+
+Require reconnection and review if the origin, owner or dataset changes.
+On a changed restore identifier or regressed revision, suspend writes and compare again, preserving pending and uncertain deliveries.
+Keep offline work available if the server lacks the new protocol or returns an incomplete snapshot.
+Rehearse the Pixel upgrade with BA-M-ESTUIX missing from the download and verify that absence alone never removes it.
+
+#### 24d.1d.2 Read-only comparison
+
+Compare the last agreed baseline, current Android values and verified server snapshot by business key and generation.
+Produce a deterministic plan of unchanged records, downloads, uploads, merges, web corrections and cases requiring review.
+Expose a diagnostic preview that changes neither database nor the pending queue.
+Demonstrate that a local colour change and web description change on TDA1 combine, while competing descriptions select the web correction.
+Show why a missing record, a reused key and a confirmed deletion require different decisions.
+
+#### 24d.1d.3 Durable delivery
+
+Start with straightforward Android changes when MyCatalogue reports write permission.
+Require an explicit Wicket grant for live uploads and keep read-only refresh available without one.
+Default new Android clients to OPTIONAL unless explicitly configured otherwise and resolve missing ticket policies before sending a command.
+Preserve existing explicit policies.
+
+Track each single-record command separately from the logical edit that generated it.
+Publish clients before dependent projects and tickets, including dependencies with no queued creation operation.
+Use the accepted parent generation and revision for dependent commands.
+Allow unrelated catalogue work past queued activities and count a combined ticket and booking edit once until both parts are resolved.
+Keep the booking pending for 24d.2 after the ticket succeeds.
+
+Persist the exact command and operation UUID before sending.
+Retry uncertain delivery unchanged only while continuity holds and give corrected commands fresh UUIDs.
+Require a complete matching accepted receipt before acknowledging delivery and never regress a newer baseline on replay.
+Verify an unused project created on Android reaches the web once even if the reply is lost and Android restarts.
+
+#### 24d.1d.4 Bidirectional reconciliation
+
+Apply the comparison plan, preserving one-sided changes and merging independent field edits.
+Automatically prefer web corrections for incompatible edits to the same field and retain an inspectable history of displaced Android values.
+Preserve local identities, permanent client ownership, ticket links and historical bookings through retirement and restoration.
+Require a matching deletion marker before applying a remote deletion and protect local dependencies.
+Hold incompatible ownership, changed generations and unsafe deletions for review while allowing unrelated work to proceed.
+Verify a deleted and recreated ticket number cannot receive an edit intended for the earlier generation.
+
+#### 24d.1d.5 Sync experience and recovery
+
+Replace **Refresh catalogue** in Local overflow with **Sync catalogue**.
+A single tap applies safe changes automatically and presents a summary with optional details and access to correction history.
+Keep preview optional for routine sync and require explicit confirmation for first association and exceptional recovery.
+Show uploads, downloads, merges, web corrections and unresolved items separately from the count of pending logical edits.
+Keep Server week refresh independent and leave background scheduling to 24e.
+
+Rehearse interrupted delivery, permission loss, database replacement and restoration with offline edits.
+Verify a second sync after convergence makes no changes and leaves no pending catalogue work even when activities still await upload.
 
 ## 24d.2 Activities and concurrent edits
+
+Complete [24c.7e web overlap editing](../show-web-overlaps/proposal.md) and exercise both Android and web editors with overlapping fixtures before enabling activity uploads.
 
 Synchronise Dan's activities, ticket membership and deletion markers using the 24b queue and 24c.3 command codecs.
 Preserve owner scope, activity UUID and immutable origin.

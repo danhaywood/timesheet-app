@@ -30,12 +30,17 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - **24c.7b** [Preview a read-only server week on Android](../../changes/archive/2026-12-24-preview-android-server-week/proposal.md) (completed 2026-12-24)
 - **24c.7c** [Define owner time rules, activity origin and overlap reporting](../../changes/archive/2026-12-24-define-activity-recording-rules/proposal.md) (completed 2026-12-24)
 - **24c.7d** [Display and correct overlaps on Android](../../changes/archive/2026-12-24-show-android-overlaps/proposal.md) (completed 2026-12-24)
-- **24c.7e** [Display and correct overlaps in the web editor](../show-web-overlaps/proposal.md) on `backend`
+- **24c.7e** [Display and correct overlaps in the web editor](../show-web-overlaps/proposal.md) on `backend` (required before activity uploads in 24d.2)
 - **24d.1** [Establish a clean baseline and replicate the full catalogue](../sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
   - **24d.1a** [First launch and baseline](../../changes/archive/2026-12-24-bootstrap-android-catalogue/proposal.md) (completed 2026-12-24)
   - **24d.1b** [Manual catalogue refresh](../../changes/archive/2026-12-24-refresh-android-catalogue/proposal.md) (completed 2026-12-24)
   - **24d.1c** [Catalogue writes and dataset identity](../../changes/archive/2026-12-24-enable-mobile-catalogue-writes/proposal.md) (completed 2026-12-24)
   - **24d.1d** [Bidirectional catalogue sync](../sync-android-edits/proposal.md#24d1d-bidirectional-catalogue-sync)
+    - **24d.1d.1** [Identity and association](../sync-android-edits/proposal.md#24d1d1-identity-and-association)
+    - **24d.1d.2** [Read-only comparison](../sync-android-edits/proposal.md#24d1d2-read-only-comparison)
+    - **24d.1d.3** [Durable delivery](../sync-android-edits/proposal.md#24d1d3-durable-delivery)
+    - **24d.1d.4** [Bidirectional reconciliation](../sync-android-edits/proposal.md#24d1d4-bidirectional-reconciliation)
+    - **24d.1d.5** [Sync experience and recovery](../sync-android-edits/proposal.md#24d1d5-sync-experience-and-recovery)
 - **24d.2** [Synchronise activities and merge concurrent edits](../sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits)
 - **24e** [Run background sync and recover interrupted work](../resolve-sync-conflicts/proposal.md)
 
@@ -51,7 +56,8 @@ Compare each snapshot with the last agreed values and local edits.
 Incremental pages and cursors apply to activities in 24d.2.
 24c.7c established the shared placement and overlap rules.
 24c.7d completed the Android timeline changes on 24 December 2026.
-Exercise both editors with overlapping fixtures before enabling uploads in 24d.
+Catalogue uploads in 24d.1d can proceed independently of web overlap editing.
+Complete 24c.7e and exercise both editors with overlapping fixtures before enabling activity uploads in 24d.2.
 
 ## End-to-end scope
 
@@ -78,6 +84,8 @@ Require operation receipts and revision checks so a retry cannot overwrite a lat
 Keep the count distinct from local saving and error indicators.
 Include deletions and count a shared boundary adjustment once, even though it changes two entries.
 Exclude drafts, failed local writes and duplicate delivery attempts.
+Count a mixed ticket and activity edit once, even when several server commands are required.
+Keep it pending until every part has been acknowledged or explicitly resolved.
 Keep operations blocked by structural errors visible and pending.
 Show reporting issues separately from the pending count.
 Refresh the count after restart, reconciliation, Undo, Redo and acknowledgements.

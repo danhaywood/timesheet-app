@@ -81,7 +81,7 @@ internal fun FirstLaunch(modifier: Modifier, model: TimelineViewModel) {
                         }
                     }
                 }
-                Text("Your local timeline starts empty. New bookings stay on this phone. You can view server bookings separately.")
+                Text("Get started links this phone to the reviewed catalogue. Your local timeline starts empty. New bookings stay on this phone. You can view server bookings separately.")
                 Button(onClick = model::confirm, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text("Get started")
                 }

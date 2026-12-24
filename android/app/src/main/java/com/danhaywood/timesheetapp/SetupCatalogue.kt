@@ -1,6 +1,5 @@
 package com.danhaywood.timesheetapp
 
-import java.time.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -36,7 +35,3 @@ internal class SetupCatalogue(week: AndroidWeek) {
         }
     }
 }
-
-internal suspend fun checkCatalogue(
-    origin: String, owners: Set<String>, date: LocalDate, transport: MobileTransport
-) = readMobileWeek(origin, owners, date, transport) { SetupCatalogue(mapAndroidWeek(it)) }

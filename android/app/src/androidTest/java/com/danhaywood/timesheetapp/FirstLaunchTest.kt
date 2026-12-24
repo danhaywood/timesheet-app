@@ -61,10 +61,10 @@ class FirstLaunchTest {
             compose.onNodeWithText(setupOrigin).assertExists()
             compose.onNode(hasSetTextAction()).assertDoesNotExist()
             compose.onNodeWithText("Get started").assertDoesNotExist()
-            assertEquals(1, fixture.calls.get())
+            assertEquals(2, fixture.calls.get())
             tap("Check connection")
             waitFor("Review catalogue")
-            assertEquals(2, fixture.calls.get())
+            assertEquals(4, fixture.calls.get())
         }
     }
 
@@ -105,7 +105,7 @@ class FirstLaunchTest {
         fixture.reply = MobileReply(503)
         ActivityScenario.launch(MainActivity::class.java).use {
             waitFor("Saved locally")
-            assertEquals(1, fixture.calls.get())
+            assertEquals(2, fixture.calls.get())
             assertTrue(fixture.model.screen!!.day!!.entries.isNotEmpty())
             if (interactive) repeat(100) { compose.waitForIdle(); Thread.sleep(100) }
         }
@@ -129,7 +129,7 @@ class FirstLaunchTest {
             tap("Get started")
             waitFor("Saved locally")
             val model = fixture.model
-            assertEquals(1, fixture.calls.get())
+            assertEquals(2, fixture.calls.get())
             assertEquals(java.time.LocalDate.now(), model.screen!!.date)
             compose.runOnIdle {
                 val day = model.screen!!.day!!
@@ -142,7 +142,7 @@ class FirstLaunchTest {
         }
         ActivityScenario.launch(MainActivity::class.java).use {
             waitFor("Saved locally")
-            assertEquals(1, fixture.calls.get())
+            assertEquals(2, fixture.calls.get())
             val screen = fixture.model.screen!!
             assertEquals("Offline", screen.day!!.entries.single().description)
             assertNull(runBlocking { fixture.settings.read() })

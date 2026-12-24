@@ -19,6 +19,7 @@ internal class SetupFixture(private val established: Boolean = false) : External
     private val name = "first-launch-${UUID.randomUUID()}"
     val settings = ConnectionFile(app.cacheDir.resolve(name))
     @Volatile var reply = MobileReply(200, mobileFixture().toByteArray())
+    @Volatile var catalogueReply: MobileReply? = null
     @Volatile var beforeReply: suspend () -> Unit = {}
     val calls = java.util.concurrent.atomic.AtomicInteger()
     lateinit var model: TimelineViewModel
@@ -29,7 +30,7 @@ internal class SetupFixture(private val established: Boolean = false) : External
     }
 
     override fun before() {
-        if (established) database { it.install(setupCatalogue()) }
+        if (established) database { it.installAssociated(downloadFixture()) }
         app.registerActivityLifecycleCallbacks(this)
     }
 
@@ -44,7 +45,18 @@ internal class SetupFixture(private val established: Boolean = false) : External
         model = ViewModelProvider(activity, viewModelFactory {
             initializer {
                 TimelineViewModel(app, TimesheetDatabase.open(app, name), settings,
-                    MobileTransport { calls.incrementAndGet(); beforeReply(); reply }) { setupMonday }
+                    MobileTransport { request ->
+                        calls.incrementAndGet()
+                        beforeReply()
+                        val body = okio.Buffer().also { request.body!!.writeTo(it) }.readUtf8()
+                        if (body == timesheet.shared.MyCatalogueRequest.body()) {
+                            catalogueReply ?: if (reply.status == 200 && reply.bytes.decodeToString().contains("typedWeek"))
+                                MobileReply(200, catalogueFixture(reply.bytes.decodeToString())) else reply
+                        } else {
+                            check(body.contains("MyWeek"))
+                            reply
+                        }
+                    }) { setupMonday }
             }
         })[TimelineViewModel::class.java]
     }

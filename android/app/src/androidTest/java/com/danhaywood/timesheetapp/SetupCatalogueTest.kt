@@ -13,7 +13,7 @@ internal fun mobileFixture() = InstrumentationRegistry.getInstrumentation().cont
     .open("mobile.response.json").bufferedReader().use { it.readText() }
 
 internal suspend fun setupCatalogue(text: String = mobileFixture()) =
-    checkCatalogue(setupOrigin, emptySet(), setupMonday, MobileTransport { MobileReply(200, text.toByteArray()) })
+    readMobileWeek(setupOrigin, emptySet(), setupMonday, MobileTransport { MobileReply(200, text.toByteArray()) }) { SetupCatalogue(mapAndroidWeek(it)) }
 
 class SetupCatalogueTest {
     @Test fun stableProjection() = runBlocking {

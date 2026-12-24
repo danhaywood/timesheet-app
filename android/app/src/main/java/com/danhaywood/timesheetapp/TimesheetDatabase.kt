@@ -49,8 +49,10 @@ internal interface TimesheetDao {
 
 @Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
     TicketRow::class, RetiredClient::class, PendingRow::class, ServerReference::class, WeekOwner::class,
-    Installation::class, AgreedRecord::class], version = 15, exportSchema = true)
+    Installation::class, AgreedRecord::class, Association::class, Evidence::class, Deletion::class],
+    version = 16, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
+    abstract fun association(): AssociationDao
     abstract fun installation(): InstallationDao
     abstract fun identities(): IdentityDao
     abstract fun pending(): PendingDao
@@ -78,7 +80,7 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
 
         fun builder(context: Context, name: String) =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectCodeMigration, recordingMigration, setupMigration)
+                .addMigrations(projectCodeMigration, recordingMigration, setupMigration, associationMigration)
                 .addCallback(newInstallation)
 
         fun open(context: Context, name: String) = builder(context, name).build()
@@ -123,8 +125,11 @@ internal interface DayStore {
 internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore, ClientStore, TicketStore {
     override val pendingCount = db.pending().count()
 
-    suspend fun installedOwner() = db.installation().read().takeIf { it.state == SetupState.Installed }?.owner
-    suspend fun refresh(snapshot: SetupCatalogue) = db.refreshCatalogue(snapshot)
+    suspend fun installedOwner() = db.identities().owners().single().also {
+        require(db.installation().read() == Installation(state = SetupState.Installed, owner = it.id))
+    }
+    suspend fun refresh(download: CatalogueDownload) = db.receive(download)
+    suspend fun associate(review: AssociationReview) = db.confirmAssociation(review)
 
     override suspend fun changeTicket(client: Client, ticket: Ticket, remove: Boolean, protectedIds: Set<UUID>) {
         db.withTransaction {

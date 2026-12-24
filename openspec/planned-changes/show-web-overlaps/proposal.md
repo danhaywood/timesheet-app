@@ -4,6 +4,9 @@
 
 ## Scope
 
+Complete this change and exercise both editors before enabling [activity uploads in 24d.2](../sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits).
+Catalogue uploads in 24d.1d can proceed independently.
+
 Apply [owner policy and provenance](../define-activity-recording-rules/proposal.md) in the editable weekly web timeline.
 Show timed lanes for Dan and Andi and duration-only entries for Seb.
 Make all overlapping bookings visible and individually accessible, including by keyboard.
@@ -14,7 +17,7 @@ Keep shared boundary changes atomic and available only for unambiguous pairs.
 
 ## Demonstration
 
-Open a synchronised day with overlapping bookings from different clients.
+Use a shared fixture to open a day with overlapping bookings from different clients in both editors.
 Show a provisional report with warnings and prevent finalisation.
 Correct the clash on the web and verify both activities retain their UUIDs and origins.
 Confirm the overlap warning clears and any independent ticket issue remains.
