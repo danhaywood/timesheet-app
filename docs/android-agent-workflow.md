@@ -136,7 +136,8 @@ Reject launcher, splash or obscured captures.
 ## Verify first launch on a disposable store
 
 A new working installation needs one verified connection and explicit confirmation before real capture.
-The Android tests launch MainActivity with a unique Room file, private test settings and the synthetic MyWeek response from `contract/graphql/samples/mobile.response.json`.
+The Android tests launch MainActivity with a unique Room file, private test settings and synthetic MyWeek and MyCatalogue replies based on `contract/graphql/samples/mobile.response.json`.
+The first read verifies the owner and policy and the second supplies the reviewed catalogue and its identity.
 These checks use no private credentials or live service.
 Install both debug APKs with the targeted commands above and run the following from `android/`.
 
@@ -163,6 +164,18 @@ The test immediately relaunches the activity against the same database with an u
 It leaves the reopened timeline visible for ten seconds before removing the fixture.
 Repeat with enlarged text and TalkBack and restore the emulator settings afterwards.
 Use **Try sample data** to demonstrate offline editing before setup without creating real bookings.
+
+## Verify catalogue association on upgrade
+
+Use the same targeted instrumentation command with `$pkg.AssociationUiTest` for the upgrade review and `$pkg.AssociationStorageTest` for migration and recovery.
+An installed version 15 store opens offline without an automatic request.
+Choose **Local → More options → Refresh catalogue** to compare the complete snapshot with the last agreed values.
+Check the server address, owner, dataset, matching records and exceptions before confirming.
+The BA-M-ESTUIX fixture requires explicit acknowledgement and retains that project locally after restart.
+Cancellation leaves the original baseline available and a new refresh requires a new review.
+A second refresh after confirmation may download eligible changes.
+No catalogue write permission is required.
+Keep the original store intact if the server rejects MyCatalogue or the dataset or restore identity changes.
 
 ## Check normal offline work on an isolated emulator
 

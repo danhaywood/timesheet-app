@@ -90,6 +90,10 @@ internal class WorkingTimeline(
         observe()
     }
 
+    fun confirmAssociation() {
+        if (store is RoomDayStore) connection?.associate(store) { editable && canNavigate && day?.editor == null }
+    }
+
     fun refreshCatalogue() {
         if (store !is RoomDayStore) return
         connection?.refresh(store) { editable && canNavigate && day?.editor == null }

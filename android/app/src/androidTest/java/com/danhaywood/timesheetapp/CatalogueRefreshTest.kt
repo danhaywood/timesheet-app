@@ -112,7 +112,7 @@ class CatalogueRefreshTest {
         launch {
             fixture.reply = MobileReply(403)
             refresh()
-            for ((error, next) in listOf(CheckFailure.Denied to MobileReply(503),
+            for ((error, next) in listOf(CheckFailure.CatalogueDenied to MobileReply(503),
                 CheckFailure.Network to MobileReply(200, "{}".toByteArray()),
                 CheckFailure.Invalid to MobileReply(200, mobileFixture().toByteArray()))) {
                 waitFor(error.message)

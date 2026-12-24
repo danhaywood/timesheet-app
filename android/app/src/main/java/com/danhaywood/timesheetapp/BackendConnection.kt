@@ -70,7 +70,7 @@ internal class BackendConnection(
     var message by mutableStateOf("Not checked")
         private set
 
-    var candidate by mutableStateOf<SetupCatalogue?>(null)
+    var candidate by mutableStateOf<CatalogueDownload?>(null)
         private set
 
     init { load() }
@@ -119,7 +119,15 @@ internal class BackendConnection(
                 check(saved == null || saved.origin == origin)
                 val ids = ownerIds().toMutableSet()
                 saved?.let { ids.add(it.ownerId) }
-                val snapshot = if (forSetup) checkCatalogue(origin, ids, date, transport) else null
+                val snapshot = if (forSetup) {
+                    val policy = readMobileWeek(origin, ids, date, transport) { week ->
+                        with(week.owner) {
+                            require(recordsTimes)
+                            WeekOwner(id, revision, name, active, incrementSeconds, wholeMinutes, recordsTimes)
+                        }
+                    }
+                    downloadCatalogue(origin, policy, transport)
+                } else null
                 val owner = snapshot?.owner?.let { VerifiedOwner(it.id, it.name) }
                     ?: checkWeek(origin, ids, date, transport)
                 writes.withLock {
@@ -160,7 +168,7 @@ internal class BackendConnection(
                         message = "Connection changed. Choose Change server and check again."
                         return@launch
                     }
-                    database.install(snapshot)
+                    database.installAssociated(snapshot)
                 }
                 candidate = null
                 message = "Last check succeeded · " + snapshot.owner.name
@@ -198,10 +206,10 @@ internal class BackendConnection(
         refreshStatus = RefreshStatus.Downloading
         job = scope.launch {
             try {
-                val owner = requireNotNull(store.installedOwner())
-                val binding = Binding(origin, owner)
-                require(settings.read() == binding && ownerIds() == listOf(owner))
-                val snapshot = checkCatalogue(origin, setOf(owner), today(), transport)
+                val owner = store.installedOwner()
+                val binding = Binding(origin, owner.id)
+                require(settings.read() == binding && ownerIds() == listOf(owner.id))
+                val snapshot = downloadCatalogue(origin, owner, transport)
                 writes.withLock {
                     if (current != generation) return@launch
                     require(settings.read() == binding)
@@ -213,7 +221,15 @@ internal class BackendConnection(
                     // No further cancellation or binding changes once the transaction starts.
                     updating = true
                     refreshStatus = RefreshStatus.Applying
-                    refreshStatus = RefreshStatus.Complete(store.refresh(snapshot))
+                    refreshStatus = when (val result = store.refresh(snapshot)) {
+                        is CatalogueResult.Applied -> RefreshStatus.Complete(result.plan)
+                        is CatalogueResult.Review -> RefreshStatus.Review(result.review)
+                        is CatalogueResult.Blocked -> RefreshStatus.Failed(
+                            if (result.decision == timesheet.shared.CatalogueDecision.RECONNECT)
+                                "Server or dataset changed. Reconnect to the original server and review before refreshing."
+                            else "Catalogue history changed. Review the server and restore history before retrying."
+                        )
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -225,6 +241,32 @@ internal class BackendConnection(
                 })
             } finally {
                 if (current == generation) updating = false
+            }
+        }
+    }
+
+    fun associate(store: RoomDayStore, safe: () -> Boolean) {
+        val state = refreshStatus as? RefreshStatus.Review ?: return
+        val review = state.review
+        if (updating || checking || !bound || !safe() || preview.server) return
+        if (review.plan.exceptions.isNotEmpty() && !state.acknowledged) return
+        val identity = review.download.identity
+        updating = true
+        refreshStatus = RefreshStatus.Applying
+        scope.launch {
+            try {
+                writes.withLock {
+                    require(address == identity.origin && settings.read() == Binding(identity.origin, identity.ownerId))
+                    require(safe() && !preview.server)
+                    store.associate(review)
+                }
+                refreshStatus = RefreshStatus.Associated
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                refreshStatus = RefreshStatus.Failed("Could not confirm this review. Check the connection and local storage, then retry.")
+            } finally {
+                updating = false
             }
         }
     }

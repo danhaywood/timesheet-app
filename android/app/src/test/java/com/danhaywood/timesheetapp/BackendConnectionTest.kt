@@ -22,21 +22,23 @@ class BackendConnectionTest {
     @Test fun setupReviewIsTransientAndNeverReusedByACheck() = runBlocking {
         val file = ConnectionFile(folder.root.resolve("binding"))
         var calls = 0
-        fun open() = BackendConnection(this, file, { emptyList() }, MobileTransport { calls++; success }) { monday }
+        fun open() = BackendConnection(this, file, { emptyList() }, MobileTransport {
+            if (++calls == 2) MobileReply(200, javaClass.getResource("/catalogue.response.json")!!.readBytes()) else success
+        }) { monday }
         val state = open()
         state.idle()
         state.edit(origin)
         state.checkSetup()
         state.checkSetup()
         state.idle()
-        assertEquals(1, calls)
+        assertEquals(2, calls)
         assertEquals(dan, state.candidate!!.owner.id)
         assertNull(state.preview.cached)
         val restart = open()
         restart.idle()
         assertNull(restart.candidate)
         assertEquals(origin, restart.address)
-        assertEquals(1, calls)
+        assertEquals(2, calls)
         state.disconnect()
         state.idle()
         assertNull(state.candidate)

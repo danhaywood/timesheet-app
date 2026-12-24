@@ -118,7 +118,7 @@ private fun TimelineMenu(screen: WorkingTimeline, enabled: Boolean) {
         CatalogueDialog(state, connection::dismissRefresh, {
             connection.dismissRefresh()
             configure = true
-        }, screen::refreshCatalogue)
+        }, screen::refreshCatalogue, screen::confirmAssociation)
     }
     Box {
         HeaderIcon(R.drawable.ic_more, "More options", enabled) { open = true }
