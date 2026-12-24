@@ -4,7 +4,7 @@
 
 ## Scope
 
-Complete this change and exercise both editors before enabling [activity uploads in 24d.2](../sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits).
+Complete this change and exercise both editors before enabling [activity uploads in 24d.2b](../sync-android-activities/proposal.md).
 Catalogue uploads in 24d.1d can proceed independently.
 
 Apply [owner policy and provenance](../define-activity-recording-rules/proposal.md) in the editable weekly web timeline.

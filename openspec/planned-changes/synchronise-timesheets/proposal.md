@@ -30,7 +30,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - **24c.7b** [Preview a read-only server week on Android](../../changes/archive/2026-12-24-preview-android-server-week/proposal.md) (completed 2026-12-24)
 - **24c.7c** [Define owner time rules, activity origin and overlap reporting](../../changes/archive/2026-12-24-define-activity-recording-rules/proposal.md) (completed 2026-12-24)
 - **24c.7d** [Display and correct overlaps on Android](../../changes/archive/2026-12-24-show-android-overlaps/proposal.md) (completed 2026-12-24)
-- **24c.7e** [Display and correct overlaps in the web editor](../show-web-overlaps/proposal.md) on `backend` (required before activity uploads in 24d.2)
+- **24c.7e** [Display and correct overlaps in the web editor](../show-web-overlaps/proposal.md) on `backend` (required before activity uploads in 24d.2b)
 - **24d.1** [Establish a clean baseline and replicate the full catalogue](../sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
   - **24d.1a** [First launch and baseline](../../changes/archive/2026-12-24-bootstrap-android-catalogue/proposal.md) (completed 2026-12-24)
   - **24d.1b** [Manual catalogue refresh](../../changes/archive/2026-12-24-refresh-android-catalogue/proposal.md) (completed 2026-12-24)
@@ -41,7 +41,8 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
     - **24d.1d.3** [Durable delivery](../sync-android-edits/proposal.md#24d1d3-durable-delivery)
     - **24d.1d.4** [Bidirectional reconciliation](../sync-android-edits/proposal.md#24d1d4-bidirectional-reconciliation)
     - **24d.1d.5** [Sync experience and recovery](../sync-android-edits/proposal.md#24d1d5-sync-experience-and-recovery)
-- **24d.2** [Synchronise activities and merge concurrent edits](../../changes/sync-timesheet-activities/proposal.md) (active proposal on `backend`)
+- **24d.2a** [Activity replication and shared comparison](../../changes/sync-timesheet-activities/proposal.md) (backend)
+- **24d.2b** [Android activity sync and end-to-end acceptance](../sync-android-activities/proposal.md) on `frontend` after 24d.1d.5
 - **24e** [Run background sync and recover interrupted work](../resolve-sync-conflicts/proposal.md)
 
 The [trial results](../../../contract/graphql-trial/README.md) support generated read models and explicit write commands.
@@ -53,11 +54,11 @@ The [earlier comparison draft](../connect-android-read-only/proposal.md) is supe
 Require connection on first launch before recording real work, then open Local directly and allow unrestricted offline use even after disconnecting.
 Bootstrap from the backend catalogue and download the full authorised catalogue on every manual or background sync.
 Compare each snapshot with the last agreed values and local edits.
-Incremental pages and cursors apply to activities in 24d.2.
+Incremental pages and cursors apply to activities in 24d.2a and are consumed by Android in 24d.2b.
 24c.7c established the shared placement and overlap rules.
 24c.7d completed the Android timeline changes on 24 December 2026.
 Catalogue uploads in 24d.1d can proceed independently of web overlap editing.
-Complete 24c.7e and exercise both editors with overlapping fixtures before enabling activity uploads in 24d.2.
+Complete 24c.7e and exercise both editors with overlapping fixtures before enabling activity uploads in 24d.2b.
 
 ## End-to-end scope
 

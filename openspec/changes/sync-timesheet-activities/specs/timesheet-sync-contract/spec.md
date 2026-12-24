@@ -20,8 +20,8 @@ Distinct replicated UUIDs SHALL survive a time clash without a delivery conflict
 #### Scenario: Delete versus edit
 
 - **WHEN** an offline deletion encounters a newer web edit to the same activity
-- **THEN** the web edit survives and the displaced deletion is recorded as resolved on the phone
-- **AND** a web deletion concurrent with a phone edit keeps the deletion and records the phone edit without resurrecting the activity
+- **THEN** the web edit survives and the shared comparison identifies the displaced deletion as overridden
+- **AND** a web deletion concurrent with a phone edit keeps the deletion and identifies the overridden phone edit without resurrecting the activity
 
 #### Scenario: Offline deletion alone
 

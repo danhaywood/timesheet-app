@@ -21,7 +21,7 @@ Assign immutable `Activity.origin` at creation using `ANDROID`, `WEB` or `IMPORT
 Preserve the original channel and activity UUID through corrections, retries, downloads and device replacement.
 An Android booking corrected on the web remains Android-originated.
 Use revisions and the common baseline for reconciliation.
-Defer any separate last-modification metadata to 24d.2.
+24d.2a uses agreed values, revisions and receipts without separate last-modification metadata.
 
 ## Recording and reporting
 
