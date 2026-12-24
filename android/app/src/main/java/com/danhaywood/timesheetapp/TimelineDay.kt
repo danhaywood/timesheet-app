@@ -77,7 +77,12 @@ internal class TimelineDay(
         fun rebind(items: List<Allocation>) = items.map {
             it.copy(project = byId.getValue(it.project.id))
         }
-        if (snapshot.context != context || rebind(entries) != snapshot.entries) return null
+        // New catalogue revisions rebind history to the same projects and tickets.
+        // Keep the stricter context check for hidden work, days and activities.
+        fun DayContext.workReferences() = references.filterKeys { !it.catalogueKey() }
+        if (snapshot.context.hidden != context.hidden ||
+            snapshot.context.workReferences() != context.workReferences() ||
+            rebind(entries) != snapshot.entries) return null
         return TimelineDay(snapshot.entries, snapshot.projects, submit, snapshot.book, snapshot.context).also {
             val past = history.map(::rebind)
             val upcoming = future.map(::rebind)

@@ -90,6 +90,11 @@ internal class WorkingTimeline(
         observe()
     }
 
+    fun refreshCatalogue() {
+        if (store !is RoomDayStore) return
+        connection?.refresh(store) { editable && canNavigate && day?.editor == null }
+    }
+
     fun openTotals() {
         if (canReport) report = MonthlyReport(store as MonthlyStore) { YearMonth.now(clock()) }
     }

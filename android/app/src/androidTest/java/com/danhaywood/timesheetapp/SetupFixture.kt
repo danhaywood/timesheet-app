@@ -19,6 +19,7 @@ internal class SetupFixture(private val established: Boolean = false) : External
     private val name = "first-launch-${UUID.randomUUID()}"
     val settings = ConnectionFile(app.cacheDir.resolve(name))
     @Volatile var reply = MobileReply(200, mobileFixture().toByteArray())
+    @Volatile var beforeReply: suspend () -> Unit = {}
     val calls = java.util.concurrent.atomic.AtomicInteger()
     lateinit var model: TimelineViewModel
 
@@ -43,7 +44,7 @@ internal class SetupFixture(private val established: Boolean = false) : External
         model = ViewModelProvider(activity, viewModelFactory {
             initializer {
                 TimelineViewModel(app, TimesheetDatabase.open(app, name), settings,
-                    MobileTransport { calls.incrementAndGet(); reply }) { setupMonday }
+                    MobileTransport { calls.incrementAndGet(); beforeReply(); reply }) { setupMonday }
             }
         })[TimelineViewModel::class.java]
     }
