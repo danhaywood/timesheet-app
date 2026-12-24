@@ -177,4 +177,17 @@ The API 37 emulator passed all 90 instrumentation tests after the About test wai
 The emulator's original animation settings were restored.
 MT-8 has automated coverage for compact control bounds and alignment, both status dialogs and the wider selected source.
 MT-9 has automated coverage for off-grid inspection with fixture data, large text at 140%, edit recovery and unchanged local records.
-The live two-row checks remain pending because the Pixel was locked after installation and wireless debugging subsequently lost the connection.
+
+On 24 December the unlocked Pixel showed exactly two rows in Local and Server.
+On 14 December both views kept 100% zoom, the 06:00 label centred at y=562 px and the source and menu buttons at identical bounds.
+Refresh was centred at x=909 px between the Local history controls.
+The live 09:00 TDA1 booking was visible before and after Refresh.
+Server details showed the owner and fetch time and Local details showed three pending edits.
+Local offered Projects, Totals, Connection and About.
+Server offered Connection and About on this day with no off-grid work.
+Both direct Connection and About → Connection opened successfully.
+On returning to Today, selecting a free slot disabled switching and replaced the second row with selection controls.
+Cancel restored zoom and status with three edits pending.
+No edits were saved.
+Off-grid data and enlarged text were exercised on the emulator only.
+TalkBack and long-press tooltips remain unverified on the Pixel.
