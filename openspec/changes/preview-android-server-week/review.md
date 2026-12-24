@@ -56,3 +56,11 @@ No additional findings in the baseline paths used by the revised header.
 I ran `git diff --check 4f13912` and `openspec validate preview-android-server-week --strict` successfully.
 I traced both source layouts, menu routes, status details, edit guards, recovery and the shared viewport through the changed callers and inspected the Compose assertions.
 I did not independently run Gradle, the device suite, TalkBack or the live Pixel rehearsal.
+
+## Zoom reset order follow-up
+
+I reviewed the working tree against `167b1cb` and found no regressions or pre-existing defects in this adjustment.
+The shared row in `android/app/src/main/java/com/danhaywood/timesheetapp/DailyTimeline.kt:230-231` now places reset after plus, matching both delta specs and the manual rehearsal.
+The assertions in `android/app/src/androidTest/java/com/danhaywood/timesheetapp/ConnectionDialogTest.kt:237-246` check placement and stable reset bounds across sources.
+Strict OpenSpec validation and `git diff --check 167b1cb` passed.
+I did not independently run the Android tests.
