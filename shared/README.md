@@ -45,3 +45,14 @@ Follow the [backend refresh procedure](../contract/graphql/README.md#verify-and-
 Review the schema, operation and all six samples together.
 Run the shared tests again and check both consumers.
 Keep the original trial captures separate and leave generated Apollo sources under the build directory.
+
+## Catalogue handoff for 24d.1d
+
+Use MyCatalogueRequest for a complete [catalogue snapshot](../contract/catalogue.md).
+Compare CatalogueIdentity with the saved origin and owner and pass unresolved records or revision regressions to compareBaseline.
+Require explicit confirmation before first association and review any change of restore history.
+Keep pending work and the previous baseline on an incomplete read.
+Create dependencies first and persist the frozen CatalogueWriteRequest body before dispatch.
+Only a matching accepted receipt permits retiring that operation.
+Keep the current baseline when a delayed receipt predates it.
+This library performs no uploads or local data changes.
