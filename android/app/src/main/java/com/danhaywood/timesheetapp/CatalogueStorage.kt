@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // Compare values independently of JSON key order, retaining nulls and alias order.
-private fun fields(payload: String): CatalogueFields {
+internal fun fields(payload: String): CatalogueFields {
     val json = JSONObject(payload)
     return json.keys().asSequence().associateWith { key ->
         when (val value = json.get(key)) {
@@ -19,7 +19,8 @@ private fun fields(payload: String): CatalogueFields {
 
 internal fun String.catalogueKey() = substringBefore('/') in setOf("client", "project", "ticket")
 
-internal suspend fun TimesheetDatabase.refreshCatalogue(snapshot: SetupCatalogue): CataloguePlan = withTransaction {
+internal suspend fun TimesheetDatabase.refreshCatalogue(snapshot: SetupCatalogue,
+    held: Map<String, String> = emptyMap()): CataloguePlan = withTransaction {
     val owner = snapshot.owner.id
     val dao = installation()
     check(dao.read() == Installation(state = SetupState.Installed, owner = owner))
@@ -43,8 +44,9 @@ internal suspend fun TimesheetDatabase.refreshCatalogue(snapshot: SetupCatalogue
         it.record to CatalogueVersion(it.revision, fields(payloads.getValue(it.record)))
     }
     check(incoming.keys == payloads.keys)
-    val plan = planCatalogue(agreed, working, incoming, protected)
+    val eligible = planCatalogue(agreed - held.keys, working - held.keys, incoming - held.keys, protected)
         .resolveClientNames(local.clients, snapshot.clients, incoming)
+    val plan = eligible.copy(deferred = eligible.deferred + held)
 
     // Downloaded UUIDs are temporary. Translate every foreign key before writing.
     val clientsByCode = local.clients.associateBy { it.code }
