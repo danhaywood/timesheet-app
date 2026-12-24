@@ -6,7 +6,7 @@ At default display and text settings in Pixel 6 Pro portrait, the working timeli
 The first row SHALL contain Previous, the date picker button, Next, a calendar icon for Today, the source-specific actions, the source selector and overflow in that order.
 The selector SHALL show the current source as a single tappable phone or cloud icon on the 411 dp Pixel and both segments when space permits.
 Local SHALL show adjacent Undo and Redo icons and Server SHALL centre Refresh in the same space, keeping the selector and overflow fixed.
-The second row SHALL dedicate approximately three quarters of its width to the zoom percentage reset, minus, slider and plus, with compact two-line status in the remaining quarter.
+The second row SHALL dedicate approximately three quarters of its width to minus, the zoom slider, plus and the percentage reset, with compact two-line status in the remaining quarter.
 Contextual editing and save recovery controls SHALL temporarily replace the second row when needed and restore zoom and status when resolved.
 Today, zoom and the applicable history or refresh actions SHALL remain directly accessible without opening a menu whenever available.
 Controls SHALL have accessible names and distinct touch targets of at least 48 dp in each dimension.

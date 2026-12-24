@@ -23,12 +23,12 @@ The sketches show the Pixel layout with words for icons.
 ```text
 Local
  ‹ 14 Dec ›   Today    ↶    ↷        [Phone]     ⋮
- 100%   − ─────────────●──────── +   Saved locally
+ − ─────────────●──────── +   100%   Saved locally
                                      3 pending
 ──────────────────────────────────────────────────
 Server
  ‹ 14 Dec ›   Today       ⟳           [Cloud]    ⋮
- 100%   − ─────────────●──────── +   Read-only
+ − ─────────────●──────── +   100%   Read-only
                                      17:47
 ──────────────────────────────────────────────────
 ```
@@ -43,7 +43,7 @@ Use a filled selected segment, a non-colour selection cue and accessible selecte
 Give each icon an accessible name and long-press tooltip, including Local and Server for the source buttons.
 
 Use the same two-line status height in both sources to avoid shifting the grid.
-Keep percentage reset, minus, slider and plus directly accessible.
+Keep minus, the zoom slider, plus and the percentage reset directly accessible.
 Show local save state and pending count separately, or Read-only and the last successful fetch time.
 Tapping status reveals the full message, including verified owner and full fetch date and time for a downloaded week.
 Keep server loading, error, retry and empty-day feedback visible in the preview body when necessary.

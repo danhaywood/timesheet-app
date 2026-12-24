@@ -120,7 +120,7 @@ Record the pending count and the location of a visible hour label.
 **When** you tap the phone icon, then the cloud icon, compare the positions of the controls.
 **Then** both sources use exactly two rows.
 The first row contains Previous, date, Next, calendar Today, history or centred Refresh, the current source icon and More options.
-The second row contains the percentage reset, minus, slider and plus in approximately three quarters of the width with two lines of status at right.
+The second row contains minus, the zoom slider, plus and the percentage reset in approximately three quarters of the width with two lines of status at right.
 The source, menu and visible hour stay aligned.
 Long press each icon to confirm its tooltip and check the current source and switch destination with TalkBack.
 Open status and check the pending count in Local and owner and fetch time in Server.

@@ -26,7 +26,7 @@ The debug sample SHALL remain isolated without the selector.
 #### Scenario: Inspect compact status
 
 - **WHEN** Dan compares Local and a downloaded Server day
-- **THEN** the second row dedicates approximately three quarters of its width to percentage reset, minus, zoom slider and plus
+- **THEN** the second row dedicates approximately three quarters of its width to minus, the zoom slider, plus and the percentage reset
 - **AND** the remaining quarter shows two lines for local save state and pending count or Read-only and fetch time
 - **AND** tapping status reveals full details including the verified owner and fetch date and time in Server
 
