@@ -1,10 +1,10 @@
 ## Context
 
-The [proposal](proposal.md) follows the [fixture reset](../archive/2026-12-23-simplify-timesheet-identity/design.md) and the [weekly editor](../archive/2026-12-21-introduce-causeway-backend/design.md).
+The [proposal](proposal.md) follows the [fixture reset](../2026-12-23-simplify-timesheet-identity/design.md) and the [weekly editor](../2026-12-21-introduce-causeway-backend/design.md).
 Today the webapp disables Flyway and asks EclipseLink to create tables.
 Both H2 profiles use `DATABASE_TO_UPPER=false`.
 Production uses `/var/lib/timesheet/bookings.mv.db` and the mini already has rehearsal data.
-The [upgrade script](../../../backend/deploy/upgrade.sh) assumes both releases can open the same database.
+The [upgrade script](../../../../backend/deploy/upgrade.sh) assumes both releases can open the same database.
 
 ## Goals / Non-Goals
 

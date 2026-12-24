@@ -2,9 +2,9 @@
 
 ## Setup
 
-Use a disposable checkout with JDK 21, Maven, Python 3 and Docker, with the [backend prerequisites](../../../backend/README.md#backend-schema-migrations).
+Use a disposable checkout with JDK 21, Maven, Python 3 and Docker, with the [backend prerequisites](../../../../backend/README.md#backend-schema-migrations).
 Run commands from the repository root.
-Use the [runbook](../../../backend/runbook-backend-deploy.md) on an isolated Ubuntu rehearsal host for service steps.
+Use the [runbook](../../../../backend/runbook-backend-deploy.md) on an isolated Ubuntu rehearsal host for service steps.
 Never reset an active store or point test scripts at the deployed mini.
 All examples use local H2 fixtures from 24 December 2026.
 The packaged JAR, file recovery and simulated activation paths were exercised locally.
@@ -96,7 +96,7 @@ Result:
 
 Covers the operator recovery procedure and existing owner isolation.
 
-**Given** a disposable pre-Flyway host with test fixtures, perform the [first switch](../../../backend/runbook-backend-deploy.md#first-switch-to-flyway) and recreate Dan’s step 8 week and step 9 binding.
+**Given** a disposable pre-Flyway host with test fixtures, perform the [first switch](../../../../backend/runbook-backend-deploy.md#first-switch-to-flyway) and recreate Dan’s step 8 week and step 9 binding.
 **When** you snapshot that store and upgrade to a later test release, try step 11 recovery with a copy of the snapshot whose SHA256SUMS has an incorrect digest.
 Check that verification stops before extraction or service changes.
 Repeat with the valid snapshot, retaining the failed store separately.
