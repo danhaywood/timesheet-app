@@ -234,11 +234,15 @@ class ConnectionDialogTest {
         first.zipWithNext().forEach { (a, b) -> assertTrue(a.right <= b.left + 1f) }
         val slider = bounds("Timeline zoom")
         assertTrue(slider.center.y > first.first().bottom)
+        val reset = bounds("Reset zoom")
+        assertTrue(slider.center.x < bounds("Zoom in").center.x)
+        assertTrue(bounds("Zoom in").right <= reset.left + 1f)
         val top = compose.onNodeWithTag("timeGrid").fetchSemanticsNode().boundsInRoot.top
         compose.onNodeWithText("Saved locally").performClick()
         compose.onNodeWithText("Saved on this device only", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()
         openWeek()
+        assertEquals(reset, bounds("Reset zoom"))
         assertEquals(first.last(), bounds("More options"))
         assertEquals(first[6], bounds("Server, switch to Local"))
         assertEquals((first[4].left + first[5].right) / 2f, bounds("Refresh").center.x, 1f)

@@ -227,8 +227,8 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
                 val wrap = maxWidth < 352.dp || LocalDensity.current.fontScale > 1.25f
                 @Composable fun ZoomRow(modifier: Modifier) {
                     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-                        ResetZoom(percentage) { applyZoom(1f) }
                         ZoomControls(Modifier.weight(1f))
+                        ResetZoom(percentage) { applyZoom(1f) }
                     }
                 }
                 if (wrap) Column {
