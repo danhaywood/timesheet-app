@@ -1,0 +1,120 @@
+"""Real Compose lifecycle on isolated storage. Requires idle ports 5432 and 8080."""
+import json
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from unittest.mock import patch
+
+import maintenance
+import stack
+from release import HERE, image_id, output, run, verify_image
+
+
+def mobile(user, expected):
+    response = subprocess.check_output([
+        "docker", "exec", "-i", stack.container("backend"), "curl", "-sS",
+        "-H", "X-Timesheet-Mobile: 1", "-H", "Tailscale-User-Login: " + user,
+        "-H", "Content-Type: application/json", "--data-binary", "@-",
+        "-w", "\n%{http_code}", "http://127.0.0.1:8080/graphql"],
+        input=Path("contract/graphql/samples/mobile.apollo.json").read_bytes())
+    body, code = response.rsplit(b"\n", 1)
+    assert int(code) == expected, code
+    if expected == 200:
+        return json.loads(body)["data"]["simple"]["timesheet_WeeklyEditor"]["typedWeek"]["owner"]["id"]
+
+
+def exercise(data):
+    stack.compose("up", "-d", "--wait", "--wait-timeout", "120", "db")
+    stack.check_database(data, empty=True)
+    stack.activate(data)
+    owner = mobile("dan@haywood-associates.co.uk", 200)
+    mobile("unbound@example.org", 403)
+    assert stack.sql("SELECT count(*) FROM invoicingperiod", "timesheet") == "14"
+    assert stack.inspect("container", stack.container("backend"), ".HostConfig.RestartPolicy.Name") == "unless-stopped"
+    stack.sql("INSERT INTO editorreceipt VALUES ('test','request','original')", "timesheet")
+    assert stack.inspect("container", stack.container("db"), ".HostConfig.RestartPolicy.Name") == "unless-stopped"
+    stack.compose("restart", "db", "backend")
+    for _ in range(60):
+        if stack.ready():
+            break
+        time.sleep(2)
+    assert mobile("dan@haywood-associates.co.uk", 200) == owner
+    # Give the same executable a unique test release identity without touching any deployment tag.
+    db = stack.container("db")
+    candidate = secrets.token_hex(32)
+    tag = "timesheet-backend:" + candidate
+    ref = output("docker", "create", data["APP_IMAGE"])
+    try:
+        run("docker", "commit", "--change", "LABEL org.opencontainers.image.revision=" + candidate, ref, tag)
+    finally:
+        run("docker", "rm", ref)
+    with patch.object(stack, "checkout", return_value=candidate):
+        maintenance.upgrade(candidate, image_id(tag), data["REVISION"])
+    assert stack.container("db") == db
+    assert stack.verify_live()["REVISION"] == candidate
+    folder = maintenance.snapshot(stack.verify_live(), resume=False)
+    stack.sql("UPDATE editorreceipt SET responsebody='failed'", "timesheet")
+    # Exercise the post-switch failure path without waiting for a real migration error.
+    with patch.object(stack, "ready", side_effect=SystemExit("forced readiness failure")):
+        try:
+            stack.activate(data)
+        except SystemExit as exc:
+            assert str(exc) == "forced readiness failure"
+        else:
+            raise AssertionError("Unsafe activation")
+    assert not stack.compose("ps", "-q", "backend")
+    # The stopped failed container uses the original test image, so the saved candidate can be pruned.
+    run("docker", "image", "rm", tag)
+    saved = (folder / "SHA256SUMS").read_text()
+    (folder / "SHA256SUMS").write_text("damaged")
+    try:
+        maintenance.restore(folder, "timesheet_restore_invalid")
+    except SystemExit as exc:
+        assert "checksum" in str(exc)
+    else:
+        raise AssertionError("Corrupt bundle accepted")
+    (folder / "SHA256SUMS").write_text(saved)
+    target = "timesheet_restore_test"
+    maintenance.restore(folder, target)
+    assert stack.sql("SELECT responsebody FROM editorreceipt", target) == "original"
+    assert stack.sql("SELECT responsebody FROM editorreceipt", "timesheet") == "failed"
+    assert mobile("dan@haywood-associates.co.uk", 200) == owner
+    second = maintenance.snapshot(stack.verify_live(), resume=True)
+    assert maintenance.verify_bundle(second)["DATABASE"] == target
+    print("Verified bootstrap, private reads, failed activation, restore and subsequent backup.")
+
+
+def main(tag, revision, root):
+    stack.ROOT = root
+    stack.PROJECT = stack.VOLUME = "timesheet-test-" + secrets.token_hex(6)
+    stack.BACKUPS = root / "backups"
+    verify_image(tag, revision)
+    (root / "secrets").mkdir(mode=0o700)
+    for name in ("owner", "admin", "database"):
+        path = root / "secrets" / name
+        path.write_text(secrets.token_hex(24))
+        path.chmod(0o444)
+    for name in ("compose.yaml", "bootstrap.sh"):
+        shutil.copy(HERE / name, root)
+    run("docker", "pull", "postgres:16")
+    data = dict(PG_IMAGE="postgres:16", PG_ID=image_id("postgres:16"), APP_IMAGE=tag, APP_ID=image_id(tag),
+                REVISION=revision, VOLUME=stack.VOLUME, IDENTITY=secrets.token_hex(16),
+                ORIGIN="https://mini.example.ts.net", DATABASE="timesheet")
+    stack.write_settings(data)
+    run("docker", "volume", "create", "--label", "timesheet.identity=" + data["IDENTITY"], stack.VOLUME)
+    try:
+        exercise(data)
+    finally:
+        stack.compose("down")
+        run("docker", "volume", "rm", stack.VOLUME)
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        sys.exit("Enable Python assertions")
+    with tempfile.TemporaryDirectory() as tmp:
+        main(sys.argv[1], sys.argv[2], Path(tmp).resolve())

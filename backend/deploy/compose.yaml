@@ -1,0 +1,50 @@
+name: timesheet
+services:
+  db:
+    image: ${PG_IMAGE:?}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./bootstrap.sh:/docker-entrypoint-initdb.d/10-timesheet.sh:ro
+    secrets: [admin, database]
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$(cat /run/secrets/database) psql -XAtqw -h 127.0.0.1 -U timesheet -d timesheet -c 'SELECT 1' | grep -qx 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  backend:
+    image: ${APP_IMAGE:?}
+    pull_policy: never
+    network_mode: host
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: production
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SERVER_ADDRESS: 127.0.0.1
+      SERVER_PORT: "8080"
+      TIMESHEET_SERVE_ORIGIN: ${ORIGIN:?}
+      TIMESHEET_PG_DATABASE: ${DATABASE:?}
+    secrets:
+      - source: owner
+        target: timesheet.password
+      - source: database
+        target: spring.datasource.password
+volumes:
+  data:
+    external: true
+    name: ${VOLUME:?}
+secrets:
+  admin:
+    file: ./secrets/admin
+  database:
+    file: ./secrets/database
+  owner:
+    file: ./secrets/owner
