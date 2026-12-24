@@ -21,6 +21,7 @@ internal interface IdentityDao {
     @Query("SELECT id FROM week_owners UNION SELECT owner FROM server_references")
     suspend fun ownerIds(): List<String>
 
+    @Update suspend fun update(reference: ServerReference)
     @Insert suspend fun insert(owner: WeekOwner)
     @Insert suspend fun insert(references: List<ServerReference>)
     @Query("SELECT * FROM week_owners") suspend fun owners(): List<WeekOwner>
