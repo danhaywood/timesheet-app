@@ -3,6 +3,7 @@ package com.danhaywood.timesheetapp
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -36,25 +37,40 @@ internal class TimelineGestures(
     var handover by mutableStateOf<Handover?>(null)
     val sharedHandles = mutableMapOf<Handover, Rect>()
 
-    var choices by mutableStateOf<List<TimeRange>>(emptyList())
+    val lanes by derivedStateOf {
+        bookingLanes(day.entries.map { it.booking() } + day.context.hidden.mapNotNull { it.booking() })
+    }
 
-    fun tap(slot: Int, axis: TimeAxis, y: Float, radius: Float) {
-        val entry = day.entries.firstOrNull { slot in it.start until it.end }
-        if (radius > 0f) {
-            val options = (GridHours.start until GridHours.end step GridHours.interval)
-                .filter { axis.y(it) < y + radius && axis.y(it + GridHours.interval) > y - radius }
-                .map { minute ->
-                    val match = day.entries.firstOrNull { minute in it.start until it.end }
-                    if (match == null) TimeRange(minute, minute + GridHours.interval)
-                    else TimeRange(match.start, match.end)
-                }.distinct()
-            if (options.size > 1) {
-                dismiss(keepRange = true)
-                choices = options
-                return
-            }
+    data class Choice(val range: TimeRange, val entry: Allocation? = null)
+    var choices by mutableStateOf<List<Choice>>(emptyList())
+    var boundaryOptions by mutableStateOf<List<Handover>>(emptyList())
+    var chosenBoundary by mutableStateOf<Handover?>(null)
+
+    fun hits(slot: Int, axis: TimeAxis, y: Float, radius: Float, x: Float, width: Int, strip: Int,
+        touch: Float): List<Choice> {
+        val options = day.entries.filter { entry ->
+            val place = lanes.getValue(entry.id.toString())
+            if (place.overlaps) {
+                place.hit(x, y, width, strip, axis.y(entry.start), axis.y(entry.end), touch)
+            } else axis.y(entry.start) < y + radius && axis.y(entry.end) > y - radius ||
+                slot in entry.start until entry.end
+        }.map { Choice(TimeRange(it.start, it.end), it) }
+        val free = (GridHours.start until GridHours.end step GridHours.interval).filter { minute ->
+            (minute == slot || radius > 0 && axis.y(minute) < y + radius &&
+                axis.y(minute + GridHours.interval) > y - radius) &&
+                day.entries.none { minute in it.start until it.end } && minute >= day.context.firstFree
+        }.map { Choice(TimeRange(it, it + GridHours.interval)) }
+        return (options + free).sortedWith(compareBy({ it.range.start }, { it.entry?.id.toString() }))
+    }
+
+    fun tap(slot: Int, options: List<Choice>) {
+        if (options.size > 1) {
+            dismiss(keepRange = true)
+            choices = options
+        } else {
+            val entry = options.singleOrNull()?.entry
+            if (entry == null) tapSlot(slot) else edit(entry)
         }
-        if (entry == null) tapSlot(slot) else edit(entry)
     }
 
     fun tapSlot(slot: Int) {
@@ -88,6 +104,10 @@ internal class TimelineGestures(
         }
     }
 
+    fun boundaries(entry: Allocation) = neighbours(entry).groupBy { it.at }.values.map { group ->
+        group.firstOrNull { it == chosenBoundary } ?: group.first()
+    }
+
     var origin = Offset.Zero
     var lane = Rect.Zero
     val projects = mutableMapOf<Project, Rect>()
@@ -105,6 +125,8 @@ internal class TimelineGestures(
             range = null
         }
         choices = emptyList()
+        boundaryOptions = emptyList()
+        chosenBoundary = null
         handover = null
         sharedHandles.clear()
         moving = false
@@ -290,14 +312,29 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                     viewConfiguration.doubleTapMinTimeMillis..viewConfiguration.doubleTapTimeoutMillis
             if (!secondTap) first?.assignIfCurrent(gestures)
             val shared = gestures.selected?.let { entry ->
-                gestures.neighbours(entry).firstOrNull { gestures.sharedHandles[it]?.contains(start) == true }
+                gestures.boundaries(entry).firstOrNull { gestures.sharedHandles[it]?.contains(start) == true }
             }
             val handle = gestures.selected?.let {
                 gestures.handles.entries.firstOrNull { start in it.value }?.key
             }
             val slot = axis.slotAt(start.y - lane.top, scroll.value)
-            val entry = if (handle != null) gestures.selected else gestures.day.entries.find {
-                start in lane && slot != null && slot >= it.start && slot < it.end
+            if (shared != null) {
+                val pairs = gestures.neighbours(gestures.selected!!).filter { it.at == shared.at }
+                if (pairs.size > 1 && gestures.chosenBoundary !in pairs) {
+                    gestures.boundaryOptions = pairs
+                    return@awaitEachGesture
+                }
+            }
+            val options = if (start in lane && slot != null)
+                gestures.hits(slot, axis, start.y - lane.top + scroll.value, choiceRadius,
+                    start.x - lane.left, (lane.width - 8.dp.toPx()).toInt(), 10.dp.roundToPx(), 48.dp.toPx())
+            else emptyList()
+            // Expanded tap targets must never start a drag from an adjacent empty slot.
+            val entry = if (handle != null) gestures.selected else options.mapNotNull { it.entry }.find {
+                slot != null && slot in it.start until it.end &&
+                    gestures.lanes.getValue(it.id.toString()).hit(start.x - lane.left,
+                        start.y - lane.top + scroll.value, (lane.width - 8.dp.toPx()).toInt(),
+                        10.dp.roundToPx(), axis.y(it.start), axis.y(it.end), 0f)
             }
             val slop = viewConfiguration.touchSlop
             var change = down
@@ -347,7 +384,7 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                         val next = nextChange(down.id) ?: return@awaitEachGesture
                         if ((next.position - down.position).getDistance() > slop) return@awaitEachGesture
                         if (!next.pressed) {
-                            gestures.tap(slot, axis, start.y - lane.top + scroll.value, choiceRadius)
+                            gestures.tap(slot, options)
                             next.consume()
                             return@awaitEachGesture
                         }
@@ -359,7 +396,7 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
                         val next = nextChange(down.id) ?: break
                         if ((next.position - down.position).getDistance() > slop) break
                         if (!next.pressed) {
-                            gestures.tap(entry.start, axis, start.y - lane.top + scroll.value, choiceRadius)
+                            gestures.tap(entry.start, options)
                             next.consume()
                             break
                         }

@@ -174,7 +174,10 @@ The user SHALL be able to expose distinct start and end handles by holding and r
 ### Requirement: Preview and validate time edits
 Drag creation, moves, independent resizes and shared boundary changes SHALL preview the candidate times before release and commit only valid placements on release.
 Each allocation SHALL start and end on quarter-hour boundaries within 05:00–24:00 and last at least 15 minutes.
-Allocations MAY share an endpoint but SHALL NOT overlap.
+Allocations MAY share an endpoint and retain existing intersections.
+Every manual change SHALL preserve or decrease the intersection duration of each unordered pair of UUIDs across the whole day, counting missing pairs as zero.
+The same rule SHALL govern previews and saves for creation, selection, movement, independent resizing, shared boundaries and editor changes.
+Free slots and bounded gaps SHALL account for the union of work in all lanes and protected early work.
 An invalid candidate SHALL show a reason and leave all committed entries unchanged on release.
 
 #### Scenario: Preview a snapped endpoint
@@ -197,6 +200,29 @@ An invalid candidate SHALL show a reason and leave all committed entries unchang
 #### Scenario: Abandon a drag
 - **WHEN** a gesture is cancelled or released outside the timeline lane
 - **THEN** the preview disappears without creating, deleting or changing any entry
+
+#### Scenario: Correct in stages
+
+- **WHEN** a user edits notes on an activity overlapping another by 30 minutes, then shortens the overlap to 15 minutes and finally removes it
+- **THEN** each change can be saved and the warning clears only once the clash is gone
+- **AND** deleting either affected booking also resolves that pair
+
+#### Scenario: Reject a transferred clash
+
+- **WHEN** moving an activity eliminates 30 minutes of overlap but creates 15 minutes with another UUID
+- **THEN** preview explains the new conflict and release leaves the day unchanged
+
+#### Scenario: Check both sides of a boundary
+
+- **WHEN** A ends and B starts at 11:00 and C spans 11:00–11:15 alongside B
+- **THEN** the shared control identifies the intended pair before applying any change
+- **AND** moving the A and B boundary to 11:15 fails atomically because A would intersect C
+
+#### Scenario: Find real empty space
+
+- **WHEN** a 09:00–12:00 booking contains 10:00–11:00 and the next booking starts at 13:00
+- **THEN** 11:15 is occupied for creation and range assignment
+- **AND** Fill gap at 12:15 offers exactly 12:00–13:00
 
 ### Requirement: Edit details and delete an allocation
 
@@ -449,8 +475,8 @@ Hour labels SHALL remain legible without overlapping and the right-hand palette 
 ### Requirement: Adjust allocation endpoints in the editor
 
 The editor SHALL provide a two-handle slider with live start, end and duration and independent labelled quarter-hour controls for both endpoints usable with TalkBack.
-The lower limit SHALL be the previous end or, if absent, two hours before the original start.
-The upper limit SHALL be the next start or, if absent, two hours after the original end.
+The lower limit SHALL be the latest end at or before the original start or, if absent, two hours before the original start.
+The upper limit SHALL be the earliest start at or after the original end or, if absent, two hours after the original end.
 Limits SHALL remain fixed during the edit and clamp to 05:00–24:00.
 Each endpoint SHALL snap to 15 minutes, leave at least 15 minutes between endpoints and allow touching a neighbour without modifying it.
 The editor SHALL retain the draft across activity recreation and recheck conflicts on save.
@@ -482,6 +508,12 @@ The editor SHALL retain the draft across activity recreation and recheck conflic
 #### Scenario: Detect a new conflict
 - **WHEN** another committed edit occupies part of a proposed extension before Save
 - **THEN** the app explains the conflict, preserves the newer work and offers a refreshed view without applying any draft field
+
+#### Scenario: Edit inside an existing clash
+
+- **WHEN** a 10:00–11:00 booking overlaps 09:00–10:30
+- **THEN** the original 10:00 start remains available and a change to 10:15 can be saved
+- **AND** changing the start to 09:45 cannot be committed
 
 ### Requirement: Redo undone edits in the displayed day
 
@@ -589,3 +621,43 @@ Changing the draft project SHALL preserve the draft times and notes and require 
 - **WHEN** a project code exceeds the field or menu width at enlarged text sizes
 - **THEN** the code wraps without truncation and every option remains reachable
 - **AND** the user can reach the time controls, description and editor actions with the keyboard open
+
+### Requirement: Place concurrent bookings in stable lanes
+
+Both sources SHALL group timed activities by connected positive intersections on the complete date.
+Each activity SHALL retain its lane and true time span throughout the group, independent of zoom, scrolling and input order.
+The main lane SHALL take compatible ANDROID bookings first, then other origins, with earlier start and then ascending UUID breaking ties within each tier.
+Remaining activities SHALL reuse the first free secondary lane in start and UUID order.
+Isolated activities SHALL occupy full width.
+Local SHALL retain the project palette and render secondary activities as narrow project-coloured bars alongside the main card.
+
+#### Scenario: Prefer capture origin after correction
+
+- **WHEN** WEB spans 09:00–10:30 and an ANDROID booking corrected on the web spans 10:00–11:00
+- **THEN** the Android booking occupies the main lane and the WEB bar spans the entire 90 minutes
+- **AND** reloading in reverse order or zooming into 09:30 preserves both lanes
+
+#### Scenario: Reuse a secondary lane
+
+- **WHEN** an ANDROID booking contains two touching shorter WEB bookings followed by an isolated IMPORT booking starting at the Android end
+- **THEN** the shorter bookings share one secondary lane and the isolated booking is full width
+
+#### Scenario: Distinguish three simultaneous bookings
+
+- **WHEN** two ANDROID bookings and one WEB booking have identical times
+- **THEN** the lower Android UUID takes the main lane and both other activities remain separately visible
+- **AND** an earlier Android start takes priority over UUID when the starts differ
+
+### Requirement: Reach each affected activity
+
+Local SHALL mark overlaps with a non-colour visual and spoken indication distinct from pending work.
+Selection SHALL provide at least 48 dp touch targets and offer an accessible chooser when several targets match.
+An accessible list SHALL expose every affected booking even at minimum zoom.
+The app SHALL open the chosen editable UUID in the existing editor and preserve all other bookings.
+
+#### Scenario: Resolve an ambiguous touch
+
+- **WHEN** a tap near a narrow bar could select two bookings with the same project and times
+- **THEN** the chooser gives each a distinguishable label with full times, project code and origin
+- **AND** TalkBack can select the secondary activity without starting a drag or opening the main activity
+- **AND** dismissing the chooser changes neither work nor history

@@ -85,6 +85,7 @@ internal fun DailyTimeline(
         if (scroll.isScrollInProgress) gestures.dismiss(keepRange = true)
     }
     if (gestures.choices.isNotEmpty() && editable) TimeChoices(gestures)
+    if (gestures.boundaryOptions.isNotEmpty() && editable) BoundaryChoices(gestures)
     day.editor?.let { AllocationEditor(it, day, screen) }
     LaunchedEffect(day, day.deleted) {
         if (day.deleted) {
@@ -123,25 +124,19 @@ internal fun DailyTimeline(
 @Composable
 private fun TimeChoices(gestures: TimelineGestures) {
     fun close() { gestures.choices = emptyList() }
-    AlertDialog(
-        onDismissRequest = ::close,
-        title = { Text("Choose a time") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                for (range in gestures.choices) {
-                    val entry = gestures.day.entries.find { it.start == range.start }
-                    TextButton(onClick = {
-                        close()
-                        if (entry == null) gestures.tapSlot(range.start) else gestures.edit(entry)
-                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(range.label + " · " + (entry?.project?.let(gestures.day::label) ?: "Free"),
-                            Modifier.fillMaxWidth())
-                    }
-                }
+    ChoiceDialog("Choose a time", ::close) {
+        gestures.choices.forEachIndexed { i, (range, entry) ->
+            TextButton(onClick = {
+                close()
+                if (entry == null) gestures.tapSlot(range.start) else gestures.edit(entry)
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                val label = range.label + " · " + (entry?.project?.let(gestures.day::label) ?: "Free")
+                val clash = entry != null && gestures.lanes[entry.id.toString()]?.overlaps == true
+                Text(if (clash) "${i+1}. $label · ${entry?.origin} · ${entry?.description.orEmpty()}" else label,
+                    Modifier.fillMaxWidth())
             }
-        },
-        confirmButton = { TextButton(onClick = ::close) { Text("Cancel") } }
-    )
+        }
+    }
 }
 
 @Composable
@@ -187,6 +182,7 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
                 modifier.background(colors.surfaceContainerHigh, RoundedCornerShape(14.dp)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                OverlapButton(gestures, screen)
                 val smaller = Zoom.smaller(zoom.factor)
                 val larger = Zoom.larger(zoom.factor)
                 HeaderHint("Zoom out") {
@@ -420,13 +416,14 @@ private fun TimeGrid(axis: TimeAxis, scroll: ScrollState, gestures: TimelineGest
             gestures.day.entries.forEach { entry ->
                 val top = axis.y(entry.start)
                 val height = with(LocalDensity.current) { (axis.y(entry.end) - top).toDp() }
-                AllocationCard(entry, height, gestures, Modifier.offset { IntOffset(0, top) }
-                    .padding(start = gutter, end = 8.dp))
+                val lane = gestures.lanes.getValue(entry.id.toString())
+                AllocationCard(entry, height, gestures, lane, Modifier.offset { IntOffset(0, top) }
+                    .padding(start = gutter, end = 8.dp).bookingColumn(lane, local = true))
             }
             gestures.selected?.takeIf { !gestures.moving && it in gestures.day.entries }?.let { entry ->
                 ResizeHandle(gestures, DragPart.Start, axis.y(entry.start), gutter, Modifier.align(Alignment.TopStart))
                 ResizeHandle(gestures, DragPart.End, axis.y(entry.end), 8.dp, Modifier.align(Alignment.TopEnd))
-                gestures.neighbours(entry).forEach { pair ->
+                gestures.boundaries(entry).forEach { pair ->
                     val height = minOf(40.dp, with(densityScope) { (axis.slotPx * 0.8f).toDp() })
                     Box(Modifier.align(Alignment.TopCenter).padding(start = gutter)
                         .offset { IntOffset(0, axis.y(pair.at) - height.roundToPx() / 2) }
@@ -473,7 +470,7 @@ private fun ResizeHandle(
 }
 
 @Composable
-private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGestures, modifier: Modifier) {
+private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGestures, lane: BookingLane, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val numbers = entry.links.joinToString(", ") { gestures.day.book.tickets.getValue(it.ticketId).number }
     val held = gestures.moving && gestures.selected == entry
@@ -484,7 +481,8 @@ private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGest
     val twoLines = height >= with(LocalDensity.current) { 50.sp.toDp() + 10.dp }
     Row(
         modifier.fillMaxWidth().height(height).clearAndSetSemantics {
-            contentDescription = listOf(gestures.day.label(entry.project), entry.timeRange, entry.description, numbers)
+            contentDescription = listOf(gestures.day.label(entry.project), entry.timeRange, entry.description, numbers,
+                if (lane.overlaps) "Overlap, ${entry.origin}" else "")
                 .filter { it.isNotEmpty() }.joinToString(", ")
             if (gestures.editable) {
                 onClick("Edit") { gestures.edit(entry); true }
@@ -494,6 +492,10 @@ private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGest
             .then(if (tiny) Modifier.border(1.dp, colors.outline, RoundedCornerShape(5.dp)) else Modifier)
             .background(if (held) colors.primary else lerp(colors.surface, ink, 0.16f))
     ) {
+        if (lane.index > 0) {
+            Spacer(Modifier.fillMaxSize().padding(horizontal = 1.dp).background(ink))
+            return@Row
+        }
         Spacer(Modifier.fillMaxHeight().width(4.dp).background(ink))
         if (tiny) return@Row
         Column(
@@ -503,7 +505,7 @@ private fun AllocationCard(entry: Allocation, height: Dp, gestures: TimelineGest
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val showTime = maxWidth >= with(LocalDensity.current) { 150.sp.toDp() }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(gestures.day.label(entry.project), color = foreground, fontSize = 13.sp, lineHeight = 16.sp,
+                    Text((if (lane.overlaps) "⚠ " else "") + gestures.day.label(entry.project), color = foreground, fontSize = 13.sp, lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold, maxLines = 1)
                     if (showTime) {
                         Spacer(Modifier.weight(1f))

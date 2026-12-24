@@ -144,6 +144,81 @@ class ConnectionDialogTest {
         compose.onNodeWithText("Read-only").assertIsDisplayed()
     }
 
+    private fun zoomOut() {
+        compose.onNodeWithContentDescription("Timeline zoom")
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(0.25f) }
+        compose.waitForIdle()
+    }
+
+    @Test fun correctOverlaps() {
+        connect(font = 1.35f)
+        val project = screen.day!!.activeProjects.first()
+        val capture = AllocationRow(UUID.randomUUID().toString(), project.id.toString(), sunday.toString(),
+            540, 570, "Capture")
+        val web = capture.copy(id = UUID.randomUUID().toString(), end = 600, description = "Correction",
+            origin = ActivityOrigin.WEB)
+        runBlocking {
+            db.timesheet().insert(capture)
+            db.timesheet().insert(web)
+        }
+        compose.waitUntil(5000) { screen.day!!.entries.size == 2 }
+        zoomOut()
+        val warning = compose.onNodeWithContentDescription("Overlapping activities (2)")
+        warning.assertIsDisplayed()
+        val secondary = compose.onNodeWithContentDescription("Correction, Overlap, WEB", substring = true)
+        val primary = compose.onNodeWithContentDescription("Capture, Overlap, ANDROID", substring = true)
+        assertTrue(secondary.fetchSemanticsNode().boundsInRoot.width < primary.fetchSemanticsNode().boundsInRoot.width)
+        secondary.performTouchInput { click(center) }
+        compose.onNodeWithText("Choose a time").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        assertNull(screen.day!!.editor)
+        repeat(2) { step ->
+            warning.performClick()
+            compose.onNodeWithText("WEB · Correction", substring = true).performScrollTo().performClick()
+            compose.onNodeWithTag("description").assertTextContains("Correction")
+            compose.onNodeWithContentDescription("Start 15 minutes later").performScrollTo().performClick()
+            compose.onNodeWithText("Save").performClick()
+            compose.waitUntil(5000) {
+                screen.editable && screen.day!!.entries.single { it.id.toString() == web.id }.start == 555 + step * 15
+            }
+        }
+        warning.assertDoesNotExist()
+        assertNotNull(runBlocking { db.pending().head() })
+        compose.onNodeWithContentDescription("Undo").performClick()
+        compose.waitUntil(5000) { screen.editable && screen.day!!.canRedo }
+        warning.assertIsDisplayed()
+        compose.onNodeWithContentDescription("Redo").performClick()
+        compose.waitUntil(5000) { screen.editable && !screen.day!!.canRedo }
+        warning.assertDoesNotExist()
+    }
+
+    @Test fun inspectConcurrentLanes() {
+        runBlocking { ConnectionFile(file).write(Binding(origin, "00000000-0000-0000-0000-000000000001")) }
+        val response = runner.context.assets.open("mobile.response.json").bufferedReader().use { it.readText() }
+            .replace("\"startSecond\":39600", "\"startSecond\":36000")
+            .replace("\"startSecond\":85500", "\"startSecond\":36000")
+        start { MobileReply(200, response.toByteArray()) }
+        compose.runOnIdle { screen.select(sunday) }
+        compose.waitUntil(5000) { screen.editable }
+        zoomOut()
+        val before = screen.viewport!!.scroll.value
+        openWeek()
+        val cards = listOf("Design", "Build", "Done").map {
+            compose.onNodeWithContentDescription(", $it,", substring = true).fetchSemanticsNode().boundsInRoot
+        }.sortedBy { it.left }
+        assertTrue(cards.all { it.width > 0 && kotlin.math.abs(it.width - cards.first().width) <= 1f })
+        assertTrue(cards.zipWithNext().all { (a,b) -> a.right <= b.left })
+        compose.onNodeWithContentDescription("Overlapping activities (3)").performClick()
+        compose.onNodeWithText("TDA2", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("Build").assertIsDisplayed()
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithContentDescription("Server, switch to Local").performClick()
+        assertEquals(before, screen.viewport!!.scroll.value)
+        assertTrue(screen.day!!.entries.isEmpty())
+        assertNull(runBlocking { db.pending().head() })
+    }
+
     @Test fun compareWithoutChangingLocalWork() {
         connect()
         compose.runOnIdle {

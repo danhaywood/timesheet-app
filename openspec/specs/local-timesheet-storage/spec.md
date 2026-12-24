@@ -55,6 +55,9 @@ Changes of device zone or daylight-saving offset SHALL preserve recorded dates a
 ### Requirement: Save a complete edit atomically
 Every successful creation, range assignment, gap fill, move, resize, shared adjustment, detail change, immediate deletion and individual Undo or Redo step SHALL be committed locally as one transaction.
 The app SHALL validate the resulting day against current stored data, preserve identities of surviving entries and reject stale or invalid changes.
+Reading a stored day SHALL accept individually valid overlapping bookings with distinct UUIDs and preserve their origins, revisions, tickets and recorded times.
+Manual writes SHALL recheck each pair against the current complete day and reject new or increased intersections, including with protected off-grid records.
+Only Undo and Redo of retained committed states for the current history SHALL restore a prior clash through local editing.
 A process interruption SHALL leave either the old or new complete day.
 
 #### Scenario: Move a shared boundary successfully
@@ -91,6 +94,23 @@ A process interruption SHALL leave either the old or new complete day.
 #### Scenario: Refresh after a conflicting write
 - **WHEN** another writer changes the day before Redo can commit
 - **THEN** the app preserves the newer work, refreshes the displayed day and clears incompatible history
+
+#### Scenario: Reopen a replicated day
+
+- **WHEN** a stored WEB booking from 04:45–05:30 overlaps an ANDROID booking from 05:00–06:00
+- **THEN** loading the day exposes the clash without creating pending work
+- **AND** correcting the visible start to 05:15 and restarting retains both UUIDs and origins, the original WEB interval and the reduced overlap
+
+#### Scenario: Restore a committed correction
+
+- **WHEN** the user resolves an overlap, undoes the fix and redoes it
+- **THEN** the original intersection and its warning return on Undo and clear on Redo
+- **AND** ticket links, origin and pending changes follow the corresponding committed states
+
+#### Scenario: Reject an invalid transaction
+
+- **WHEN** a stale draft or a direct save would increase a pair intersection while changing tickets
+- **THEN** the transaction leaves the stored day, tickets, history and pending operations intact
 
 ### Requirement: Communicate storage outcomes
 The app SHALL distinguish loading, saving, saved and failed states and SHALL acknowledge a save only after commit.

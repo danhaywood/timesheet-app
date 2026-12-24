@@ -130,6 +130,39 @@ class WeekStorageTest {
         }
     }
 
+    @Test fun correctAcrossGridEdge() = runBlocking {
+        val week = fixture()
+        seed(week)
+        val base = week.days.last().entries.single { it.start == 600 }
+        val early = base.copy(id = UUID.randomUUID().toString(), start = 285, end = 330)
+        val capture = base.copy(id = UUID.randomUUID().toString(), start = 300, end = 360,
+            origin = ActivityOrigin.ANDROID)
+        open { db ->
+            db.timesheet().insert(early)
+            db.timesheet().insert(capture)
+            val store = RoomDayStore(db)
+            val before = store.observe(date).first()
+            assertNull(db.pending().head())
+            val changed = listOf(before.entries.first().copy(start = 315)) + before.entries.drop(1)
+            store.save(before, changed)
+            val edited = store.observe(date).first()
+            val pending = db.pending().head()!!
+            assertTrue(runCatching { store.save(edited, before.entries) }.isFailure)
+            assertTrue(runCatching { store.save(before, emptyList()) }.isFailure)
+            assertEquals(pending, db.pending().head())
+            store.restore(edited, before.entries)
+            assertNull(db.pending().head())
+            store.restore(before, changed)
+            assertEquals(pending.replacement, db.pending().head()!!.replacement)
+        }
+        open { db ->
+            val day = RoomDayStore(db).observe(date).first()
+            assertTrue(early in day.context.hidden)
+            assertEquals(capture.copy(start = 315), db.timesheet().entries(date.toString()).single { it.id == capture.id })
+            assertEquals(315, day.entries.first().start)
+        }
+    }
+
     @Test fun rollbackThenResize() = runBlocking {
         seed(fixture())
         open { db ->

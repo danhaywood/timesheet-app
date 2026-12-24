@@ -29,7 +29,7 @@ internal data class AllocationRow(
 
 @Dao
 internal interface TimesheetDao {
-    @Query("SELECT * FROM allocations WHERE date = :date ORDER BY start")
+    @Query("SELECT * FROM allocations WHERE date = :date ORDER BY start, id")
     suspend fun entries(date: String): List<AllocationRow>
 
     @Query("""
@@ -186,7 +186,6 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             Allocation(byId.getValue(it.projectId), it.start, it.end, it.description, UUID.fromString(it.id),
                 it.ticketNumbers.readNumbers().map { number -> TicketLink(byNumber.getValue(number).id) }.toSet(), it.nullNotes, it.origin)
         }
-        check(entries.all { it.start >= context.firstFree })
         check(validationProblem(entries) == null && entries.all(book::accepts))
         return DaySnapshot(date, projects, entries, clients, book, context)
     }
@@ -211,7 +210,8 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             // A retry can follow a successful transaction whose acknowledgement was lost.
             if (current.confirms(before, next, changes)) return@withTransaction
             check(current.sameRecords(before)) { "Day has changed" }
-            require(next.all { it.start >= current.context.firstFree })
+            require(next.none { entry -> current.context.hidden.any { it.id == entry.id.toString() } })
+            if (!restoring) require(clashProblem(current.entries, next, current.context) == null)
             require(validationProblem(next) == null && next.all { it.project in current.projects })
             val date = before.date.toString()
             val original = current.entries.associateBy { it.id }
