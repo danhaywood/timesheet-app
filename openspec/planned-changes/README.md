@@ -126,7 +126,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **24d.1** [Establish a clean baseline and replicate the full catalogue](sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
   - **24d.1a** [Require first-launch setup and save the catalogue baseline](../changes/archive/2026-12-24-bootstrap-android-catalogue/proposal.md) (completed 2026-12-24)
   - **24d.1b** [Refresh the full catalogue manually while preserving offline edits](../changes/archive/2026-12-24-refresh-android-catalogue/proposal.md) (completed 2026-12-24)
-  - **24d.1c** [Define authenticated catalogue writes and dataset identity](sync-android-edits/proposal.md#24d1c-catalogue-writes-and-dataset-identity) on `backend` with the shared contract
+  - **24d.1c** [Define authenticated catalogue writes and dataset identity](../changes/enable-mobile-catalogue-writes/proposal.md) (active proposal on `backend` with the shared contract)
   - **24d.1d** [Synchronise catalogue edits in both directions and verify convergence](sync-android-edits/proposal.md#24d1d-bidirectional-catalogue-sync) on `frontend` with shared reconciliation rules
 - **24d.2** [Synchronise activities and merge concurrent edits](sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits)
 - **24e** [Run background sync and recover interrupted work](resolve-sync-conflicts/proposal.md)
