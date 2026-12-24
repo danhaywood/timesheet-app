@@ -33,7 +33,10 @@ internal fun PreviewStatus(preview: WeekPreview, date: LocalDate) {
 
 @Composable
 internal fun ServerCards(axis: TimeAxis, entries: List<ServerActivity>) {
-    val scheduled = remember(entries) { entries.filter { it.onGrid }.sortedBy { it.row.start } }
+    val scheduled = remember(entries) {
+        entries.filter { it.onGrid }.sortedWith(compareBy({ it.row.start }, { it.row.id }))
+    }
+    val lanes = remember(entries) { bookingLanes(entries.mapNotNull { it.row.booking() }) }
     var selection by remember(entries) { mutableStateOf(emptyList<ServerActivity>()) }
     if (selection.isNotEmpty()) ActivityDetails(selection) { selection = emptyList() }
     val density = LocalDensity.current
@@ -41,26 +44,31 @@ internal fun ServerCards(axis: TimeAxis, entries: List<ServerActivity>) {
         detectTapGestures(onTap = { point ->
             val radius = if (axis.slotPx < 24.dp.toPx()) 24.dp.toPx() else 0f
             selection = scheduled.filter {
-                axis.y(it.row.start) <= point.y + radius && axis.y(it.row.end) > point.y - radius
+                val lane = lanes.getValue(it.row.id)
+                if (lane.overlaps) lane.hit(point.x, point.y, size.width, null,
+                    axis.y(it.row.start), axis.y(it.row.end), 48.dp.toPx())
+                else axis.y(it.row.start) <= point.y + radius && axis.y(it.row.end) > point.y - radius
             }
         })
     }) {
         for (activity in scheduled) {
             val row = activity.row
+            val lane = lanes.getValue(row.id)
             val top = axis.y(row.start)
             val height = with(density) { (axis.y(row.end) - top).toDp() }
             val ink = Color(activity.project.argb)
             val colors = MaterialTheme.colorScheme
-            Row(Modifier.offset { IntOffset(0, top) }.fillMaxWidth().height(height)
+            Row(Modifier.offset { IntOffset(0, top) }.bookingColumn(lane, local = false).fillMaxWidth().height(height)
                 .clearAndSetSemantics {
-                    contentDescription = listOf(activity.title, row.description, activity.tickets)
+                    contentDescription = listOf(activity.title, row.description, activity.tickets,
+                        if (lane.overlaps) "Overlap, ${row.origin}" else "")
                         .filter(String::isNotBlank).joinToString(", ")
                     onClick("Inspect activity") { selection = listOf(activity); true }
                 }.padding(vertical = 1.dp).background(lerp(colors.surface, ink, 0.18f), MaterialTheme.shapes.small)) {
                 Spacer(Modifier.width(4.dp).fillMaxHeight().background(ink))
                 if (height >= with(density) { 18.sp.toDp() }) {
                     Column(Modifier.padding(horizontal = 8.dp)) {
-                        Text(activity.title, style = MaterialTheme.typography.labelLarge,
+                        Text((if (lane.overlaps) "⚠ " else "") + activity.title, style = MaterialTheme.typography.labelLarge,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(row.description, style = MaterialTheme.typography.bodySmall,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -81,11 +89,12 @@ internal fun ActivityDetails(choices: List<ServerActivity>, close: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (activity == null) {
-                    choices.forEach { item ->
-                        TextButton(onClick = { selected = item }) { Text(item.title) }
+                    choices.forEachIndexed { i, item ->
+                        TextButton(onClick = { selected = item }) { Text("${i+1}. ${item.title} · ${item.row.origin}") }
                     }
                 } else {
                     Text(activity.title, style = MaterialTheme.typography.titleMedium)
+                    Text("Origin · ${activity.row.origin}")
                     Text(activity.row.description.ifBlank { "No notes" })
                     Text(if (activity.tickets.isEmpty()) "No tickets" else "Tickets · ${activity.tickets}")
                 }

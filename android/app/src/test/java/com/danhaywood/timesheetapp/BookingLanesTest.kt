@@ -29,6 +29,14 @@ class BookingLanesTest {
         assertEquals(4, lanes.values.toSet().size)
     }
 
+    @Test fun edgeTargetsStayInsideTheGrid() {
+        val lane = BookingLane(2,3)
+        for (x in 192 until 240) assertTrue(lane.hit(x.toFloat(), 25f, 240, 10, 20, 30, 48f))
+        assertFalse(lane.hit(191f, 25f, 240, 10, 20, 30, 48f))
+        assertFalse(lane.hit(215f, 25f, 240, 10, 20, 30, 0f))
+        assertTrue(lane.hit(235f, 25f, 240, 10, 20, 30, 0f))
+    }
+
     @Test fun widthsDependOnlyOnGroupAndAvailableSpace() {
         for (width in listOf(240, 480)) {
             val lane = BookingLane(1,3)

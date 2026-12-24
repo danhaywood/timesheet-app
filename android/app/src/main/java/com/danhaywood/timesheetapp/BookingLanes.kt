@@ -10,6 +10,19 @@ internal fun AllocationRow.booking() = if (unscheduledSeconds == null) Booking(i
 
 internal data class BookingLane(val index: Int, val count: Int) {
     val overlaps get() = count > 1
+
+    fun hit(x: Float, y: Float, width: Int, strip: Int?, top: Int, bottom: Int, touch: Float): Boolean {
+        val left = edge(index, width, strip)
+        val right = edge(index + 1, width, strip)
+        // Shift edge targets inward so the palette never steals their touch area.
+        val target = maxOf((right - left).toFloat(), touch)
+        val x0 = ((left + right - target) / 2).coerceIn(0f, (width - target).coerceAtLeast(0f))
+        val x1 = if (strip != null && index == 0) maxOf(x0 + target, right + touch / 2)
+            else x0 + target
+        val dy = (touch - (bottom - top)).coerceAtLeast(0f) / 2
+        return x >= x0 && x < x1 && y >= top - dy && y < bottom + dy
+    }
+
     // Pass a narrow strip width for Local, or omit it for equal Server columns.
     fun edge(boundary: Int, width: Int, strip: Int? = null): Int = when {
         boundary == 0 -> 0

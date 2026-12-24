@@ -31,6 +31,23 @@ class RetrospectiveUiTest {
         compose.setContent { TimesheetAppTheme { DailyTimeline(day = day) } }
     }
 
+    @Test fun holdingAnEmptySlotCannotMoveANearbyBooking() {
+        zoom(0.25f)
+        val meeting = day.entries.first()
+        val card = node(listOf(day.label(meeting.project), meeting.timeRange, meeting.description)
+            .filter { it.isNotEmpty() }.joinToString(", ")).fetchSemanticsNode().boundsInRoot
+        val free = Offset(card.center.x, card.top - card.height / 6)
+        compose.onRoot().performTouchInput {
+            down(free)
+            advanceEventTime(700)
+            moveTo(free - Offset(0f, card.height), 100)
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(SampleDay.entries, day.entries)
+        assertFalse(day.canUndo)
+    }
+
     @Test fun compressedTapOffersTimeOrderedChoicesWithoutChangingEntries() {
         zoom(0.25f)
         val centre = centre(node("Admin, 10:15–10:30, Email"))
