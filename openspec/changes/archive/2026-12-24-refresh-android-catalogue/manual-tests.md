@@ -3,8 +3,8 @@
 ## Setup
 
 Open `android/` in Android Studio with JDK 25 and use a disposable Medium Phone API 37 emulator.
-Follow the [Android workflow](../../../docs/android-agent-workflow.md) to build and install both debug APKs.
-Each method below creates private Room storage using [Dan's synthetic MyWeek](../../../contract/graphql/samples/mobile.response.json) for 14 December 2026.
+Follow the [Android workflow](../../../../docs/android-agent-workflow.md) to build and install both debug APKs.
+Each method below creates private Room storage using [Dan's synthetic MyWeek](../../../../contract/graphql/samples/mobile.response.json) for 14 December 2026.
 The test transport supplies the replies for `https://mini.example.ts.net` without contacting the mini.
 Run each method separately in Android Studio and pause at its assertions to inspect the result.
 For a visual walkthrough, set a breakpoint after a wait and suspend only the test thread.
@@ -26,7 +26,14 @@ SELECT sequence, operation, delivery, original, replacement FROM pending_edits O
 ```
 
 The API 37 UI tests ran at 135% text size.
-Spoken TalkBack output, physical-device behaviour and live backend responses remain *unverified*.
+Spoken TalkBack output remains *unverified*.
+
+## Live check on 24 December 2026
+
+The Pixel 6 Pro refreshed from the mini twice after an in-place upgrade.
+The first refresh added one record, updated one and deferred BA-M-ESTUIX because it was absent from the download.
+The second refresh added and updated nothing and reported the same deferral.
+Local showed zero pending edits before and after both refreshes.
 
 ## MT-1 — Download from Local and repeat after restart
 
