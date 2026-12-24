@@ -3,7 +3,7 @@
 You need SSH access and sudo on the mini.
 This guide assumes your SSH user already has JDK 21 and Maven installed through [SDKMAN](https://sdkman.io/) and active in Bash.
 You will build from a copy of this repository, run a single systemd service and reach it from your Mac and Pixel over private HTTPS.
-The mini builds the latest commit on GitHub’s `main` branch using your existing GitHub SSH credentials.
+The mini builds the latest commit on GitHub’s `main` branch using your existing GitHub HTTPS or SSH credentials.
 Make sure the intended release has been merged into `main` and pushed to GitHub before installing or upgrading.
 Allow outbound Internet access for Ubuntu packages, build dependencies and Tailscale.
 You will need a browser and permission to administer your Tailscale network (tailnet).
@@ -116,8 +116,12 @@ Keep this checkout dedicated to deployment.
 
 ```bash
 mkdir -p "$HOME/repos/github/danhaywood"
-git clone --branch main git@github.com:danhaywood/timesheet-app.git "$HOME/repos/github/danhaywood/timesheet-app"
+git clone --branch main https://github.com/danhaywood/timesheet-app.git "$HOME/repos/github/danhaywood/timesheet-app"
 ```
+
+For SSH, substitute `git@github.com:danhaywood/timesheet-app.git` or `ssh://git@github.com/danhaywood/timesheet-app.git` for the HTTPS URL.
+All three forms work with or without the final `.git`.
+Use your Git credential helper for HTTPS and keep credentials out of the URL.
 
 Check the repository and release before continuing.
 
@@ -129,7 +133,7 @@ git log -1 --oneline
 ls backend/deploy web/gradlew
 ```
 
-Expect `git@github.com:danhaywood/timesheet-app.git`, a clean `main...origin/main` and the intended release commit.
+Expect the HTTPS or SSH URL for `danhaywood/timesheet-app` on GitHub, a clean `main...origin/main` and the intended release commit.
 The listing should include `backup.sh`, `timesheet.service` and `gradlew`.
 If the release is missing, check what has been pushed to GitHub before continuing.
 
@@ -644,9 +648,19 @@ Keep the original environment intact for the cold backup and automatic rollback.
 
 Run as your SSH user from the deployment clone on `main`.
 For the first upgrade to this release, check that `git status -sb` shows a clean `main` tracking `origin/main` and run `git pull --ff-only` before launching the script.
-This loads the new confirmation prompt.
+This loads the new confirmation prompt and the HTTPS support.
+If the old script stops with “Expected the deployment clone on main tracking GitHub origin/main”, it stopped before pulling.
+Once the fix is on GitHub, keep your existing HTTPS remote and run these commands from the clean deployment clone.
+
+```bash
+cd "$HOME/repos/github/danhaywood/timesheet-app"
+git pull --ff-only && backend/deploy/upgrade.sh
+```
+
 If an older script pulls this release itself, activation stops before service shutdown with “Old upgrade prompt”.
 Review bindings and rerun the command without sudo to reuse the staged release.
+
+For subsequent upgrades the script pulls automatically.
 
 ```bash
 cd "$HOME/repos/github/danhaywood/timesheet-app"
@@ -794,6 +808,7 @@ Retain displaced files securely until the recovered bookings and any later edits
 
 | Symptom | Checks |
 | --- | --- |
+| Upgrade reports Branch, Upstream, Origin or Checkout | Compare the expected and actual values with [step 1](#clone-main-from-github-once). Check `git status -sb`, `git branch -vv` and `git remote get-url origin` on the mini. If only tracking is missing and `origin/main` exists, run `git branch --set-upstream-to=origin/main main`. |
 | Build stops or SSH drops | Check `free -h`, `df -h` and `sudo journalctl -k -g 'Out of memory'`. Reconnect and check the service and current release. For upgrades rerun [step 11](#11-upgrade-or-roll-back). For a first build resume [step 4](#4-build-and-stage-the-release). |
 | Service restart loop | Inspect `sudo journalctl -u timesheet.service -b -n 100 --no-pager`. Check Java 21, the release link, credential file and origin. After fixing the cause run `sudo systemctl reset-failed timesheet.service` and restart. |
 | Database appears empty | Stop writes. Check the production profile, data path, file size and any systemd overrides before creating new records. |

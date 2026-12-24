@@ -53,17 +53,35 @@ activate() {
     printf 'Running %s\nPrevious release: %s\nBackup: %s\n' "$next" "$old" "$snapshot"
 }
 
-upgrade() {
-    [[ $(git branch --show-current) == main && $(git rev-parse --abbrev-ref '@{upstream}') == origin/main &&
-       $(git remote get-url origin) == git@github.com:danhaywood/timesheet-app.git ]] ||
-        die "Expected the deployment clone on main tracking GitHub origin/main."
+check_checkout() {
+    local branch upstream origin changes
+    branch=$(git branch --show-current)
+    [[ $branch == main ]] || die "Branch: expected main, got ${branch:-detached HEAD}."
+    upstream=$(git rev-parse --abbrev-ref '@{upstream}' 2>/dev/null) || upstream=
+    [[ $upstream == origin/main ]] || die "Upstream: expected origin/main, got ${upstream:-none or unresolved}."
+    origin=$(git remote get-url origin 2>/dev/null) || origin=
+    case ${origin%.git} in
+        https://github.com/danhaywood/timesheet-app|git@github.com:danhaywood/timesheet-app|ssh://git@github.com/danhaywood/timesheet-app) ;;
+        *)
+            # Keep embedded credentials and query parameters out of diagnostics.
+            origin=$(printf '%s' "$origin" | sed -E 's/[?#].*$//; s|^([[:alnum:]+.-]+://)[^/]*@|\1[redacted]@|')
+            die "Origin: expected https://github.com/danhaywood/timesheet-app.git or git@github.com:danhaywood/timesheet-app.git (SSH URI also accepted, .git optional), got ${origin:-none}."
+            ;;
+    esac
     changes=$(git status --porcelain)
-    [[ -z $changes ]] || die "Deployment checkout has local changes. Inspect git status."
+    [[ -z $changes ]] || die "Checkout: expected a clean tree, got local changes:
+$changes"
+}
+
+upgrade() {
+    local expected actual
+    check_checkout
     previous=$(readlink -f "$current")
     [[ -L $current && -s $previous/timesheet.jar ]] || die "Install the service using step 5 first."
     git pull --ff-only
     rev=$(git rev-parse HEAD)
-    [[ $rev == "$(git rev-parse origin/main)" ]] || die "Local main has unpublished commits."
+    expected=$(git rev-parse origin/main)
+    [[ $rev == "$expected" ]] || die "Revision: expected origin/main at $expected, got main at $rev."
     if [[ $previous == "$releases/$rev" ]]; then
         echo "Already deployed: $rev"
         return
@@ -76,7 +94,8 @@ upgrade() {
     else
         backend/deploy/build.sh "$@"
     fi
-    [[ $(git rev-parse HEAD) == "$rev" ]] || die "Checkout changed during staging."
+    actual=$(git rev-parse HEAD)
+    [[ $actual == "$rev" ]] || die "Checkout changed during staging: expected $rev, got $actual."
     printf 'Current: %s\nNew: %s\n' "$previous" "$releases/$rev"
     echo "Pause writes. Continue only if both releases can use the same database without migration."
     echo "Review Tailscale bindings first. Every active bound owner can read the entire catalogue."
