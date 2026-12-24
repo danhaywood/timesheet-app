@@ -23,7 +23,8 @@ The voice experiment can inform later conversational changes when it resumes.
 - Prevent new overlaps during manual entry but preserve overlapping activities received through sync.
   Warn in provisional reports and block final reporting until affected overlaps are resolved.
 - Use Android for primary capture and the web for corrections.
-  Replicate the full authorised catalogue and preserve each activity's creation origin.
+  Require a server connection on first launch to initialise the working catalogue, then allow unrestricted offline work.
+  Download the complete authorised catalogue on every sync and preserve each activity's creation origin.
   Merge compatible edits and prefer the web correction when the same data changes incompatibly.
 - Archive a project by marking it inactive in [Projects](../specs/project-management/spec.md).
   This hides it from the palette while retaining recorded time and ticket links.
@@ -123,6 +124,10 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **24c.7d** [Display and correct overlaps on Android](../changes/archive/2026-12-24-show-android-overlaps/proposal.md) (completed 2026-12-24)
 - **24c.7e** [Display and correct overlaps in the web editor](show-web-overlaps/proposal.md) on `backend`
 - **24d.1** [Establish a clean baseline and replicate the full catalogue](sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
+  - **24d.1a** [Require first-launch setup and save the catalogue baseline](../changes/bootstrap-android-catalogue/proposal.md) (active proposal on `frontend`)
+  - **24d.1b** [Refresh the full catalogue manually while preserving offline edits](sync-android-edits/proposal.md#24d1b-manual-catalogue-refresh) on `frontend`
+  - **24d.1c** [Define authenticated catalogue writes and dataset identity](sync-android-edits/proposal.md#24d1c-catalogue-writes-and-dataset-identity) on `backend` with the shared contract
+  - **24d.1d** [Synchronise catalogue edits in both directions and verify convergence](sync-android-edits/proposal.md#24d1d-bidirectional-catalogue-sync) on `frontend` with shared reconciliation rules
 - **24d.2** [Synchronise activities and merge concurrent edits](sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits)
 - **24e** [Run background sync and recover interrupted work](resolve-sync-conflicts/proposal.md)
 
