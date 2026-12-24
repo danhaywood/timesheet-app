@@ -6,7 +6,7 @@
 
 Move the production backend to a local PostgreSQL database with a dedicated application role.
 Keep the database off the public network and keep credentials outside the repository.
-Adapt the [Flyway migrations](../introduce-flyway-migrations/proposal.md) and run integration tests against PostgreSQL.
+Adapt the [Flyway migrations](../../changes/introduce-flyway-migrations/proposal.md) and run integration tests against PostgreSQL.
 Rehearse the transfer from a closed H2 snapshot and compare owner bindings, bookings, ticket numbers, revisions and retry receipts.
 Retain the matching H2 release and backup until the cutover checks pass.
 

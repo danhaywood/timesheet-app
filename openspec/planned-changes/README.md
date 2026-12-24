@@ -120,7 +120,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ### Deployment on the Ubuntu Mac mini
 
-- **Before the first real booking or import** [Introduce Flyway migrations](introduce-flyway-migrations/proposal.md) on `backend`.
+- **Before the first real booking or import** [Introduce Flyway migrations](../changes/introduce-flyway-migrations/proposal.md) on `backend` (active proposal).
   Rehearse a Flyway upgrade and restore with disposable data on the current file-based H2 store.
   Android preview work can proceed in parallel.
 - Use [private Tailscale access](../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) and the [deployment runbook](../../backend/runbook-backend-deploy.md).

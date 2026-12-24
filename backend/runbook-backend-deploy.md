@@ -402,7 +402,7 @@ If another tailnet device is available, verify it cannot open the site.
 Choose Europe/London if prompted.
 A fresh production instance contains no owners, clients or activities.
 Use disposable rehearsal data only.
-Complete [Flyway migrations](../openspec/planned-changes/introduce-flyway-migrations/proposal.md) and the recovery rehearsal in step 10 before recording or importing real timesheets.
+Complete [Flyway migrations](../openspec/changes/introduce-flyway-migrations/proposal.md) and the recovery rehearsal in step 10 before recording or importing real timesheets.
 
 1. Under **Owners → Create Owner**, create Dan with an hour increment of `0.25`.
    On Dan choose **Assign Login** and enter `owner` to make him the default in the editor.
