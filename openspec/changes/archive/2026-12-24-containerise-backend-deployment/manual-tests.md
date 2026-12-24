@@ -2,7 +2,7 @@
 
 ## Setup
 
-Use the [Ubuntu runbook](../../../backend/runbook-backend-deploy.md) from the root of a clean deployment clone on main.
+Use the [Ubuntu runbook](../../../../backend/runbook-backend-deploy.md) from the root of a clean deployment clone on main.
 Each scenario assumes an independent disposable installation or restorable VM snapshot.
 Never use real bookings for failure injection or H2 disposal.
 Use steps 1–5 to build and install, steps 6–9 for the network and login checks and step 10 for backup and recovery.

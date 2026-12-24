@@ -10,15 +10,15 @@
 - [x] 2.1 Define a stable Compose project, PostgreSQL 16 service, dedicated bridge, loopback-only port publication and explicitly managed external volume.
 - [x] 2.2 Bootstrap the database and restricted application role on an empty volume and test credential isolation, incomplete setup and repeated starts.
 - [x] 2.3 Configure file-backed secrets, the production profile, host networking and the existing Serve origin for the backend.
-- [ ] 2.4 Verify database readiness, application readiness after seeding and automatic restart of a healthy deployment after reboot on Linux.
-- [ ] 2.5 Test direct LAN and tailnet denial on both ports, private Wicket sign-in, mobile owner isolation and rejection of untrusted identity headers.
+- [x] 2.4 Verify database readiness, application readiness after seeding and automatic restart of a healthy deployment after reboot on Linux.
+- [x] 2.5 Test direct LAN and tailnet denial on both ports, private Wicket sign-in, mobile owner isolation and rejection of untrusted identity headers.
 
 ## 3. Install on the mini
 
 - [x] 3.1 Adapt install-service.sh for fresh Compose provisioning, checking Docker and Compose versions, port conflicts, storage identity and credential permissions.
 - [x] 3.2 Guard the switch from both legacy and Flyway H2 releases with the existing host, path, unit, confirmation and empty destination checks.
 - [x] 3.3 Preserve the Wicket password and Serve route, disable the old unit and test cancellation, unrelated file preservation and failure after disposal.
-- [ ] 3.4 Rehearse the seeded catalogue, recording rules, 14 periods and Android reconnection with mismatched owner references.
+- [x] 3.4 Rehearse the seeded catalogue, recording rules, 14 periods and Android reconnection with mismatched owner references.
 
 ## 4. Upgrade and recover
 
@@ -45,5 +45,6 @@
 The local Compose rehearsal exercised PostgreSQL 16, restart policies and a restart of both Linux containers, a backend-only upgrade, failed activation, image removal, separate-database recovery and a further backup.
 The PostgreSQL suite exercised Wicket, mobile isolation and fixture data.
 The Android build and unit tests passed.
-The remaining [manual checks](manual-tests.md) require a controlled Ubuntu reboot (MT-2), real LAN and tailnet clients (MT-3) and a device retaining its old owner reference (MT-4).
-No live host or phone was changed.
+On 24 December 2026 the operator reported that all tests passed, completing the [manual checks](manual-tests.md) for reboot, network access and Android reconnection (MT-2 to MT-4).
+During the H2 switch, systemd reported exit status 143 after the Java process stopped.
+After confirming the file was free and port 8080 unused, the operator cleared the failed unit state with `sudo systemctl reset-failed timesheet.service` and successfully retried the installer.
