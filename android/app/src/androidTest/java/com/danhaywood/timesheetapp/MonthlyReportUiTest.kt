@@ -28,7 +28,7 @@ class MonthlyReportUiTest {
     @Test fun offlineTwoMonthBreakdown() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val name = "demo-${UUID.randomUUID()}.db"
-        var db = TimesheetDatabase.open(context, name)
+        var db = starterDatabase(context, name)
         try {
             val store = RoomDayStore(db)
             db.seedLegacy()
@@ -45,7 +45,7 @@ class MonthlyReportUiTest {
             store.saveProject(Project.Beta, Project.Beta.copy(client = acme))
             store.saveProject(Project.Gamma, Project.Gamma.copy(client = north))
             db.close()
-            db = TimesheetDatabase.open(context, name)
+            db = starterDatabase(context, name)
             val screen = WorkingTimeline(RoomDayStore(db), scope) { clock }
             compose.runOnUiThread { screen.start() }
             compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }

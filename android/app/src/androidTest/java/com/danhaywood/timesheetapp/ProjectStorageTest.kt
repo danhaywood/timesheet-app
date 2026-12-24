@@ -22,7 +22,7 @@ class ProjectStorageTest {
     }
 
     private suspend fun open(block: suspend (RoomDayStore, TimesheetDatabase) -> Unit) {
-        val db = TimesheetDatabase.open(context, name)
+        val db = starterDatabase(context, name)
         try {
             block(RoomDayStore(db), db)
         } finally {
@@ -125,8 +125,12 @@ class ProjectStorageTest {
         }
     }
 
-    @Test fun version12KeepsLegacyNameWithoutReservingItsCode() = runBlocking {
-        val tables = runner.context.assets.open("${TimesheetDatabase::class.java.name}/12.json")
+    @Test fun version12KeepsLegacyNameWithoutReservingItsCode() = upgrade(12)
+    @Test fun version13PreservesWorkingStore() = upgrade(13)
+    @Test fun version14PreservesWorkingStore() = upgrade(14)
+
+    private fun upgrade(version: Int) = runBlocking {
+        val tables = runner.context.assets.open("${TimesheetDatabase::class.java.name}/$version.json")
             .bufferedReader().use { JSONObject(it.readText()).getJSONObject("database").getJSONArray("entities") }
         val client = UUID.randomUUID().toString()
         val project = UUID.randomUUID().toString()
@@ -146,14 +150,17 @@ class ProjectStorageTest {
             db.execSQL("INSERT INTO projects VALUES (?, 'TWO', -1, 0, 0, 'two', ?, NULL, 'ONE')", arrayOf(project, client))
             db.execSQL("INSERT INTO project_aliases VALUES (?, 'old', 'Old', 0)", arrayOf(project))
             db.execSQL("INSERT INTO tickets VALUES (?, ?, '001', '001', '', '', 0, 0)", arrayOf(ticket.toString(), client))
-            db.execSQL("INSERT INTO allocations VALUES (?, ?, ?, 540, 600, 'Work', NULL, 0, '001')",
+            db.execSQL("INSERT INTO allocations (id,projectId,date,start,end,description,unscheduledSeconds,nullNotes,ticketNumbers) VALUES (?, ?, ?, 540, 600, 'Work', NULL, 0, '001')",
                 arrayOf(UUID.randomUUID().toString(), project, date.toString()))
-            db.execSQL("INSERT INTO week_owners VALUES ('dan', 1, 'Dan', 1, 900, 0)")
+            db.execSQL("INSERT INTO week_owners (id,revision,name,active,incrementSeconds,wholeMinutes) VALUES ('dan', 1, 'Dan', 1, 900, 0)")
             db.execSQL("INSERT INTO server_references VALUES ('dan', 'project/ONE', 'ONE', 17)")
             db.execSQL("INSERT INTO pending_edits VALUES (1,'op','Sent','{}',?,NULL)", arrayOf(payload))
-            db.version = 12
+            db.version = version
         }
-        open { store, _ ->
+        open { store, db ->
+            assertEquals(SetupState.Legacy, db.installation().read().state)
+            assertTrue(db.installation().baseline().isEmpty())
+            assertTrue(runCatching { db.install(setupCatalogue()) }.isFailure)
             val before = store.observe(date).first()
             val original = before.projects.single()
             store.saveProject(original, original.copy(description = "Changed"))

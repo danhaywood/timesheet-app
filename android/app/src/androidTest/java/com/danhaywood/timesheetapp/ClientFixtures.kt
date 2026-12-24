@@ -11,3 +11,6 @@ internal suspend fun TimesheetDatabase.seedLegacy() {
 
 internal suspend fun RoomDayStore.addClient(name: String, included: Boolean = true) =
     Client(name = name, included = included).also { saveClient(null, it) }
+
+internal fun starterDatabase(context: android.content.Context, name: String) =
+    TimesheetDatabase.builder(context, name).addCallback(starterCallback).build()

@@ -13,7 +13,7 @@ import org.junit.Test
 class TicketStorageTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val name = "tickets-${UUID.randomUUID()}.db"
-    private var db = TimesheetDatabase.open(context, name)
+    private var db = starterDatabase(context, name)
     private var store = RoomDayStore(db)
     private val date = LocalDate.of(2026, 12, 20)
     private suspend fun read() = store.observe(date).first()
@@ -54,7 +54,7 @@ class TicketStorageTest {
         store.save(read(), emptyList())
         change(ticket, true)
         db.close()
-        db = TimesheetDatabase.open(context, name)
+        db = starterDatabase(context, name)
         store = RoomDayStore(db)
         assertEquals(listOf(independent), read().book.tickets.values.toList())
     }
@@ -70,7 +70,7 @@ class TicketStorageTest {
         store.saveWithTickets(before, next, tickets)
         store.saveWithTickets(before, next, tickets)
         db.close()
-        db = TimesheetDatabase.open(context, name)
+        db = starterDatabase(context, name)
         store = RoomDayStore(db)
         assertEquals(next, read().entries)
         assertEquals(75, totals().recordedMinutes)

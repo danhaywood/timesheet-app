@@ -12,7 +12,7 @@ import org.junit.Test
 class PendingStorageTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val name = "pending-${UUID.randomUUID()}.db"
-    private var db = TimesheetDatabase.open(context, name)
+    private var db = starterDatabase(context, name)
     private val store get() = RoomDayStore(db)
     private val queue get() = db.pending()
     private val date = LocalDate.of(2026, 12, 20)
@@ -42,7 +42,7 @@ class PendingStorageTest {
         val sent = queue.dispatch()!!
         assertEquals(2, sent.edit().targets.size)
         db.close()
-        db = TimesheetDatabase.open(context, name)
+        db = starterDatabase(context, name)
         count(2)
         assertEquals(sent, queue.dispatch())
         assertEquals(0, queue.acknowledge("unmatched"))

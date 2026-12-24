@@ -8,7 +8,7 @@ Compare a read-only server week with local work while preserving the selected da
 
 The working timeline SHALL provide a single-choice phone (Local) and cloud (Server) icon control on the right of the first header row with one-tap switching whenever navigation is safe.
 It SHALL expose the selected source visually and to accessibility services without relying on colour, preserve usable touch targets and keep the local save state and pending count distinct.
-A fresh process SHALL start on Local today without a network request.
+A fresh process with a completed setup or migrated offline store SHALL start on Local today without a network request.
 The debug sample SHALL remain isolated without the selector.
 
 #### Scenario: Switch repeatedly on the Pixel

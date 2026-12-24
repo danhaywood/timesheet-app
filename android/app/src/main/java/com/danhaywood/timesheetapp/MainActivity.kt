@@ -9,27 +9,69 @@ import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.lifecycleScope
+import androidx.compose.runtime.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
 
-internal class TimelineViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = TimesheetDatabase.open(application, "timesheet-identity.db")
-    private val connection = BackendConnection(
-        viewModelScope,
-        ConnectionFile(application.noBackupFilesDir.resolve("backend-connection")),
-        database.identities()::ownerIds
-    )
-    val screen = WorkingTimeline(RoomDayStore(database), viewModelScope, connection)
+internal class TimelineViewModel(
+    application: Application,
+    private val database: TimesheetDatabase,
+    private val settings: ConnectionSettings,
+    private val transport: MobileTransport = ServeTransport,
+    private val checkDate: () -> java.time.LocalDate = { java.time.LocalDate.now() }
+) : AndroidViewModel(application) {
+    constructor(app: Application) : this(app, TimesheetDatabase.open(app, "timesheet-identity.db"),
+        ConnectionFile(app.noBackupFilesDir.resolve("backend-connection")))
+
+    var screen by mutableStateOf<WorkingTimeline?>(null)
+        private set
+    var setup by mutableStateOf<BackendConnection?>(null)
+        private set
+    var failed by mutableStateOf(false)
+        private set
+
+    init { load() }
+
+    fun load() {
+        failed = false
+        viewModelScope.launch {
+            try {
+                val state = database.installation().read().state
+                val connection = BackendConnection(viewModelScope, settings, database.identities()::ownerIds,
+                    transport, state == SetupState.Legacy, checkDate)
+                if (state == SetupState.Pending) setup = connection else open(connection)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                failed = true
+            }
+        }
+    }
+
+    fun confirm() {
+        val connection = setup ?: return
+        connection.confirm(database) { open(connection) }
+    }
+
+    private fun open(connection: BackendConnection) {
+        screen = WorkingTimeline(RoomDayStore(database), viewModelScope, connection)
+        setup = null
+    }
 
     override fun onCleared() {
         database.close()
@@ -45,30 +87,38 @@ class MainActivity : ComponentActivity() {
     private val sampleModel by viewModels<SampleTimelineViewModel>()
     private val model by viewModels<TimelineViewModel>()
     private val sample by lazy { BuildConfig.DEBUG && intent.getBooleanExtra("sample", false) }
+    private var starting: Job? = null
+    private var running: WorkingTimeline? = null
     private val dateReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = model.screen.refreshToday()
+        override fun onReceive(context: Context, intent: Intent) { running?.refreshToday() }
     }
 
     override fun onStart() {
         super.onStart()
         if (sample) return
-        registerReceiver(dateReceiver, IntentFilter().apply {
-            addAction(Intent.ACTION_DATE_CHANGED)
-            addAction(Intent.ACTION_TIME_CHANGED)
-            addAction(Intent.ACTION_TIMEZONE_CHANGED)
-        }, RECEIVER_NOT_EXPORTED)
-        model.screen.start()
+        starting = lifecycleScope.launch {
+            val timeline = snapshotFlow { model.screen }.filterNotNull().first()
+            running = timeline
+            registerReceiver(dateReceiver, IntentFilter().apply {
+                addAction(Intent.ACTION_DATE_CHANGED)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }, RECEIVER_NOT_EXPORTED)
+            timeline.start()
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        if (!sample) model.screen.refreshToday()
+        if (!sample) running?.refreshToday()
     }
 
     override fun onStop() {
-        if (!sample) {
+        starting?.cancel()
+        running?.let {
             unregisterReceiver(dateReceiver)
-            model.screen.stop()
+            it.stop()
+            running = null
         }
         super.onStop()
     }
@@ -82,7 +132,11 @@ class MainActivity : ComponentActivity() {
                     val modifier = Modifier.padding(innerPadding)
                     if (sample) {
                         DailyTimeline(modifier, sampleModel.day)
-                    } else WorkingDay(modifier, model.screen)
+                    } else {
+                        val timeline = model.screen
+                        if (timeline != null) WorkingDay(modifier, timeline)
+                        else FirstLaunch(modifier, model)
+                    }
                 }
             }
         }

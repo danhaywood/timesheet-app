@@ -32,6 +32,10 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - **24c.7d** [Display and correct overlaps on Android](../../changes/archive/2026-12-24-show-android-overlaps/proposal.md) (completed 2026-12-24)
 - **24c.7e** [Display and correct overlaps in the web editor](../show-web-overlaps/proposal.md) on `backend`
 - **24d.1** [Establish a clean baseline and replicate the full catalogue](../sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
+  - **24d.1a** [First launch and baseline](../../changes/bootstrap-android-catalogue/proposal.md) (active proposal on `frontend`)
+  - **24d.1b** [Manual catalogue refresh](../sync-android-edits/proposal.md#24d1b-manual-catalogue-refresh)
+  - **24d.1c** [Catalogue writes and dataset identity](../sync-android-edits/proposal.md#24d1c-catalogue-writes-and-dataset-identity)
+  - **24d.1d** [Bidirectional catalogue sync](../sync-android-edits/proposal.md#24d1d-bidirectional-catalogue-sync)
 - **24d.2** [Synchronise activities and merge concurrent edits](../sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits)
 - **24e** [Run background sync and recover interrupted work](../resolve-sync-conflicts/proposal.md)
 
@@ -41,7 +45,10 @@ After 24c.3, Compose Web adoption (24c.4) and Android alignment (24c.5) can proc
 Mobile authentication (24c.6) adds a read-only MyWeek operation for Dan through Tailscale Serve.
 24c.7a verifies the connection and owner using the 24c.6 mobile contract.
 The [earlier comparison draft](../connect-android-read-only/proposal.md) is superseded.
-A clean baseline removes the need for a one-off identity matching screen.
+Require connection on first launch before recording real work, then open Local directly and allow unrestricted offline use even after disconnecting.
+Bootstrap from the backend catalogue and download the full authorised catalogue on every manual or background sync.
+Compare each snapshot with the last agreed values and local edits.
+Incremental pages and cursors apply to activities in 24d.2.
 24c.7c established the shared placement and overlap rules.
 24c.7d completed the Android timeline changes on 24 December 2026.
 Exercise both editors with overlapping fixtures before enabling uploads in 24d.

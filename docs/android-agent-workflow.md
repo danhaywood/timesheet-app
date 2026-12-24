@@ -133,6 +133,37 @@ Find the Alpha architecture meeting at 09:00, the empty quarter-hour at 10:00, A
 Check the fixed palette and confirm the shortest entry is legible.
 Reject launcher, splash or obscured captures.
 
+## Verify first launch on a disposable store
+
+A new working installation needs one verified connection and explicit confirmation before real capture.
+The Android tests launch MainActivity with a unique Room file, private test settings and the synthetic MyWeek response from `contract/graphql/samples/mobile.response.json`.
+These checks use no private credentials or live service.
+Install both debug APKs with the targeted commands above and run the following from `android/`.
+
+```sh
+pkg=com.danhaywood.timesheetapp
+"$adb" -s "$serial" shell am instrument -w -e class "$pkg.FirstLaunchTest" \
+    "$pkg.test/androidx.test.runner.AndroidJUnitRunner"
+```
+
+For an interactive check, run this single method instead and keep the emulator visible.
+
+```sh
+"$adb" -s "$serial" shell am instrument -w -e walkthrough true \
+    -e class "$pkg.FirstLaunchTest#confirmAndCheckOfflineRelaunch" \
+    "$pkg.test/androidx.test.runner.AndroidJUnitRunner"
+```
+
+The test enters the synthetic Serve address and waits up to four minutes.
+Use **Check connection** and review Dan, start and end times, 15 minutes, four clients, five projects and four tickets.
+Rotate the screen and check the same review is retained.
+Use **Get started** to open today's empty Local timeline.
+Tap a free time and assign TDA1 from the palette.
+The test immediately relaunches the activity against the same database with an unavailable transport and verifies the booking survived without another request.
+It leaves the reopened timeline visible for ten seconds before removing the fixture.
+Repeat with enlarged text and TalkBack and restore the emulator settings afterwards.
+Use **Try sample data** to demonstrate offline editing before setup without creating real bookings.
+
 ## Check normal offline work on an isolated emulator
 
 The debug sample above never opens the working database.
@@ -145,7 +176,11 @@ Edits last only for that sample session and do not contribute to reports.
 
 Finish the example with Back and launch normally to return to saved work.
 Omit both flags for normal use.
-The normal launch opens today with four clients, thirteen projects and no allocations on a new installation.
+For the persistent offline checks below use an already configured disposable installation containing TDA1 and TDA2.
+Fresh installs show setup and import the actual authorised catalogue only after **Get started**.
+An existing pre-setup store opens offline with its original data and shows the absence of a shared baseline in Connection.
+Normal launches after setup open Local today even when disconnected.
+The isolated instrumentation fixture above leaves the normal installation untouched.
 Work is local to this installation and excluded from cloud backup and device transfer.
 Uninstalling, clearing storage or letting Gradle remove the app can erase it.
 Use only disposable test data on the emulator and upgrade personal devices in place.

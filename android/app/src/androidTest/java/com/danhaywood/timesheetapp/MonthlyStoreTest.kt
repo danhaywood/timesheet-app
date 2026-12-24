@@ -15,7 +15,7 @@ import org.junit.Test
 class MonthlyStoreTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val name = "totals-${UUID.randomUUID()}.db"
-    private var db = TimesheetDatabase.open(context, name)
+    private var db = starterDatabase(context, name)
     private var store = RoomDayStore(db)
 
     @After fun cleanup() {
@@ -81,7 +81,7 @@ class MonthlyStoreTest {
             scope.coroutineContext.job.cancelAndJoin()
         }
         db.close()
-        db = TimesheetDatabase.open(context, name)
+        db = starterDatabase(context, name)
         store = RoomDayStore(db)
         assertTrue(store.observe(date).first().entries.isEmpty())
         assertEquals(0, report("2026-11").recordedMinutes)
@@ -145,7 +145,7 @@ class MonthlyStoreTest {
         store.saveProject(Project.Alpha, atlas)
         store.saveProject(Project.Domestic, Project.Domestic.copy(client = other))
         db.close()
-        db = TimesheetDatabase.open(context, name)
+        db = starterDatabase(context, name)
         store = RoomDayStore(db)
         val feb = report("2028-02")
         assertEquals(150, feb.recordedMinutes)
