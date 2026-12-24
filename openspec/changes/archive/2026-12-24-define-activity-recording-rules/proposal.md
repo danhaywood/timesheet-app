@@ -1,6 +1,6 @@
 ## Why
 
-[24c.7c](../../planned-changes/README.md#android-and-web-synchronisation) prepares both editors for independently captured bookings that can overlap after replication.
+[24c.7c](../../../planned-changes/README.md#android-and-web-synchronisation) prepares both editors for independently captured bookings that can overlap after replication.
 Today a valid clash can invalidate a whole week, Dan can receive unplaced work and the Android timeline cannot identify which activities originated on the phone.
 
 ## What Changes
@@ -31,5 +31,5 @@ Today a valid clash can invalidate a whole week, Dan can receive unplaced work a
 ## Impact
 
 Coordinate Causeway persistence, Wicket, imports, GraphQL allowlists and fixtures, Kotlin generation, both consumers and Room.
-[Android lanes](../../planned-changes/show-android-overlaps/proposal.md) and [web lanes](../../planned-changes/show-web-overlaps/proposal.md) follow separately.
-[24d](../../planned-changes/sync-android-edits/proposal.md) owns clean initialisation, PostgreSQL coordination, uploads and web-wins reconciliation.
+[Android lanes](../../../planned-changes/show-android-overlaps/proposal.md) and [web lanes](../../../planned-changes/show-web-overlaps/proposal.md) follow separately.
+[24d](../../../planned-changes/sync-android-edits/proposal.md) owns clean initialisation, PostgreSQL coordination, uploads and web-wins reconciliation.

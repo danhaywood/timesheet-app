@@ -5,7 +5,6 @@
 Let an authorised operator view and edit a week of activities, times and ticket links alongside Wicket.
 Show a read-only sample week in a standalone desktop browser so users can compare daily activities and project totals without a backend.
 ## Requirements
-
 ### Requirement: Independent browser preview
 The web project SHALL launch from Gradle and provide an IntelliJ run configuration for the same preview without an Android device or running backend.
 
@@ -92,11 +91,12 @@ The editor SHALL offer tickets from all projects of the activity's client, allow
 ### Requirement: Validated connected reads
 
 The connected editor SHALL obtain owner choices independently and display only a complete shared Apollo week for the current request.
+It SHALL preserve owner placement policy, creation origin and every distinct overlapping booking.
 
 #### Scenario: Select a week
 
 - **WHEN** the editor opens with an authorised preference or the operator switches owners
-- **THEN** it loads the chosen owner's Monday through Sunday including unscheduled work and empty dates
+- **THEN** it loads the chosen owner's Monday through Sunday including duration-only work where permitted and empty dates
 - **AND** an empty owner list clears private data and prevents a weekly request
 
 #### Scenario: Reject unusable results
@@ -109,6 +109,11 @@ The connected editor SHALL obtain owner choices independently and display only a
 
 - **WHEN** a valid response contains day revision 9007199254740993
 - **THEN** the draft and encoded Save retain that exact integer
+
+#### Scenario: Read coincident activities
+
+- **WHEN** an authorised week contains two valid activities with identical intervals and different UUIDs
+- **THEN** the editor retains both identities and origins in its day model with the requested owner policy
 
 ### Requirement: Connected editing intent
 

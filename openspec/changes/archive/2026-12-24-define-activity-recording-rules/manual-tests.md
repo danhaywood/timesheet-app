@@ -10,7 +10,7 @@ Automated checks are listed separately.
 - For Causeway and the connected weekly editor use JDK 21 in `backend/`, run `mvn -Pdemo,editor clean verify` and launch `TIMESHEET_PASSWORD=local-demo java -jar webapp/target/webapp-*-exec.jar`.
   Sign in through [Wicket](http://127.0.0.1:8080/wicket/) as `owner` with the demo password and open the [weekly editor](http://127.0.0.1:8080/timesheet/).
   Start a fresh demo for each scenario.
-- For Android open `android/` in Android Studio and use the [API 37 Medium Phone](../../../docs/android-agent-workflow.md).
+- For Android open `android/` in Android Studio and use the [API 37 Medium Phone](../../../../docs/android-agent-workflow.md).
   Run `./gradlew :app:assembleDebug :app:testDebugUnitTest` and install the debug build on the emulator.
   Use only the emulator for instrumentation.
 - For contract fixtures run `mvn -B clean verify` from `contract/` and `web/gradlew -p shared jvmTest wasmJsNodeTest` from the root.
@@ -61,7 +61,7 @@ Result:
 
 ## MT-5 — Authorised exchange, scoped reads and common validation
 
-**Given** the [canonical Dan fixture](../../../contract/src/test/resources/dan.json) and [approved documents](../../../contract/graphql/README.md), run the contract checks and `PersistedWeekTest` and `MobileAccessTest`.
+**Given** the [canonical Dan fixture](../../../../contract/src/test/resources/dan.json) and [approved documents](../../../../contract/graphql/README.md), run the contract checks and `PersistedWeekTest` and `MobileAccessTest`.
 **When** you compare the generated responses with the canonical records, inspect the six absent dates, the 04:00 row and the final slot.
 **Then** both queries preserve recordsTimes, origin, UUIDs, exact seconds and revisions.
 Dan cannot see Seb's bookings.
@@ -93,7 +93,7 @@ Result:
 ## MT-8 — Imports and migration recovery
 
 **Given** disposable H2 databases in `AndiImportTest`, `SebImportTest` and `EditorRestartTest`, run each fixture independently.
-**When** you inspect imported bookings and the restart rehearsal using the [upgrade procedure](../../../backend/README.md#upgrade-recording-rules-for-24c7c), check the rejected incomplete mapping before supplying verified values.
+**When** you inspect imported bookings and the restart rehearsal using the [upgrade procedure](../../../../backend/README.md#upgrade-recording-rules-for-24c7c), check the rejected incomplete mapping before supplying verified values.
 **Then** both import paths retain IMPORT, Andi's minutes and Seb's unplaced durations survive and an unmapped upgrade stops.
 The mapped store reopens with a WEB booking, preserved receipt and timed policy.
 Rollback restores the previous schema from the closed copy.

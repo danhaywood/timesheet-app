@@ -4,17 +4,16 @@
 
 Provide authenticated weekly reads and transactional edits through Causeway GraphQL, with durable receipts for safe retries.
 ## Requirements
-
 ### Requirement: Scoped weekly reads
 The backend SHALL provide authenticated Causeway GraphQL Simple reads for an authorised owner and local week with explicit revisions, exact durations, nullable starts, client and project codes, activity UUIDs and ticket numbers.
-One named GraphQL Simple request with scalar browser owner UUID and local Monday SHALL return typed fields for a single persisted owner, authorised catalogue, seven dates with persistence flags, bookings, readiness and ticketNumbers lists.
+One named GraphQL Simple request with scalar browser owner UUID and local Monday SHALL return typed fields for a single persisted owner, authorised catalogue, seven dates with persistence flags, owner recordsTimes, bookings with immutable origin, ticket readiness and ticketNumbers lists.
 The application SHALL enforce server-side scope before projection and provide authorised owner discovery separately from TypedWeek while retaining Save.
-Reads SHALL have no creation side effects.
+The approved browser and mobile reads SHALL preserve both fields and all authorised intersecting activities without creating records.
 
 #### Scenario: Read a sparse week
 - **WHEN** the operator requests a week containing one booked day and six absent days
 - **THEN** seven local dates are represented and no new WorkingDay is persisted
-- **AND** the booked day includes its revision, projects, tickets, membership and readiness without a legacy activity archive field
+- **AND** the response includes recordsTimes, activity origins, day revision, projects, tickets, membership and readiness without a legacy activity archive field
 
 #### Scenario: Enforce scope through the viewer
 - **WHEN** an anonymous caller or an operator outside the requested owner scope attempts a read, mutation or receipt lookup
@@ -51,6 +50,7 @@ Reads SHALL have no creation side effects.
 - **AND** the old Week document is rejected even for an authenticated operator
 
 ### Requirement: Atomic day commands
+Interactive commands SHALL enforce owner placement and prevent new or increased pairwise overlaps even on a previously overlapping day.
 Generated GraphQL mutations SHALL use the same domain rules as Wicket and commit all changes for a logical operation in one transaction.
 The server SHALL validate affected dependencies including original activity revisions for membership edits, check the whole resulting day and advance its revision once per accepted change.
 
@@ -77,6 +77,12 @@ The server SHALL validate affected dependencies including original activity revi
 - **WHEN** a notes-only patch omits ticket membership
 - **THEN** all ticket numbers and durations remain unchanged
 - **AND** an explicit empty list detaches links and recomputes readiness without deleting time
+
+#### Scenario: Correct a replicated clash through the browser
+
+- **WHEN** an operator changes only the notes of an overlapping ANDROID booking
+- **THEN** the correction succeeds with the original UUID, origin and interval
+- **AND** a later attempt to enlarge the overlap fails without a partial write or day revision advance
 
 ### Requirement: Durable operation receipts
 The server SHALL bind each operation UUID to its owner and request content and store the receipt atomically with the result.

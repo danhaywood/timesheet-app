@@ -1,6 +1,6 @@
 ## Context
 
-The [proposal](proposal.md) extends the [business-key model](../archive/2026-12-23-simplify-timesheet-identity/design.md) and [read-only preview](../archive/2026-12-24-preview-android-server-week/design.md).
+The [proposal](proposal.md) extends the [business-key model](../2026-12-23-simplify-timesheet-identity/design.md) and [read-only preview](../2026-12-24-preview-android-server-week/design.md).
 Existing weekly validators reject clashes and the Dan fixture mixes timed and unplaced work.
 The current mobile endpoint only reads, while the browser can submit interactive commands.
 An owner-specific policy and a durable creation channel must survive both paths.

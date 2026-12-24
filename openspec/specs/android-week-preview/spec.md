@@ -3,9 +3,7 @@
 ## Purpose
 
 Compare a read-only server week with local work while preserving the selected date, zoom and scroll position.
-
 ## Requirements
-
 ### Requirement: Switch sources on the daily timeline
 
 The working timeline SHALL provide a single-choice phone (Local) and cloud (Server) icon control on the right of the first header row with one-tap switching whenever navigation is safe.
@@ -94,7 +92,7 @@ It SHALL keep at most one validated week in memory, show the owner and fetch tim
 
 ### Requirement: Inspect server work without editing
 
-Server SHALL clearly identify the day as read-only and allow inspection of scheduled and unscheduled work using the downloaded catalogue.
+Server SHALL clearly identify the day as read-only and allow inspection of timed work inside and outside the grid using the downloaded catalogue.
 It SHALL omit the palette, local totals, maintenance, Undo, Redo and every editing gesture or accessibility action.
 
 #### Scenario: Inspect an activity
@@ -106,7 +104,7 @@ It SHALL omit the palette, local totals, maintenance, Undo, Redo and every editi
 
 #### Scenario: Account for work outside the grid
 
-- **WHEN** the server day contains unscheduled work or scheduled activities outside the grid
+- **WHEN** the server day contains timed activities outside the grid
 - **THEN** a labelled list exposes those activities and their durations without inventing time slots
 - **AND** only a validated day with no activities shows an empty-day message
 

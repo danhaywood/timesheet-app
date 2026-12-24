@@ -3,19 +3,17 @@
 ## Purpose
 
 Define how Android and Causeway exchange saved edits, preserve concurrent work and recover from interrupted synchronisation using GraphQL Simple.
-
 ## Requirements
-
 ### Requirement: Authorised mobile scope
 
 The contract SHALL provide executable examples of authorised exchanges for Dan’s saved activities and reference data.
-It SHALL preserve local dates, quarter-hour timed boundaries, exact booked hours and nullable start times.
+It SHALL preserve local dates, quarter-hour timed boundaries, exact booked hours and required start times for Dan.
 It SHALL exclude other owners’ bookings and uncommitted proposals.
 
 #### Scenario: A day contains multiple types of bookings
 
-- **WHEN** Dan changes notes on a 23:45 booking of 0.25 hours while his day also contains unscheduled work and Seb has time on the same date
-- **THEN** the booking ends at 24:00 on the original date and the unscheduled work remains unchanged
+- **WHEN** Dan changes notes on a 23:45 booking of 0.25 hours while Seb has duration-only work on the same date
+- **THEN** the booking ends at 24:00 on the original date and Seb’s duration remains unchanged
 - **AND** mobile can neither read nor modify Seb’s booking
 
 ### Requirement: Stable catalogue identity
@@ -47,13 +45,14 @@ It SHALL reconcile independently created starter identities before dependent wri
 ### Requirement: Atomic day edits
 
 The contract SHALL guard the owner’s whole working day by revision, validate every resulting interval and apply compatible stale edits only when affected inputs remain unchanged.
-It SHALL preserve conflicting local and server values for explicit resolution.
+It SHALL distinguish incompatible edits to the same data from different activities with intersecting times.
+Distinct replicated UUIDs SHALL survive a time clash without a delivery conflict.
 
 #### Scenario: Different IDs overlap
 
 - **WHEN** mobile creates TDA1 at 10:00–11:00 and web independently creates TDA2 at 10:30–11:30
-- **THEN** only one commits and the conflict identifies both intervals
-- **AND** resubmitting the second interval at 11:00–11:30 against the accepted TDA1 interval succeeds
+- **THEN** replication preserves both UUIDs, origins and intervals and reports a 30-minute overlap
+- **AND** correcting TDA2 to 11:00–11:30 clears the overlap
 
 #### Scenario: Independent changes on one day
 
@@ -160,8 +159,8 @@ The server SHALL enforce owner scope, revision checks and operation receipts ind
 ### Requirement: Canonical weekly exchange
 
 The contract SHALL provide one machine-checkable week schema, executable examples and a mapping across Android, Causeway and connected Compose Web.
-Each week SHALL carry one authorised owner, booking rules, scoped catalogue and seven consecutive local dates from Monday with independent revisions for persisted records.
-Days SHALL use owner and local date with an explicit persisted flag, and activities SHALL carry UUIDs, project codes and ordered lists of distinct compatible ticket numbers.
+Each week SHALL carry one authorised owner with a required recordsTimes boolean, booking rules, scoped catalogue and seven consecutive local dates from Monday with independent revisions for persisted records.
+Days SHALL use owner and local date with an explicit persisted flag, and activities SHALL carry UUIDs, immutable origin values from ANDROID, WEB or IMPORT, project codes and ordered lists of distinct compatible ticket numbers.
 The contract SHALL use the same weekly representation for both clients, omit schema version fields and represent days within weeks.
 
 #### Scenario: Read a sparse mobile week
@@ -177,14 +176,15 @@ The contract SHALL use the same weekly representation for both clients, omit sch
 
 ### Requirement: Exact weekly time values
 
-The contract SHALL use integer local start seconds when scheduled and positive duration seconds, preserving owner increments, unscheduled work, ticket numbers and export readiness.
-DSP readiness SHALL require exactly one ticket and the activity SHALL contribute its duration once for any ticket count.
-It SHALL reject overlapping timed bookings and invalid boundaries independently of export readiness.
+The contract SHALL use integer local start seconds when scheduled and positive duration seconds, preserving owner increments, duration-only work, ticket numbers and ticket readiness.
+DSP ticket readiness SHALL require exactly one ticket and the activity SHALL contribute its duration once for any ticket count.
+A start SHALL be present exactly when recordsTimes is true.
+The exchange SHALL preserve overlapping intervals and reject invalid boundaries independently of ticket readiness.
 
 #### Scenario: Preserve Dan’s weekly bookings
 
-- **WHEN** Dan’s week includes a 23:45 booking of 0.25 hours and an unscheduled booking of 0.75 hours
-- **THEN** the first starts at 85500 and ends at 86400 and the second retains a null start and 2700 seconds
+- **WHEN** Dan’s week includes a 23:45 booking of 0.25 hours and a timed booking of 0.75 hours at 04:00
+- **THEN** the first starts at 85500 and ends at 86400 and the second retains a start of 14400 and 2700 seconds
 - **AND** a weekly JSON round trip preserves the original time values, notes and membership without per-ticket amounts
 
 #### Scenario: Preserve other owners in separate web fixtures
