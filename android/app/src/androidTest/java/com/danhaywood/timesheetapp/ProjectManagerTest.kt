@@ -159,6 +159,7 @@ class ProjectManagerTest {
     @Test fun descriptionSearchShowsBothDescriptionAndClient() {
         projects = listOf(Project.Alpha.copy(client = acme, description = "North"))
         start()
+        compose.onNodeWithContentDescription("More options").performClick()
         text("Projects").performClick()
         tag("projectSearch").performTextReplacement("nor")
         dialog("Client · Acme").assertIsDisplayed()
@@ -168,6 +169,7 @@ class ProjectManagerTest {
     @Test fun selectInactiveClientCancelRetryAndKeep() {
         projects = listOf(Project.Alpha, Project.Beta.copy(active = false, client = acme))
         start()
+        compose.onNodeWithContentDescription("More options").performClick()
         text("Projects").performClick()
         dialog("ALPHA").performClick()
         tag("projectClient").performClick()
@@ -192,6 +194,7 @@ class ProjectManagerTest {
 
     @Test fun createSearchRetryAndCancel() {
         start()
+        compose.onNodeWithContentDescription("More options").performClick()
         text("Projects").performClick()
         dialog("Add project").performClick()
         tag("projectCode").performTextReplacement(" beta ")
@@ -234,6 +237,7 @@ class ProjectManagerTest {
         entries = listOf(Allocation(projects.single(), 420, 450))
         start()
         repeat(2) { compose.onNodeWithContentDescription("Zoom in").performClick() }
+        compose.onNodeWithContentDescription("More options").performClick()
         text("Projects").performClick()
         dialog("ALPHA").performClick()
         tag("projectActive").performScrollTo().performClick()

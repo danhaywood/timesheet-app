@@ -54,6 +54,7 @@ internal class BackendConnection(
     private val transport: MobileTransport = ServeTransport,
     private val today: () -> LocalDate = { LocalDate.now() }
 ) {
+    val preview = WeekPreview(scope, ownerIds, transport)
     private val writes = Mutex()
     private var generation = 0
     private var job: Job? = null
@@ -76,6 +77,7 @@ internal class BackendConnection(
             try {
                 val saved = settings.read()
                 address = saved?.origin.orEmpty()
+                preview.bind(saved)
                 bound = saved != null
             } catch (e: CancellationException) {
                 throw e
@@ -112,13 +114,17 @@ internal class BackendConnection(
                     settings.write(Binding(origin, owner.id))
                     if (generation != current) return@launch
                     address = origin
+                    preview.bind(Binding(origin, owner.id))
                     bound = true
                     message = "Last check succeeded · " + owner.name
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: CheckException) {
-                if (generation == current) message = e.reason.message
+                if (generation == current) {
+                    if (e.reason != CheckFailure.Network) preview.invalidate()
+                    message = e.reason.message
+                }
             } catch (_: Exception) {
                 if (generation == current) message = CheckFailure.Storage.message
             } finally {
@@ -130,6 +136,7 @@ internal class BackendConnection(
     fun disconnect() {
         if (updating) return
         generation++
+        preview.invalidate()
         job?.cancel()
         checking = false
         updating = true
@@ -137,6 +144,7 @@ internal class BackendConnection(
         scope.launch {
             try {
                 writes.withLock { settings.write(null) }
+                preview.bind(null)
                 address = ""
                 bound = false
                 message = "Disconnected"

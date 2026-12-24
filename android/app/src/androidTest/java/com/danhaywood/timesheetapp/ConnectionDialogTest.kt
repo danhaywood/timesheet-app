@@ -1,6 +1,9 @@
 package com.danhaywood.timesheetapp
 
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -38,20 +41,24 @@ class ConnectionDialogTest {
         file.delete()
     }
 
-    private fun start(reply: suspend (Int) -> MobileReply) {
+    private fun start(fontScale: Float = 1f, wide: Boolean = false, reply: suspend (Int) -> MobileReply) {
         compose.runOnUiThread {
             connection = BackendConnection(scope, ConnectionFile(file), db.identities()::ownerIds,
                 MobileTransport { reply(calls.incrementAndGet()) }) { LocalDate.parse("2026-12-14") }
             screen = WorkingTimeline(store, scope, connection)
             screen.start()
         }
-        restore.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
+        restore.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(if (wide) 1.5f else LocalDensity.current.density, fontScale)) {
+                TimesheetAppTheme { WorkingDay(Modifier, screen) }
+            }
+        }
         compose.waitUntil(5000) { screen.editable && !connection.updating }
     }
 
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
     private fun open() {
-        compose.onNodeWithContentDescription("About").performClick()
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Connection").performClick()
         compose.onNode(hasSetTextAction()).performTextReplacement("http://mini.example.ts.net")
         compose.onNodeWithText("Check connection").assertIsNotEnabled()
@@ -91,7 +98,6 @@ class ConnectionDialogTest {
         compose.waitUntil(5000) { !connection.updating }
         compose.onNodeWithText("Disconnected").assertExists()
         compose.onNodeWithText("Back").performClick()
-        compose.onNodeWithText("Close").performClick()
         assertEquals(before, snapshot())
         compose.onNodeWithContentDescription("Undo").performClick()
         compose.waitUntil(5000) { screen.editable && screen.day!!.entries.isEmpty() }
@@ -122,5 +128,136 @@ class ConnectionDialogTest {
         } finally {
             release.complete(Unit)
         }
+    }
+    private val sunday = LocalDate.parse("2026-12-20")
+    private fun connect(font: Float = 1f) {
+        runBlocking { ConnectionFile(file).write(Binding(origin, "00000000-0000-0000-0000-000000000001")) }
+        start(font) { if (it == 2) MobileReply(403) else success }
+        compose.runOnIdle { screen.select(sunday) }
+        compose.waitUntil(5000) { screen.editable }
+    }
+
+    private fun openWeek() {
+        compose.onNodeWithContentDescription("Local, switch to Server").performClick()
+        compose.waitUntil(5000) { connection.preview.cached != null }
+        compose.onNodeWithContentDescription("Server, switch to Local").assertIsDisplayed()
+        compose.onNodeWithText("Read-only").assertIsDisplayed()
+    }
+
+    @Test fun compareWithoutChangingLocalWork() {
+        connect()
+        compose.runOnIdle {
+            val day = screen.day!!
+            assertNull(day.save(Allocation(day.activeProjects.first(), 540, 600)))
+        }
+        compose.waitUntil(5000) { screen.editable && screen.day!!.canUndo }
+        fun snapshot() = runBlocking {
+            listOf(store.observe(sunday).first(), store.totals(YearMonth.from(sunday)).first(),
+                db.pending().head(), db.identities().ownerIds(), db.identities().base())
+        }
+        val before = snapshot()
+        assertNotNull(before[2])
+        repeat(2) { compose.onNodeWithContentDescription("Zoom in").performClick() }
+        compose.onNodeWithTag("timeGrid").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        val top = screen.viewport!!.scroll.value
+        openWeek()
+        compose.onNodeWithText("150%").assertIsDisplayed()
+        assertEquals(top, screen.viewport!!.scroll.value)
+        compose.onNodeWithContentDescription("Undo").assertDoesNotExist()
+        compose.onNodeWithText("Projects").assertDoesNotExist()
+        compose.onNodeWithText("Totals").assertDoesNotExist()
+        compose.onNodeWithTag("timeGrid").performTouchInput { longClick(center) }
+        compose.onNodeWithText("Save").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Projects").assertDoesNotExist()
+        compose.onNodeWithText("Totals").assertDoesNotExist()
+        compose.onNodeWithText("Off grid (1)").performClick()
+        compose.onNodeWithText("Unscheduled", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithContentDescription("WI#001", substring = true)
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.onNodeWithText("Tickets · WI#001").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithContentDescription("Server, switch to Local").performClick()
+        assertEquals(top, screen.viewport!!.scroll.value)
+        openWeek()
+        assertEquals(1, calls.get())
+        compose.onNodeWithContentDescription("Refresh").performClick()
+        compose.waitUntil(5000) { connection.preview.failure == CheckFailure.Denied }
+        compose.onNodeWithText("Retry").performClick()
+        compose.waitUntil(5000) { connection.preview.cached != null }
+        compose.onNodeWithContentDescription("Server, switch to Local").performClick()
+        assertEquals(before, snapshot())
+        compose.onNodeWithContentDescription("Undo").performClick()
+        compose.waitUntil(5000) { screen.editable && screen.day!!.canRedo }
+        openWeek()
+        compose.onNodeWithContentDescription("Server, switch to Local").performClick()
+        compose.onNodeWithContentDescription("Redo").assertIsEnabled()
+    }
+
+    @Test fun sharedDayAndZoomSurviveRecreationWithLargeText() {
+        connect(1.4f)
+        openWeek()
+        repeat(3) { compose.onNodeWithContentDescription("Zoom out").performClick() }
+        compose.onNodeWithContentDescription("Previous day").performClick()
+        compose.waitUntil(5000) { screen.editable }
+        restore.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("No activities", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("25%").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Server, switch to Local").performClick()
+        compose.onNodeWithContentDescription("Local, switch to Server").assertIsDisplayed()
+        assertEquals(sunday.minusDays(1), screen.date)
+        compose.onNodeWithText("25%").assertIsDisplayed()
+        assertEquals(1, calls.get())
+    }
+
+    @Test fun missingBindingOffersConnectionWithoutReading() {
+        start { error("Unexpected request") }
+        compose.onNodeWithContentDescription("Local, switch to Server").performClick()
+        compose.onNodeWithText("Check connection").assertIsNotEnabled()
+        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithContentDescription("Local, switch to Server").assertIsDisplayed()
+        assertEquals(0, calls.get())
+    }
+
+    @Test fun compactHeaderKeepsBothRowsAligned() {
+        connect()
+        fun bounds(label: String) = compose.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot
+        val first = listOf("Previous day", "Sunday 20 December 2026", "Next day", "Today", "Undo", "Redo",
+            "Local, switch to Server", "More options").map(::bounds)
+        val minimum = 48 * compose.density.density - 1
+        first.forEach {
+            assertTrue("Expected at least $minimum px, got $it in $first", it.width >= minimum && it.height >= minimum)
+            assertEquals(first.first().center.y, it.center.y, 1f)
+        }
+        first.zipWithNext().forEach { (a, b) -> assertTrue(a.right <= b.left + 1f) }
+        val slider = bounds("Timeline zoom")
+        assertTrue(slider.center.y > first.first().bottom)
+        val reset = bounds("Reset zoom")
+        assertTrue(slider.center.x < bounds("Zoom in").center.x)
+        assertTrue(bounds("Zoom in").right <= reset.left + 1f)
+        val top = compose.onNodeWithTag("timeGrid").fetchSemanticsNode().boundsInRoot.top
+        compose.onNodeWithText("Saved locally").performClick()
+        compose.onNodeWithText("Saved on this device only", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        openWeek()
+        assertEquals(reset, bounds("Reset zoom"))
+        assertEquals(first.last(), bounds("More options"))
+        assertEquals(first[6], bounds("Server, switch to Local"))
+        assertEquals((first[4].left + first[5].right) / 2f, bounds("Refresh").center.x, 1f)
+        assertEquals(top, compose.onNodeWithTag("timeGrid").fetchSemanticsNode().boundsInRoot.top, 1f)
+        compose.onNodeWithText("Read-only").performClick()
+        compose.onNodeWithText("Dan · Fetched", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun wideHeaderOffersBothSourcesAndAboutConnection() {
+        start(wide = true) { error("Unexpected request") }
+        compose.onNodeWithContentDescription("Local").assertIsSelected()
+        compose.onNodeWithContentDescription("Server").assertIsNotSelected()
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("About").performClick()
+        compose.onNodeWithText("Connection").performClick()
+        compose.onNodeWithText("Check connection").assertIsNotEnabled()
     }
 }

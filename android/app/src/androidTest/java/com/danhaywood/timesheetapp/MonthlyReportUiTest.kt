@@ -49,13 +49,14 @@ class MonthlyReportUiTest {
             val screen = WorkingTimeline(RoomDayStore(db), scope) { clock }
             compose.runOnUiThread { screen.start() }
             compose.setContent { TimesheetAppTheme { WorkingDay(Modifier, screen) } }
-            await("Totals")
+            compose.waitUntil(5000) { screen.editable }
             repeat(2) { compose.onNodeWithContentDescription("Zoom in").performClick() }
             compose.runOnIdle { screen.day!!.save(screen.day!!.entries.single().copy(description = "Review")) }
             compose.waitUntil(5000) { screen.day?.canUndo == true }
             compose.onNodeWithContentDescription("Undo").performClick()
             compose.waitUntil(5000) { screen.day?.canRedo == true }
             val y = text("07:00").fetchSemanticsNode().boundsInRoot.center.y
+            compose.onNodeWithContentDescription("More options").performClick()
             text("Totals").performClick()
             text("November 2026").assertIsDisplayed()
             await("6h 30m")

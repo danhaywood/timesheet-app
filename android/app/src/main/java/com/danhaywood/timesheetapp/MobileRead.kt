@@ -76,7 +76,14 @@ internal object ServeTransport : MobileTransport {
 
 internal suspend fun checkWeek(
     origin: String, owners: Set<String>, today: LocalDate, transport: MobileTransport
-): VerifiedOwner = withContext(Dispatchers.IO) {
+): VerifiedOwner = readMobileWeek(origin, owners, today, transport) {
+    VerifiedOwner(it.owner.id, it.owner.name)
+}
+
+internal suspend fun <T> readMobileWeek(
+    origin: String, owners: Set<String>, today: LocalDate, transport: MobileTransport,
+    convert: (timesheet.shared.graphql.TypedWeekQuery.TypedWeek) -> T
+): T = withContext(Dispatchers.IO) {
     require(serveOrigin(origin) == origin)
     if (owners.size > 1) throw CheckException(CheckFailure.Invalid)
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -93,9 +100,9 @@ internal suspend fun checkWeek(
         }
         when (reply.status) {
             200 -> {
-                val owner = week.decode(reply.bytes).owner
-                require(owner.incrementSeconds == 900L)
-                VerifiedOwner(owner.id, owner.name)
+                val decoded = week.decode(reply.bytes)
+                require(decoded.owner.incrementSeconds == 900L)
+                convert(decoded)
             }
             401 -> throw CheckException(CheckFailure.Identity)
             403 -> throw CheckException(CheckFailure.Denied)
