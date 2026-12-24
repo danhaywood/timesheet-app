@@ -40,9 +40,9 @@ activate() {
     source backend/deploy/backup.sh
     cold_snapshot "$old"
     echo "Backup: $snapshot"
-    sha256sum -c SHA256SUMS
+    verify_bundle
     [[ $(cat revision) == "${old##*/}" ]] || die "Unexpected backup revision."
-    # Replace cold_snapshot's restart trap before the new JAR can touch H2.
+    # Replace cold_snapshot's restart trap before the new JAR can touch PostgreSQL.
     trap stop_failed_release EXIT
     ln -sfnT "$next" "$current"
     systemctl start timesheet.service
@@ -100,15 +100,15 @@ upgrade() {
     echo "Pause writes. Flyway may change the database. Recovery requires restoring the complete backup."
     echo "Review Tailscale bindings first. Every active bound owner can read the entire catalogue."
     echo "Old mobile switches and client lists have no effect. See runbook step 11."
-    read -r -p "Take a cold backup and switch now? [y/N] " answer
+    read -r -p "Take a PostgreSQL backup and switch now? [y/N] " answer
     [[ $answer == y || $answer == Y ]] || die "Cancelled. The staged release is available for retry."
-    sudo backend/deploy/upgrade.sh --activate-migrations "${previous##*/}" "$rev"
+    sudo backend/deploy/upgrade.sh --activate-postgresql "${previous##*/}" "$rev"
 }
 
 # An older caller may have pulled this file without showing the migration warning.
-if (( EUID == 0 )) && [[ ${1:-} == --activate || ${1:-} == --activate-reviewed ]]; then
-    die "Old upgrade prompt. Review migrations in step 11 and rerun upgrade.sh without sudo before switching."
-elif (( EUID == 0 )) && [[ $# == 3 && $1 == --activate-migrations ]]; then
+if (( EUID == 0 )) && [[ ${1:-} == --activate || ${1:-} == --activate-reviewed || ${1:-} == --activate-migrations ]]; then
+    die "Old upgrade prompt. Use step 5 for the first PostgreSQL switch."
+elif (( EUID == 0 )) && [[ $# == 3 && $1 == --activate-postgresql ]]; then
     activate "$2" "$3"
 else
     (( EUID != 0 )) || die "Run backend/deploy/upgrade.sh without sudo."
