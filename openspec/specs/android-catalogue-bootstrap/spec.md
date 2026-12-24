@@ -26,14 +26,21 @@ Only a confirmed catalogue installation SHALL enable real capture on a new store
 ### Requirement: Review one verified catalogue
 
 Android SHALL offer **Get started** and **Change server** only for the current verified setup candidate.
+One setup check SHALL verify owner and recording policy through MyWeek and obtain the complete MyCatalogue snapshot for the same origin and owner.
 The review SHALL show the owner, recording mode, increment and actual client, project and ticket counts and explain the local-only status of new bookings.
 Setup controls, progress and failures SHALL remain readable and accessible with TalkBack and enlarged text.
 
 #### Scenario: Confirm exactly what was reviewed
 
-- **WHEN** Dan checks a valid timed 15-minute week with four clients, thirteen projects and no tickets, then rotates and confirms offline
+- **WHEN** Dan checks a valid timed 15-minute week and receives a catalogue with four clients, thirteen projects and no tickets, then rotates and confirms offline
 - **THEN** the summary reports Dan, timed recording, 15 minutes and counts of 4, 13 and 0 across rotation
-- **AND** confirmation uses that exact snapshot without a second request or server write
+- **AND** confirmation uses that exact snapshot without any further request or server write
+
+#### Scenario: Review the authoritative counts
+
+- **WHEN** the week contains twelve projects and the subsequent verified catalogue contains thirteen
+- **THEN** the review and installation use the thirteen catalogue projects and their generations
+- **AND** a different catalogue owner or incomplete snapshot prevents confirmation
 
 #### Scenario: Abandon a server
 
@@ -48,7 +55,7 @@ Setup controls, progress and failures SHALL remain readable and accessible with 
 
 ### Requirement: Install a complete common baseline atomically
 
-Android SHALL commit the verified owner and policy, all authorised clients, projects, ordered aliases, tickets, catalogue references, common baseline and completion marker as one Room transaction on a pristine store.
+Android SHALL commit the verified owner and policy, all authorised clients, projects, ordered aliases, tickets, catalogue references and generations, origin, owner, dataset and restore identifiers, deletion evidence, common baseline and completion marker as one Room transaction on a pristine store.
 The baseline SHALL preserve stable business keys, permanent ownership, exact server revisions and all agreed catalogue field values independently of later local edits.
 The transaction SHALL exclude server days, activities, their references, raw payloads and pending edits.
 
@@ -67,7 +74,7 @@ The transaction SHALL exclude server days, activities, their references, raw pay
 #### Scenario: Roll back or resume after interruption
 
 - **WHEN** a write fails partway through installation
-- **THEN** no imported records or completion marker survive and setup can be retried
+- **THEN** no imported records, association metadata or completion marker survive and setup can be retried
 - **WHEN** confirmation is repeated or the process exits after commit but before navigation
 - **THEN** the committed catalogue is opened exactly once without reseeding or overwriting later edits
 

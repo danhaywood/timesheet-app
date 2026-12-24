@@ -3,9 +3,9 @@
 ## Setup
 
 Open `android/` in Android Studio with JDK 25 and the Medium Phone API 37 emulator.
-Use the [Android workflow](../../../docs/android-agent-workflow.md#verify-catalogue-association-on-upgrade) to install both debug APKs.
+Use the [Android workflow](../../../../docs/android-agent-workflow.md#verify-catalogue-association-on-upgrade) to install both debug APKs.
 Run each named method independently in Android Studio.
-The test transport answers at `https://mini.example.ts.net` with synthetic data derived from [Dan's week of 14 December](../../../contract/graphql/samples/mobile.response.json).
+The test transport answers at `https://mini.example.ts.net` with synthetic data derived from [Dan's week of 14 December](../../../../contract/graphql/samples/mobile.response.json).
 For UI inspection pause only the test thread at assertions so the main thread can draw.
 For database checks pause before teardown and inspect the fixture database with Database Inspector.
 
@@ -116,7 +116,7 @@ Result:
 
 ## MT-9 — Live upgrade without a reset
 
-**Given** the existing 24d.1b Pixel and the mini with the [catalogue query](../../../backend/runbook-backend-deploy.md#catalogue-access-for-synchronisation) returning a complete authorised snapshot.
+**Given** the existing 24d.1b Pixel and the mini with the [catalogue query](../../../../backend/runbook-backend-deploy.md#catalogue-access-for-synchronisation) returning a complete authorised snapshot.
 
 **When** you install the verified APK in place, open Local and choose More options → Refresh catalogue, compare the saved owner, origin, exceptions and pending count.
 Confirm only after the operator verifies the server and acknowledges any unresolved records.

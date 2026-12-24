@@ -3,7 +3,7 @@
 Room 15 stores an installation marker, a verified owner, server references and agreed catalogue fields with revisions.
 ConnectionFile stores the current Serve origin and owner separately and is cleared on disconnect.
 Neither store proves dataset continuity or distinguishes two generations of a reused code.
-The shared [mobile catalogue protocol](../../../contract/catalogue.md) provides these checks and a complete snapshot without weekly bookings.
+The shared [mobile catalogue protocol](../../../../contract/catalogue.md) provides these checks and a complete snapshot without weekly bookings.
 
 ## Goals / Non-Goals
 
