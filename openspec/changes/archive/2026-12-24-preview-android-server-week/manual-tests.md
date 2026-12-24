@@ -3,9 +3,9 @@
 ## Setup
 
 Open `android/` in Android Studio and run `./gradlew :app:assembleDebug` there.
-Use the [device selection guide](../../../docs/android-agent-workflow.md) for the API 37 Medium Phone emulator or a user-owned Pixel 6 Pro on API 36 or later.
+Use the [device selection guide](../../../../docs/android-agent-workflow.md) for the API 37 Medium Phone emulator or a user-owned Pixel 6 Pro on API 36 or later.
 Install in place with `adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk` from `android/` and launch normally.
-Use More options → Connection to verify the private Serve address on the Pixel as described in the [connection rehearsal](../archive/2026-12-23-connect-android-to-backend/manual-tests.md).
+Use More options → Connection to verify the private Serve address on the Pixel as described in the [connection rehearsal](../2026-12-23-connect-android-to-backend/manual-tests.md).
 Use a disposable test account and store for edits, failure simulations and disconnection.
 Keep the private address and response data out of the repository.
 

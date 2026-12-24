@@ -4,7 +4,7 @@ The [proposal](proposal.md) prioritises frequent comparisons on a Pixel 6 Pro.
 DailyTimeline currently shares its header between the working editor and a debug sample.
 Its status row gives way to edit controls during selections.
 WorkingTimeline.select starts a local observation and clears the current day on a date change.
-The [connection check](../archive/2026-12-23-connect-android-to-backend/design.md) verifies the owner for the current week and discards the result.
+The [connection check](../2026-12-23-connect-android-to-backend/design.md) verifies the owner for the current week and discards the result.
 
 ## Goals / Non-Goals
 

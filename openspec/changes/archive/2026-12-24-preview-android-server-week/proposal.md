@@ -1,6 +1,6 @@
 ## Why
 
-Dan can [verify his private connection](../archive/2026-12-23-connect-android-to-backend/proposal.md) on the Pixel and wants to check server bookings against phone edits repeatedly before two-way sync arrives.
+Dan can [verify his private connection](../2026-12-23-connect-android-to-backend/proposal.md) on the Pixel and wants to check server bookings against phone edits repeatedly before two-way sync arrives.
 Keeping the same day and visible time while switching makes differences easy to spot.
 
 ## What Changes
