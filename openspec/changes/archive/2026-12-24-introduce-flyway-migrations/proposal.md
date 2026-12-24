@@ -28,4 +28,4 @@ The existing [restart and receipt guarantees](../../../specs/timesheet-web-api/s
 
 Changes affect backend Maven dependencies, SQL resources, EclipseLink configuration, backend tests and operation of the [Ubuntu mini](../../../planned-changes/README.md#deployment-on-the-ubuntu-mac-mini).
 The production H2 path, Android storage, GraphQL contract and Web editor stay unchanged.
-[PostgreSQL](../../../planned-changes/migrate-backend-to-postgresql/proposal.md) and scheduled backups remain separate work.
+[PostgreSQL](../../migrate-backend-to-postgresql/proposal.md) and scheduled backups remain separate work.

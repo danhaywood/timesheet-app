@@ -81,6 +81,10 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 18. [Edit the timesheet on the web](../changes/archive/2026-12-21-introduce-causeway-backend/proposal.md) (completed 2026-12-21)
 19. [Import Seb's DSP spreadsheets](../changes/archive/2026-12-21-import-seb-dsp-timesheets/proposal.md) (completed 2026-12-21)
 20. [Introduce client invoicing periods](../changes/archive/2026-12-21-introduce-invoicing-periods/proposal.md) (completed 2026-12-21) for DSP and ECP imports and reporting
+    - **Backlog** — Automatically create a monthly period when an activity is assigned to a month without a period for DSP or ECP.
+      Respect existing custom or split periods and skip HAL and Home.
+    - **Backlog** — Allow an operator to split a period at a chosen date and merge adjacent periods for the same client.
+      For example, split DSP December into 1–11 and 12–31 December, then merge them again without changing ECP’s month or the underlying bookings.
 21. [Import Andi's ECP timesheets](../changes/archive/2026-12-21-import-andi-ecp-timesheets/proposal.md) (completed 2026-12-21)
 22. [Reconcile activity tickets before export](reconcile-activity-tickets/proposal.md) by splitting multi-ticket DSP activities
 23. [Move tickets between activities in a working day](move-activity-tickets/proposal.md) by dragging or choosing a destination
@@ -130,10 +134,9 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 ### Deployment on the Ubuntu Mac mini
 
 - **Before the first real booking or import** [Introduce Flyway migrations](../changes/archive/2026-12-24-introduce-flyway-migrations/proposal.md) on `backend` (completed 2026-12-24).
-  Rehearse a Flyway upgrade and restore with disposable data on the current file-based H2 store.
-  Android preview work can proceed in parallel.
 - Use [private Tailscale access](../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) and the [deployment runbook](../../backend/runbook-backend-deploy.md).
-- [Replace H2 with PostgreSQL](migrate-backend-to-postgresql/proposal.md) on the mini and rehearse data migration and recovery.
+- [Replace H2 with PostgreSQL](../changes/migrate-backend-to-postgresql/proposal.md) on the mini (active proposal).
+  Discard the H2 fixtures, seed reference data on startup and rehearse PostgreSQL backup and recovery before real use.
 - [Schedule regular backups with crontab](schedule-timesheet-backups/proposal.md) and report missed or failed runs.
 - [Copy verified backups to Google Drive with rclone](back-up-timesheets-to-google-drive/proposal.md) and test off-site recovery.
 - **Automate deployments with CI/CD.**
