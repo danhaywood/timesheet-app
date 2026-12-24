@@ -8,9 +8,9 @@ import kotlin.math.roundToInt
 
 /** Bounds belong to the original edit, even after the draft moves. */
 internal class AllocationDraft(val original: Allocation, entries: List<Allocation>) {
-    val lower = entries.lastOrNull { it.end <= original.start }?.end
+    val lower = entries.filter { it.end <= original.start }.maxOfOrNull { it.end }
         ?: maxOf(GridHours.start, original.start - 120)
-    val upper = entries.firstOrNull { it.start >= original.end }?.start
+    val upper = entries.filter { it.start >= original.end }.minOfOrNull { it.start }
         ?: minOf(GridHours.end, original.end + 120)
     val slots = (upper - lower) / GridHours.interval
     var value by mutableStateOf(original)

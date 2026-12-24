@@ -98,33 +98,32 @@ internal class TimelineDay(
     }
 
     fun gap(slot: Int): TimeRange? {
-        val start = entries.lastOrNull { it.end <= slot }?.end ?: return null
-        val end = entries.firstOrNull { it.start > slot }?.start ?: return null
+        val start = (entries.map { it.end } + context.hidden.filter { it.unscheduledSeconds == null }.map { it.end })
+            .filter { it in GridHours.start..slot }.maxOrNull() ?: return null
+        val end = entries.filter { it.start > slot }.minOfOrNull { it.start } ?: return null
         return TimeRange(start, end).takeIf { problem(it) == null }
     }
 
     fun problem(range: TimeRange): String? = problem(range, entries, context.firstFree, ::label)
 
-    fun problem(candidate: Allocation) = problem(TimeRange(candidate.start, candidate.end),
-        entries.filterNot { it.id == candidate.id }, context.firstFree, ::label)
+    private fun replacing(vararg changed: Allocation) =
+        (entries.filterNot { old -> changed.any { it.id == old.id } } + changed).sortedWith(allocationOrder)
+
+    fun problem(candidate: Allocation) = problem(TimeRange(candidate.start, candidate.end), emptyList())
+        ?: clashProblem(entries, replacing(candidate), context, ::label)
 
     fun problem(move: Handover): String? {
         if (move.before.end != move.after.start || move.before !in entries || move.after !in entries)
             return "Entries no longer meet"
         if (move.at - move.before.start < GridHours.interval || move.after.end - move.at < GridHours.interval)
             return "Minimum 15 minutes"
-        return if (move.at % GridHours.interval != 0) "Use quarter-hours" else null
+        return if (move.at % GridHours.interval != 0) "Use quarter-hours"
+        else clashProblem(entries, replacing(move.left, move.right), context, ::label)
     }
 
     fun save(move: Handover): String? {
         problem(move)?.let { return it }
-        return commit(entries.map {
-            when (it) {
-                move.before -> move.left
-                move.after -> move.right
-                else -> it
-            }
-        })
+        return commit(replacing(move.left, move.right))
     }
 
     fun save(candidate: Allocation, changes: List<Ticket> = emptyList()): String? {
@@ -133,7 +132,7 @@ internal class TimelineDay(
             return "Project unavailable"
         }
         problem(candidate)?.let { return it }
-        return commit((entries.filterNot { it.id == candidate.id } + candidate).sortedBy { it.start }, changes = changes)
+        return commit(replacing(candidate), changes = changes)
     }
 
     fun delete(entry: Allocation) {
@@ -190,7 +189,30 @@ internal fun validationProblem(next: List<Allocation>): String? {
     next.forEachIndexed { index, entry ->
         val neighbour = next.getOrNull(index - 1)
         if (neighbour != null && neighbour.start > entry.start) return "Unordered entries"
-        problem(TimeRange(entry.start, entry.end), listOfNotNull(neighbour))?.let { return it }
+        problem(TimeRange(entry.start, entry.end), emptyList())?.let { return it }
+    }
+    return null
+}
+
+internal val allocationOrder = compareBy<Allocation>({ it.start }, { it.id.toString() })
+
+// Compare each affected pair independently, including protected early work.
+internal fun clashProblem(before: List<Allocation>, after: List<Allocation>, context: DayContext,
+    label: (Project) -> String = { it.code }): String? {
+    val early = context.hidden.mapNotNull { it.booking() }
+    val old = (before.map { it.booking() } + early).associateBy { it.id }
+    val visible = after.associateBy { it.id.toString() }
+    val next = after.map { it.booking() } + early
+    for (item in next) {
+        val previous = old[item.id]
+        if (previous == item) continue
+        for (other in next) {
+            if (other.id == item.id) continue
+            val now = item.intersection(other)
+            if (now == 0) continue
+            val was = old[other.id]?.let { previous?.intersection(it) } ?: 0
+            if (now > was) return "Overlaps " + (visible[other.id]?.let { label(it.project) } ?: "earlier work")
+        }
     }
     return null
 }
