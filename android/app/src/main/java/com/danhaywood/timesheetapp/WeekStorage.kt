@@ -5,7 +5,8 @@ import androidx.room.*
 @Entity(tableName = "week_owners")
 internal data class WeekOwner(
     @PrimaryKey val id: String, val revision: Long, val name: String, val active: Boolean,
-    val incrementSeconds: Long, val wholeMinutes: Boolean
+    val incrementSeconds: Long, val wholeMinutes: Boolean,
+    @ColumnInfo(defaultValue = "1") val recordsTimes: Boolean = true
 )
 
 // Keep base revisions even across local deletion and Undo. Keys match pending record keys.

@@ -23,7 +23,8 @@ internal data class AllocationRow(
     // Timed endpoints are exact minutes. Unscheduled work has no endpoints.
     val unscheduledSeconds: Long? = null,
     @ColumnInfo(defaultValue = "0") val nullNotes: Boolean = false,
-    val ticketNumbers: String = ""
+    val ticketNumbers: String = "",
+    @ColumnInfo(defaultValue = "'ANDROID'") val origin: ActivityOrigin = ActivityOrigin.ANDROID
 )
 
 @Dao
@@ -47,7 +48,7 @@ internal interface TimesheetDao {
 }
 
 @Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
-    TicketRow::class, RetiredClient::class, PendingRow::class, ServerReference::class, WeekOwner::class], version = 13, exportSchema = true)
+    TicketRow::class, RetiredClient::class, PendingRow::class, ServerReference::class, WeekOwner::class], version = 14, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun identities(): IdentityDao
     abstract fun pending(): PendingDao
@@ -62,9 +63,20 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
             }
         }
 
+        // Before replication only Android could create local allocations.
+        private val recordingMigration = object : androidx.room.migration.Migration(13, 14) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.query("SELECT 1 FROM allocations WHERE unscheduledSeconds IS NOT NULL LIMIT 1").use {
+                    check(!it.moveToFirst()) { "Existing unplaced work requires explicit migration" }
+                }
+                db.execSQL("ALTER TABLE allocations ADD COLUMN origin TEXT NOT NULL DEFAULT 'ANDROID'")
+                db.execSQL("ALTER TABLE week_owners ADD COLUMN recordsTimes INTEGER NOT NULL DEFAULT 1")
+            }
+        }
+
         fun open(context: Context, name: String): TimesheetDatabase =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectCodeMigration)
+                .addMigrations(projectCodeMigration, recordingMigration)
                 .addCallback(starterCallback)
                 .build()
     }
@@ -172,7 +184,7 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
         val context = DayContext(hidden, db.identities().base())
         val entries = visible.map {
             Allocation(byId.getValue(it.projectId), it.start, it.end, it.description, UUID.fromString(it.id),
-                it.ticketNumbers.readNumbers().map { number -> TicketLink(byNumber.getValue(number).id) }.toSet(), it.nullNotes)
+                it.ticketNumbers.readNumbers().map { number -> TicketLink(byNumber.getValue(number).id) }.toSet(), it.nullNotes, it.origin)
         }
         check(entries.all { it.start >= context.firstFree })
         check(validationProblem(entries) == null && entries.all(book::accepts))
@@ -209,9 +221,11 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
             for (id in original.keys - retained) dao.delete(date, id.toString())
             for (entry in next) {
                 val old = original[entry.id]
+                if (old != null) require(old.origin == entry.origin)
+                else if (!restoring) require(entry.origin == ActivityOrigin.ANDROID)
                 if (old == entry) continue
                 val row = AllocationRow(entry.id.toString(), entry.project.id.toString(), date,
-                    entry.start, entry.end, entry.description, nullNotes = entry.nullNotes,
+                    entry.start, entry.end, entry.description, nullNotes = entry.nullNotes, origin = entry.origin,
                     ticketNumbers = entry.links.map { book.tickets.getValue(it.ticketId).number }.storedNumbers())
                 if (old == null) dao.insert(row) else dao.update(row)
             }
