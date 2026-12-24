@@ -30,6 +30,13 @@ public enum OwnerPersona implements Persona<TimesheetOwner, OwnerPersona.Builder
                 .filter(owner -> owner.getName().equals(name)).findFirst().orElseThrow();
     }
 
+    public TimesheetOwner create(Projects projects) {
+        var owner = projects.createOwner(name,
+                increment == null ? null : new BigDecimal(increment), this != SEB);
+        if (this == DAN) owner.assignLogin("owner");
+        return owner;
+    }
+
     public static class Builder extends BuilderScriptWithResult<TimesheetOwner> {
         @Inject Projects projects;
         private final OwnerPersona persona;
@@ -37,10 +44,7 @@ public enum OwnerPersona implements Persona<TimesheetOwner, OwnerPersona.Builder
         Builder(OwnerPersona persona) { this.persona = persona; }
 
         @Override protected TimesheetOwner buildResult(ExecutionContext ec) {
-            var owner = projects.createOwner(persona.name,
-                    persona.increment == null ? null : new BigDecimal(persona.increment), persona != SEB);
-            if (persona == DAN) owner.assignLogin("owner");
-            return owner;
+            return persona.create(projects);
         }
     }
 }
