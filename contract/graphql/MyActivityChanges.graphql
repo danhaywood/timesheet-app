@@ -1,0 +1,1 @@
+query MyActivityChanges($cursor: String!) { simple { timesheet_WeeklyEditor { myActivityChanges(cursor: $cursor) } } }

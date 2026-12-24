@@ -57,6 +57,22 @@ def exercise(data):
     mobile(user, 200)
     stack.sql("UPDATE timesheetowner SET catalogue_writes=true WHERE name='Dan'", "timesheet")
     assert mobile(user, 200, payload) == receipt
+    # Exercise a real activity receipt on the isolated database only.
+    booking = json.loads(Path("contract/graphql/samples/activity-write.request.json").read_text())
+    edit = json.loads(booking["variables"]["input"])
+    edit.update(datasetId=original[0], restoreId=original[1], ownerId=owner)
+    edit["edit"]["owner"] = owner
+    edit["generations"]["P/TDA1"] = stack.sql("SELECT uuid FROM project WHERE code='TDA1'", "timesheet")
+    booking["variables"]["input"] = json.dumps(edit)
+    booking_payload = json.dumps(booking).encode()
+    mobile(user, 403, booking_payload)
+    stack.sql("UPDATE timesheetowner SET activity_writes=true WHERE name='Dan'", "timesheet")
+    booking_receipt = mobile(user, 200, booking_payload)
+    assert "accepted" in booking_receipt["data"]["timesheet_WeeklyEditor__applyActivityChange"]
+    snapshot = Path("contract/graphql/samples/activity-snapshot.request.json").read_bytes()
+    state = mobile(user, 200, snapshot)["data"]["simple"]["timesheet_WeeklyEditor"]
+    changes = json.loads(Path("contract/graphql/samples/activity-changes.request.json").read_text())
+    changes["variables"]["cursor"] = json.loads(state["myActivitySnapshot"])["cursor"]
     stack.compose("restart", "db", "backend")
     for _ in range(60):
         if stack.ready():
@@ -64,6 +80,7 @@ def exercise(data):
         time.sleep(2)
     assert mobile("dan@haywood-associates.co.uk", 200) == owner
     assert mobile(user, 200, payload) == receipt
+    assert mobile(user, 200, booking_payload) == booking_receipt
     assert stack.sql("SELECT count(*) FROM catalogue_receipt", "timesheet") == "1"
     # Give the same executable a unique test release identity without touching any deployment tag.
     db = stack.container("db")
@@ -108,6 +125,10 @@ def exercise(data):
     assert maintenance.catalogue_identity("timesheet") == original
     rotated = maintenance.catalogue_identity(target)
     assert mobile(user, 200, payload).get("errors")
+    assert mobile(user, 200, booking_payload).get("errors")
+    assert mobile(user, 200, json.dumps(changes).encode()).get("errors")
+    assert stack.sql("SELECT count(*) FROM activity_receipt", target) == "1"
+    assert stack.sql("SELECT count(*) FROM activity", target) == "1"
     assert stack.sql("SELECT count(*) FROM catalogue_receipt", target) == "1"
     assert rotated[0] == original[0] and rotated[1] != original[1]
     try:

@@ -1,0 +1,1 @@
+mutation ApplyActivityChange($input: String!) { timesheet_WeeklyEditor__applyActivityChange(command: $input) }

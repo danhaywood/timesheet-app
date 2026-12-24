@@ -122,7 +122,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - **24c.7b** [Preview a read-only server week on Android](../changes/archive/2026-12-24-preview-android-server-week/proposal.md) (completed 2026-12-24)
 - **24c.7c** [Define owner time rules, activity origin and overlap reporting](../changes/archive/2026-12-24-define-activity-recording-rules/proposal.md) (completed 2026-12-24)
 - **24c.7d** [Display and correct overlaps on Android](../changes/archive/2026-12-24-show-android-overlaps/proposal.md) (completed 2026-12-24)
-- **24c.7e** [Display and correct overlaps in the web editor](show-web-overlaps/proposal.md) on `backend` (required before activity uploads in 24d.2)
+- **24c.7e** [Display and correct overlaps in the web editor](show-web-overlaps/proposal.md) on `backend` (required before activity uploads in 24d.2b)
 - **24d.1** [Establish a clean baseline and replicate the full catalogue](sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
   - **24d.1a** [Require first-launch setup and save the catalogue baseline](../changes/archive/2026-12-24-bootstrap-android-catalogue/proposal.md) (completed 2026-12-24)
   - **24d.1b** [Refresh the full catalogue manually while preserving offline edits](../changes/archive/2026-12-24-refresh-android-catalogue/proposal.md) (completed 2026-12-24)
@@ -133,7 +133,8 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
     - **24d.1d.3** [Deliver catalogue commands and track receipts](sync-android-edits/proposal.md#24d1d3-durable-delivery)
     - **24d.1d.4** [Merge edits and resolve deletions and conflicts](sync-android-edits/proposal.md#24d1d4-bidirectional-reconciliation)
     - **24d.1d.5** [Complete manual sync and verify recovery and convergence](sync-android-edits/proposal.md#24d1d5-sync-experience-and-recovery)
-- **24d.2** [Synchronise activities and merge concurrent edits](sync-android-edits/proposal.md#24d2-activities-and-concurrent-edits)
+- **24d.2a** [Activity replication and shared comparison](../changes/archive/2026-12-24-sync-timesheet-activities/proposal.md) (archived on backend)
+- **24d.2b** [Android activity sync and end-to-end acceptance](sync-android-activities/proposal.md) on `frontend` after 24d.1d.5
 - **24e** [Run background sync and recover interrupted work](resolve-sync-conflicts/proposal.md)
 
 ### Client reporting in the backend web app only

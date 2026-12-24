@@ -28,6 +28,30 @@ class MigrationTest {
         }).hasStackTraceContaining(message);
     }
 
+    @Test void existingDayIsJournalledOnceOnUpgrade() throws Exception {
+        String url = "jdbc:h2:file:" + dir.resolve("upgrade") + ";DATABASE_TO_UPPER=false";
+        var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(url,"sa","");
+        Flyway.configure().dataSource(source).locations("classpath:db/migration/h2").target("20261224.1401").load().migrate();
+        try (var db = source.getConnection(); var sql = db.createStatement()) {
+            sql.execute("""
+                    INSERT INTO TIMESHEETOWNER(ID,UUID,NAME,NAMEKEY,ACTIVE,records_times,tailscale_login)
+                    VALUES(1,RANDOM_UUID(),'Dan','dan',TRUE,TRUE,'dan@example.org')""");
+            sql.execute("INSERT INTO WORKINGDAY VALUES (2,0,DATE '2026-12-24',RANDOM_UUID(),7,1)");
+        }
+        for (int i = 0; i < 2; i++) {
+            Flyway.configure().dataSource(source).locations("classpath:db/migration/h2").load().migrate();
+            try (var db = source.getConnection(); var sql = db.createStatement();
+                 var rows = sql.executeQuery("""
+                         SELECT revision,activity_writes FROM activity_day h
+                         JOIN TIMESHEETOWNER o ON o.ID=h.owner_key""")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getLong(1)).isEqualTo(7);
+                assertThat(rows.getBoolean(2)).isFalse();
+                assertThat(rows.next()).isFalse();
+            }
+        }
+    }
+
     @Test void emptyCatalogueRetainsIdentityAcrossStartup() throws Exception {
         String url = "jdbc:h2:file:" + dir.resolve("empty") + ";DATABASE_TO_UPPER=false";
         var source = new org.springframework.jdbc.datasource.DriverManagerDataSource(url, "sa", "");

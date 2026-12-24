@@ -68,6 +68,25 @@ public class WeeklyEditor {
     @jakarta.inject.Inject javax.sql.DataSource source;
     @jakarta.inject.Inject jakarta.persistence.EntityManagerFactory factory;
 
+    public boolean hideMyActivitySnapshot() { return hideOwnerChoices(); }
+    public boolean hideMyActivityChanges() { return hideOwnerChoices(); }
+    public boolean hideApplyActivityChange() { return hideOwnerChoices(); }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public String myActivitySnapshot() {
+        return ActivityFeed.read(factory, users.currentUserName().orElseThrow(), null);
+    }
+
+    @Action(semantics = SemanticsOf.SAFE)
+    public String myActivityChanges(String cursor) {
+        return ActivityFeed.read(factory, users.currentUserName().orElseThrow(), cursor);
+    }
+
+    @Action
+    public String applyActivityChange(@Parameter(maxLength = 250000) String command) {
+        return ActivityChanges.execute(factory, users.currentUserName().orElseThrow(), command);
+    }
+
     public boolean hideMyCatalogue() { return hideOwnerChoices(); }
     public boolean hideApplyCatalogueChange() { return hideOwnerChoices(); }
 

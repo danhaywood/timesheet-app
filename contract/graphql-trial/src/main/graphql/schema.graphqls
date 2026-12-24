@@ -126,7 +126,9 @@ type Mutation {
   timesheet_TimesheetOwner__assignTailscaleLogin(_target: rich__timesheet_TimesheetOwner__gqlv_input, email: String): rich__timesheet_TimesheetOwner
   timesheet_TimesheetOwner__clearHints(_target: rich__timesheet_TimesheetOwner__gqlv_input): String
   timesheet_TimesheetOwner__delete(_target: rich__timesheet_TimesheetOwner__gqlv_input, removeRelatedDataAlso: Boolean!): String
+  timesheet_TimesheetOwner__grantActivityWrites(_target: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
   timesheet_TimesheetOwner__grantCatalogueWrites(_target: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
+  timesheet_TimesheetOwner__revokeActivityWrites(_target: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
   timesheet_TimesheetOwner__revokeCatalogueWrites(_target: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
   timesheet_TimesheetOwner__toggleActive(_target: rich__timesheet_TimesheetOwner__gqlv_input): rich__timesheet_TimesheetOwner
   timesheet_TypedWeek__clearHints(_target: rich__timesheet_TypedWeek__gqlv_input): String
@@ -137,6 +139,7 @@ type Mutation {
   timesheet_WeekOwner__clearHints(_target: rich__timesheet_WeekOwner__gqlv_input): String
   timesheet_WeekProject__clearHints(_target: rich__timesheet_WeekProject__gqlv_input): String
   timesheet_WeekTicket__clearHints(_target: rich__timesheet_WeekTicket__gqlv_input): String
+  timesheet_WeeklyEditor__applyActivityChange(command: String!): String
   timesheet_WeeklyEditor__applyCatalogueChange(command: String!): String
   timesheet_WeeklyEditor__submit(command: String!): String
   timesheet_WorkingDay__changeDay(_target: rich__timesheet_WorkingDay__gqlv_input, date: String!): rich__timesheet_WorkingDay
@@ -4892,6 +4895,8 @@ type rich__timesheet_TimesheetOwner {
   _meta: rich__timesheet_TimesheetOwner__gqlv_meta
   "Active"
   active: rich__timesheet_TimesheetOwner__active__gqlv_property
+  "Activity Writes"
+  activityWrites: rich__timesheet_TimesheetOwner__activityWrites__gqlv_property
   "Assign Login"
   assignLogin: rich__timesheet_TimesheetOwner__assignLogin__gqlv_action
   "Assign Tailscale Login"
@@ -4904,6 +4909,8 @@ type rich__timesheet_TimesheetOwner {
   clearHints: rich__timesheet_TimesheetOwner__clearHints__gqlv_action
   "Delete"
   delete: rich__timesheet_TimesheetOwner__delete__gqlv_action
+  "Grant Activity Writes"
+  grantActivityWrites: rich__timesheet_TimesheetOwner__grantActivityWrites__gqlv_action
   "Grant Catalogue Writes"
   grantCatalogueWrites: rich__timesheet_TimesheetOwner__grantCatalogueWrites__gqlv_action
   "The logical name of this domain class (as used in persistence, URLs etc). Intended to be stable/unchanging across time"
@@ -4916,6 +4923,8 @@ type rich__timesheet_TimesheetOwner {
   objectIdentifier: rich__timesheet_TimesheetOwner__objectIdentifier__gqlv_property
   "Records Times"
   recordsTimes: rich__timesheet_TimesheetOwner__recordsTimes__gqlv_property
+  "Revoke Activity Writes"
+  revokeActivityWrites: rich__timesheet_TimesheetOwner__revokeActivityWrites__gqlv_action
   "Revoke Catalogue Writes"
   revokeCatalogueWrites: rich__timesheet_TimesheetOwner__revokeCatalogueWrites__gqlv_action
   "Tailscale Login"
@@ -4934,6 +4943,14 @@ type rich__timesheet_TimesheetOwner__active__gqlv_property {
   get: Boolean!
   hidden: Boolean
   validate(active: Boolean): String
+}
+
+type rich__timesheet_TimesheetOwner__activityWrites__gqlv_property {
+  datatype: String
+  disabled: String
+  get: Boolean!
+  hidden: Boolean
+  validate(activityWrites: Boolean): String
 }
 
 type rich__timesheet_TimesheetOwner__assignLogin__gqlv_action {
@@ -5031,6 +5048,12 @@ type rich__timesheet_TimesheetOwner__gqlv_meta {
   version: String
 }
 
+type rich__timesheet_TimesheetOwner__grantActivityWrites__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
+}
+
 type rich__timesheet_TimesheetOwner__grantCatalogueWrites__gqlv_action {
   disabled: String
   hidden: Boolean
@@ -5077,6 +5100,12 @@ type rich__timesheet_TimesheetOwner__recordsTimes__gqlv_property {
   get: Boolean!
   hidden: Boolean
   validate(recordsTimes: Boolean): String
+}
+
+type rich__timesheet_TimesheetOwner__revokeActivityWrites__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  validate: String
 }
 
 type rich__timesheet_TimesheetOwner__revokeCatalogueWrites__gqlv_action {
@@ -5929,8 +5958,14 @@ type rich__timesheet_WeekTicket__ticketNumber__gqlv_property {
 }
 
 type rich__timesheet_WeeklyEditor {
+  "Apply Activity Change"
+  applyActivityChange: rich__timesheet_WeeklyEditor__applyActivityChange__gqlv_action
   "Apply Catalogue Change"
   applyCatalogueChange: rich__timesheet_WeeklyEditor__applyCatalogueChange__gqlv_action
+  "My Activity Changes"
+  myActivityChanges: rich__timesheet_WeeklyEditor__myActivityChanges__gqlv_action
+  "My Activity Snapshot"
+  myActivitySnapshot: rich__timesheet_WeeklyEditor__myActivitySnapshot__gqlv_action
   "My Catalogue"
   myCatalogue: rich__timesheet_WeeklyEditor__myCatalogue__gqlv_action
   "My Week"
@@ -5941,6 +5976,26 @@ type rich__timesheet_WeeklyEditor {
   submit: rich__timesheet_WeeklyEditor__submit__gqlv_action
   "Typed Week"
   typedWeek: rich__timesheet_WeeklyEditor__typedWeek__gqlv_action
+}
+
+type rich__timesheet_WeeklyEditor__applyActivityChange__command__gqlv_action_parameter {
+  datatype: String
+  disabled(command: String): String
+  hidden: Boolean
+  validity: String
+}
+
+type rich__timesheet_WeeklyEditor__applyActivityChange__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  "Parameters of this action"
+  params: rich__timesheet_WeeklyEditor__applyActivityChange__gqlv_action_params
+  validate(command: String): String
+}
+
+type rich__timesheet_WeeklyEditor__applyActivityChange__gqlv_action_params {
+  "Command"
+  command: rich__timesheet_WeeklyEditor__applyActivityChange__command__gqlv_action_parameter
 }
 
 type rich__timesheet_WeeklyEditor__applyCatalogueChange__command__gqlv_action_parameter {
@@ -5961,6 +6016,50 @@ type rich__timesheet_WeeklyEditor__applyCatalogueChange__gqlv_action {
 type rich__timesheet_WeeklyEditor__applyCatalogueChange__gqlv_action_params {
   "Command"
   command: rich__timesheet_WeeklyEditor__applyCatalogueChange__command__gqlv_action_parameter
+}
+
+type rich__timesheet_WeeklyEditor__myActivityChanges__cursor__gqlv_action_parameter {
+  datatype: String
+  disabled(cursor: String): String
+  hidden: Boolean
+  validity: String
+}
+
+type rich__timesheet_WeeklyEditor__myActivityChanges__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  invoke(cursor: String!): rich__timesheet_WeeklyEditor__myActivityChanges__gqlv_action_invoke
+  "Parameters of this action"
+  params: rich__timesheet_WeeklyEditor__myActivityChanges__gqlv_action_params
+  validate(cursor: String): String
+}
+
+type rich__timesheet_WeeklyEditor__myActivityChanges__gqlv_action_args {
+  cursor: String
+}
+
+type rich__timesheet_WeeklyEditor__myActivityChanges__gqlv_action_invoke {
+  "Arguments used to invoke this action"
+  args: rich__timesheet_WeeklyEditor__myActivityChanges__gqlv_action_args
+  results: String
+  target: String
+}
+
+type rich__timesheet_WeeklyEditor__myActivityChanges__gqlv_action_params {
+  "Cursor"
+  cursor: rich__timesheet_WeeklyEditor__myActivityChanges__cursor__gqlv_action_parameter
+}
+
+type rich__timesheet_WeeklyEditor__myActivitySnapshot__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  invoke: rich__timesheet_WeeklyEditor__myActivitySnapshot__gqlv_action_invoke
+  validate: String
+}
+
+type rich__timesheet_WeeklyEditor__myActivitySnapshot__gqlv_action_invoke {
+  results: String
+  target: String
 }
 
 type rich__timesheet_WeeklyEditor__myCatalogue__gqlv_action {
@@ -8439,6 +8538,7 @@ type simple__timesheet_TimesheetOwner {
   "Object metadata"
   _meta: simple__timesheet_TimesheetOwner__gqlv_meta
   active: Boolean!
+  activityWrites: Boolean!
   bookingIncrement: String
   catalogueWrites: Boolean!
   logicalTypeName: String
@@ -8643,8 +8743,14 @@ type simple__timesheet_WeekTicket__gqlv_meta {
 }
 
 type simple__timesheet_WeeklyEditor {
+  "Apply Activity Change"
+  applyActivityChange(command: String!): String
   "Apply Catalogue Change"
   applyCatalogueChange(command: String!): String
+  "My Activity Changes"
+  myActivityChanges(cursor: String!): String
+  "My Activity Snapshot"
+  myActivitySnapshot: String
   "My Catalogue"
   myCatalogue: simple__timesheet_Catalogue
   "My Week"

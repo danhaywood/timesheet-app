@@ -80,7 +80,7 @@ public class DayEdits {
                 throw new Conflict("Day changed");
             if (!owner.isActive()) throw new IllegalArgumentException("Owner is inactive");
             if (day == null) day = new WorkingDay(owner, date);
-            change(em, day, cmd);
+            change(em, day, cmd, null);
             if (!current.persisted()) em.persist(day);
             em.flush();
             response = JSON.writeValueAsString(new Result("accepted", cmd.operation(), day.version(),
@@ -94,7 +94,7 @@ public class DayEdits {
         return response;
     }
 
-    private static class Conflict extends RuntimeException {
+    static class Conflict extends RuntimeException {
         Conflict(String message) { super(message); }
     }
 
@@ -130,7 +130,7 @@ public class DayEdits {
         }
     }
 
-    private static void change(EntityManager em, WorkingDay day, Command cmd) {
+    static void change(EntityManager em, WorkingDay day, Command cmd, UUID replicated) {
         var activity = "create".equals(cmd.kind()) ? null : unchanged(day, cmd, cmd.activity());
         var project = checkedProject(em, cmd.project());
         if (activity != null) {
@@ -161,9 +161,9 @@ public class DayEdits {
                 if (activity.getStartTime() == null || right.getStartTime() == null
                         || activity.endSecond() != right.getStartTime().toSecondOfDay())
                     throw new Conflict("Activities are no longer adjacent");
-                activity.adjustBoundary(time(cmd.boundary()));
+                day.adjustBoundary(activity, time(cmd.boundary()), replicated != null);
             }
-            case "create", "correct" -> save(em, day, activity, target, cmd);
+            case "create", "correct" -> save(em, day, activity, target, cmd, replicated);
             default -> throw new IllegalArgumentException("Unknown command");
         }
     }
@@ -173,7 +173,7 @@ public class DayEdits {
         return LocalTime.ofSecondOfDay(seconds);
     }
 
-    private static void save(EntityManager em, WorkingDay day, Activity activity, Project project, Command cmd) {
+    private static void save(EntityManager em, WorkingDay day, Activity activity, Project project, Command cmd, UUID replicated) {
         var patch = cmd.patch();
         var start = activity == null ? null : activity.getStartTime();
         if (patch == null || !patch.isObject()) throw new IllegalArgumentException("Supply an activity");
@@ -195,7 +195,11 @@ public class DayEdits {
             throw new IllegalArgumentException("Remove incompatible tickets before changing client");
         var tickets = patch.has("ticketNumbers") ? resolveTickets(em, project.getClient(), patch.get("ticketNumbers"), cmd.ticketVersions()) : null;
         try {
-            if (activity == null) activity = day.addEntry(project, seconds, start, notes);
+            if (replicated != null && activity == null) {
+                if (!project.isActive()) throw new IllegalArgumentException("Choose an active project");
+                activity = day.replicate(project, seconds, start, notes, replicated, Activity.Origin.ANDROID);
+            } else if (replicated != null) day.replicateCorrection(activity, seconds, start, notes);
+            else if (activity == null) activity = day.addEntry(project, seconds, start, notes);
             else day.correct(activity, seconds, start, notes);
         } catch (IllegalArgumentException invalid) {
             if (day.version() != cmd.base().revision() || !cmd.base().persisted() && !day.getActivities().isEmpty())

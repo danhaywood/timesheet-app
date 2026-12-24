@@ -21,7 +21,7 @@ Never automatically reset an existing store during upgrade, setup or reconnectio
    Show the verified owner, time increment and actual client, project and ticket counts with **Get started** and **Change server**.
 3. On **Get started**, use the same validated snapshot to save the owner, catalogue, server references, common baseline and initialisation marker in one Room transaction.
    Retain each record's business identity, server revision and last agreed field values for later three-way comparisons.
-   Keep weekly activities in the isolated Server preview until 24d.2.
+   Keep weekly activities in the isolated Server preview until 24d.2b.
    Bootstrap creates no pending edits or server writes.
 4. Open today's Local timeline.
    On subsequent launches open Local directly, including when offline, disconnected or awaiting renewed authorisation.
@@ -92,7 +92,7 @@ Track each single-record command separately from the logical edit that generated
 Publish clients before dependent projects and tickets, including dependencies with no queued creation operation.
 Use the accepted parent generation and revision for dependent commands.
 Allow unrelated catalogue work past queued activities and count a combined ticket and booking edit once until both parts are resolved.
-Keep the booking pending for 24d.2 after the ticket succeeds.
+Keep the booking pending for 24d.2b after the ticket succeeds.
 
 Persist the exact command and operation UUID before sending.
 Retry uncertain delivery unchanged only while continuity holds and give corrected commands fresh UUIDs.
@@ -121,6 +121,9 @@ Verify a second sync after convergence makes no changes and leaves no pending ca
 
 ## 24d.2 Activities and concurrent edits
 
+[24d.2a](../../changes/archive/2026-12-24-sync-timesheet-activities/proposal.md) supplies the backend and shared comparison.
+[24d.2b](../sync-android-activities/proposal.md) integrates Android after 24d.1d.5 and owns the following end-to-end checks.
+
 Complete [24c.7e web overlap editing](../show-web-overlaps/proposal.md) and exercise both Android and web editors with overlapping fixtures before enabling activity uploads.
 
 Synchronise Dan's activities, ticket membership and deletion markers using the 24b queue and 24c.3 command codecs.
@@ -135,7 +138,7 @@ Treat an interval as a unit and preserve both sides of an atomic boundary adjust
 When changes to the same unit are incompatible, the web correction wins, including concurrent delete versus edit in either direction.
 Retain an inspectable history of overridden Android edits.
 An unchanged server value has no priority over an offline edit.
-Determine whether modification provenance beyond revisions and the baseline is needed when designing the protocol.
+Resolve outstanding receipts before comparison so the single phone can distinguish its own writes from later corrections.
 Keep structural errors such as incompatible permanent ownership visible without blocking unrelated edits.
 
 Preserve distinct activities even if they overlap.

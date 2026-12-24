@@ -524,7 +524,31 @@ This allows every device using that identity through Serve to change shared reco
 Repeat the query and verify writable true.
 Use **Revoke Catalogue Writes** to return to read-only access and verify the next query.
 Removing or replacing the binding or deactivating the owner also clears this permission.
-Keep grants off for normal use until the Android reconciliation and overlap checks are complete.
+Catalogue uploads depend on Android catalogue reconciliation and their own grant.
+The overlap checks below apply to activity uploads only.
+
+### Activity replication
+
+Keep **Grant Activity Writes** off until 24c.7e is complete and both editors can inspect and correct the same overlapping fixtures.
+After 24d.1d.5 and Android activity integration, verify the binding, then use this separate Wicket action on Dan to allow booking changes from authorised devices.
+**Revoke Activity Writes** stops new writes and receipt retries while preserving local work and separately authorised catalogue access.
+Changing the login or deactivating the owner clears both grants.
+
+From the Mac with the checkout and private origin from this section, check the read and permission without printing bookings.
+
+```bash
+curl -fsS -H 'Content-Type: application/json' -H 'X-Timesheet-Mobile: 1' \
+  --data-binary @contract/graphql/samples/activity-snapshot.request.json "$origin/graphql" |
+  python3 -c 'import json,sys; p=json.loads(json.load(sys.stdin)["data"]["simple"]["timesheet_WeeklyEditor"]["myActivitySnapshot"]); print(p["ownerId"],p["datasetId"],p["restoreId"],p["writable"],len(p["days"]))'
+```
+
+Compare the three identifiers with MyCatalogue and check writable against the activity grant.
+For 403 check the active binding and the relevant grant before retrying.
+For an expired cursor request a complete snapshot, retaining the comparison baseline and frozen commands.
+For a changed dataset, restore identifier or owner, suspend uploads and review the association before resuming.
+Check project and ticket generations for blocked bookings and resolve incompatible references explicitly.
+Never clear pending edits or resubmit an uncertain command with a fresh UUID.
+To roll back, revoke activity writes and keep the working database intact while restoring the compatible release and its backup to a separate target using step 10.
 
 ## 10. Back up and prove you can recover
 
@@ -576,7 +600,7 @@ RETURNING dataset_id,restore_id;
 ```
 
 Require one returned row and verify the new identifier before starting the backend.
-For an independent clone generate a fresh dataset UUID as well and revoke all catalogue write grants before allowing access.
+For an independent clone generate a fresh dataset UUID as well and revoke both catalogue and activity write grants before allowing access.
 If recovery fails, keep writes closed, inspect the logs and use a fresh name for any retry.
 
 Repeat steps 6–9 against the restored data without recreating it.

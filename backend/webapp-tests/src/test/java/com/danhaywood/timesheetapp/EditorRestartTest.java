@@ -163,6 +163,12 @@ class EditorRestartTest {
         // Reconstruct the old columns on disk, including a flagged historical booking.
         String url = "jdbc:h2:file:" + dir.resolve("bookings") + ";DATABASE_TO_UPPER=false;IFEXISTS=TRUE";
         try (var db = DriverManager.getConnection(url, "sa", ""); var sql = db.createStatement()) {
+            // The pre-origin fixture also predates the activity journal and its projection views.
+            sql.execute("DROP TRIGGER journal_day; DROP TRIGGER journal_entry; DROP TRIGGER journal_ticket");
+            sql.execute("DROP VIEW activity_entry_source; DROP VIEW activity_link_source");
+            sql.execute("DROP TABLE activity_entry, activity_link, activity_day, activity_clock, activity_cursor, activity_receipt");
+            sql.execute("ALTER TABLE TIMESHEETOWNER DROP COLUMN activity_writes");
+            sql.execute("DELETE FROM flyway_schema_history WHERE script='V20261224_1730__activity_sync.sql'");
             sql.execute("ALTER TABLE PROJECT DROP COLUMN project_description");
             sql.execute("ALTER TABLE ACTIVITY ADD ARCHIVED BOOLEAN DEFAULT FALSE");
             sql.execute("ALTER TABLE ACTIVITY DROP COLUMN creation_origin");

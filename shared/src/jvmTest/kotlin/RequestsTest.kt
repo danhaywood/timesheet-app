@@ -14,6 +14,18 @@ class RequestsTest {
                 expected.getValue("query").jsonPrimitive.content.parseAsGQLDocument().getOrThrow().toUtf8()
     }
 
+    @Test fun approvedActivityRequests() {
+        fun sample(name: String) = Json.parseToJsonElement(samples.getValue("activity-$name.request.json")).jsonObject
+        val input = sample("write").getValue("variables").jsonObject.getValue("input").jsonPrimitive.content
+        val c = Json.decodeFromString<ActivityCommand>(input)
+        val scope = CatalogueIdentity("https://test.example",c.ownerId,c.datasetId,c.restoreId)
+        val cursor = sample("changes").getValue("variables").jsonObject.getValue("cursor").jsonPrimitive.content
+        for ((name,body) in mapOf("snapshot" to ActivityRead(scope).body(),
+            "changes" to ActivityRead(scope,cursor).body(), "write" to ActivityWrite(c).body())) {
+            assertTrue(matches(Json.parseToJsonElement(body).jsonObject,sample(name)))
+        }
+    }
+
     @Test fun approvedCatalogueRequests() {
         fun sample(name: String) = Json.parseToJsonElement(samples.getValue("$name.request.json")).jsonObject
         assertTrue(matches(Json.parseToJsonElement(MyCatalogueRequest.body()).jsonObject, sample("catalogue")))

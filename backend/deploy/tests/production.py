@@ -159,7 +159,12 @@ sql("CREATE DATABASE timesheet_recovered", "postgres")
 subprocess.run(docker + ["pg_restore", "-1", "-e", "-d", "timesheet_recovered"], input=dump, check=True)
 # Rehearse a populated backup from the immediately preceding schema on the disposable copy.
 identity = sql("SELECT dataset_id,restore_id FROM catalogue_identity")
-sql("""DROP TABLE catalogue_identity, catalogue_receipt, catalogue_deletion;
+sql("""DROP FUNCTION journal_booking(), journal_ticket() CASCADE;
+       DROP VIEW activity_entry_source, activity_link_source;
+       DROP TABLE activity_link, activity_entry, activity_day, activity_clock, activity_cursor, activity_receipt;
+       ALTER TABLE timesheetowner DROP COLUMN activity_writes;
+       DELETE FROM flyway_schema_history WHERE script='V20261224_1730__activity_sync.sql';
+       DROP TABLE catalogue_identity, catalogue_receipt, catalogue_deletion;
        ALTER TABLE timesheetowner DROP COLUMN catalogue_writes;
        DELETE FROM flyway_schema_history WHERE script='V20261224_1401__catalogue_sync.sql'""", "timesheet_recovered")
 extra = work / "extra"
@@ -171,6 +176,8 @@ for database, options in [("timesheet", [locations]), ("timesheet_recovered", []
     with application(*options, database=database) as root:
         assert sql(snapshot, database) == before
         assert sql("SELECT count(*) FROM timesheetowner WHERE catalogue_writes", database) == "0"
+        assert sql("SELECT count(*) FROM timesheetowner WHERE activity_writes", database) == "0"
+        assert sql("SELECT count(*) FROM activity_entry WHERE entry_uuid IN (SELECT uuid FROM activity)", database) != "0"
         current = sql("SELECT dataset_id,restore_id FROM catalogue_identity", database)
         assert len(current) == 73 and (current == identity) == (database == "timesheet")
         assert sql("SELECT count(*),count(*) FILTER (WHERE label='Edited') FROM invoicingperiod", database) == "13|1"
