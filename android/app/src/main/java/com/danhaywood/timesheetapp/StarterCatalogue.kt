@@ -16,6 +16,7 @@ internal val starterProjects = originalStarters.mapValues { (_, names) -> names.
 
 internal val starterCallback = object : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE installation SET state='Legacy'")
         var position = 0
         for ((client, names) in starterProjects) {
             val clientId = UUID.randomUUID().toString()

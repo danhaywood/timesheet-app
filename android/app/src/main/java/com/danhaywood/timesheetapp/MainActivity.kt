@@ -23,7 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.danhaywood.timesheetapp.ui.theme.TimesheetAppTheme
 
 internal class TimelineViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = TimesheetDatabase.open(application, "timesheet-identity.db")
+    private val database = TimesheetDatabase.builder(application, "timesheet-identity.db").addCallback(starterCallback).build()
     private val connection = BackendConnection(
         viewModelScope,
         ConnectionFile(application.noBackupFilesDir.resolve("backend-connection")),

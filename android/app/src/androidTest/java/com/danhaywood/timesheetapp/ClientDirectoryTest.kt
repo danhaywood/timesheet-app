@@ -15,7 +15,7 @@ class ClientDirectoryTest {
     @get:Rule val compose = createComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val name = "directory-${UUID.randomUUID()}.db"
-    private var db = TimesheetDatabase.open(context, name)
+    private var db = starterDatabase(context, name)
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
     private val screen = mutableStateOf(WorkingTimeline(RoomDayStore(db), scope))
 
@@ -257,7 +257,7 @@ class ClientDirectoryTest {
         dialog("Needs client (5)").assertIsDisplayed()
         compose.runOnIdle { screen.value.stop() }
         db.close()
-        db = TimesheetDatabase.open(context, name)
+        db = starterDatabase(context, name)
         compose.runOnIdle {
             screen.value = WorkingTimeline(RoomDayStore(db), scope)
             screen.value.start()

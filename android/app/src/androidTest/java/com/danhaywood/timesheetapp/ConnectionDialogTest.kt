@@ -23,7 +23,7 @@ class ConnectionDialogTest {
     private val runner = InstrumentationRegistry.getInstrumentation()
     private val context = runner.targetContext
     private val name = "connection-${UUID.randomUUID()}"
-    private val db = TimesheetDatabase.open(context, "$name.db")
+    private val db = starterDatabase(context, "$name.db")
     private val store = RoomDayStore(db)
     private val file = context.cacheDir.resolve(name)
     private val scope = CoroutineScope(Dispatchers.Main.immediate)
