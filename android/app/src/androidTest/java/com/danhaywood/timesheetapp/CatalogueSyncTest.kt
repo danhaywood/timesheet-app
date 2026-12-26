@@ -42,8 +42,8 @@ class CatalogueSyncTest {
                 c.remove("parent")
                 c.remove("values")
                 if (response == "MISMATCH") c.put("operation",UUID.randomUUID().toString())
-                val conflict = response == "CONFLICT"
-                c.put("status",if (conflict) "CONFLICT" else "ACCEPTED")
+                val conflict = response in listOf("CONFLICT","REJECTED")
+                c.put("status",if (conflict) response else "ACCEPTED")
                     .put("reason",if (conflict) "STALE" else JSONObject.NULL)
                     .put("revision",if (conflict) JSONObject.NULL else 2)
                 if (conflict) c.put("generation",JSONObject.NULL)
@@ -95,6 +95,12 @@ class CatalogueSyncTest {
         assertNull(retry.exchange(downloadFixture(bytes()),setupMonday))
         assertTrue(retry.report.activities!!.status.contains("Read only"))
         assertEquals(1,db.pending().all().size)
+        assertEquals(1,writes.size)
+    }
+
+    @Test fun rejectedInputIsNotRepeated() = exercise {
+        response = "REJECTED"
+        repeat(3) { assertTrue("project/TDA1" in pass().report.held) }
         assertEquals(1,writes.size)
     }
 

@@ -132,6 +132,14 @@ internal suspend fun TimesheetDatabase.freezeBooking(download: CatalogueDownload
             continue
         }
         val command = download.command(days[item.date],id,pair,work)
+        val previous = status().latestBooking(scope,command.activityId)
+        if (previous?.outcome != null && JSONObject(previous.outcome).getString("status") == "invalid") {
+            val prior = previous.command()
+            if (prior.copy(edit = prior.edit.copy(operation = command.edit.operation)) == command) {
+                for (uuid in command.affected()) report.held["entry/$uuid"] = "Activity invalid. Review booking."
+                continue
+            }
+        }
         val parts = JSONObject()
         for (affected in command.affected()) {
             val part = work.getValue(affected)

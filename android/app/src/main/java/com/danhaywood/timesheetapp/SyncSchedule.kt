@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.room.withTransaction
 import androidx.work.*
 import java.time.LocalDate
@@ -62,9 +64,13 @@ internal class SyncRuntime(
     private val wakeups: Wakeups,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 ) {
+    private val recovery = CoroutineExceptionHandler { _, _ ->
+        // A storage failure can also prevent recording a retry. Keep the UI usable.
+        runCatching { wakeups.schedule(sync.now() + 60_000,60_000) }
+    }
     val db get() = sync.db
     val offline = MutableStateFlow(false)
-    private var foreground = false
+    private var foreground by androidx.compose.runtime.mutableStateOf(false)
     private var observer: Job? = null
     private var transition: Job? = null
     private var timer: Job? = null
@@ -84,13 +90,14 @@ internal class SyncRuntime(
     fun attach(screen: WorkingTimeline) {
         attached = screen
         sync.safe = { screen.syncSafe() && screen.connection?.checking != true &&
-            screen.connection?.preview?.server != true && screen.connection?.candidate == null }
+            (!foreground || screen.connection?.preview?.server != true) && screen.connection?.candidate == null }
         observer?.cancel()
-        observer = scope.launch {
-            combine(db.status().observe(),snapshotFlow { sync.safe() && screen.connection?.bound == true }) {
-                state,ready -> state to ready
+        observer = scope.launch(recovery) {
+            combine(db.status().observe(), sync.running, snapshotFlow { sync.safe() && screen.connection?.bound == true }) {
+                state,running,ready -> state to (ready && !running)
             }.collect { (state,ready) ->
-                if (sync.eligible()) {
+                if (sync.eligible() && !sync.running.value) {
+                    offline.value = !wakeups.connected()
                     wakeups.periodic()
                     arm(state ?: db.syncState(),ready)
                 }
@@ -111,7 +118,7 @@ internal class SyncRuntime(
         foreground = visible
         timer?.cancel()
         transition?.cancel()
-        transition = scope.launch {
+        transition = scope.launch(recovery) {
             if (visible) snapshotFlow { attached?.day != null && attached?.connection?.updating == false }.first { it }
             if (!sync.eligible()) return@launch
             offline.value = !wakeups.connected()
@@ -134,17 +141,17 @@ internal class SyncRuntime(
         val at = state.wakeAt ?: return
         val wait = (at - sync.now()).coerceAtLeast(0)
         wakeups.schedule(at,wait)
-        if (foreground && ready) timer = scope.launch {
+        if (foreground && ready) timer = scope.launch(recovery) {
             delay(wait)
             // Keep the pass separate from its replaceable timer.
-            scope.launch {
+            scope.launch(recovery) {
                 offline.value = !wakeups.connected()
                 if (!offline.value && sync.safe()) wake(false)
             }
         }
     }
 
-    suspend fun wake(periodic: Boolean): Boolean {
+    suspend fun wake(periodic: Boolean, date: LocalDate = LocalDate.now()): Boolean {
         if (!sync.eligible()) return true
         val state = db.syncState()
         if (state.review || state.reconnect) return true
@@ -158,7 +165,7 @@ internal class SyncRuntime(
         offline.value = !wakeups.connected()
         if (offline.value) return false
         return try {
-            sync.request(LocalDate.now())
+            sync.request(date)
             val next = db.syncState().wakeAt
             if (next != null) wakeups.schedule(next,(next - sync.now()).coerceAtLeast(0))
             true

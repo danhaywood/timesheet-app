@@ -1,5 +1,6 @@
 package com.danhaywood.timesheetapp
 
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -73,5 +74,82 @@ class SyncCoordinatorTest {
         editing = true
         assertTrue(runCatching { coordinator.request(setupMonday) }.exceptionOrNull() is SyncDeferred)
         assertEquals(progress,syncState())
+    }
+
+    @Test fun committedChangesScheduleButInboundAndFailedEditsDoNot() = activityTest { c ->
+        val store = RoomDayStore(this)
+        val first = store.observe(setupMonday).first()
+        val project = first.projects.single { it.code == "TDA1" }
+        val rows = listOf(Allocation(project,540,600))
+        store.save(first,rows)
+        assertEquals(1L,syncState().sequence)
+        val deadline = syncState().due!!
+        assertTrue(runCatching { store.save(first,listOf(Allocation(project,600,660))) }.isFailure)
+        assertEquals(deadline,syncState().due)
+        store.restore(store.observe(setupMonday).first(),emptyList())
+        store.restore(store.observe(setupMonday).first(),rows)
+        assertEquals(3L,syncState().sequence)
+        receiveActivities(c,null,c.page())
+        assertEquals(3L,syncState().sequence)
+    }
+
+    @Test fun staleTimersOfflineAndRestart() = activityTest { c ->
+        var connected = false
+        var now = 22000L
+        var calls = 0
+        val scheduler = object : Wakeups {
+            override fun connected() = connected
+            override fun periodic() = Unit
+            override fun schedule(at: Long,delay: Long) { assertEquals(52000L,at) }
+        }
+        val binding = TestBinding(c.binding())
+        fun runtime() = SyncRuntime(SyncCoordinator(this,binding,c.replies { calls++; null }) { now },scheduler)
+        status().save(syncState().edited(now))
+        assertTrue(runtime().wake(false,setupMonday))
+        now = 52000
+        assertFalse(runtime().wake(false,setupMonday))
+        assertEquals(0,calls)
+        connected = true
+        assertTrue(runtime().wake(false,setupMonday))
+        assertEquals(3,calls)
+        assertNull(syncState().wakeAt)
+        assertTrue(runtime().wake(false,setupMonday))
+        assertEquals(3,calls)
+        binding.write(null)
+        assertTrue(runtime().wake(true))
+        assertEquals(3,calls)
+    }
+
+    @Test fun cancelledManualReadKeepsExistingIntent() = activityTest { c ->
+        for (due in listOf(null,90000L)) {
+            val start = syncState().copy(due = due)
+            status().save(start)
+            val gate = CompletableDeferred<Unit>()
+            val coordinator = SyncCoordinator(this,TestBinding(c.binding()),c.replies {
+                gate.complete(Unit)
+                awaitCancellation()
+            })
+            coroutineScope {
+                val request = launch { coordinator.request(setupMonday,true) }
+                gate.await()
+                request.cancelAndJoin()
+            }
+            assertEquals(start,syncState())
+        }
+    }
+
+    @Test fun invalidBookingWaitsForChangedInput() = activityTest { c ->
+        val store = RoomDayStore(this)
+        val state = store.observe(setupMonday).first()
+        val project = state.projects.single { it.code == "TDA1" }
+        val booking = Allocation(project,540,600)
+        store.save(state,listOf(booking))
+        receiveActivities(c,null,c.page())
+        val rejected = freezeBooking(c,true,emptyMap(),SyncReport())!!
+        finishBooking(rejected,rejected.accepted().copy(status = "invalid"))
+        repeat(2) { assertNull(freezeBooking(c,true,emptyMap(),SyncReport())) }
+        store.save(store.observe(setupMonday).first(),listOf(booking.copy(description = "corrected")))
+        val replacement = freezeBooking(c,true,emptyMap(),SyncReport())!!
+        assertNotEquals(rejected.operation,replacement.operation)
     }
 }

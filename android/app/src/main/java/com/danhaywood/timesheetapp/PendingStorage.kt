@@ -159,6 +159,10 @@ internal fun dayRecords(date: String, entries: List<Allocation>, tickets: List<T
 // Unmapped records retain their original JSON shape for legacy coalescing and Redo.
 internal suspend fun TimesheetDatabase.record(change: PendingEdit, restoring: Boolean = false,
     references: Map<String, ServerReference>? = null) {
+    if (change.targets.isEmpty()) return
+    // Only successful local edits reach this transaction. Queue maintenance
+    // and inbound updates must never schedule another upload.
+    status().save(syncState().edited(System.currentTimeMillis()))
     val base = references ?: identities().base()
     if (base.isEmpty()) return pending().record(change, restoring)
     fun JSONObject.attach(key: String, field: String = "base") {

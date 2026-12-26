@@ -1,6 +1,7 @@
 package com.danhaywood.timesheetapp
 
 import androidx.compose.runtime.*
+import androidx.room.withTransaction
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -56,6 +57,7 @@ internal class BackendConnection(
     internal var coordinator: SyncCoordinator? = null,
     private val today: () -> LocalDate = { LocalDate.now() }
 ) {
+    internal var runtime: SyncRuntime? = null
     val preview = WeekPreview(scope, ownerIds, transport)
     private val writes = Mutex()
     private var generation = 0
@@ -244,7 +246,11 @@ internal class BackendConnection(
                 writes.withLock {
                     require(address == identity.origin && settings.read() == Binding(identity.origin, identity.ownerId))
                     require(safe() && !preview.server)
-                    store.associate(review)
+                    store.db.withTransaction {
+                        store.associate(review)
+                        store.db.status().save(store.db.syncState().copy(review = false, failure = null,
+                            reconnect = false, due = null, retryAt = null, failures = 0))
+                    }
                 }
                 refreshStatus = RefreshStatus.Associated
             } catch (e: CancellationException) {

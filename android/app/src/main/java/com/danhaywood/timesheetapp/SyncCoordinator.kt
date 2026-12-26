@@ -27,6 +27,7 @@ internal class SyncCoordinator(
         db.withTransaction {
             val prior = db.syncState()
             db.status().save(prior.copy(generation = prior.generation + 1, reconnect = binding == null,
+                due = if (binding != null && prior.reconnect) now() + 30_000 else prior.due,
                 retryAt = null, failures = 0, failure = null))
         }
         settings.write(binding)
@@ -79,6 +80,11 @@ internal class SyncCoordinator(
             val download = downloadCatalogue(binding.origin,owner,transport)
             guard()
             applying()
+            db.withTransaction {
+                guard()
+                val state = db.syncState()
+                db.status().save(state.copy(failure = "Sync interrupted", due = state.due ?: now()))
+            }
             snapshot = download
             val review = sync.exchange(download,date)
             if (review == null) RefreshStatus.Complete(sync.report) else RefreshStatus.Review(review)
