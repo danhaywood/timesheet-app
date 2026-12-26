@@ -25,6 +25,7 @@
             <section>
                 <serviceAction objectType="timesheet.Projects" id="tickets"/>
                 <serviceAction objectType="timesheet.Projects" id="createTicket"/>
+                <serviceAction objectType="timesheet.Projects" id="deleteTicket"/>
             </section>
         </menu>
         <menu>

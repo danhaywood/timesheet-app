@@ -224,12 +224,23 @@ Project codes and ticket numbers use uppercase, with summaries, descriptions and
 The project colour includes a swatch alongside its hex code.
 The signed-in user menu contains **Me**, **Configuration** and **Logout**.
 
-Deleting a project or owner with children requires explicitly checking **Remove related data also?**.
-The option is hidden when there are no children.
-Removing an owner also removes their days, activities and ticket links.
-Removing a project removes its activities and links, preserving the working days and other projects.
-Both operations retain shared client tickets.
-Use **Toggle Active** to keep historical activities.
+## Manage a client's catalogue
+
+In **Clients, Projects & Tickets**, open **Clients** and select a client.
+The **Projects**, **Tickets** and **Invoicing Periods** tabs show records for that client.
+Use **Create Project** or **Create Ticket** on the appropriate tab to add a record and return to the client.
+A numeric ticket uses the client's configured prefix, so entering `1234567` for DSP creates `WI#1234567`.
+The client and project codes are read-only under **Identity**.
+
+**Delete Project** on the client and **Delete** on the project only remove unused projects after confirmation.
+A deleted project's code stays reserved.
+If any booking uses the project, open the project and use **Toggle Active** to deactivate it while preserving history.
+A project deletion can never remove bookings.
+**Delete Ticket** is available on the client's Tickets tab and in the global ticket menu.
+Remove all booking links before deleting a ticket.
+
+Owner deletion is separate.
+Deleting an owner with working days still requires **Remove related data also?** and removes those days, activities and ticket links while retaining shared tickets.
 
 ## Build and run from a terminal
 

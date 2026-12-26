@@ -89,6 +89,10 @@ type Mutation {
   timesheet_Client__clearHints(_target: rich__timesheet_Client__gqlv_input): String
   timesheet_Client__configure(_target: rich__timesheet_Client__gqlv_input, includeInClientTotals: Boolean!, policy: rich__com_danhaywood_timesheetapp_Client_TicketPolicy__gqlv_enum!): rich__timesheet_Client
   timesheet_Client__createInvoicingPeriod(_target: rich__timesheet_Client__gqlv_input, endDate: String!, label: String!, startDate: String!): rich__timesheet_InvoicingPeriod
+  timesheet_Client__createProject(_target: rich__timesheet_Client__gqlv_input, aliases: String, code: String, colour: String!, name: String!): rich__timesheet_Client
+  timesheet_Client__createTicket(_target: rich__timesheet_Client__gqlv_input, number: String!): rich__timesheet_Client
+  timesheet_Client__deleteProject(_target: rich__timesheet_Client__gqlv_input, project: rich__timesheet_Project__gqlv_input!): rich__timesheet_Client
+  timesheet_Client__deleteTicket(_target: rich__timesheet_Client__gqlv_input, ticket: rich__timesheet_Ticket__gqlv_input!): rich__timesheet_Client
   timesheet_Client__rename(_target: rich__timesheet_Client__gqlv_input, name: String!): rich__timesheet_Client
   timesheet_InvoicingPeriod__amend(_target: rich__timesheet_InvoicingPeriod__gqlv_input, endDate: String!, label: String!, startDate: String!): rich__timesheet_InvoicingPeriod
   timesheet_InvoicingPeriod__clearHints(_target: rich__timesheet_InvoicingPeriod__gqlv_input): String
@@ -99,7 +103,7 @@ type Mutation {
   timesheet_InvoicingPeriods__createInvoicingPeriod(client: rich__timesheet_Client__gqlv_input!, endDate: String!, label: String!, startDate: String!): rich__timesheet_InvoicingPeriod
   timesheet_PeriodWorkingDay__clearHints(_target: rich__timesheet_PeriodWorkingDay__gqlv_input): String
   timesheet_Project__clearHints(_target: rich__timesheet_Project__gqlv_input): String
-  timesheet_Project__delete(_target: rich__timesheet_Project__gqlv_input, removeRelatedDataAlso: Boolean!): String
+  timesheet_Project__delete(_target: rich__timesheet_Project__gqlv_input): String
   timesheet_Project__describe(_target: rich__timesheet_Project__gqlv_input, description: String): rich__timesheet_Project
   timesheet_Project__edit(_target: rich__timesheet_Project__gqlv_input, aliases: String, colour: String!, name: String!): rich__timesheet_Project
   timesheet_Project__toggleActive(_target: rich__timesheet_Project__gqlv_input): rich__timesheet_Project
@@ -3136,6 +3140,14 @@ type rich__timesheet_Client {
   configure: rich__timesheet_Client__configure__gqlv_action
   "Create Invoicing Period"
   createInvoicingPeriod: rich__timesheet_Client__createInvoicingPeriod__gqlv_action
+  "Create Project"
+  createProject: rich__timesheet_Client__createProject__gqlv_action
+  "Create Ticket"
+  createTicket: rich__timesheet_Client__createTicket__gqlv_action
+  "Delete Project"
+  deleteProject: rich__timesheet_Client__deleteProject__gqlv_action
+  "Delete Ticket"
+  deleteTicket: rich__timesheet_Client__deleteTicket__gqlv_action
   "Included"
   included: rich__timesheet_Client__included__gqlv_property
   "Invoicing Periods"
@@ -3146,12 +3158,16 @@ type rich__timesheet_Client {
   name: rich__timesheet_Client__name__gqlv_property
   "The identifier of this object instance, unique within its domain class.  Combined with the 'logical type name', is a unique identifier across all domain classes."
   objectIdentifier: rich__timesheet_Client__objectIdentifier__gqlv_property
+  "Projects"
+  projects: rich__timesheet_Client__projects__gqlv_collection
   "Rename"
   rename: rich__timesheet_Client__rename__gqlv_action
   "Ticket Policy"
   ticketPolicy: rich__timesheet_Client__ticketPolicy__gqlv_property
   "Ticket Prefix"
   ticketPrefix: rich__timesheet_Client__ticketPrefix__gqlv_property
+  "Tickets"
+  tickets: rich__timesheet_Client__tickets__gqlv_collection
   "Uuid"
   uuid: rich__timesheet_Client__uuid__gqlv_property
 }
@@ -3265,6 +3281,116 @@ type rich__timesheet_Client__createInvoicingPeriod__startDate__gqlv_action_param
   validity: String
 }
 
+type rich__timesheet_Client__createProject__aliases__gqlv_action_parameter {
+  datatype: String
+  disabled(aliases: String, colour: String, name: String): String
+  hidden(colour: String, name: String): Boolean
+  validity: String
+}
+
+type rich__timesheet_Client__createProject__code__gqlv_action_parameter {
+  datatype: String
+  disabled(aliases: String, code: String, colour: String, name: String): String
+  hidden(aliases: String, colour: String, name: String): Boolean
+  validity: String
+}
+
+type rich__timesheet_Client__createProject__colour__gqlv_action_parameter {
+  datatype: String
+  default(name: String): String
+  disabled(colour: String, name: String): String
+  hidden(name: String): Boolean
+  validity: String
+}
+
+type rich__timesheet_Client__createProject__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  "Parameters of this action"
+  params: rich__timesheet_Client__createProject__gqlv_action_params
+  validate(aliases: String, code: String, colour: String, name: String): String
+}
+
+type rich__timesheet_Client__createProject__gqlv_action_params {
+  "Aliases"
+  aliases: rich__timesheet_Client__createProject__aliases__gqlv_action_parameter
+  "Code"
+  code: rich__timesheet_Client__createProject__code__gqlv_action_parameter
+  "Colour"
+  colour: rich__timesheet_Client__createProject__colour__gqlv_action_parameter
+  "Name"
+  name: rich__timesheet_Client__createProject__name__gqlv_action_parameter
+}
+
+type rich__timesheet_Client__createProject__name__gqlv_action_parameter {
+  datatype: String
+  disabled(name: String): String
+  hidden: Boolean
+  validity: String
+}
+
+type rich__timesheet_Client__createTicket__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  "Parameters of this action"
+  params: rich__timesheet_Client__createTicket__gqlv_action_params
+  validate(number: String): String
+}
+
+type rich__timesheet_Client__createTicket__gqlv_action_params {
+  "Number"
+  number: rich__timesheet_Client__createTicket__number__gqlv_action_parameter
+}
+
+type rich__timesheet_Client__createTicket__number__gqlv_action_parameter {
+  datatype: String
+  disabled(number: String): String
+  hidden: Boolean
+  validity: String
+}
+
+type rich__timesheet_Client__deleteProject__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  "Parameters of this action"
+  params: rich__timesheet_Client__deleteProject__gqlv_action_params
+  validate(project: rich__timesheet_Project__gqlv_input): String
+}
+
+type rich__timesheet_Client__deleteProject__gqlv_action_params {
+  "Project"
+  project: rich__timesheet_Client__deleteProject__project__gqlv_action_parameter
+}
+
+type rich__timesheet_Client__deleteProject__project__gqlv_action_parameter {
+  choices: [rich__timesheet_Project]
+  datatype: String
+  disabled(project: rich__timesheet_Project__gqlv_input): String
+  hidden: Boolean
+  validity: String
+}
+
+type rich__timesheet_Client__deleteTicket__gqlv_action {
+  disabled: String
+  hidden: Boolean
+  "Parameters of this action"
+  params: rich__timesheet_Client__deleteTicket__gqlv_action_params
+  validate(ticket: rich__timesheet_Ticket__gqlv_input): String
+}
+
+type rich__timesheet_Client__deleteTicket__gqlv_action_params {
+  "Ticket"
+  ticket: rich__timesheet_Client__deleteTicket__ticket__gqlv_action_parameter
+}
+
+type rich__timesheet_Client__deleteTicket__ticket__gqlv_action_parameter {
+  choices: [rich__timesheet_Ticket]
+  datatype: String
+  disabled(ticket: rich__timesheet_Ticket__gqlv_input): String
+  hidden: Boolean
+  validity: String
+}
+
 type rich__timesheet_Client__gqlv_meta {
   cssClass: String
   id: String!
@@ -3316,6 +3442,13 @@ type rich__timesheet_Client__objectIdentifier__gqlv_property {
   validate(objectIdentifier: String): String
 }
 
+type rich__timesheet_Client__projects__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_Project]
+  hidden: Boolean
+}
+
 type rich__timesheet_Client__rename__gqlv_action {
   disabled: String
   hidden: Boolean
@@ -3351,6 +3484,13 @@ type rich__timesheet_Client__ticketPrefix__gqlv_property {
   get: String
   hidden: Boolean
   validate(ticketPrefix: String): String
+}
+
+type rich__timesheet_Client__tickets__gqlv_collection {
+  datatype: String
+  disabled: String
+  get: [rich__timesheet_Ticket]
+  hidden: Boolean
 }
 
 type rich__timesheet_Client__uuid__gqlv_property {
@@ -3898,21 +4038,7 @@ type rich__timesheet_Project__colourSwatch__gqlv_property {
 type rich__timesheet_Project__delete__gqlv_action {
   disabled: String
   hidden: Boolean
-  "Parameters of this action"
-  params: rich__timesheet_Project__delete__gqlv_action_params
-  validate(removeRelatedDataAlso: Boolean): String
-}
-
-type rich__timesheet_Project__delete__gqlv_action_params {
-  "Also delete this project's activities and their ticket links."
-  removeRelatedDataAlso: rich__timesheet_Project__delete__removeRelatedDataAlso__gqlv_action_parameter
-}
-
-type rich__timesheet_Project__delete__removeRelatedDataAlso__gqlv_action_parameter {
-  datatype: String
-  disabled(removeRelatedDataAlso: Boolean): String
-  hidden: Boolean
-  validity: String
+  validate: String
 }
 
 type rich__timesheet_Project__describe__description__gqlv_action_parameter {
@@ -6960,8 +7086,12 @@ type simple__timesheet_Client {
   logicalTypeName: String
   name: String!
   objectIdentifier: String
+  "Projects"
+  projects: [simple__timesheet_Project]
   ticketPolicy: rich__com_danhaywood_timesheetapp_Client_TicketPolicy__gqlv_enum!
   ticketPrefix: String
+  "Tickets"
+  tickets: [simple__timesheet_Ticket]
   uuid: String!
 }
 
