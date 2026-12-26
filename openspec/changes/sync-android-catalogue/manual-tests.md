@@ -125,7 +125,13 @@ Restore the prior grant and check Local after an offline restart.
 
 **Then** any missing BA-M-ESTUIX stays available, the new project appears once on both devices and its corrected description survives restart.
 The final repeat makes no changes and any pending bookings remain pending.
-The live upgrade and exchange remain *unverified*.
+
+On 26 December 2026 the Pixel 6 Pro upgraded in place and the installed APK matched the tested build by SHA-256.
+The mini returned a complete read-only catalogue immediately before Sync.
+The Pixel reported zero uploads, zero downloads and one unresolved project.
+Details identified BA-M-ESTUIX as missing from the download.
+Local still displayed BA-M-ESTUIX and zero pending edits after closing the summary.
+The live write, web correction, repeat sync and post-exchange offline restart remain *unverified*.
 
 Result:
 
