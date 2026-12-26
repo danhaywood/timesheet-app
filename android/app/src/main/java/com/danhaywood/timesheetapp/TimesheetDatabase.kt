@@ -50,10 +50,11 @@ internal interface TimesheetDao {
 @Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
     TicketRow::class, RetiredClient::class, PendingRow::class, ServerReference::class, WeekOwner::class,
     Installation::class, AgreedRecord::class, Association::class, Evidence::class, Deletion::class,
-    Attempt::class, Resolution::class, Correction::class, FeedState::class, DownloadedDay::class, BookingBase::class, BookingAttempt::class],
-    version = 18, exportSchema = true)
+    Attempt::class, Resolution::class, Correction::class, FeedState::class, DownloadedDay::class, BookingBase::class, BookingAttempt::class, SyncState::class],
+    version = 19, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun activities(): ActivityDao
+    abstract fun status(): SyncStateDao
     abstract fun sync(): SyncDao
     abstract fun association(): AssociationDao
     abstract fun installation(): InstallationDao
@@ -83,7 +84,7 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
 
         fun builder(context: Context, name: String) =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectCodeMigration, recordingMigration, setupMigration, associationMigration, journalMigration, activityMigration)
+                .addMigrations(projectCodeMigration, recordingMigration, setupMigration, associationMigration, journalMigration, activityMigration, syncStateMigration)
                 .addCallback(newInstallation)
 
         fun open(context: Context, name: String) = builder(context, name).build()

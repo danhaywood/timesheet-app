@@ -29,7 +29,7 @@ class SyncJournalTest {
             val evidence = db.association().evidence()
             db.close()
             context.openOrCreateDatabase(name, 0, null).use { old ->
-                for (table in listOf("activity_feed","activity_day","activity_base","activity_attempt","catalogue_attempt","catalogue_resolution","catalogue_correction"))
+                for (table in listOf("sync_state","activity_feed","activity_day","activity_base","activity_attempt","catalogue_attempt","catalogue_resolution","catalogue_correction"))
                     old.execSQL("DROP TABLE $table")
                 old.version = 16
             }
@@ -52,7 +52,7 @@ class SyncJournalTest {
             repeat(2) { db.finish(attempt,receipt) }
             db.close()
             context.openOrCreateDatabase(name, 0, null).use { old ->
-                for (table in listOf("activity_feed","activity_day","activity_base","activity_attempt"))
+                for (table in listOf("sync_state","activity_feed","activity_day","activity_base","activity_attempt"))
                     old.execSQL("DROP TABLE $table")
                 old.version = 17
             }
@@ -74,8 +74,16 @@ class SyncJournalTest {
             assertEquals(receipt.generation,booking.command().generations["T/NEW-2"])
             assertEquals(row.operation,db.pending().head()!!.operation)
             db.close()
+            context.openOrCreateDatabase(name, 0, null).use { old ->
+                old.execSQL("DROP TABLE sync_state")
+                old.version = 18
+            }
             db = TimesheetDatabase.open(context,name)
             assertEquals(booking,db.activities().uncertain().single())
+            assertNull(db.status().read())
+            assertNotNull(db.activities().feed(live.identity.scopeKey()))
+            assertEquals(association,db.association().read())
+            assertEquals(row.operation,db.pending().head()!!.operation)
             val entry = live.booking(1,540,origin = "ANDROID").copy(id = booking.command().activityId,
                 notes = "",ticketNumbers = listOf("NEW-2"),ticketGenerations = listOf(receipt.generation!!))
             db.finishBooking(booking,booking.accepted(entry))
