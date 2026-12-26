@@ -64,6 +64,22 @@ class SyncJournalTest {
             assertEquals(row.operation,db.pending().head()!!.operation)
             assertEquals(key,db.sync().resolved().single().record)
             assertTrue(db.sync().uncertain().isEmpty())
+            val live = downloadFixture(catalogueFixture { data ->
+                data.getJSONArray("tickets").put(org.json.JSONObject().put("ticketNumber","NEW-2")
+                    .put("clientCode","DSP").put("revision",0).put("generation",receipt.generation)
+                    .put("summary","").put("description",""))
+            })
+            db.receiveActivities(live,null,live.page())
+            val booking = db.freezeBooking(live,true,emptyMap(),SyncReport())!!
+            assertEquals(receipt.generation,booking.command().generations["T/NEW-2"])
+            assertEquals(row.operation,db.pending().head()!!.operation)
+            db.close()
+            db = TimesheetDatabase.open(context,name)
+            assertEquals(booking,db.activities().uncertain().single())
+            val entry = live.booking(1,540,origin = "ANDROID").copy(id = booking.command().activityId,
+                notes = "",ticketNumbers = listOf("NEW-2"),ticketGenerations = listOf(receipt.generation!!))
+            db.finishBooking(booking,booking.accepted(entry))
+            assertEquals(0,db.pending().count().first())
         } finally { db.close(); context.deleteDatabase(name) }
     }
 }

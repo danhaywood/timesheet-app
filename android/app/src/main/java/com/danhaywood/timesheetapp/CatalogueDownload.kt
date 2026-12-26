@@ -14,7 +14,7 @@ internal class CatalogueDownload(
     val snapshot: SetupCatalogue,
     val generations: Map<String, String>,
     val deletions: List<RemovedGeneration>,
-    val writable: Boolean = false
+    val writable: Boolean = false, val colours: Map<String,String> = emptyMap()
 ) {
     val owner get() = snapshot.owner
     val projects get() = snapshot.projects
@@ -61,7 +61,8 @@ internal suspend fun downloadCatalogue(
             RemovedGeneration(it.kind.lowercase() + "/" + it.key, it.generation, it.clientCode)
         }
         val snapshot = SetupCatalogue(AndroidWeek(owner, clients, projects, aliases, tickets, emptyList(), refs))
-        CatalogueDownload(identity, snapshot, generations, removed, data.writable)
+        CatalogueDownload(identity, snapshot, generations, removed, data.writable,
+            data.projects!!.requireNoNulls().associate { it.projectCode to it.colour })
     } catch (e: CancellationException) {
         throw e
     } catch (e: CheckException) {
