@@ -50,10 +50,11 @@ internal interface TimesheetDao {
 @Database(entities = [ProjectRow::class, AliasRow::class, AllocationRow::class, ClientRow::class,
     TicketRow::class, RetiredClient::class, PendingRow::class, ServerReference::class, WeekOwner::class,
     Installation::class, AgreedRecord::class, Association::class, Evidence::class, Deletion::class,
-    Attempt::class, Resolution::class, Correction::class, FeedState::class, DownloadedDay::class, BookingBase::class, BookingAttempt::class],
-    version = 18, exportSchema = true)
+    Attempt::class, Resolution::class, Correction::class, FeedState::class, DownloadedDay::class, BookingBase::class, BookingAttempt::class, SyncState::class],
+    version = 19, exportSchema = true)
 internal abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun activities(): ActivityDao
+    abstract fun status(): SyncStateDao
     abstract fun sync(): SyncDao
     abstract fun association(): AssociationDao
     abstract fun installation(): InstallationDao
@@ -83,7 +84,7 @@ internal abstract class TimesheetDatabase : RoomDatabase() {
 
         fun builder(context: Context, name: String) =
             Room.databaseBuilder(context.applicationContext, TimesheetDatabase::class.java, name)
-                .addMigrations(projectCodeMigration, recordingMigration, setupMigration, associationMigration, journalMigration, activityMigration)
+                .addMigrations(projectCodeMigration, recordingMigration, setupMigration, associationMigration, journalMigration, activityMigration, syncStateMigration)
                 .addCallback(newInstallation)
 
         fun open(context: Context, name: String) = builder(context, name).build()
@@ -125,14 +126,13 @@ internal interface DayStore {
     suspend fun restore(before: DaySnapshot, previous: List<Allocation>) = save(before, previous)
 }
 
-internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore, ClientStore, TicketStore {
+internal class RoomDayStore(internal val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore, ClientStore, TicketStore {
     override val pendingCount = db.pending().count()
 
     suspend fun installedOwner() = db.identities().owners().single().also {
         require(db.installation().read() == Installation(state = SetupState.Installed, owner = it.id))
     }
     val corrections = db.sync().history()
-    fun catalogueSync(transport: MobileTransport, guard: suspend () -> Unit) = CatalogueSync(db, transport, guard)
     suspend fun associate(review: AssociationReview) = db.confirmAssociation(review)
 
     override suspend fun changeTicket(client: Client, ticket: Ticket, remove: Boolean, protectedIds: Set<UUID>) {

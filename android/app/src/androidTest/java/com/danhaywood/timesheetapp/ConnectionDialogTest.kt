@@ -314,7 +314,7 @@ class ConnectionDialogTest {
         assertTrue(bounds("Zoom in").right <= reset.left + 1f)
         val top = compose.onNodeWithTag("timeGrid").fetchSemanticsNode().boundsInRoot.top
         compose.onNodeWithText("Saved locally").performClick()
-        compose.onNodeWithText("Saved on this device only", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Saved on this device", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()
         openWeek()
         assertEquals(reset, bounds("Reset zoom"))

@@ -141,7 +141,7 @@ class FirstLaunchTest {
             compose.waitUntil(5000) { !model.screen!!.connection!!.updating }
         }
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitFor("Saved locally")
+            waitFor("Reconnect")
             assertEquals(2, fixture.calls.get())
             val screen = fixture.model.screen!!
             assertEquals("Offline", screen.day!!.entries.single().description)

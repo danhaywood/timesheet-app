@@ -3,9 +3,7 @@
 ## Purpose
 
 Link an existing Android catalogue to a verified server dataset while preserving offline work and unresolved records.
-
 ## Requirements
-
 ### Requirement: Associate a previously installed catalogue explicitly
 
 Android SHALL preserve existing Room data across upgrade and require explicit confirmation before associating a previously installed baseline with a dataset.
@@ -36,7 +34,7 @@ Association SHALL persist the origin, owner, dataset, restore identity, eligible
 Android SHALL distinguish reconnection, first confirmation, review and safe refresh using the shared continuity checks.
 It SHALL preserve offline access, prior association, baseline and pending operations on any failed continuity check.
 Setup, connection checks, association and recovery SHALL issue no mutations even when write permission is granted.
-Only a subsequent explicit Local sync with verified continuity and current catalogue write permission SHALL be eligible to send commands.
+Only a subsequent manual or automatic sync with verified continuity and current permission for the relevant channel SHALL be eligible to send commands.
 
 #### Scenario: Replace or restore the mini
 
@@ -56,6 +54,12 @@ Only a subsequent explicit Local sync with verified continuity and current catal
 - **WHEN** a changed restore UUID requires explicit review of a new complete snapshot
 - **THEN** confirming recovery alone sends nothing and preserves offline edits and uncertain operations
 - **AND** commands scoped to the old restore UUID cannot be replayed against the new history
+
+#### Scenario: Background work encounters a changed restore identity
+
+- **WHEN** an automatic pass discovers a changed restore identifier with an uncertain upload
+- **THEN** it suspends exchange for review and retains the old operation and offline work
+- **AND** no worker confirms recovery or replays that operation under the replacement identity
 
 ### Requirement: Preserve record generations through refresh
 

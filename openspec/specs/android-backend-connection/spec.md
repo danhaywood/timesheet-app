@@ -3,12 +3,11 @@
 ## Purpose
 
 Let Android users verify their private backend connection and timesheet owner through a read-only weekly request while preserving offline work.
-
 ## Requirements
-
 ### Requirement: Configure and check a private connection
 
-The working Android app SHALL expose Connection from About and send a request only on explicit user action.
+The working Android app SHALL expose Connection from About and initiate a connection check only on explicit user action.
+Automatic sync SHALL use only a previously verified saved binding and a confirmed installation association.
 It SHALL accept only a private Serve HTTPS origin under `.ts.net` on port 443 with no credentials, non-root path, query or fragment.
 It SHALL verify TLS, refuse redirects and never fall back to another destination.
 
@@ -27,6 +26,12 @@ It SHALL verify TLS, refuse redirects and never fall back to another destination
 
 - **WHEN** Dan rotates the phone or taps again during a check
 - **THEN** the app shows a check in progress and sends no second request
+
+#### Scenario: Disconnect during automatic exchange
+
+- **WHEN** Dan disconnects during a scheduled request and reconnects to the same address
+- **THEN** the old run cannot dispatch further commands or commit its late response under the new connection
+- **AND** its pending work survives and the new connection check sends no mutations
 
 ### Requirement: Verify the owner and week
 

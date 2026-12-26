@@ -149,7 +149,13 @@ internal fun TimelineStatus(screen: WorkingTimeline, modifier: Modifier) {
     val preview = screen.connection?.preview
     val server = preview?.server == true
     val week = preview?.cached
-    val count = screen.pendingCount
+    val connection = screen.connection
+    val coordinator = connection?.coordinator
+    val dashboard = coordinator?.let { remember(it) { it.db.watchDashboard() }.collectAsState(null).value }
+    val running = coordinator?.running?.collectAsState()?.value == true
+    val offline = connection?.runtime?.offline?.collectAsState()?.value == true
+    val state = dashboard?.state
+    val count = dashboard?.saves?.size ?: screen.pendingCount
     val title: String
     val subtitle: String
     val detail: String
@@ -164,14 +170,26 @@ internal fun TimelineStatus(screen: WorkingTimeline, modifier: Modifier) {
             screen.day?.deleted == true -> "Deleted"
             screen.status == StorageStatus.Refreshed && screen.editorConflict -> "Edit not saved"
             screen.status == StorageStatus.Refreshed -> "Reloaded"
+            screen.status == StorageStatus.SaveFailed -> "Save failed"
+            screen.status == StorageStatus.ReadFailed -> "Read failed"
+            screen.status == StorageStatus.Saving -> "Saving…"
+            state?.reconnect == true -> "Reconnect"
+            state?.review == true || (dashboard?.blocked ?: 0) > 0 -> "Needs attention"
+            running -> "Syncing"
+            offline -> "Offline"
+            state?.failure != null && state.retryAt != null -> "Sync failed"
+            count == 0 && state?.completeAt != null && state.failure == null -> "Synced"
             else -> "Saved locally"
         }
-        subtitle = if (count == null) "" else "$count pending"
+        subtitle = if (title == "Synced") java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+            .format(java.util.Date(checkNotNull(state?.completeAt)))
+        else if (count == null) "" else "$count pending"
         detail = when {
             screen.day?.deleted == true -> "Deleted · Undo to restore"
             screen.status == StorageStatus.Refreshed && screen.editorConflict -> "Day changed · Edit not saved. Reopen to review."
             screen.status == StorageStatus.Refreshed -> "Day changed · Reloaded from this device"
-            else -> "Saved on this device only"
+            !screen.editable -> "Check local storage before syncing"
+            else -> "Saved on this device"
         } + when (count) {
             null -> ""
             1 -> "\n1 edit pending sync"
@@ -186,11 +204,24 @@ internal fun TimelineStatus(screen: WorkingTimeline, modifier: Modifier) {
         if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary)
     }
+    var configure by remember { mutableStateOf(false) }
+    if (configure && connection != null) ConnectionDialog(connection) { configure = false }
+    screen.reviewMessage?.let { message ->
+        AlertDialog(onDismissRequest = { screen.reviewMessage = null }, text = { Text(message) },
+            confirmButton = { TextButton(onClick = { screen.reviewMessage = null }) { Text("Close") } })
+    }
     if (expanded) AlertDialog(onDismissRequest = { expanded = false },
         title = { Text(if (server) "Server · Read-only" else "Local") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(detail)
+                if (!server && dashboard != null && connection != null) {
+                    TextButton(onClick = { expanded = false; configure = true }) { Text("Connection") }
+                    SyncDashboard(dashboard) { item,key ->
+                        expanded = false
+                        screen.reviewOutstanding(item,key)
+                    }
+                }
                 if (!server) screen.corrections?.let { source ->
                     val corrections by source.collectAsState(emptyList())
                     var show by rememberSaveable { mutableStateOf(false) }
@@ -207,6 +238,12 @@ internal fun TimelineStatus(screen: WorkingTimeline, modifier: Modifier) {
                     }
                 }
             }
+        },
+        dismissButton = {
+            if (!server && coordinator != null) TextButton(onClick = {
+                expanded = false
+                screen.refreshCatalogue()
+            }, enabled = screen.syncSafe()) { Text(if (state?.review == true) "Review sync" else "Sync now") }
         },
         confirmButton = { TextButton(onClick = { expanded = false }) { Text("Close") } })
 }

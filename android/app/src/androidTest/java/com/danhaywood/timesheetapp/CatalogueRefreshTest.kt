@@ -75,7 +75,96 @@ class CatalogueRefreshTest {
             compose.onNodeWithText("Reporting warnings (2)").performScrollTo().performClick()
             compose.onNodeWithText("$setupMonday · Overlapping bookings").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Done").performClick()
-            compose.onNodeWithText("0 pending").assertExists()
+            waitFor("Synced")
+            compose.onNodeWithText("Synced").performClick()
+            compose.onNodeWithText("0 pending · 0 blocked").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Reporting warnings (2)").performScrollTo().performClick()
+            compose.onNodeWithText("$setupMonday · Overlapping bookings").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Sync now").assertIsEnabled()
+        }
+    }
+
+    @Test fun backgroundWakeDefersDuringDraftAndAfterRotation() {
+        fixture.database { db ->
+            val store = RoomDayStore(db)
+            val day = store.observe(setupMonday).first()
+            store.save(day,listOf(Allocation(day.projects.single { it.code == "TDA1" },540,600)))
+        }
+        launch { scenario ->
+            compose.runOnIdle { screen.select(setupMonday) }
+            compose.waitUntil(5000) { screen.day?.entries?.size == 1 }
+            val coordinator = connection.coordinator!!
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+            val scheduled = CompletableDeferred<Long>()
+            val runtime = SyncRuntime(coordinator,object : Wakeups {
+                override fun periodic() = Unit
+                override fun connected() = true
+                override fun schedule(at: Long, delay: Long) { if (delay == 0L) scheduled.complete(at) }
+            },scope)
+            try {
+                compose.runOnIdle {
+                    runtime.attach(screen)
+                    val day = screen.day!!
+                    day.editor = AllocationDraft(day.entries.single(),day.entries)
+                    runtime.visibility(false)
+                }
+                compose.waitUntil(5000) { scheduled.isCompleted }
+                scenario.recreate()
+                assertFalse(runBlocking { runtime.wake(false,setupMonday) })
+                assertEquals(0,fixture.calls.get())
+                compose.runOnIdle { screen.day!!.editor = null }
+                val gate = CompletableDeferred<Unit>()
+                fixture.beforeReply = { gate.await() }
+                val delivery = scope.async { runtime.wake(false,setupMonday) }
+                compose.waitUntil(5000) { fixture.calls.get() == 1 }
+                compose.runOnIdle {
+                    val day = screen.day!!
+                    day.editor = AllocationDraft(day.entries.single(),day.entries)
+                }
+                gate.complete(Unit)
+                compose.waitUntil(5000) { delivery.isCompleted }
+                assertFalse(runBlocking { delivery.await() })
+                assertNotNull(screen.day!!.editor)
+                assertEquals(1,screen.pendingCount)
+                assertNull(runBlocking { coordinator.db.syncState().completeAt })
+            } finally {
+                compose.runOnIdle { runtime.detach(screen) }
+                scope.cancel()
+            }
+        }
+    }
+
+    @Test fun reviewBookingAcrossDatesAndRejectStaleSelection() {
+        val target = setupMonday.plusDays(3)
+        fixture.database { db ->
+            val store = RoomDayStore(db)
+            val day = store.observe(target).first()
+            val project = day.projects.single { it.code == "TDA1" }
+            store.save(day,listOf(Allocation(project,540,600,"Outstanding")))
+        }
+        launch {
+            waitFor("1 pending")
+            val db = connection.coordinator!!.db
+            val saved = runBlocking { db.dashboard().saves.single() }
+            val key = saved.parts.keys.single()
+            compose.onNodeWithText("1 pending").performClick()
+            compose.onNodeWithText("Waiting (1)").performScrollTo().performClick()
+            compose.onNodeWithText("Outstanding",substring = true).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Review booking").performScrollTo().performClick()
+            compose.waitUntil(5000) { screen.day?.editor != null }
+            compose.runOnIdle {
+                assertEquals(target,screen.date)
+                screen.day!!.editor = null
+            }
+            runBlocking {
+                val store = RoomDayStore(db)
+                val day = store.observe(target).first()
+                store.save(day,emptyList())
+            }
+            compose.waitUntil(5000) { screen.day?.entries?.isEmpty() == true }
+            compose.runOnIdle { screen.reviewOutstanding(saved,key) }
+            compose.waitUntil(5000) { screen.reviewMessage != null }
+            assertNull(screen.day?.editor)
         }
     }
 
@@ -101,7 +190,7 @@ class CatalogueRefreshTest {
             compose.onNodeWithText("0 pending").assertExists()
             compose.onNodeWithText("Saved locally").performClick()
             waitFor("Correction history (1)")
-            compose.onNodeWithText("Correction history (1)").performClick()
+            compose.onNodeWithText("Correction history (1)").performScrollTo().performClick()
             compose.onNodeWithText("Phone · Local").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Web · Web").performScrollTo().assertIsDisplayed()
             assertSame(week, connection.preview.cached)

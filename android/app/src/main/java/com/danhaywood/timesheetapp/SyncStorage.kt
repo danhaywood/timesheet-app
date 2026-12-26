@@ -221,6 +221,14 @@ internal suspend fun TimesheetDatabase.reconcilePass(
             CatalogueParent(ref.serverId, download.generations.getValue(parentKey), ref.revision)
         }
         val command = catalogueCommand(download.identity,key,value,download.generations[key],refs[key]?.revision,parent)
+        val previous = status().latest(key)
+        if (previous?.outcome != null && previous.command().copy(operation = command.operation) == command) {
+            val result = JSONObject(previous.outcome)
+            if (result.getString("status") == "REJECTED") {
+                held[key] = result.optString("reason","Review catalogue edit")
+                continue
+            }
+        }
         return@withTransaction freeze(key,command,value?.payload(),pending[key].orEmpty().mapTo(mutableSetOf()) { it.operation })
     }
     null

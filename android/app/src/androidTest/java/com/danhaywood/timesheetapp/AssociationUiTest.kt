@@ -19,7 +19,7 @@ class AssociationUiTest {
     }
 
     private fun refresh() {
-        waitFor("Saved locally")
+        waitFor("0 pending")
         compose.waitUntil(5000) { fixture.model.screen?.connection?.updating == false }
         compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Sync").performClick()
@@ -74,7 +74,7 @@ class AssociationUiTest {
             waitFor("Confirm catalogue")
         }
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitFor("Saved locally")
+            waitFor("Needs attention")
             compose.onNodeWithText("Confirm association").assertDoesNotExist()
             refresh()
             waitFor("Confirm catalogue")

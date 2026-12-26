@@ -35,8 +35,11 @@ internal class TimelineViewModel(
     private val transport: MobileTransport = ServeTransport,
     private val checkDate: () -> java.time.LocalDate = { java.time.LocalDate.now() }
 ) : AndroidViewModel(application) {
-    constructor(app: Application) : this(app, TimesheetDatabase.open(app, "timesheet-identity.db"),
-        ConnectionFile(app.noBackupFilesDir.resolve("backend-connection")))
+    private val runtime = if (transport === ServeTransport && SyncRuntime.get(application).db === database)
+        SyncRuntime.get(application) else null
+    constructor(app: Application) : this(app, SyncRuntime.get(app).db, SyncRuntime.get(app).sync.settings)
+
+    fun visibility(visible: Boolean) = runtime?.visibility(visible)
 
     var screen by mutableStateOf<WorkingTimeline?>(null)
         private set
@@ -53,7 +56,7 @@ internal class TimelineViewModel(
             try {
                 val state = database.installation().read().state
                 val connection = BackendConnection(viewModelScope, settings, database.identities()::ownerIds,
-                    transport, state == SetupState.Legacy, checkDate)
+                    transport, state == SetupState.Legacy, runtime?.sync ?: SyncCoordinator(database,settings,transport), checkDate)
                 if (state == SetupState.Pending) setup = connection else open(connection)
             } catch (e: CancellationException) {
                 throw e
@@ -69,12 +72,13 @@ internal class TimelineViewModel(
     }
 
     private fun open(connection: BackendConnection) {
-        screen = WorkingTimeline(RoomDayStore(database), viewModelScope, connection)
+        connection.runtime = runtime
+        screen = WorkingTimeline(RoomDayStore(database), viewModelScope, connection).also { runtime?.attach(it) }
         setup = null
     }
 
     override fun onCleared() {
-        database.close()
+        if (runtime == null) database.close() else screen?.let(runtime::detach)
     }
 }
 
@@ -87,6 +91,7 @@ class MainActivity : ComponentActivity() {
     private val sampleModel by viewModels<SampleTimelineViewModel>()
     private val model by viewModels<TimelineViewModel>()
     private val sample by lazy { BuildConfig.DEBUG && intent.getBooleanExtra("sample", false) }
+    private var restoring = false
     private var starting: Job? = null
     private var running: WorkingTimeline? = null
     private val dateReceiver = object : BroadcastReceiver() {
@@ -105,6 +110,8 @@ class MainActivity : ComponentActivity() {
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }, RECEIVER_NOT_EXPORTED)
             timeline.start()
+            if (!restoring) model.visibility(true)
+            restoring = false
         }
     }
 
@@ -117,6 +124,7 @@ class MainActivity : ComponentActivity() {
         starting?.cancel()
         running?.let {
             unregisterReceiver(dateReceiver)
+            if (!isChangingConfigurations) model.visibility(false)
             it.stop()
             running = null
         }
@@ -125,6 +133,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        restoring = savedInstanceState != null && !sample && model.screen != null
         enableEdgeToEdge()
         setContent {
             TimesheetAppTheme {
