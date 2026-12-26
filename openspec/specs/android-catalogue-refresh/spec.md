@@ -3,13 +3,13 @@
 ## Purpose
 
 Refresh the authorised catalogue from Local while protecting offline edits and existing bookings.
-
 ## Requirements
-
 ### Requirement: Request an authorised catalogue from Local
 
 Android SHALL offer **Sync** in Local overflow on the working timeline and require an established installation baseline and matching verified connection before downloading.
-It SHALL fetch one complete authorised catalogue on each manual pass through MyCatalogue with empty variables and SHALL neither import nor upload activities.
+It SHALL fetch one complete authorised catalogue on each manual pass through MyCatalogue with empty variables and SHALL keep catalogue delivery independently authorised.
+Only the separate verified activity exchange within Sync SHALL import or upload bookings.
+Server week refresh SHALL remain read-only.
 
 An installation awaiting association SHALL route the response to review before applying any catalogue changes.
 
@@ -69,7 +69,7 @@ It SHALL defer ambiguous dependencies and keep omitted agreed records unresolved
 
 ### Requirement: Explain results and recover without partial changes
 
-Android SHALL identify the catalogue-only scope and summarise uploads, downloads, merges, web corrections and unresolved records separately from the logical pending count.
+Android SHALL distinguish catalogue and activity outcomes in one summary and report uploads, downloads, merges, web corrections and unresolved records separately from the logical pending count.
 Routine success SHALL give brief feedback without a preview or confirmation.
 Blocked work, corrections and partial failures SHALL offer accessible details by record and reason.
 Android SHALL preserve local work and allow explicit retry after failure.
@@ -78,7 +78,7 @@ Android SHALL preserve local work and allow explicit retry after failure.
 
 - **WHEN** one unused project downloads, another uploads and a third is missing without deletion evidence
 - **THEN** the result reports one download, one upload and one deferral with the deferred project code and reason available
-- **AND** a clean repeat with no differences or deferrals reports that the catalogue is up to date
+- **AND** a clean repeat with no differences or deferrals reports that the catalogue is up to date without implying that unresolved bookings have synced
 
 #### Scenario: Reject an unsafe response
 

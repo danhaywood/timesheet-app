@@ -2,7 +2,7 @@
 
 ## Setup
 
-Open android/ with JDK 25 and the API 37 emulator using the [Android workflow](../../../docs/android-agent-workflow.md).
+Open android/ with JDK 25 and the API 37 emulator using the [Android workflow](../../../../docs/android-agent-workflow.md).
 Use Java 21 and Maven with a disposable Spring backend and H2 or PostgreSQL.
 Launch the debug application and use Connection to select the disposable Serve origin.
 Use Android Studio Database Inspector on the debug process for Room checks.
@@ -17,10 +17,13 @@ SELECT scope, cursor FROM activity_feed;
 SELECT date, id, origin, start, "end", description FROM allocations ORDER BY date, start;
 SELECT record, field, local, web FROM catalogue_correction ORDER BY id DESC LIMIT 5;
 ```
-For HTTP inspection on a disposable mini follow [the runbook](../../../backend/runbook-backend-deploy.md) through section 9.
+For HTTP inspection on a disposable mini follow [the runbook](../../../../backend/runbook-backend-deploy.md) through section 9.
 Use only test bookings, a bound active Dan and a verified private origin.
 Keep activity writes disabled outside disposable integration tests until both editors have passed MT-6.
-Manual checks through Serve and physical device behaviour remain *unverified*.
+On 26 December 2026 the Pixel 6 Pro upgraded from Room 17 to 18 and synced a temporary DOMESTIC booking through Serve on the mini.
+The repeat pass kept one booking at revision 1 and deletion left zero bookings at revision 2.
+Both grants were off at the end and Local showed zero pending edits.
+Other physical device scenarios remain *unverified*.
 Automated checks used the API 37 emulator and disposable data.
 
 ## MT-1 Request an authorised catalogue from Local and inspect partial results

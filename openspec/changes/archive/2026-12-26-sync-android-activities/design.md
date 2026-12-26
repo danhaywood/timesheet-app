@@ -1,7 +1,7 @@
 ## Context
 
-The [proposal](proposal.md) connects the 24b Room queue to the [day exchange](../../../contract/activity-sync.md) and [private catalogue](../../../contract/catalogue.md).
-Use the [24d.2a operations, shared comparison and receipt codecs](../archive/2026-12-24-sync-timesheet-activities/design.md).
+The [proposal](proposal.md) connects the 24b Room queue to the [day exchange](../../../../contract/activity-sync.md) and [private catalogue](../../../../contract/catalogue.md).
+Use the [24d.2a operations, shared comparison and receipt codecs](../2026-12-24-sync-timesheet-activities/design.md).
 PendingEdit stores before and after maps including mixed activity and ticket saves.
 A weekly absence cannot establish deletion, and a later web edit can arrive before a phone learns that its earlier upload committed.
 
@@ -15,7 +15,7 @@ Leave scheduling, general multi-device collaboration, cross-owner moves and over
 
 ### Reuse catalogue sync
 
-Extend the confirmed association from 24d.1d.1 and the [manual catalogue sync](../archive/2026-12-26-sync-android-catalogue/design.md) from 24d.1d.2.
+Extend the confirmed association from 24d.1d.1 and the [manual catalogue sync](../2026-12-26-sync-android-catalogue/design.md) from 24d.1d.2.
 Reuse the delivery tracker, correction history and result summary for activity UUIDs, intervals and paired adjustments.
 Keep distinct overlapping activities and apply web precedence only to incompatible edits on the same activity or paired unit.
 

@@ -1,4 +1,4 @@
-See the [24d.2b Android activity sync proposal](../../changes/sync-android-activities/proposal.md).
+See the [24d.2b Android activity sync proposal](../../changes/archive/2026-12-26-sync-android-activities/proposal.md).
 
 Extend Room and the existing Local action after 24d.1d.2.
 Retain the original task and manual test numbers for traceability.
