@@ -129,9 +129,9 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
   - **24d.1c** [Define authenticated catalogue writes and dataset identity](../changes/archive/2026-12-24-enable-mobile-catalogue-writes/proposal.md) (completed 2026-12-24)
   - **24d.1d** [Synchronise catalogue edits in both directions and verify convergence](sync-android-edits/proposal.md#24d1d-bidirectional-catalogue-sync) on `frontend` with shared reconciliation rules
     - **24d.1d.1** [Associate Android with the catalogue dataset](../changes/archive/2026-12-24-associate-android-catalogue/proposal.md) (completed 2026-12-24)
-    - **24d.1d.2** [Complete bidirectional catalogue sync](sync-android-edits/proposal.md#24d1d2-complete-bidirectional-catalogue-sync)
+    - **24d.1d.2** [Complete bidirectional catalogue sync](../changes/archive/2026-12-26-sync-android-catalogue/proposal.md) (completed 2026-12-26)
 - **24d.2a** [Activity replication and shared comparison](../changes/archive/2026-12-24-sync-timesheet-activities/proposal.md) (archived on backend)
-- **24d.2b** [Android activity sync and end-to-end acceptance](sync-android-activities/proposal.md) on `frontend` after 24d.1d.2
+- **24d.2b** [Android activity sync and end-to-end acceptance](../changes/sync-android-activities/proposal.md) (active on `frontend`)
 - **24e** [Run background sync and recover interrupted work](resolve-sync-conflicts/proposal.md)
 
 ### Client reporting in the backend web app only
