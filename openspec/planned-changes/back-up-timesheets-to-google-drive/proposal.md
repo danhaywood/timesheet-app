@@ -4,7 +4,7 @@
 
 ## Scope
 
-After a [scheduled backup](../schedule-timesheet-backups/proposal.md) succeeds, use rclone to copy the complete verified snapshot into a dated Google Drive directory.
+After a [scheduled backup](../../changes/schedule-timesheet-backups/proposal.md) succeeds, use rclone to copy the complete verified snapshot into a dated Google Drive directory.
 Encrypt backup contents before upload and keep rclone credentials and recovery keys outside the repository and backup set.
 Use independent local and remote retention so deleting a local snapshot cannot silently remove the off-site copy.
 
