@@ -142,7 +142,7 @@ Repeating Sync reported zero uploads and zero downloads with only BA-M-ESTUIX un
 Wicket deactivated TST26 at revision 3 to keep it out of the active palette.
 MyCatalogue confirmed 14 projects including inactive TST26 and writable false.
 The Pixel downloaded that change and Local showed zero pending edits and BA-M-ESTUIX.
-The post-exchange offline restart remains *unverified*.
+After a force-stop, the operator reopened Timesheet offline and confirmed zero pending edits and inactive TST26 with the description “Web correction TST26”.
 
 Result:
 
