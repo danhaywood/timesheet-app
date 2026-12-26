@@ -47,7 +47,7 @@ internal data class AssociationReview(
     val queued: List<PendingRow>, val reserved: Set<String>
 )
 
-private suspend fun TimesheetDatabase.compare(download: CatalogueDownload): AssociationReview {
+internal suspend fun TimesheetDatabase.compare(download: CatalogueDownload): AssociationReview {
     val owner = download.identity.ownerId
     require(installation().read() == Installation(state = SetupState.Installed, owner = owner))
     require(identities().ownerIds() == listOf(owner) && identities().owners().single() == download.owner)
@@ -83,7 +83,7 @@ private suspend fun TimesheetDatabase.compare(download: CatalogueDownload): Asso
     return AssociationReview(download, plan, baseline, local, queued, reserved)
 }
 
-private suspend fun AssociationDao.record(download: CatalogueDownload, matches: Map<String, String>,
+internal suspend fun AssociationDao.record(download: CatalogueDownload, matches: Map<String, String>,
     exceptions: Map<String, String>) {
     val old = evidence().associateBy { it.record }
     val rows = (matches.keys + exceptions.keys).map { key ->
