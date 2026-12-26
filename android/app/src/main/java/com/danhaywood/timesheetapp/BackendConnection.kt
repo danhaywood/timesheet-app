@@ -53,6 +53,7 @@ internal class BackendConnection(
     private val ownerIds: suspend () -> List<String>,
     private val transport: MobileTransport = ServeTransport,
     val legacy: Boolean = false,
+    internal var coordinator: SyncCoordinator? = null,
     private val today: () -> LocalDate = { LocalDate.now() }
 ) {
     val preview = WeekPreview(scope, ownerIds, transport)
@@ -132,7 +133,7 @@ internal class BackendConnection(
                     ?: checkWeek(origin, ids, date, transport)
                 writes.withLock {
                     if (generation != current) return@launch
-                    settings.write(Binding(origin, owner.id))
+                    saveBinding(Binding(origin, owner.id))
                     if (generation != current) return@launch
                     address = origin
                     preview.bind(Binding(origin, owner.id))
@@ -195,6 +196,10 @@ internal class BackendConnection(
         refreshStatus = null
     }
 
+    private suspend fun saveBinding(binding: Binding?) {
+        coordinator?.bind(binding) ?: settings.write(binding)
+    }
+
     fun refresh(store: RoomDayStore, safe: () -> Boolean) {
         if (updating || checking || preview.server || !safe() || refreshStatus == RefreshStatus.Downloading) return
         if (legacy || !bound) {
@@ -202,52 +207,24 @@ internal class BackendConnection(
             return
         }
         val current = ++generation
-        val origin = address
+        val shared = coordinator ?: SyncCoordinator(store.db,settings,transport).also { coordinator = it }
         refreshStatus = RefreshStatus.Downloading
         job = scope.launch {
             try {
-                val owner = store.installedOwner()
-                val binding = Binding(origin, owner.id)
-                require(settings.read() == binding && ownerIds() == listOf(owner.id))
-                val snapshot = downloadCatalogue(origin, owner, transport)
-                writes.withLock {
-                    if (current != generation) return@launch
-                    require(settings.read() == binding)
-                    if (current != generation) return@launch
-                    if (!safe() || preview.server) {
-                        refreshStatus = RefreshStatus.Failed("Finish editing before refreshing.")
-                        return@launch
-                    }
-                    // No further cancellation or binding changes once the transaction starts.
+                val result = shared.request(today(),manual = true,ready = {
+                    current == generation && bound && !preview.server && safe()
+                },applying = {
                     updating = true
                     refreshStatus = RefreshStatus.Applying
-                    val sync = store.catalogueSync(transport) {
-                        require(current == generation && bound && !preview.server && safe())
-                        require(settings.read() == binding && ownerIds() == listOf(owner.id))
-                    }
-                    try {
-                        val review = sync.exchange(snapshot,today())
-                        refreshStatus = if (review != null) RefreshStatus.Review(review)
-                            else RefreshStatus.Complete(sync.report)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        val reason = when (e) {
-                            is CheckException -> e.reason.message
-                            is IllegalArgumentException -> "Could not verify the sync response, binding or receipt."
-                            else -> "Sync interrupted. Check storage and connection."
-                        }
-                        refreshStatus = RefreshStatus.Failed(reason + " Pending work is retained.", sync.report)
-                    }
-                }
+                })
+                if (current == generation) refreshStatus = result
             } catch (e: CancellationException) {
+                if (current == generation) refreshStatus = RefreshStatus.Failed("Sync interrupted. Retry sync.")
                 throw e
             } catch (e: Exception) {
-                if (current == generation) refreshStatus = RefreshStatus.Failed(when (e) {
-                    is CheckException -> e.reason.message
-                    is IllegalArgumentException -> "Could not verify the catalogue or connection. Check your server and retry."
-                    else -> "Could not save the catalogue. Check local storage and retry."
-                })
+                if (current == generation) refreshStatus = RefreshStatus.Failed(
+                    if (e is SyncDeferred) "Connection or editor changed. Retry when ready."
+                    else "Could not save sync status. Check local storage and retry.")
             } finally {
                 if (current == generation) updating = false
             }
@@ -292,7 +269,7 @@ internal class BackendConnection(
         message = "Disconnecting…"
         scope.launch {
             try {
-                writes.withLock { settings.write(null) }
+                writes.withLock { saveBinding(null) }
                 preview.bind(null)
                 address = ""
                 bound = false

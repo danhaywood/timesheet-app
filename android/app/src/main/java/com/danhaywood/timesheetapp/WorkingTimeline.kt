@@ -21,6 +21,14 @@ internal class WorkingTimeline(
     val connection: BackendConnection? = null,
     private val clock: () -> Clock = { Clock.systemDefaultZone() }
 ) {
+    internal var gestureOwner: TimelineGestures? = null
+    internal fun syncSafe(): Boolean {
+        if (!editable || !canNavigate || day?.editor != null) return false
+        val g = gestureOwner ?: return true
+        return !g.touching && !g.moving && g.selected == null && g.range == null && g.preview == null &&
+            g.handover == null && g.choices.isEmpty() && g.boundaryOptions.isEmpty()
+    }
+
     var viewport: TimelineZoom? = null
     var today by mutableStateOf(LocalDate.now(clock()))
         private set
@@ -98,7 +106,7 @@ internal class WorkingTimeline(
 
     fun refreshCatalogue() {
         if (store !is RoomDayStore) return
-        connection?.refresh(store) { editable && canNavigate && day?.editor == null }
+        connection?.refresh(store, ::syncSafe)
     }
 
     fun openTotals() {

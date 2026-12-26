@@ -53,7 +53,7 @@ internal class TimelineViewModel(
             try {
                 val state = database.installation().read().state
                 val connection = BackendConnection(viewModelScope, settings, database.identities()::ownerIds,
-                    transport, state == SetupState.Legacy, checkDate)
+                    transport, state == SetupState.Legacy, SyncCoordinator(database,settings,transport), checkDate)
                 if (state == SetupState.Pending) setup = connection else open(connection)
             } catch (e: CancellationException) {
                 throw e

@@ -69,6 +69,10 @@ internal fun DailyTimeline(
     val scroll = zoom.scroll
     val paletteScroll = rememberScrollState()
     val gestures = remember(day, screen) { TimelineGestures(day, screen, paletteScroll) }
+    androidx.compose.runtime.DisposableEffect(gestures) {
+        screen?.gestureOwner = gestures
+        onDispose { if (screen?.gestureOwner === gestures) screen.gestureOwner = null }
+    }
     val preview = screen?.connection?.preview
     val server = preview?.server == true
     val editable = !server && screen?.editable != false

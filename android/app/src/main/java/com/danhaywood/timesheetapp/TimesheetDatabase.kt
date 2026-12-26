@@ -126,14 +126,13 @@ internal interface DayStore {
     suspend fun restore(before: DaySnapshot, previous: List<Allocation>) = save(before, previous)
 }
 
-internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore, ClientStore, TicketStore {
+internal class RoomDayStore(internal val db: TimesheetDatabase) : DayStore, ProjectStore, MonthlyStore, ClientStore, TicketStore {
     override val pendingCount = db.pending().count()
 
     suspend fun installedOwner() = db.identities().owners().single().also {
         require(db.installation().read() == Installation(state = SetupState.Installed, owner = it.id))
     }
     val corrections = db.sync().history()
-    fun catalogueSync(transport: MobileTransport, guard: suspend () -> Unit) = CatalogueSync(db, transport, guard)
     suspend fun associate(review: AssociationReview) = db.confirmAssociation(review)
 
     override suspend fun changeTicket(client: Client, ticket: Ticket, remove: Boolean, protectedIds: Set<UUID>) {
