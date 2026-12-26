@@ -12,6 +12,10 @@ internal class CatalogueSync(
 ) {
     val report = SyncReport()
 
+    var complete = false
+        private set
+    val lastDownload get() = if (::latest.isInitialized) latest else null
+
     suspend fun exchange(initial: CatalogueDownload, date: java.time.LocalDate): AssociationReview? {
         run(initial)?.let { return it }
         val activities = ActivitySync(db,transport,guard)
@@ -19,7 +23,8 @@ internal class CatalogueSync(
         activities.run(latest,date)
         // An activity deletion or reassignment may have released the last reference.
         if (report.held.values.any { it == "Record still in use" || it == "Deletion would break a link" })
-            return run(latest)
+            run(latest)?.let { return it }
+        complete = activities.finished
         return null
     }
 
@@ -59,7 +64,10 @@ internal class CatalogueSync(
             val step = SyncReport()
             guard()
             val attempt = if (snapshot.writable && uncertain != null) uncertain else {
-                val command = db.reconcilePass(snapshot,step,blocked,budget > 0)
+                val command = db.withTransaction {
+                    guard()
+                    db.reconcilePass(snapshot,step,blocked,budget > 0).also { guard() }
+                }
                 include(step)
                 if (command == null) {
                     latest = snapshot
@@ -74,7 +82,7 @@ internal class CatalogueSync(
             report.held[attempt.record] = "Awaiting a verified reply. Retry sync."
             val receipt = request.decode(transport.read(initial.identity.origin,request.body()))
             guard()
-            db.finish(attempt,receipt)
+            db.withTransaction { guard(); db.finish(attempt,receipt); guard() }
             report.held.remove(attempt.record)
             if (receipt.accepted) {
                 report.uploads += attempt.record

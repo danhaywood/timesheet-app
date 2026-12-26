@@ -13,6 +13,10 @@ internal class ActivitySync(
     val report = SyncReport()
     var status = "Activity sync interrupted. Retry sync."
         private set
+    var finished = false
+        private set
+    var writable: Boolean? = null
+        private set
     val warnings = linkedSetOf<String>()
     private val skip = mutableMapOf<String,String>()
     private val conflicts = mutableSetOf<String>()
@@ -75,6 +79,7 @@ internal class ActivitySync(
                 return
             }
             check(visited.add(page.cursor))
+            writable = page.writable
             // Check current permission before replay. Compare only after the exact
             // receipt has been recovered, even if the page includes later web work.
             val frozen = db.activities().uncertain().filter { it.scope == scope }
@@ -85,6 +90,7 @@ internal class ActivitySync(
             val attempt = db.freezeBooking(download,page.writable && budget > 0,skip,step,guard)
             include(step)
             if (attempt == null) {
+                finished = budget > 0
                 status = if (budget <= 0) "More work remains. Retry sync."
                     else if (page.writable) "Activities" else "Activities · Read only"
                 break
