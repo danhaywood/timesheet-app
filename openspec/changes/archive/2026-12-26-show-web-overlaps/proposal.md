@@ -24,8 +24,8 @@ None.
 
 ## Impact
 
-[24c.7e](../../planned-changes/README.md#android-and-web-synchronisation) changes the Compose web editor and its tests.
-Reuse the existing weekly read, Save commands, [recording rules](../archive/2026-12-24-define-activity-recording-rules/design.md) and backend reporting checks.
+[24c.7e](../../../planned-changes/README.md#android-and-web-synchronisation) changes the Compose web editor and its tests.
+Reuse the existing weekly read, Save commands, [recording rules](../2026-12-24-define-activity-recording-rules/design.md) and backend reporting checks.
 Keep the standalone preview, Android app, schema, migrations and deployment permissions unchanged.
-[24d.2b](../../planned-changes/sync-android-activities/proposal.md) owns the two-editor rehearsal before enabling activity uploads.
+[24d.2b](../../../planned-changes/sync-android-activities/proposal.md) owns the two-editor rehearsal before enabling activity uploads.
 Catalogue delivery remains independent.

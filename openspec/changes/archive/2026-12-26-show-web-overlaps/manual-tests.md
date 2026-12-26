@@ -75,7 +75,7 @@ Result:
 MT-1 and MT-3 cover independent selection.
 MT-1 through MT-4 cover provisional reporting and ticket readiness.
 MT-2, MT-4 and MT-5 cover safe correction in the connected editor.
-For [24d.2b MT-6](../../planned-changes/sync-android-activities/manual-tests.md#mt-6-overlap-readiness-and-reporting) preload the same Dan Sunday pair in fresh copies with zero pending operations.
+For [24d.2b MT-6](../../../planned-changes/sync-android-activities/manual-tests.md#mt-6-overlap-readiness-and-reporting) preload the same Dan Sunday pair in fresh copies with zero pending operations.
 Use `00000000-0000-4000-8000-000000000001` for DSP Capture without a ticket and `00000000-0000-4000-8000-000000000002` for ECP Correction.
 Repeat MT-2 independently in each editor before enabling activity uploads.
 

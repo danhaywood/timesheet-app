@@ -30,7 +30,7 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
 - **24c.7b** [Preview a read-only server week on Android](../../changes/archive/2026-12-24-preview-android-server-week/proposal.md) (completed 2026-12-24)
 - **24c.7c** [Define owner time rules, activity origin and overlap reporting](../../changes/archive/2026-12-24-define-activity-recording-rules/proposal.md) (completed 2026-12-24)
 - **24c.7d** [Display and correct overlaps on Android](../../changes/archive/2026-12-24-show-android-overlaps/proposal.md) (completed 2026-12-24)
-- **24c.7e** [Display and correct overlaps in the web editor](../../changes/show-web-overlaps/proposal.md) on `backend` (required before activity uploads in 24d.2b)
+- **24c.7e** [Display and correct overlaps in the web editor](../../changes/archive/2026-12-26-show-web-overlaps/proposal.md) (archived, both editors must pass the 24d.2b rehearsal before uploads)
 - **24d.1** [Establish a clean baseline and replicate the full catalogue](../sync-android-edits/proposal.md#24d1-baseline-and-catalogue)
   - **24d.1a** [First launch and baseline](../../changes/archive/2026-12-24-bootstrap-android-catalogue/proposal.md) (completed 2026-12-24)
   - **24d.1b** [Manual catalogue refresh](../../changes/archive/2026-12-24-refresh-android-catalogue/proposal.md) (completed 2026-12-24)

@@ -1,6 +1,6 @@
 ## Context
 
-The [proposal](proposal.md) builds on the [Android overlap design](../archive/2026-12-24-show-android-overlaps/design.md) and the [backend replication contract](../archive/2026-12-24-sync-timesheet-activities/design.md).
+The [proposal](proposal.md) builds on the [Android overlap design](../2026-12-24-show-android-overlaps/design.md) and the [backend replication contract](../2026-12-24-sync-timesheet-activities/design.md).
 ConnectedWeek already retains origins by UUID and finds a unique ending and starting activity for a boundary.
 Editor.kt draws each timed row at full width inside a day and provides a separate Activities list.
 WorkingDay enforces pairwise intersection limits and DayReport already supports provisional results and finalisation.
@@ -66,7 +66,7 @@ The backend remains authoritative for every Save.
 
 ## Migration Plan
 
-Use a disposable fixture matching [24d.2b MT-6](../../planned-changes/sync-android-activities/manual-tests.md#mt-6-overlap-readiness-and-reporting) on 20 December 2026 for Dan.
+Use a disposable fixture matching [24d.2b MT-6](../../../planned-changes/sync-android-activities/manual-tests.md#mt-6-overlap-readiness-and-reporting) on 20 December 2026 for Dan.
 Seed stable distinct UUIDs for ANDROID DSP TDA1 at 10:00–11:00 without a ticket and WEB ECP DP-CP-UPGDT at 10:30–11:30 using a test-only trusted path.
 Provide fresh copies for a staged correction and the direct move to 11:00–12:00.
 Verify the web flow and backend reporting here and record the reusable data and steps for the later Android rehearsal.
