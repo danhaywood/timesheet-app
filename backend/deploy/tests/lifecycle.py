@@ -1,4 +1,5 @@
 """Real Compose lifecycle on isolated storage. Requires idle ports 5432 and 8080."""
+import contextlib
 import json
 from pathlib import Path
 import secrets
@@ -10,6 +11,7 @@ import time
 from unittest.mock import patch
 
 import maintenance
+import scheduled
 import stack
 from release import HERE, image_id, output, run, verify_image
 
@@ -27,6 +29,38 @@ def mobile(user, expected, command=None):
         return json.loads(body)
     if expected == 200:
         return json.loads(body)["data"]["simple"]["timesheet_WeeklyEditor"]["typedWeek"]["owner"]["id"]
+
+
+def scheduled_recovery():
+    """Check a scheduled dump on separate storage without activating the copy."""
+    live = stack.verify_live()
+    backend = stack.container("backend")
+    scheduled.history().mkdir()
+    (scheduled.history() / "enabled").write_text(scheduled.now().isoformat())
+    with patch.object(stack, "maintenance", contextlib.nullcontext):
+        assert scheduled.run() == 0
+    assert scheduled.status() == 0
+    folder, = [p for p in stack.BACKUPS.iterdir() if (p / scheduled.MARKER).exists()]
+    assert maintenance.verify_bundle(folder)["DATABASE"] == live["DATABASE"]
+    ref = output("docker", "run", "-d", "--rm", "--network", "none",
+                 "-e", "POSTGRES_PASSWORD=" + secrets.token_hex(24), live["PG_ID"])
+    try:
+        pg = ["docker", "exec", "-i", "-u", "postgres", ref]
+        for _ in range(60):
+            if subprocess.call([*pg, "pg_isready", "-h", "127.0.0.1"]) == 0:
+                break
+            time.sleep(1)
+        with (folder / "database.dump").open("rb") as dump:
+            run(*pg, "pg_restore", "-1", "--no-owner", "--no-privileges", "-d", "postgres", stdin=dump)
+        for table in ("catalogue_identity", "flyway_schema_history", "activity", "editorreceipt",
+                      "activity_receipt", "catalogue_receipt"):
+            query = f"SELECT row_to_json(t)::text FROM {table} t ORDER BY 1"
+            expected = stack.sql(query, live["DATABASE"])
+            assert expected and output(*pg, "psql", "-XAtqw", "-c", query) == expected, table
+        assert stack.verify_live() == live and stack.container("backend") == backend
+        print("Verified scheduled restore in isolated PostgreSQL 16 and unchanged source.")
+    finally:
+        run("docker", "rm", "-f", ref)
 
 
 def exercise(data):
@@ -137,6 +171,7 @@ def exercise(data):
         assert "identity mismatch" in str(exc)
     else:
         raise AssertionError("accepted incorrect metadata")
+    scheduled_recovery()
     second = maintenance.snapshot(stack.verify_live(), resume=True)
     assert maintenance.verify_bundle(second)["CATALOGUE"] == rotated
     assert maintenance.verify_bundle(second)["DATABASE"] == target

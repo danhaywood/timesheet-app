@@ -151,3 +151,13 @@ class Guards(unittest.TestCase):
                 patch.object(stack, "verify_live", side_effect=SystemExit("unhealthy")), \
                 self.assertRaisesRegex(SystemExit, "unhealthy"):
             decommission.main(True)
+
+    def test_snapshot_resumes_on_partial_stop_failure(self):
+        for name in maintenance.FILES[2:]:
+            (self.root / name).touch()
+        with patch.multiple(stack, ROOT=self.root, BACKUPS=self.root / "backups"), \
+                patch.object(stack, "compose", side_effect=[RuntimeError("stop failed"), None]) as compose, \
+                patch.object(maintenance, "verify_image"), patch.object(maintenance, "run"), \
+                self.assertRaisesRegex(RuntimeError, "stop failed"):
+            maintenance.snapshot({"APP_ID": "image", "REVISION": "rev"}, resume=True)
+        compose.assert_called_with("start", "backend")

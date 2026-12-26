@@ -567,6 +567,95 @@ It checks the catalogue, SHA-256 checksums, image and revision before restarting
 Keep the entire directory together, including `backend.tar`, `compose.yaml`, `bootstrap.sh`, `release.json`, `database.dump` and `SHA256SUMS`.
 A verified catalogue alone cannot prove recovery.
 
+### Nightly local backups
+
+Install only when ready for a brief daily outage at **03:15 mini local time**.
+Every scheduled run saves the image, stops the backend for the dump and verification, then starts it and checks readiness.
+PostgreSQL stays up.
+Expect web and mobile requests to fail during the pause.
+Avoid scheduling deployments or other maintenance in this window.
+A lock conflict fails the job without interrupting the other operation.
+There is no daytime catch-up.
+
+From the repository root on the mini, check the clock, cron service and space available.
+
+```bash
+timedatectl
+sudo systemctl is-active cron.service
+sudo df -h /var/backups
+sudo du -sh /var/backups/timesheet
+sudo docker image inspect "$(sudo docker inspect -f '{{.Image}}' timesheet-backend-1)" -f '{{.Size}}'
+```
+
+Expect Europe/London and active cron.
+If cron is missing, run `sudo apt-get install cron` and `sudo systemctl enable --now cron.service`.
+The backup directory appears after the first backup.
+Allow at least eight times a full bundle’s size including the uncompressed image archive, plus separate space for manual, incomplete and pre-upgrade backups and application growth.
+The mini retains seven successful scheduled bundles and prunes only recognised scheduled sets after a new verified success.
+Keep the hidden `.scheduled.json` marker with each bundle.
+A disk failure can destroy all local copies.
+
+Install from the reviewed checkout with a healthy backend.
+Repeat after changes to deployment helpers to refresh the installed copy.
+Installation checks the live release and schedules future work without starting a backup.
+
+```bash
+sudo /usr/bin/python3 -B backend/deploy/backup_schedule.py install
+sudo cat /etc/cron.d/timesheet-backup
+sudo /usr/bin/python3 -IB /usr/local/lib/timesheet-backup/backup.pyz status
+```
+
+The job runs as root independently of the checkout.
+Expect one entry beginning with `15 3 * * * root`.
+Before the first deadline, status can report that it is awaiting the first backup.
+
+### Check the first night and subsequent runs
+
+After 04:15, run these read-only checks regularly and before upgrades.
+
+```bash
+sudo /usr/bin/python3 -IB /usr/local/lib/timesheet-backup/backup.pyz status
+echo "Status exit code $?"
+sudo journalctl -t timesheet-backup --since yesterday --no-pager
+sudo docker logs --tail 40 timesheet-backend-1
+```
+
+Expect exit code zero, the latest success and a checksum-verified directory for the last scheduled window.
+Compare the start and completion timestamps and use the backend log to measure the interruption.
+The status check works even when cron is down.
+It returns nonzero for a failed or unfinished attempt, damaged latest bundle, cleanup error or a missing run after the one-hour grace period.
+A manual backup cannot clear a missed schedule.
+No external alert is sent.
+Inspect the clock, cron service, disk space, lock contention and step 6 health checks before retrying.
+For a recovery failure check the backend immediately.
+A cleanup warning leaves the new verified bundle available and cleanup retries after the next success.
+Inspect incomplete sets separately and preserve the last known good backup.
+
+**Only in an agreed quiet window**, retry or rehearse the actual scheduled job with a minimal environment.
+This interrupts users and counts towards retention.
+
+```bash
+sudo env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin /bin/sh -c 'cd / && umask 077 && /usr/bin/python3 -IB /usr/local/lib/timesheet-backup/backup.pyz run'
+sudo /usr/bin/python3 -IB /usr/local/lib/timesheet-backup/backup.pyz status
+```
+
+To remove the job and installed helper while preserving logs, backup history and bundles, run the following from the checkout outside maintenance.
+
+```bash
+sudo /usr/bin/python3 -B backend/deploy/backup_schedule.py remove
+```
+
+### Isolated scheduled recovery rehearsal
+
+On a **disposable development Docker host** with ports 5432 and 8080 free, run `bash backend/deploy/tests/upgrade.sh` from the checkout.
+Keep this test off the mini.
+It builds a temporary installation with example data, runs the scheduled backup after a database switch and restores its dump into another PostgreSQL 16 container without network access.
+Look for `Verified scheduled restore in isolated PostgreSQL 16 and unchanged source.`
+It compares catalogue identity, migration history, activities and editor, catalogue and activity receipts and checks the source database and backend selection.
+For an actual nightly bundle, verify its files on an isolated trusted host with `sha256sum -c SHA256SUMS` from the copied folder.
+Restore `database.dump` into a fresh disposable PostgreSQL 16 container with matching roles and compare the same records with the expected week before discarding the test storage.
+The full recovery command below switches the active database.
+
 ### Full recovery
 
 Use a trusted snapshot from the mini and the matching credentials.
