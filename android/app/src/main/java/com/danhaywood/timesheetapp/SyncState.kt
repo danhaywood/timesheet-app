@@ -42,6 +42,8 @@ internal interface SyncStateDao {
     @Query("SELECT * FROM sync_state WHERE id=1") fun observe(): Flow<SyncState?>
     @Upsert suspend fun save(state: SyncState)
     @Query("SELECT * FROM pending_edits ORDER BY sequence") fun queue(): Flow<List<PendingRow>>
+    @Query("SELECT * FROM catalogue_resolution") fun resolutions(): Flow<List<Resolution>>
+    @Query("SELECT * FROM catalogue_evidence") fun exceptions(): Flow<List<Evidence>>
     @Query("SELECT * FROM catalogue_attempt WHERE record=:key ORDER BY rowid DESC LIMIT 1")
     suspend fun latest(key: String): Attempt?
     @Query("SELECT * FROM activity_attempt WHERE scope=:scope AND json_extract(envelope,'$.activityId')=:uuid ORDER BY rowid DESC LIMIT 1")

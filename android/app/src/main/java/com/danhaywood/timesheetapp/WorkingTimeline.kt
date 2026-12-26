@@ -23,7 +23,7 @@ internal class WorkingTimeline(
 ) {
     internal var gestureOwner: TimelineGestures? = null
     internal fun syncSafe(): Boolean {
-        if (!editable || !canNavigate || day?.editor != null) return false
+        if (opening || !editable || !canNavigate || day?.editor != null) return false
         val g = gestureOwner ?: return true
         return !g.touching && !g.moving && g.selected == null && g.range == null && g.preview == null &&
             g.handover == null && g.choices.isEmpty() && g.boundaryOptions.isEmpty()
@@ -115,6 +115,61 @@ internal class WorkingTimeline(
 
     fun closeTotals() {
         report = null
+    }
+
+    var reviewMessage by mutableStateOf<String?>(null)
+    private var opening by mutableStateOf(false)
+
+    fun reviewOutstanding(item: Outstanding?, key: String) {
+        val db = connection?.coordinator?.db ?: return
+        if (!syncSafe() || opening) return
+        val code = key.substringAfter('/')
+        val target = if (key.startsWith("entry/") && item != null)
+            LocalDate.parse(item.value(key).getString("date")) else date
+        opening = true
+        scope.launch {
+            try {
+                fun valid(data: Dashboard) = if (item == null) key in data.discrepancies
+                    else item in data.saves && key in item.parts
+                check(valid(db.dashboard()) && canNavigate && day?.editor == null)
+                select(target)
+                androidx.compose.runtime.snapshotFlow { status }.first { it != StorageStatus.Loading }
+                val current = checkNotNull(day)
+                check(valid(db.dashboard()) && date == target && day === current && editable &&
+                    canNavigate && current.editor == null && !connection.preview.server)
+                when (key.substringBefore('/')) {
+                    "entry" -> {
+                        val entry = current.entries.single { it.id.toString() == code }
+                        val expected = checkNotNull(item).value(key).apply { remove("dayBase"); remove("base") }
+                        val actual = dayRecords(date.toString(),listOf(entry),emptyList(),current.book.tickets)
+                        check(actual[key] == expected.toString())
+                        current.editor = AllocationDraft(entry,current.entries)
+                    }
+                    "project" -> manager = ProjectManager(fromPalette = true).also { editor ->
+                        editor.edit(current.projects.single { it.code == code })
+                    }
+                    "client" -> manager = ProjectManager().also { editor ->
+                        editor.openClients()
+                        editor.editClient(clients.single { it.code == code })
+                    }
+                    "ticket" -> {
+                        val ticket = current.book.tickets.values.single { it.number == code }
+                        val client = clients.single { it.id == ticket.clientId }
+                        manager = ProjectManager().also { editor ->
+                            editor.openClients()
+                            editor.editClient(client)
+                            editor.tickets = TicketDirectory(client).also { it.selected = ticket }
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                reviewMessage = "This item is unavailable or has changed. Reopen Local status to review."
+            } finally {
+                opening = false
+            }
+        }
     }
 
     fun openProjects() {
