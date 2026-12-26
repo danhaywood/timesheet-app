@@ -169,13 +169,29 @@ Use **Try sample data** to demonstrate offline editing before setup without crea
 
 Use the same targeted instrumentation command with `$pkg.AssociationUiTest` for the upgrade review and `$pkg.AssociationStorageTest` for migration and recovery.
 An installed version 15 store opens offline without an automatic request.
-Choose **Local → More options → Refresh catalogue** to compare the complete snapshot with the last agreed values.
+Choose **Local → More options → Sync** to compare the complete snapshot with the last agreed values.
 Check the server address, owner, dataset, matching records and exceptions before confirming.
 The BA-M-ESTUIX fixture requires explicit acknowledgement and retains that project locally after restart.
-Cancellation leaves the original baseline available and a new refresh requires a new review.
-A second refresh after confirmation may download eligible changes.
-No catalogue write permission is required.
+Cancellation leaves the original baseline available and a new sync requires a new review.
+Association requires no catalogue write permission and never uploads.
+A subsequent sync can publish pending catalogue edits when the owner has the Wicket write grant.
 Keep the original store intact if the server rejects MyCatalogue or the dataset or restore identity changes.
+
+## Verify manual catalogue sync
+
+Run SyncJournalTest, SyncStorageTest, CatalogueSyncTest, CatalogueRefreshTest and AssociationUiTest against the selected emulator.
+The disposable transport checks receipts, permission loss, stale replies and recovery without a live grant.
+For an enlarged text check, record the original emulator font scale, set it to 1.35 and restore it after testing.
+
+For live verification upgrade in place and check the saved owner and pending work first.
+Start with a read-only binding and verify the catalogue-only summary and any missing references under **Details**.
+A missing BA-M-ESTUIX stays local without adding a pending edit.
+The Server toolbar still refreshes only the selected week.
+With explicit approval for all pending catalogue edits and a Wicket catalogue write grant, create a dedicated unused project on Android.
+Choose **Local → More options → Sync**, verify the project on the web, correct its description there and sync again.
+Check the resulting project, pending count and a repeat with no additional changes.
+Open the Local save status to inspect correction history offline after a competing edit.
+Keep pending bookings for the activity release and restore the agreed grant after the test.
 
 ## Check normal offline work on an isolated emulator
 
