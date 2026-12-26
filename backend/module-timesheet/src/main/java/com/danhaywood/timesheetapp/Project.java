@@ -2,12 +2,10 @@ package com.danhaywood.timesheetapp;
 
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Objects;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
-import org.apache.causeway.applib.services.repository.RepositoryService;
 import jakarta.persistence.*;
 import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.annotation.Parameter;
@@ -36,8 +34,6 @@ public class Project extends RecordBase {
     private String description;
     private boolean active = true;
     private int palettePosition;
-
-    @Inject @Transient RepositoryService repository;
 
     @Inject @Transient Projects catalogue;
 
@@ -114,27 +110,12 @@ public class Project extends RecordBase {
         return this;
     }
 
-    private List<Activity> dependents() {
-        return repository.allInstances(Activity.class).stream()
-                .filter(item -> item.getProject().getUuid().equals(getUuid())).toList();
-    }
-
-    public boolean hide0Delete() { return dependents().isEmpty(); }
-
-    public String validateDelete(boolean removeRelatedDataAlso) {
-        return removeRelatedDataAlso || hide0Delete() ? null
-                : "This project has related data. Confirm removal of its activities and their ticket links.";
+    public String disableDelete() {
+        return catalogue.projectDeletionProblem(this);
     }
 
     @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)
-    public void delete(@ParameterLayout(named = "Remove related data also?",
-            describedAs = "Also delete this project's activities and their ticket links.") boolean removeRelatedDataAlso) {
-        var children = dependents();
-        if (!removeRelatedDataAlso && !children.isEmpty())
-            throw new IllegalArgumentException("Remove related data first.");
-        for (var item : children) item.remove();
-        catalogue.deleting(this);
-        client.reserve(code);
-        repository.removeAndFlush(this);
+    public void delete() {
+        catalogue.removeProject(client, this);
     }
 }

@@ -363,7 +363,7 @@ class AdministrationTest {
         interactions.runAnonymous(() -> assertThat(days.openDay(owner("Dan"), date).getActivities()).hasSize(1));
     }
 
-    @Test void uniqueOwnersAndExplicitCascade() {
+    @Test void onlyOwnerDeletionCanRemoveRelatedBookings() {
         var date = LocalDate.of(2027, 4, 1);
         interactions.runAnonymous(() -> {
             var joe = projects.createOwner(" Joe ", new BigDecimal("0.25"), true);
@@ -383,24 +383,28 @@ class AdministrationTest {
             assertThat(joe.validateAssignLogin("owner")).contains("already assigned");
             var project = projects.listAll().stream().filter(p -> p.getName().equals("TEMPORARY")).findFirst().orElseThrow();
             assertThat(joe.hide0Delete()).isFalse();
-            assertThat(project.hide0Delete()).isFalse();
+            assertThat(project.disableDelete()).contains("Deactivate");
             assertThatThrownBy(() -> joe.delete(false)).isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> project.delete(false)).isInstanceOf(IllegalArgumentException.class);
-            project.delete(true);
+            assertThatIllegalArgumentException().isThrownBy(project::delete).withMessageContaining("Deactivate");
+            project.toggleActive();
         });
         interactions.runAnonymous(() -> {
             var joe = owner("Joe");
-            assertThat(projects.listAll()).extracting(Project::getName).doesNotContain("TEMPORARY");
             var entries = days.openDay(joe, date).getActivities();
-            assertThat(entries).hasSize(1);
-            assertThat(entries.getFirst().getProject().getName()).isEqualTo("TDA1");
-            assertThat(entries.getFirst().numbers()).hasSize(1);
+            assertThat(entries).extracting(a -> a.getProject().getName()).containsExactly("TEMPORARY", "TDA1");
+            assertThat(entries).allSatisfy(a -> assertThat(a.numbers()).containsExactly("DEMO-101"));
+            var project = projects.listAll().stream().filter(p -> p.getName().equals("TEMPORARY")).findFirst().orElseThrow();
+            assertThat(project.isActive()).isFalse();
+            assertThatIllegalArgumentException().isThrownBy(project::delete);
+            project.toggleActive();
+            assertThat(project.isActive()).isTrue();
             joe.delete(true);
         });
         interactions.runAnonymous(() -> {
             assertThat(days.listDays()).extracting(WorkingDay::getDate).doesNotContain(date);
             assertThat(projects.owners()).extracting(TimesheetOwner::getName).doesNotContain("Joe");
             assertThat(projects.tickets()).extracting(Ticket::getNumber).contains("DEMO-101");
+            projects.listAll().stream().filter(p -> p.getName().equals("TEMPORARY")).findFirst().orElseThrow().delete();
             projects.createOwner("Joe", null, true);
             projects.create(projects.clients().getFirst(), "UNUSED", "#112233", null);
         });
@@ -408,10 +412,101 @@ class AdministrationTest {
             var joe = owner("Joe");
             var unused = projects.listAll().stream().filter(p -> p.getName().equals("UNUSED")).findFirst().orElseThrow();
             assertThat(joe.hide0Delete()).isTrue();
-            assertThat(unused.hide0Delete()).isTrue();
+            assertThat(unused.disableDelete()).isNull();
             joe.delete(false);
-            unused.delete(false);
+            unused.delete();
         });
+    }
+
+    private Client client(String code) {
+        return projects.clients().stream().filter(c -> c.getCode().equals(code)).findFirst().orElseThrow();
+    }
+
+    private long markers(String generation) {
+        try (var em = factory.createEntityManager()) {
+            return ((Number) em.createNativeQuery("select count(*) from catalogue_deletion where generation=?")
+                    .setParameter(1, generation).getSingleResult()).longValue();
+        }
+    }
+
+    @Test void clientActionsCheckOwnershipAndGeneration() {
+        interactions.runAnonymous(() -> {
+            var dsp = client("DSP");
+            assertThat(dsp.createProject("Client test", dsp.default1CreateProject(), "Alias", "WK26")).isSameAs(dsp);
+            assertThat(dsp.createTicket("120026")).isSameAs(dsp);
+        });
+        var stale = interactions.callAnonymous(() -> {
+            var dsp = client("DSP");
+            var ecp = client("ECP");
+            var project = dsp.getProjects().stream().filter(p -> p.getCode().equals("WK26")).findFirst().orElseThrow();
+            var ticket = dsp.getTickets().stream().filter(t -> t.getNumber().equals("WI#120026")).findFirst().orElseThrow();
+            assertThat(ecp.choices0DeleteProject()).doesNotContain(project);
+            assertThat(ecp.choices0DeleteTicket()).doesNotContain(ticket);
+            assertThatIllegalArgumentException().isThrownBy(() -> ecp.deleteProject(project));
+            assertThatIllegalArgumentException().isThrownBy(() -> ecp.deleteTicket(ticket));
+            assertThat(dsp.validateDeleteTicket(ticket)).isNull();
+            project.toggleActive();
+            return ticket;
+        });
+        assertThat(markers(stale.getUuid())).isZero();
+        var generation = interactions.callAnonymous(() -> {
+            var dsp = client("DSP");
+            var project = dsp.choices0DeleteProject().stream().filter(p -> p.getCode().equals("WK26")).findFirst().orElseThrow();
+            assertThat(project.isActive()).isFalse();
+            dsp.deleteProject(project);
+            dsp.deleteTicket(stale);
+            return project.getUuid();
+        });
+        assertThat(markers(generation)).isOne();
+        assertThat(markers(stale.getUuid())).isOne();
+        interactions.runAnonymous(() -> {
+            var dsp = client("DSP");
+            assertThat(dsp.validateCreateProject("Replacement", "#123456", null, "WK26")).contains("reserved");
+            assertThat(dsp.getProjects()).extracting(Project::getCode).doesNotContain("WK26");
+            assertThat(dsp.getTickets()).extracting(Ticket::getNumber).doesNotContain("WI#120026");
+            dsp.createTicket("120026");
+        });
+        interactions.runAnonymous(() -> {
+            var dsp = client("DSP");
+            assertThatIllegalArgumentException().isThrownBy(() -> dsp.deleteTicket(stale));
+            var replacement = dsp.getTickets().stream().filter(t -> t.getNumber().equals("WI#120026")).findFirst().orElseThrow();
+            assertThat(replacement.getUuid()).isNotEqualTo(stale.getUuid());
+            dsp.deleteTicket(replacement);
+        });
+    }
+
+    @Test void bookingAfterSelectionPreventsBothClientDeletions() {
+        var selected = interactions.callAnonymous(() -> {
+            var dsp = client("DSP");
+            dsp.createProject("RACE26", "#123456", null, null);
+            dsp.createTicket("RACE26");
+            return dsp.getProjects().stream().filter(p -> p.getCode().equals("RACE26")).findFirst().orElseThrow();
+        });
+        var date = LocalDate.of(2025, 11, 26);
+        var linked = interactions.callAnonymous(() -> {
+            var dsp = client("DSP");
+            var project = dsp.getProjects().stream().filter(p -> p.getCode().equals("RACE26")).findFirst().orElseThrow();
+            var ticket = dsp.getTickets().stream().filter(t -> t.getNumber().equals("RACE26")).findFirst().orElseThrow();
+            assertThat(dsp.validateDeleteProject(project)).isNull();
+            assertThat(dsp.validateDeleteTicket(ticket)).isNull();
+            days.openDay(owner("Seb"), date).addEntry(project, 3600, null, "History").addTicket(ticket);
+            return ticket;
+        });
+        interactions.runAnonymous(() -> {
+            var dsp = client("DSP");
+            assertThatIllegalArgumentException().isThrownBy(() -> dsp.deleteProject(selected)).withMessageContaining("Deactivate");
+            assertThatIllegalArgumentException().isThrownBy(() -> dsp.deleteTicket(linked)).withMessageContaining("linked");
+            assertThat(dsp.reserved("RACE26")).isFalse();
+        });
+        assertThat(markers(selected.getUuid())).isZero();
+        assertThat(markers(linked.getUuid())).isZero();
+        interactions.runAnonymous(() -> {
+            var entry = days.openDay(owner("Seb"), date).getActivities().getFirst();
+            assertThat(entry.getProject().getUuid()).isEqualTo(selected.getUuid());
+            assertThat(entry.numbers()).containsExactly("RACE26");
+            entry.remove();
+        });
+        interactions.runAnonymous(() -> client("DSP").deleteProject(selected).deleteTicket(linked));
     }
 
     @Test void onlyAuthenticatedOperatorCanReachMenus() throws Exception {
@@ -429,9 +524,9 @@ class AdministrationTest {
                     .header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString("username=owner&password=fixture-test&timezone=" + zone.group(1)));
             var home = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(home.body()).doesNotContain("Catalogue", "Create Minute Owner", "Submit…", ">Week<")
+            assertThat(home.body()).containsOnlyOnce("Delete Ticket").doesNotContain(">Other<", "Catalogue", "Create Minute Owner", "Submit…", ">Week<")
                     .containsSubsequence("Owners", "Create Owner", "Clients, Projects &amp; Tickets",
-                            "Clients", "Create Client", "Projects", "Create Project", "Tickets", "Create Ticket",
+                            "Clients", "Create Client", "Projects", "Create Project", "Tickets", "Create Ticket", "Delete Ticket",
                             "Activities", "Invoicing Periods", "Create Invoicing Period", "Open Day", "List Days",
                             "Me", "Configuration", "Logout");
         }

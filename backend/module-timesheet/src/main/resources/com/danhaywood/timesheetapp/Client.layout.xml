@@ -13,6 +13,7 @@
                     <bs3:row>
                         <bs3:col span="12">
                             <cpt:fieldSet name="Identity" id="identity">
+                                <cpt:property id="code"/>
                                 <cpt:property id="name">
                                     <cpt:action id="rename" position="BELOW"/>
                                 </cpt:property>
@@ -45,9 +46,37 @@
     </bs3:row>
     <bs3:row>
         <bs3:col span="12" unreferencedCollections="true">
-            <cpt:collection id="invoicingPeriods">
-                <cpt:action id="createInvoicingPeriod"/>
-            </cpt:collection>
+            <bs3:tabGroup>
+                <bs3:tab name="Projects">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:collection id="projects">
+                                <cpt:action id="createProject"/>
+                                <cpt:action id="deleteProject"/>
+                            </cpt:collection>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+                <bs3:tab name="Tickets">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:collection id="tickets">
+                                <cpt:action id="createTicket"/>
+                                <cpt:action id="deleteTicket"/>
+                            </cpt:collection>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+                <bs3:tab name="Invoicing Periods">
+                    <bs3:row>
+                        <bs3:col span="12">
+                            <cpt:collection id="invoicingPeriods">
+                                <cpt:action id="createInvoicingPeriod"/>
+                            </cpt:collection>
+                        </bs3:col>
+                    </bs3:row>
+                </bs3:tab>
+            </bs3:tabGroup>
         </bs3:col>
     </bs3:row>
 </bs3:grid>

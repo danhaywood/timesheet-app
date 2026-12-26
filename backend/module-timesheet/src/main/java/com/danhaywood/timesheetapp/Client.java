@@ -38,7 +38,59 @@ public class Client extends RecordBase {
     boolean hasReservedCodes() { return !retiredCodes.isEmpty(); }
     boolean reserved(String code) { return retiredCodes.contains(code); }
 
+    @Inject @Transient Projects catalogue;
     @Inject @Transient InvoicingPeriods periods;
+
+    public List<Project> getProjects() { return catalogue.projectsFor(this); }
+    public List<Ticket> getTickets() { return catalogue.ticketsFor(this); }
+
+    @Action
+    public Client createProject(String name, String colour,
+            @Parameter(optionality = Optionality.OPTIONAL, maxLength = 1000) String aliases,
+            @Parameter(optionality = Optionality.OPTIONAL) String code) {
+        catalogue.create(this, name, colour, aliases, code);
+        return this;
+    }
+
+    public String default1CreateProject() { return catalogue.default2Create(); }
+
+    public String validateCreateProject(String name, String colour, String aliases, String code) {
+        return catalogue.validateCreate(this, name, colour, aliases, code);
+    }
+
+    @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)
+    public Client deleteProject(Project project) {
+        catalogue.removeProject(this, project);
+        return this;
+    }
+
+    public List<Project> choices0DeleteProject() { return getProjects(); }
+
+    public String validateDeleteProject(Project project) {
+        return project.getClient().getUuid().equals(getUuid())
+                ? catalogue.projectDeletionProblem(project) : "Choose a project belonging to this client.";
+    }
+
+    @Action
+    public Client createTicket(String number) {
+        catalogue.createTicket(this, number);
+        return this;
+    }
+
+    public String validateCreateTicket(String number) { return catalogue.validateCreateTicket(this, number); }
+
+    @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)
+    public Client deleteTicket(Ticket ticket) {
+        catalogue.removeTicket(this, ticket);
+        return this;
+    }
+
+    public List<Ticket> choices0DeleteTicket() { return getTickets(); }
+
+    public String validateDeleteTicket(Ticket ticket) {
+        return ticket.getClient().getUuid().equals(getUuid())
+                ? catalogue.validateDeleteTicket(ticket) : "Choose a ticket belonging to this client.";
+    }
 
     public List<InvoicingPeriod> getInvoicingPeriods() { return periods.forClient(this); }
 

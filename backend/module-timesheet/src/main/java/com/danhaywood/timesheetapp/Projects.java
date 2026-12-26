@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import jakarta.inject.Named;
+import jakarta.persistence.LockModeType;
 import org.apache.causeway.applib.annotation.*;
 import org.apache.causeway.applib.services.repository.RepositoryService;
 
@@ -16,7 +17,7 @@ public class Projects {
 
     void lockForAttachment(Ticket ticket) {
         var matches = em.createQuery("select t from Ticket t where t.uuid=:id", Ticket.class)
-                .setParameter("id", ticket.getUuid()).setLockMode(jakarta.persistence.LockModeType.PESSIMISTIC_READ)
+                .setParameter("id", ticket.getUuid()).setLockMode(LockModeType.PESSIMISTIC_READ)
                 .getResultList();
         if (matches.isEmpty()) throw new IllegalArgumentException("Ticket no longer exists");
     }
@@ -29,16 +30,47 @@ public class Projects {
 
     @Action(semantics = SemanticsOf.NON_IDEMPOTENT_ARE_YOU_SURE)
     public void deleteTicket(Ticket ticket) {
-        em.lock(ticket, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        removeTicket(ticket.getClient(), ticket);
+    }
+
+    void removeTicket(Client client, Ticket selected) {
+        var ticket = em.createQuery("select t from Ticket t where t.uuid=:id and t.client=:client", Ticket.class)
+                .setParameter("id", selected.getUuid()).setParameter("client", client)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList().stream().findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Ticket no longer belongs to this client."));
         String reason = validateDeleteTicket(ticket);
         if (reason != null) throw new IllegalArgumentException(reason);
         // Membership writes lock the same ticket before attaching its number.
-        deletion(em, "TICKET", ticket.getNumber(), ticket.getUuid(), ticket.getClient().getCode());
+        deletion(em, "TICKET", ticket.getNumber(), ticket.getUuid(), client.getCode());
         repository.removeAndFlush(ticket);
     }
 
-    void deleting(Project project) {
-        deletion(em, "PROJECT", project.getCode(), project.getUuid(), project.getClient().getCode());
+    String projectDeletionProblem(Project project) {
+        return em.createQuery("select a.uuid from Activity a where a.project=:project", String.class)
+                .setParameter("project", project).setMaxResults(1).getResultList().isEmpty()
+                ? null : "This project has bookings. Deactivate it instead.";
+    }
+
+    void removeProject(Client client, Project selected) {
+        var project = em.createQuery("select p from Project p where p.uuid=:id and p.client=:client", Project.class)
+                .setParameter("id", selected.getUuid()).setParameter("client", client)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList().stream().findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Project no longer belongs to this client."));
+        String reason = projectDeletionProblem(project);
+        if (reason != null) throw new IllegalArgumentException(reason);
+        deletion(em, "PROJECT", project.getCode(), project.getUuid(), client.getCode());
+        project.getClient().reserve(project.getCode());
+        repository.removeAndFlush(project);
+    }
+
+    List<Project> projectsFor(Client client) {
+        return em.createQuery("select p from Project p where p.client=:client order by p.code", Project.class)
+                .setParameter("client", client).getResultList();
+    }
+
+    List<Ticket> ticketsFor(Client client) {
+        return em.createQuery("select t from Ticket t where t.client=:client order by t.number", Ticket.class)
+                .setParameter("client", client).getResultList();
     }
 
     static void deletion(jakarta.persistence.EntityManager em, String kind, String key, String generation, String client) {
