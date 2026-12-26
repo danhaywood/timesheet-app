@@ -44,7 +44,7 @@ internal interface AssociationDao {
 internal data class AssociationReview(
     val download: CatalogueDownload, val plan: AssociationPlan,
     val baseline: List<AgreedRecord>, val working: Map<String, String>,
-    val queued: List<PendingRow>, val reserved: Set<String>
+    val queued: List<PendingRow>, val reserved: Set<String>, val recoveryBlocked: Boolean = false
 )
 
 internal suspend fun TimesheetDatabase.compare(download: CatalogueDownload): AssociationReview {
@@ -80,7 +80,17 @@ internal suspend fun TimesheetDatabase.compare(download: CatalogueDownload): Ass
         agreed, incoming, protected, evidence.mapNotNull { row -> row.generation?.let { row.record to it } }.toMap(),
         download.generations, download.deletions,
         evidence.mapNotNull { row -> row.reason?.let { row.record to it } }.toMap(), deleted.map { it.removed })
-    return AssociationReview(download, plan, baseline, local, queued, reserved)
+    val review = AssociationReview(download, plan, baseline, local, queued, reserved)
+    if (plan.decision != CatalogueDecision.REVIEW || saved == null) return review
+    // Recovery can only certify rows that still agree. Never reinterpret a
+    // missing, edited or uncertain record as a creation on a restored server.
+    val held = plan.exceptions.toMutableMap()
+    for ((key, previous) in agreed) {
+        if (previous.fields != incoming[key]?.fields || key in protected)
+            held[key] = "Check changes after recovery"
+    }
+    sync().uncertain().forEach { held[it.record] = "Uncertain delivery before recovery" }
+    return review.copy(plan = plan.copy(matches = plan.matches - held.keys, exceptions = held))
 }
 
 internal suspend fun AssociationDao.record(download: CatalogueDownload, matches: Map<String, String>,
@@ -112,9 +122,25 @@ internal suspend fun TimesheetDatabase.installAssociated(download: CatalogueDown
 }
 
 internal suspend fun TimesheetDatabase.confirmAssociation(review: AssociationReview) = withTransaction {
-    require(review.plan.decision == CatalogueDecision.CONFIRM_FIRST_ASSOCIATION)
-    require(compare(review.download) == review)
-    association().establish(review.download, review.plan)
+    val download = review.download
+    require(compare(download) == review)
+    if (review.plan.decision == CatalogueDecision.CONFIRM_FIRST_ASSOCIATION) {
+        association().establish(download, review.plan)
+        return@withTransaction
+    }
+    require(review.plan.decision == CatalogueDecision.REVIEW)
+    val saved = requireNotNull(association().read())
+    val restored = download.identity.restoreId
+    require(saved.restore != restored) { "A new restore identity is required before recovery" }
+    sync().update(saved.copy(restore = restored))
+    sync().clearMarkers()
+    // A null generation prevents the new history from authorising a held edit.
+    association().save(review.plan.exceptions.map { (key,reason) -> Evidence(key,null,reason) })
+    val payloads = download.snapshot.agreedValues()
+    for (ref in download.snapshot.references) if (ref.record in review.plan.matches) {
+        advance(ref.owner,ref.record,payloads.getValue(ref.record),download.generations[ref.record],ref.revision)
+    }
+    association().record(download,review.plan.matches,review.plan.exceptions)
 }
 
 internal sealed interface CatalogueResult {

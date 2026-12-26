@@ -22,7 +22,7 @@ class AssociationUiTest {
         waitFor("Saved locally")
         compose.waitUntil(5000) { fixture.model.screen?.connection?.updating == false }
         compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Refresh catalogue").performClick()
+        compose.onNodeWithText("Sync").performClick()
     }
 
     private fun existing() = fixture.database { db ->
@@ -56,7 +56,8 @@ class AssociationUiTest {
             assertEquals(2, fixture.calls.get())
             fixture.catalogueReply = MobileReply(200, catalogueFixture())
             refresh()
-            waitFor("Catalogue refreshed")
+            waitFor("Catalogue sync")
+            compose.onNodeWithText("Details").performClick()
             compose.onNodeWithText("project BA-M-ESTUIX · Missing from download").assertExists()
             fixture.database { db ->
                 assertNull(db.association().evidence().single { it.record == "project/BA-M-ESTUIX" }.generation)

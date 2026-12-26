@@ -1,6 +1,8 @@
 package com.danhaywood.timesheetapp
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -133,7 +135,7 @@ private fun TimelineMenu(screen: WorkingTimeline, enabled: Boolean) {
             if (preview?.server != true) {
                 item("Projects", screen.canManage, screen::openProjects)
                 item("Totals", screen.canReport, screen::openTotals)
-                if (connection != null) item("Refresh catalogue",
+                if (connection != null) item("Sync",
                     enabled && !connection.checking && !connection.updating, screen::refreshCatalogue)
             } else if (other.isNotEmpty()) item("Off grid (${other.size})") { listOpen = true }
             if (connection != null) item("Connection") { configure = true }
@@ -186,6 +188,25 @@ internal fun TimelineStatus(screen: WorkingTimeline, modifier: Modifier) {
     }
     if (expanded) AlertDialog(onDismissRequest = { expanded = false },
         title = { Text(if (server) "Server · Read-only" else "Local") },
-        text = { Text(detail) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(detail)
+                if (!server) screen.corrections?.let { source ->
+                    val corrections by source.collectAsState(emptyList())
+                    var show by rememberSaveable { mutableStateOf(false) }
+                    if (corrections.isNotEmpty()) {
+                        TextButton(onClick = { show = !show }) { Text("Correction history (${corrections.size})") }
+                        if (show) for (item in corrections) {
+                            HorizontalDivider()
+                            Text(item.record.replaceFirst("/", " ") + " · " + item.field,
+                                style = MaterialTheme.typography.titleSmall)
+                            Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(item.time)))
+                            Text("Phone · " + item.local)
+                            Text("Web · " + item.web)
+                        }
+                    }
+                }
+            }
+        },
         confirmButton = { TextButton(onClick = { expanded = false }) { Text("Close") } })
 }

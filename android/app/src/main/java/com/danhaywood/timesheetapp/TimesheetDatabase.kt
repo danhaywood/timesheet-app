@@ -130,7 +130,8 @@ internal class RoomDayStore(private val db: TimesheetDatabase) : DayStore, Proje
     suspend fun installedOwner() = db.identities().owners().single().also {
         require(db.installation().read() == Installation(state = SetupState.Installed, owner = it.id))
     }
-    suspend fun refresh(download: CatalogueDownload) = db.receive(download)
+    val corrections = db.sync().history()
+    fun catalogueSync(transport: MobileTransport, guard: suspend () -> Unit) = CatalogueSync(db, transport, guard)
     suspend fun associate(review: AssociationReview) = db.confirmAssociation(review)
 
     override suspend fun changeTicket(client: Client, ticket: Ticket, remove: Boolean, protectedIds: Set<UUID>) {

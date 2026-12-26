@@ -221,14 +221,23 @@ internal class BackendConnection(
                     // No further cancellation or binding changes once the transaction starts.
                     updating = true
                     refreshStatus = RefreshStatus.Applying
-                    refreshStatus = when (val result = store.refresh(snapshot)) {
-                        is CatalogueResult.Applied -> RefreshStatus.Complete(result.plan)
-                        is CatalogueResult.Review -> RefreshStatus.Review(result.review)
-                        is CatalogueResult.Blocked -> RefreshStatus.Failed(
-                            if (result.decision == timesheet.shared.CatalogueDecision.RECONNECT)
-                                "Server or dataset changed. Reconnect to the original server and review before refreshing."
-                            else "Catalogue history changed. Review the server and restore history before retrying."
-                        )
+                    val sync = store.catalogueSync(transport) {
+                        require(current == generation && bound && !preview.server && safe())
+                        require(settings.read() == binding && ownerIds() == listOf(owner.id))
+                    }
+                    try {
+                        val review = sync.run(snapshot)
+                        refreshStatus = if (review != null) RefreshStatus.Review(review)
+                            else RefreshStatus.Complete(sync.report)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        val reason = when (e) {
+                            is CheckException -> e.reason.message
+                            is IllegalArgumentException -> "Could not verify the catalogue, binding or receipt."
+                            else -> "Catalogue sync interrupted. Check storage and connection."
+                        }
+                        refreshStatus = RefreshStatus.Failed(reason + " Pending work is retained.", sync.report)
                     }
                 }
             } catch (e: CancellationException) {

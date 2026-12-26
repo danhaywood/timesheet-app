@@ -32,7 +32,10 @@ internal class CatalogueSync(
             val review = db.withTransaction { db.compare(snapshot) }
             when (review.plan.decision) {
                 CatalogueDecision.RECONNECT -> throw CheckException(CheckFailure.WrongOwner)
-                CatalogueDecision.CONFIRM_FIRST_ASSOCIATION, CatalogueDecision.REVIEW -> return review
+                CatalogueDecision.CONFIRM_FIRST_ASSOCIATION -> return review
+                CatalogueDecision.REVIEW -> {
+                    return review.copy(recoveryBlocked = db.association().read()?.restore == snapshot.identity.restoreId)
+                }
                 CatalogueDecision.READY -> Unit
             }
             val uncertain = db.sync().uncertain().firstOrNull {
@@ -51,9 +54,11 @@ internal class CatalogueSync(
             val command = attempt.command()
             val request = CatalogueWriteRequest(command)
             guard()
+            report.held[attempt.record] = "Awaiting a verified reply. Retry sync."
             val receipt = request.decode(transport.read(initial.identity.origin,request.body()))
             guard()
             db.finish(attempt,receipt)
+            report.held.remove(attempt.record)
             if (receipt.accepted) {
                 report.uploads += attempt.record
                 blocked.remove(attempt.record)
