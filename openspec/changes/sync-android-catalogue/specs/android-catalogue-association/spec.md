@@ -1,0 +1,52 @@
+## MODIFIED Requirements
+
+### Requirement: Associate a previously installed catalogue explicitly
+
+Android SHALL preserve existing Room data across upgrade and require explicit confirmation before associating a previously installed baseline with a dataset.
+It SHALL compare the complete agreed values, revisions, ownership and available generation evidence against a verified ALL_CATALOGUE snapshot.
+Association SHALL persist the origin, owner, dataset, restore identity, eligible generations and outstanding exceptions atomically without changing working records, agreed field values or queued operations.
+
+#### Scenario: Upgrade the Pixel in place
+
+- **WHEN** an installed 24d.1b phone starts offline and later requests Sync with a verified connection
+- **THEN** Local opens immediately and only the explicit sync starts a download
+- **AND** review shows the origin, owner, match count, discrepancies and any uncertainty about the historical address
+- **AND** confirmation associates verified references without automatically applying edits or uploading
+
+#### Scenario: Review an absent project
+
+- **WHEN** BA-M-ESTUIX is in the installed baseline but absent from the download
+- **THEN** the review identifies the missing project and requires acknowledgement before confirming the remaining matches
+- **AND** the project, bookings and prior baseline survive confirmation, restart and repeated refresh with no invented generation or deletion
+
+#### Scenario: Discard a stale review
+
+- **WHEN** the user cancels, disconnects, rebinds, restarts the process or changes compared local data before confirmation
+- **THEN** the stale candidate cannot commit and a new explicit check is required
+- **AND** rotation alone preserves the review and confirmation requires no further request
+
+### Requirement: Protect dataset continuity
+
+Android SHALL distinguish reconnection, first confirmation, review and safe refresh using the shared continuity checks.
+It SHALL preserve offline access, prior association, baseline and pending operations on any failed continuity check.
+Setup, connection checks, association and recovery SHALL issue no mutations even when write permission is granted.
+Only a subsequent explicit Local sync with verified continuity and current catalogue write permission SHALL be eligible to send commands.
+
+#### Scenario: Replace or restore the mini
+
+- **WHEN** the origin, owner or dataset changes even with identical business keys
+- **THEN** Android requires reconnection and review and refuses automatic application
+- **WHEN** the restore identifier changes or a revision regresses
+- **THEN** Android requires fresh comparison and explicit recovery without silently advancing the identity or acknowledging uncertain operations
+
+#### Scenario: Reject unsupported or incomplete catalogue reads
+
+- **WHEN** MyWeek succeeds but MyCatalogue is unavailable, returns errors or omits complete scope
+- **THEN** Android offers retry without installing or refreshing from weekly data
+- **AND** established offline use and independent week preview remain available
+
+#### Scenario: Resume after a restore
+
+- **WHEN** a changed restore UUID requires explicit review of a new complete snapshot
+- **THEN** confirming recovery alone sends nothing and preserves offline edits and uncertain operations
+- **AND** commands scoped to the old restore UUID cannot be replayed against the new history

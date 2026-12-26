@@ -1,17 +1,13 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
-### Requirement: Pending feedback and simulated delivery
-Android SHALL show an accessible count across dates separately from local save status without implying connectivity.
-Only a matching complete acknowledgement SHALL count as successful delivery in the corresponding simulated or real exchange.
+### Requirement: Extend catalogue delivery to activity parts
+
+Android SHALL use the existing logical pending count, isolation and receipt rules for activity commands.
 A recorded resolution SHALL retire only its superseded work and unresolved conflicts SHALL remain counted.
-
-#### Scenario: Retry and resolve
-- **WHEN** a boundary and a deletion survive restart and the first acknowledgement arrives twice
-- **THEN** one edit remains through a simulated conflict until its replacement is dispatched and acknowledged
 
 #### Scenario: Upgrade with a partly delivered save
 
-- **WHEN** the 24d.1d.3 delivery tracker already holds a completed ticket command and an outstanding booking under one logical edit at upgrade
+- **WHEN** the 24d.1d.2 delivery tracker already holds a completed ticket command and an outstanding booking under one logical edit at upgrade
 - **THEN** activity delivery reuses that tracker and logical identity and sends only the outstanding booking against the verified ticket generation
 - **AND** the count falls from one to zero only after every part is acknowledged or explicitly resolved
 

@@ -10,9 +10,9 @@ These Android and cross-editor scenarios await implementation.
 
 ## MT-5 Mixed delivery across upgrade
 
-**Given** a disposable phone on 24d.1d.5 with one offline TDA1 save whose new ticket has already been accepted and whose booking remains pending.
-**When** upgrade without resetting, inspect the preview, refresh Server, then use Local **Sync** with only catalogue permission.
-**Then** preview and Server refresh leave the queue untouched.
+**Given** a disposable phone on 24d.1d.2 with one offline TDA1 save whose new ticket has already been accepted and whose booking remains pending.
+**When** upgrade without resetting, refresh Server, then use Local **Sync** with only catalogue permission.
+**Then** Server refresh leaves the queue untouched.
 The single pending booking survives restart, the ticket stays associated with its original generation and independent catalogue work can complete.
 A simulated acknowledgement cannot clear a real booking.
 After authorised activity delivery the count falls to zero without creating a second ticket.

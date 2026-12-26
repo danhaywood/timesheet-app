@@ -4,9 +4,9 @@
 
 ## What Changes
 
-- Extend **Sync catalogue** in Local to a single **Sync** action covering the full catalogue and activities across all dates.
-  Reuse the [catalogue exchange](../../changes/archive/2026-12-24-enable-mobile-catalogue-writes/design.md) and [five frontend stages](design.md#reuse-the-five-catalogue-stages).
-- Extend the 24d.1d.3 delivery tracker so a ticket and booking saved together count once until every part is acknowledged or resolved.
+- Extend the existing Local **Sync** action to cover the full catalogue and activities across all dates.
+  Reuse the [catalogue exchange](../../changes/archive/2026-12-24-enable-mobile-catalogue-writes/design.md) and [catalogue sync on Android](design.md#reuse-catalogue-sync).
+- Extend the 24d.1d.2 delivery tracker so a ticket and booking saved together count once until every part is acknowledged or resolved.
 - Use the shared comparison and receipts to reconcile bookings, keeping an inspectable history of displaced edits including both deletion races.
 - Keep overlapping bookings independently editable and distinguish reporting warnings from pending deliveries.
 
@@ -19,7 +19,7 @@
 
 ## Impact
 
-Extend Room and the existing Local action after 24d.1d.5.
+Extend Room and the existing Local action after 24d.1d.2.
 Retain the original task and manual test numbers for traceability.
 Complete [24c.7e](../../changes/archive/2026-12-26-show-web-overlaps/proposal.md) and exercise both editors before enabling activity uploads.
 Catalogue uploads remain independent.

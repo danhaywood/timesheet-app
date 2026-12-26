@@ -2,7 +2,7 @@
 
 ### Requirement: Manual activity exchange
 
-When activity sync becomes available, Android SHALL extend **Sync catalogue** in Local into one **Sync** action across all dates for the verified installation.
+When activity sync becomes available, Android SHALL extend the existing Local **Sync** action to activities across all dates for the verified installation.
 It SHALL use the full catalogue reconciliation pass and require confirmed origin, owner, dataset, restore identity and compatible booking policy.
 It SHALL preserve drafts, local changes, immutable activity UUID and creation origin while keeping Server preview read-only.
 
@@ -14,8 +14,8 @@ It SHALL preserve drafts, local changes, immutable activity UUID and creation or
 
 #### Scenario: Preserve read-only paths
 
-- **WHEN** the user previews a comparison or refreshes the Server timeline
-- **THEN** neither action uploads changes, modifies Local records or acknowledges outstanding work
+- **WHEN** the user refreshes the Server timeline
+- **THEN** Server refresh never uploads changes, modifies Local records or acknowledges outstanding work
 
 #### Scenario: First activity association
 

@@ -128,13 +128,10 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
   - **24d.1b** [Refresh the full catalogue manually while preserving offline edits](../changes/archive/2026-12-24-refresh-android-catalogue/proposal.md) (completed 2026-12-24)
   - **24d.1c** [Define authenticated catalogue writes and dataset identity](../changes/archive/2026-12-24-enable-mobile-catalogue-writes/proposal.md) (completed 2026-12-24)
   - **24d.1d** [Synchronise catalogue edits in both directions and verify convergence](sync-android-edits/proposal.md#24d1d-bidirectional-catalogue-sync) on `frontend` with shared reconciliation rules
-    - **24d.1d.1** [Associate Android with the catalogue dataset](sync-android-edits/proposal.md#24d1d1-identity-and-association)
-    - **24d.1d.2** [Preview three-way catalogue reconciliation](sync-android-edits/proposal.md#24d1d2-read-only-comparison)
-    - **24d.1d.3** [Deliver catalogue commands and track receipts](sync-android-edits/proposal.md#24d1d3-durable-delivery)
-    - **24d.1d.4** [Merge edits and resolve deletions and conflicts](sync-android-edits/proposal.md#24d1d4-bidirectional-reconciliation)
-    - **24d.1d.5** [Complete manual sync and verify recovery and convergence](sync-android-edits/proposal.md#24d1d5-sync-experience-and-recovery)
+    - **24d.1d.1** [Associate Android with the catalogue dataset](../changes/archive/2026-12-24-associate-android-catalogue/proposal.md) (completed 2026-12-24)
+    - **24d.1d.2** [Complete bidirectional catalogue sync](sync-android-edits/proposal.md#24d1d2-complete-bidirectional-catalogue-sync)
 - **24d.2a** [Activity replication and shared comparison](../changes/archive/2026-12-24-sync-timesheet-activities/proposal.md) (archived on backend)
-- **24d.2b** [Android activity sync and end-to-end acceptance](sync-android-activities/proposal.md) on `frontend` after 24d.1d.5
+- **24d.2b** [Android activity sync and end-to-end acceptance](sync-android-activities/proposal.md) on `frontend` after 24d.1d.2
 - **24e** [Run background sync and recover interrupted work](resolve-sync-conflicts/proposal.md)
 
 ### Client reporting in the backend web app only
