@@ -145,7 +145,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 - Use [private Tailscale access](../changes/archive/2026-12-23-introduce-mobile-authentication/proposal.md) and the [deployment runbook](../../backend/runbook-backend-deploy.md).
 - [Replace H2 with PostgreSQL](../changes/archive/2026-12-24-migrate-backend-to-postgresql/proposal.md) for the mini (implementation completed 2026-12-24).
   Discard the H2 fixtures, seed reference data on startup and rehearse PostgreSQL backup and recovery before real use.
-- [Schedule regular backups with crontab](../changes/schedule-timesheet-backups/proposal.md) (in progress) and report missed or failed runs.
+- [Schedule regular backups with crontab](../changes/archive/2026-12-26-schedule-timesheet-backups/proposal.md) and report missed or failed runs (completed 2026-12-26).
 - [Copy verified backups to Google Drive with rclone](back-up-timesheets-to-google-drive/proposal.md) and test off-site recovery.
 - **Automate deployments with CI/CD.**
   Build and test the web and backend together, publish a versioned artifact and rehearse migration, secret injection, smoke checks and rollback on staging before promoting to the mini.

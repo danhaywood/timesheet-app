@@ -1,7 +1,7 @@
 ## Context
 
 The mini runs PostgreSQL 16 and the backend in Docker Compose.
-The [maintenance helper](../../../backend/deploy/maintenance.py) already saves the installed image, pauses the backend, records catalogue identity, dumps the selected database and verifies the release bundle.
+The [maintenance helper](../../../../backend/deploy/maintenance.py) already saves the installed image, pauses the backend, records catalogue identity, dumps the selected database and verifies the release bundle.
 It prints verification success before restarting the backend.
 Recovery accepts private root-owned directories directly under `/var/backups/timesheet`.
 

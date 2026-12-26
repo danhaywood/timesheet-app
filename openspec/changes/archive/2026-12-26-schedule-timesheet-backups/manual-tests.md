@@ -4,7 +4,7 @@
 
 Use a disposable Ubuntu test host configured like the mini with its own Compose installation and test credentials.
 Keep all disruptive checks off the live mini.
-Start in the repository root and follow [step 10](../../../backend/runbook-backend-deploy.md#10-back-up-and-prove-you-can-recover).
+Start in the repository root and follow [step 10](../../../../backend/runbook-backend-deploy.md#10-back-up-and-prove-you-can-recover).
 Use `JOB=/usr/local/lib/timesheet-backup/backup.pyz`.
 Use `sudo /usr/bin/python3 -IB "$JOB" status` for read-only status.
 The run action interrupts the test backend.
