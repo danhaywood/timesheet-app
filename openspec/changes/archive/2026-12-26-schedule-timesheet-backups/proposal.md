@@ -28,4 +28,4 @@ None.
 Changes affect deployment helpers, their tests and the [mini runbook](../../../../backend/runbook-backend-deploy.md).
 The mini needs cron and space for full release bundles including an incoming backup.
 Application APIs, schemas, Android and existing recovery commands are unchanged.
-[Encrypted Google Drive replication](../../../planned-changes/back-up-timesheets-to-google-drive/proposal.md) remains separate.
+[Encrypted Google Drive replication](../../back-up-timesheets-to-google-drive/proposal.md) remains separate.
