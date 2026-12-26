@@ -29,7 +29,7 @@ class SyncJournalTest {
             val evidence = db.association().evidence()
             db.close()
             context.openOrCreateDatabase(name, 0, null).use { old ->
-                for (table in listOf("catalogue_attempt","catalogue_resolution","catalogue_correction"))
+                for (table in listOf("activity_feed","activity_day","activity_base","activity_attempt","catalogue_attempt","catalogue_resolution","catalogue_correction"))
                     old.execSQL("DROP TABLE $table")
                 old.version = 16
             }
@@ -50,6 +50,16 @@ class SyncJournalTest {
             val receipt = CatalogueReceipt(command.operation,command.ownerId,command.datasetId,command.restoreId,
                 command.kind,command.key,command.action,"ACCEPTED",UUID.randomUUID().toString(),0,null)
             repeat(2) { db.finish(attempt,receipt) }
+            db.close()
+            context.openOrCreateDatabase(name, 0, null).use { old ->
+                for (table in listOf("activity_feed","activity_day","activity_base","activity_attempt"))
+                    old.execSQL("DROP TABLE $table")
+                old.version = 17
+            }
+            db = TimesheetDatabase.open(context,name)
+            assertEquals(association,db.association().read())
+            assertEquals(receipt.generation,db.association().evidence().single { it.record == key }.generation)
+            assertEquals(1,db.activities().local().size)
             assertEquals(1,db.pending().count().first())
             assertEquals(row.operation,db.pending().head()!!.operation)
             assertEquals(key,db.sync().resolved().single().record)
