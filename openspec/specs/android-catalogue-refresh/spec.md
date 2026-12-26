@@ -7,7 +7,7 @@ Refresh the authorised catalogue from Local while protecting offline edits and e
 ### Requirement: Request an authorised catalogue from Local
 
 Android SHALL offer **Sync** in Local overflow on the working timeline and require an established installation baseline and matching verified connection before downloading.
-It SHALL fetch one complete authorised catalogue on each manual pass through MyCatalogue with empty variables and SHALL keep catalogue delivery independently authorised.
+It SHALL fetch one complete authorised catalogue on each manual or automatic pass through MyCatalogue with empty variables and SHALL keep catalogue delivery independently authorised.
 Only the separate verified activity exchange within Sync SHALL import or upload bookings.
 Server week refresh SHALL remain read-only.
 
@@ -24,6 +24,12 @@ An installation awaiting association SHALL route the response to review before a
 - **WHEN** Dan requests Sync while disconnected or using a migrated store without a shared baseline
 - **THEN** the app explains the missing prerequisite and offers Connection when appropriate
 - **AND** no import, reset or automatic setup occurs and offline editing remains available
+
+#### Scenario: Join a scheduled pass
+
+- **WHEN** Dan selects Sync while automatic sync is running
+- **THEN** the manual request joins the same exchange and can inspect its result
+- **AND** the automatic trigger alone opens no result dialog
 
 ### Requirement: Apply clean records by stable identity
 

@@ -8,7 +8,7 @@ Compare a read-only server week with local work while preserving the selected da
 
 The working timeline SHALL provide a single-choice phone (Local) and cloud (Server) icon control on the right of the first header row with one-tap switching whenever navigation is safe.
 It SHALL expose the selected source visually and to accessibility services without relying on colour, preserve usable touch targets and keep the local save state and pending count distinct.
-A fresh process with a completed setup or migrated offline store SHALL start on Local today without a network request.
+A fresh process with a completed setup or migrated offline store SHALL start on Local today from device storage before any resume-triggered network request.
 The debug sample SHALL remain isolated without the selector.
 
 #### Scenario: Switch repeatedly on the Pixel
@@ -31,7 +31,7 @@ The debug sample SHALL remain isolated without the selector.
 
 - **WHEN** Dan compares Local and a downloaded Server day
 - **THEN** the second row dedicates approximately three quarters of its width to minus, the zoom slider, plus and the percentage reset
-- **AND** the remaining quarter shows two lines for local save state and pending count or Read-only and fetch time
+- **AND** the remaining quarter shows two lines for Local status and pending count or sync time, or Server Read-only and fetch time
 - **AND** tapping status reveals full details including the verified owner and fetch date and time in Server
 
 #### Scenario: Open the appropriate menu
@@ -48,6 +48,22 @@ The debug sample SHALL remain isolated without the selector.
 - **THEN** switching is unavailable until the operation is resolved
 - **AND** contextual controls replace the second row when needed without adding another header row at default Pixel settings
 - **AND** the existing completion, cancellation or recovery controls remain available and normal zoom and status return on resolution
+
+#### Scenario: Read Local status
+
+- **WHEN** Dan checks Local after a successful exchange with zero pending edits
+- **THEN** the compact display shows Synced and the last successful exchange time
+- **AND** a zero count alone never implies successful sync
+- **WHEN** work remains
+- **THEN** the logical pending count accompanies Saved locally, Syncing, Offline, Needs attention or Reconnect as appropriate
+- **AND** local save errors and edit recovery take priority over sync progress
+
+#### Scenario: Inspect the dashboard
+
+- **WHEN** Dan taps Local status after restarting
+- **THEN** accessible details include local persistence, last successful catalogue and activity exchanges, pending and blocked counts, last known permissions and Sync now
+- **AND** Outstanding work, correction history and reporting warnings remain separately inspectable
+- **AND** an unused catalogue discrepancy alone does not trigger a persistent warning
 
 ### Requirement: Share the date and visible time
 
