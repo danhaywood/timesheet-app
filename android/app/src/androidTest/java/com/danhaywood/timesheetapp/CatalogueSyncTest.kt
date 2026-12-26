@@ -1,0 +1,152 @@
+package com.danhaywood.timesheetapp
+
+import androidx.test.platform.app.InstrumentationRegistry
+import java.util.UUID
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import timesheet.shared.MyCatalogueRequest
+
+class CatalogueSyncTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val name = "pass-${UUID.randomUUID()}"
+    private lateinit var db: TimesheetDatabase
+    private var writable = true
+    private var accepted = false
+    private var restore: String? = null
+    private var dataset: String? = null
+    private val writes = mutableListOf<String>()
+    private var response = "ACCEPTED"
+
+    private fun bytes() = catalogueFixture { data ->
+        data.put("writable",writable)
+        restore?.let { data.put("restoreId",it) }
+        dataset?.let { data.put("datasetId",it) }
+        if (accepted) data.getJSONArray("projects").getJSONObject(0).put("description","Offline").put("revision",2)
+    }
+
+    private val transport = MobileTransport { request ->
+        val body = okio.Buffer().also { request.body!!.writeTo(it) }.readUtf8()
+        if (body == MyCatalogueRequest.body()) MobileReply(200,bytes()) else {
+            writes += body
+            val c = JSONObject(JSONObject(body).getJSONObject("variables").getString("input"))
+            assertEquals("TDA1",c.getString("key"))
+            assertEquals("Offline",c.getJSONObject("values").getString("description"))
+            if (response == "LOST" || response == "ACCEPTED") accepted = true
+            if (response == "DENY") MobileReply(403)
+            else if (response == "LOST") MobileReply(503)
+            else if (response == "INVALID") MobileReply(200,"{}".toByteArray())
+            else {
+                c.remove("parent")
+                c.remove("values")
+                if (response == "MISMATCH") c.put("operation",UUID.randomUUID().toString())
+                val conflict = response == "CONFLICT"
+                c.put("status",if (conflict) "CONFLICT" else "ACCEPTED")
+                    .put("reason",if (conflict) "STALE" else JSONObject.NULL)
+                    .put("revision",if (conflict) JSONObject.NULL else 2)
+                if (conflict) c.put("generation",JSONObject.NULL)
+                val data = JSONObject().put("timesheet_WeeklyEditor__applyCatalogueChange",c.toString())
+                MobileReply(200,JSONObject().put("data",data).toString().toByteArray())
+            }
+        }
+    }
+
+    private suspend fun pass(): CatalogueSync {
+        val sync = CatalogueSync(db,transport) {}
+        assertNull(sync.run(downloadFixture(bytes())))
+        return sync
+    }
+
+    private fun exercise(test: suspend () -> Unit) = runBlocking {
+        db = TimesheetDatabase.open(context,name)
+        try {
+            db.installAssociated(downloadFixture())
+            val store = RoomDayStore(db)
+            val project = store.observe(setupMonday).first().projects.single { it.code == "TDA1" }
+            store.saveProject(project,project.copy(description = "Offline"))
+            test()
+        } finally { db.close(); context.deleteDatabase(name) }
+    }
+
+    @Test fun replayAfterLostReply() = exercise {
+        response = "LOST"
+        assertTrue(runCatching { pass() }.isFailure)
+        db.close()
+        db = TimesheetDatabase.open(context,name)
+        writable = false
+        pass()
+        assertEquals(1,writes.size)
+        assertEquals(1,db.pending().all().size)
+        writable = true
+        response = "ACCEPTED"
+        assertEquals(1,pass().report.uploads.size)
+        assertEquals(writes[0],writes[1])
+        assertTrue(db.pending().all().isEmpty())
+        assertTrue(pass().report.changed.isEmpty())
+        assertEquals(2,writes.size)
+    }
+
+    @Test fun mismatchedReceiptAndChangedHistory() = exercise {
+        response = "MISMATCH"
+        assertTrue(runCatching { pass() }.isFailure)
+        restore = UUID.randomUUID().toString()
+        val review = CatalogueSync(db,transport) {}.run(downloadFixture(bytes()))
+        assertNotNull(review)
+        dataset = UUID.randomUUID().toString()
+        assertTrue(runCatching { pass() }.isFailure)
+        assertEquals(1,writes.size)
+        assertEquals(1,db.pending().all().size)
+        assertEquals(1,db.sync().uncertain().size)
+    }
+
+    @Test fun denialAndMalformedReplyKeepFrozenRequest() = exercise {
+        for (failure in listOf("DENY", "INVALID")) {
+            response = failure
+            assertTrue(runCatching { pass() }.isFailure)
+            assertEquals(1,db.sync().uncertain().size)
+            assertEquals(1,db.pending().all().size)
+        }
+        assertEquals(1,writes.distinct().size)
+    }
+
+    @Test fun staleParentGetsFreshPreconditionAndOperation() = exercise {
+        val initial = downloadFixture()
+        val parent = initial.generations.getValue("client/DSP")
+        val newer = catalogueFixture { data ->
+            data.put("writable",true)
+            val clients = data.getJSONArray("clients")
+            for (i in 0 until clients.length()) {
+                val c = clients.getJSONObject(i)
+                if (c.getString("generation") == parent) c.put("revision",10)
+            }
+        }
+        val stale = MobileTransport { request ->
+            val body = okio.Buffer().also { request.body!!.writeTo(it) }.readUtf8()
+            if (body == MyCatalogueRequest.body()) MobileReply(200,newer) else transport.post(request)
+        }
+        response = "CONFLICT"
+        CatalogueSync(db,stale) {}.run(downloadFixture(bytes()))
+        val commands = writes.map { JSONObject(JSONObject(it).getJSONObject("variables").getString("input")) }
+        assertEquals(2,commands.size)
+        assertNotEquals(commands.first().getString("operation"),commands.last().getString("operation"))
+        assertEquals(10,commands.last().getJSONObject("parent").getInt("revision"))
+    }
+
+    @Test fun bindingChangedBeforeReceipt() = exercise {
+        val sync = CatalogueSync(db,transport) { check(writes.isEmpty()) }
+        assertTrue(runCatching { sync.run(downloadFixture(bytes())) }.isFailure)
+        assertEquals(1,writes.size)
+        assertEquals(1,db.sync().uncertain().size)
+        assertEquals(1,db.pending().all().size)
+    }
+
+    @Test fun boundedReplanUsesNewId() = exercise {
+        response = "CONFLICT"
+        assertEquals("STALE",pass().report.held["project/TDA1"])
+        assertEquals(2,writes.distinct().size)
+        assertEquals(1,db.pending().all().size)
+        assertTrue(db.sync().uncertain().isEmpty())
+    }
+}
