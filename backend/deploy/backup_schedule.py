@@ -29,57 +29,67 @@ def trusted(path, kind):
 
 def configure(remove):
     require(socket.gethostname() == stack.MINI, "Expected the Ubuntu mini.")
-    app = HOME / "backup.pyz"
     with stack.maintenance():
-        for directory in (HOME.parent, CRON.parent):
-            trusted(directory, stat.S_ISDIR)
-        if os.path.lexists(CRON):
-            trusted(CRON, stat.S_ISREG)
-            require(CRON.read_text() == JOB, "Keep unrelated cron file.")
-        if os.path.lexists(HOME):
-            trusted(HOME, stat.S_ISDIR)
-            require(set(HOME.iterdir()) <= {app}, "Unexpected helper directory contents.")
-            if os.path.lexists(app):
-                trusted(app, stat.S_ISREG)
-                with zipfile.ZipFile(app) as archive:
-                    require(archive.comment == OWNER, "Unexpected helper archive.")
-        if remove:
-            CRON.unlink(missing_ok=True)
-            app.unlink(missing_ok=True)
-            if HOME.exists():
-                HOME.rmdir()
-            print("Removed schedule. Backups and history retained.")
-            return
-
-        stack.run("systemctl", "is-active", "--quiet", "cron.service")
-        stack.verify_live()
-        HOME.mkdir(mode=0o700, exist_ok=True)
-        history = scheduled.history()
-        history.mkdir(mode=0o700, exist_ok=True)
-        trusted(history, stat.S_ISDIR)
-        with tempfile.NamedTemporaryFile(dir=HOME, delete=False) as tmp:
-            with zipfile.ZipFile(tmp, "w") as archive:
-                archive.comment = OWNER
-                for module in MODULES:
-                    source = Path(__file__).with_name(module + ".py")
-                    archive.write(source, source.name)
-                archive.writestr("__main__.py", "import scheduled\nscheduled.main()\n")
-        candidate = Path(tmp.name)
-        try:
-            stack.output("/usr/bin/python3", "-IB", candidate, "--help")
-            candidate.replace(app)
-        finally:
-            candidate.unlink(missing_ok=True)
-        enabled = history / "enabled"
-        if not CRON.exists() or not enabled.exists():
-            with tempfile.NamedTemporaryFile(dir=history, mode="w", delete=False) as tmp:
-                tmp.write(scheduled.now().isoformat())
-            Path(tmp.name).replace(enabled)
-        with tempfile.NamedTemporaryFile(dir=CRON.parent, prefix=".timesheet-", mode="w", delete=False) as tmp:
-            tmp.write(JOB)
-            os.fchmod(tmp.fileno(), 0o644)
-        Path(tmp.name).replace(CRON)
+        install_job(remove, HOME, CRON, JOB, OWNER, MODULES, "scheduled", enable_local, stack.verify_live)
+    if remove:
+        print("Removed schedule. Backups and history retained.")
+    else:
         print("Installed", CRON, "for 03:15 local time.")
+
+
+def enable_local(refresh):
+    history = scheduled.history()
+    history.mkdir(mode=0o700, exist_ok=True)
+    trusted(history, stat.S_ISDIR)
+    enabled = history / "enabled"
+    if not refresh or not enabled.exists():
+        with tempfile.NamedTemporaryFile(dir=history, mode="w", delete=False) as tmp:
+            tmp.write(scheduled.now().isoformat())
+        Path(tmp.name).replace(enabled)
+
+
+def install_job(remove, home, cron, job, owner, modules, entry, enable, preflight):
+    app = home / "backup.pyz"
+    for directory in (home.parent, cron.parent):
+        trusted(directory, stat.S_ISDIR)
+    if os.path.lexists(cron):
+        trusted(cron, stat.S_ISREG)
+        require(cron.read_text() == job, "Keep unrelated cron file.")
+    if os.path.lexists(home):
+        trusted(home, stat.S_ISDIR)
+        require(set(home.iterdir()) <= {app}, "Unexpected helper directory contents.")
+        if os.path.lexists(app):
+            trusted(app, stat.S_ISREG)
+            with zipfile.ZipFile(app) as archive:
+                require(archive.comment == owner, "Unexpected helper archive.")
+    if remove:
+        cron.unlink(missing_ok=True)
+        app.unlink(missing_ok=True)
+        if home.exists():
+            home.rmdir()
+        return
+
+    stack.run("systemctl", "is-active", "--quiet", "cron.service")
+    preflight()
+    home.mkdir(mode=0o700, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=home, delete=False) as tmp:
+        with zipfile.ZipFile(tmp, "w") as archive:
+            archive.comment = owner
+            for module in modules:
+                source = Path(__file__).with_name(module + ".py")
+                archive.write(source, source.name)
+            archive.writestr("__main__.py", f"import {entry}\n{entry}.main()\n")
+    candidate = Path(tmp.name)
+    try:
+        stack.output("/usr/bin/python3", "-IB", candidate, "--help")
+        candidate.replace(app)
+    finally:
+        candidate.unlink(missing_ok=True)
+    enable(cron.exists())
+    with tempfile.NamedTemporaryFile(dir=cron.parent, prefix=".timesheet-", mode="w", delete=False) as tmp:
+        tmp.write(job)
+        os.fchmod(tmp.fileno(), 0o644)
+    Path(tmp.name).replace(cron)
 
 
 if __name__ == "__main__":
