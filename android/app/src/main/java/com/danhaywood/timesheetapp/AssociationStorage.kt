@@ -132,6 +132,12 @@ internal suspend fun TimesheetDatabase.confirmAssociation(review: AssociationRev
     val saved = requireNotNull(association().read())
     val restored = download.identity.restoreId
     require(saved.restore != restored) { "A new restore identity is required before recovery" }
+    // Keep evidence from the reviewed predecessor, never its cursor or permission.
+    // The new snapshot must prove each agreed booking before it is reused.
+    for (base in activities().bases(saved.identity().scopeKey())) {
+        if (base.agreed != null) activities().save(base.copy(scope = download.identity.scopeKey(),
+            revision = 0,issue = restoreCheck))
+    }
     sync().update(saved.copy(restore = restored))
     sync().clearMarkers()
     // A null generation prevents the new history from authorising a held edit.
