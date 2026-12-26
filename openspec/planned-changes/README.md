@@ -132,7 +132,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
     - **24d.1d.2** [Complete bidirectional catalogue sync](../changes/archive/2026-12-26-sync-android-catalogue/proposal.md) (completed 2026-12-26)
 - **24d.2a** [Activity replication and shared comparison](../changes/archive/2026-12-24-sync-timesheet-activities/proposal.md) (archived on backend)
 - **24d.2b** [Android activity sync and end-to-end acceptance](../changes/archive/2026-12-26-sync-android-activities/proposal.md) (completed 2026-12-26)
-- **24e** [Run background sync and recover interrupted work](resolve-sync-conflicts/proposal.md)
+- **24e** [Automate Android sync and recover blocked edits](../changes/automate-android-sync/proposal.md) (active on `frontend`, explicit catalogue reassociation deferred)
 
 ### Client reporting in the backend web app only
 
