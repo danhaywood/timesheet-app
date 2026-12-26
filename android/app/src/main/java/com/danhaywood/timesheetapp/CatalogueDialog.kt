@@ -31,8 +31,8 @@ internal fun CatalogueDialog(state: RefreshStatus, close: () -> Unit, connect: (
         title = { Text(when (state) {
             is RefreshStatus.Review -> "Confirm catalogue"
             RefreshStatus.Associated -> "Catalogue associated"
-            is RefreshStatus.Complete -> "Catalogue sync"
-            else -> "Sync catalogue only"
+            is RefreshStatus.Complete -> "Sync results"
+            else -> "Sync"
         }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).semantics { liveRegion = LiveRegionMode.Polite },
@@ -42,7 +42,7 @@ internal fun CatalogueDialog(state: RefreshStatus, close: () -> Unit, connect: (
                     is RefreshStatus.Review -> AssociationDetails(state)
                     RefreshStatus.Associated -> Text("Your local work is unchanged. Use Sync again to exchange eligible catalogue changes.")
                     RefreshStatus.Downloading -> Text("Downloading catalogue…")
-                    RefreshStatus.Applying -> Text("Syncing catalogue…")
+                    RefreshStatus.Applying -> Text("Syncing catalogue and activities…")
                     RefreshStatus.Legacy -> Text("This installation has no shared catalogue baseline. You can keep working offline.")
                     RefreshStatus.Disconnected -> Text("Check your connection before refreshing the catalogue.")
                     is RefreshStatus.Failed -> {
@@ -98,11 +98,27 @@ private fun AssociationDetails(state: RefreshStatus.Review) {
 
 @Composable
 private fun Summary(report: SyncReport, partial: Boolean = false) {
+    Text("Catalogue sync", style = MaterialTheme.typography.titleMedium)
+    Outcomes(report,partial && report.activities == null,"Catalogue already up to date")
+    report.activities?.let { activity ->
+        Text(activity.status, style = MaterialTheme.typography.titleMedium)
+        if (activity.status.startsWith("Activities") || activity.report.changed.isNotEmpty() || activity.report.held.isNotEmpty())
+            Outcomes(activity.report,partial,"No activity changes","Activity details")
+        if (activity.warnings.isNotEmpty()) {
+            var show by remember { mutableStateOf(false) }
+            TextButton(onClick = { show = !show }) { Text("Reporting warnings (${activity.warnings.size})") }
+            if (show) for (warning in activity.warnings) Text(warning)
+        }
+    }
+}
+
+@Composable
+private fun Outcomes(report: SyncReport, partial: Boolean, unchanged: String, label: String = "Details") {
     val corrections = report.corrections
     val merges = report.merges - corrections
     val uploaded = report.uploads - merges - corrections
     val downloaded = report.downloads - merges - corrections - uploaded
-    if (!partial && report.changed.isEmpty() && report.held.isEmpty()) Text("Catalogue already up to date")
+    if (!partial && report.changed.isEmpty() && report.held.isEmpty()) Text(unchanged)
     else {
         Text("${uploaded.size} uploaded · ${downloaded.size} downloaded")
         if (merges.isNotEmpty()) Text("${merges.size} merged")
@@ -110,7 +126,7 @@ private fun Summary(report: SyncReport, partial: Boolean = false) {
         if (report.held.isNotEmpty()) Text("${report.held.size} unresolved")
         var details by remember { mutableStateOf(false) }
         if (report.changed.isNotEmpty() || report.held.isNotEmpty()) {
-            TextButton(onClick = { details = !details }) { Text(if (details) "Hide details" else "Details") }
+            TextButton(onClick = { details = !details }) { Text(if (details) "Hide details" else label) }
             if (details) {
                 for ((key,reason) in report.held) Text(key.replaceFirst("/", " ") + " · " + reason)
                 for ((label,keys) in listOf("Web correction" to corrections, "Merged" to merges,
@@ -120,5 +136,4 @@ private fun Summary(report: SyncReport, partial: Boolean = false) {
             }
         }
     }
-    Text("Catalogue only. Bookings stay on this device.")
 }

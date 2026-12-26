@@ -226,7 +226,7 @@ internal class BackendConnection(
                         require(settings.read() == binding && ownerIds() == listOf(owner.id))
                     }
                     try {
-                        val review = sync.run(snapshot)
+                        val review = sync.exchange(snapshot,today())
                         refreshStatus = if (review != null) RefreshStatus.Review(review)
                             else RefreshStatus.Complete(sync.report)
                     } catch (e: CancellationException) {
@@ -234,8 +234,8 @@ internal class BackendConnection(
                     } catch (e: Exception) {
                         val reason = when (e) {
                             is CheckException -> e.reason.message
-                            is IllegalArgumentException -> "Could not verify the catalogue, binding or receipt."
-                            else -> "Catalogue sync interrupted. Check storage and connection."
+                            is IllegalArgumentException -> "Could not verify the sync response, binding or receipt."
+                            else -> "Sync interrupted. Check storage and connection."
                         }
                         refreshStatus = RefreshStatus.Failed(reason + " Pending work is retained.", sync.report)
                     }

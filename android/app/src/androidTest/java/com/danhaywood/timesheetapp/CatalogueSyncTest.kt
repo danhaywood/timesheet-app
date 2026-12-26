@@ -70,6 +70,34 @@ class CatalogueSyncTest {
         } finally { db.close(); context.deleteDatabase(name) }
     }
 
+    @Test fun catalogueUploadsWhenActivityAccessIsUnavailableOrReadOnly() = exercise {
+        val store = RoomDayStore(db)
+        val before = store.observe(setupMonday).first()
+        val p = before.projects.single { it.code == "TDA1" }
+        store.save(before,listOf(Allocation(p,540,600)))
+        val initial = downloadFixture(bytes())
+        var activityReply = MobileReply(403)
+        val combined = MobileTransport { request ->
+            val body = okio.Buffer().also { request.body!!.writeTo(it) }.readUtf8()
+            when {
+                "MyWeek" in body -> MobileReply(200,mobileFixture().toByteArray())
+                "MyActivity" in body -> activityReply
+                else -> transport.post(request)
+            }
+        }
+        val sync = CatalogueSync(db,combined) {}
+        assertNull(sync.exchange(initial,setupMonday))
+        assertEquals(1,sync.report.uploads.size)
+        assertTrue(sync.report.activities!!.status.contains("unavailable"))
+        assertEquals(1,db.pending().all().size)
+        activityReply = initial.page().reply()
+        val retry = CatalogueSync(db,combined) {}
+        assertNull(retry.exchange(downloadFixture(bytes()),setupMonday))
+        assertTrue(retry.report.activities!!.status.contains("Read only"))
+        assertEquals(1,db.pending().all().size)
+        assertEquals(1,writes.size)
+    }
+
     @Test fun replayAfterLostReply() = exercise {
         response = "LOST"
         val sync = CatalogueSync(db, transport) {}

@@ -50,15 +50,32 @@ class CatalogueRefreshTest {
             gate.complete(Unit)
             waitFor("0 uploaded · 4 downloaded")
             compose.onNodeWithText("Done").performClick()
-            assertEquals(1, fixture.calls.get())
+            assertEquals(3, fixture.calls.get())
             compose.waitUntil(5000) { screen.day!!.activeProjects.any { it.code == "NEW" } }
             compose.onNodeWithText("0 pending").assertExists()
         }
         launch {
             assertTrue(screen.day!!.activeProjects.any { it.code == "NEW" })
-            assertEquals(1, fixture.calls.get())
+            assertEquals(3, fixture.calls.get())
             refresh()
             waitFor("Catalogue already up to date")
+        }
+    }
+
+    @Test fun combinedSummaryKeepsWarningsSeparate() {
+        fixture.database {
+            val c = downloadFixture()
+            val rows = listOf(c.booking(1,600,origin = "ANDROID"),c.booking(2,630,"BA-CM"))
+            fixture.activityReply = c.page(timesheet.shared.ActivityDay(setupMonday.toString(),1,rows,emptyList())).reply()
+        }
+        launch {
+            refresh()
+            waitFor("Activities · Read only")
+            compose.onNodeWithText("0 uploaded · 2 downloaded").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Reporting warnings (2)").performScrollTo().performClick()
+            compose.onNodeWithText("$setupMonday · Overlapping bookings").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Done").performClick()
+            compose.onNodeWithText("0 pending").assertExists()
         }
     }
 

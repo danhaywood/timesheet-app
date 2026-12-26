@@ -11,6 +11,19 @@ internal class CatalogueSync(
     private val guard: suspend () -> Unit
 ) {
     val report = SyncReport()
+
+    suspend fun exchange(initial: CatalogueDownload, date: java.time.LocalDate): AssociationReview? {
+        run(initial)?.let { return it }
+        val activities = ActivitySync(db,transport,guard)
+        report.activities = activities
+        activities.run(latest,date)
+        // An activity deletion or reassignment may have released the last reference.
+        if (report.held.values.any { it == "Record still in use" || it == "Deletion would break a link" })
+            return run(latest)
+        return null
+    }
+
+    private lateinit var latest: CatalogueDownload
     private val blocked = mutableMapOf<String, String>()
     private val tried = mutableSetOf<String>()
 
@@ -48,7 +61,11 @@ internal class CatalogueSync(
             val attempt = if (snapshot.writable && uncertain != null) uncertain else {
                 val command = db.reconcilePass(snapshot,step,blocked,budget > 0)
                 include(step)
-                command ?: return null
+                if (command == null) {
+                    latest = snapshot
+                    return null
+                }
+                command
             }
             check(snapshot.writable && budget-- > 0)
             val command = attempt.command()

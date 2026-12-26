@@ -7,6 +7,7 @@ import timesheet.shared.CatalogueDecision
 import timesheet.shared.CatalogueParent
 
 internal class SyncReport {
+    var activities: ActivitySync? = null
     val uploads = linkedSetOf<String>()
     val downloads = linkedSetOf<String>()
     val merges = linkedSetOf<String>()
