@@ -2,7 +2,7 @@
 
 ## Setup
 
-Follow [step 10](../../../backend/runbook-backend-deploy.md#optional-encrypted-google-drive-copies) using a disposable Ubuntu deployment with the expected mini hostname, a separate Google test account and dedicated test credentials.
+Follow [step 10](../../../../backend/runbook-backend-deploy.md#optional-encrypted-google-drive-copies) using a disposable Ubuntu deployment with the expected mini hostname, a separate Google test account and dedicated test credentials.
 Never point acceptance tests at the live mini or production Drive.
 Use a test booking for Dan on TDA1 with a known duration and record its receipt.
 Capture the baseline with the recovery SQL in the runbook and save the original dataset and restore IDs privately.

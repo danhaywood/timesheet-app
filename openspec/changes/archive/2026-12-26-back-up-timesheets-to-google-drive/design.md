@@ -1,8 +1,8 @@
 ## Context
 
-The [scheduled helper](../../../backend/deploy/scheduled.py) marks a successful private directory after checking the release, dump and backend restart.
+The [scheduled helper](../../../../backend/deploy/scheduled.py) marks a successful private directory after checking the release, dump and backend restart.
 Each contains five payloads, SHA256SUMS and .scheduled.json.
-The [restore helper](../../../backend/deploy/maintenance.py) deliberately checks the original storage identity, bootstrap and origin.
+The [restore helper](../../../../backend/deploy/maintenance.py) deliberately checks the original storage identity, bootstrap and origin.
 A lost disk needs a separate recovery procedure.
 
 ## Goals / Non-Goals

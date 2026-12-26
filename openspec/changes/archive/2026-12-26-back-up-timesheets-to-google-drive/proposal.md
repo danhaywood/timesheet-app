@@ -2,7 +2,7 @@
 
 ## Why
 
-All seven [nightly recovery points](../archive/2026-12-26-schedule-timesheet-backups/proposal.md) share the Ubuntu mini’s disk.
+All seven [nightly recovery points](../2026-12-26-schedule-timesheet-backups/proposal.md) share the Ubuntu mini’s disk.
 Losing the mini would also lose the database dumps and the application images needed to recover them.
 
 ## What Changes
@@ -25,6 +25,6 @@ None.
 
 ## Impact
 
-The change affects deployment helpers, deployment tests and [runbook step 10](../../../backend/runbook-backend-deploy.md#10-back-up-and-prove-you-can-recover).
+The change affects deployment helpers, deployment tests and [runbook step 10](../../../../backend/runbook-backend-deploy.md#10-back-up-and-prove-you-can-recover).
 Enabling it requires rclone, Google Drive access, storage quota, local staging space and independently recoverable secrets.
 The existing local schedule, application contracts, database schema and Android client stay unchanged.
