@@ -1,7 +1,7 @@
 ## Why
 
 Android captures offline work but its catalogue refresh cannot publish a new project or reconcile an edit with a web correction.
-[24d.1d.2](../../planned-changes/sync-android-edits/proposal.md#24d1d2-complete-bidirectional-catalogue-sync) delivers a usable manual catalogue sync in one release so that Dan can work on either device without reviewing every difference.
+[24d.1d.2](../../../planned-changes/sync-android-edits/proposal.md#24d1d2-complete-bidirectional-catalogue-sync) delivers a usable manual catalogue sync in one release so that Dan can work on either device without reviewing every difference.
 
 ## What Changes
 
@@ -28,8 +28,8 @@ Android captures offline work but its catalogue refresh cannot publish a new pro
 
 ## Impact
 
-Extend Android Room, the pending queue, private transport and Compose UI using the existing [catalogue protocol](../../../contract/catalogue.md) and shared Kotlin codecs.
+Extend Android Room, the pending queue, private transport and Compose UI using the existing [catalogue protocol](../../../../contract/catalogue.md) and shared Kotlin codecs.
 Enable writes only with the explicit Wicket catalogue grant.
 No backend, web editor or wire changes are required.
-[24d.2b](../../planned-changes/sync-android-activities/proposal.md) extends Sync to activities, with uploads gated on 24c.7e and the two-editor rehearsal.
+[24d.2b](../../../planned-changes/sync-android-activities/proposal.md) extends Sync to activities, with uploads gated on 24c.7e and the two-editor rehearsal.
 Background scheduling remains in 24e.

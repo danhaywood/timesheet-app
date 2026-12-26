@@ -1,6 +1,6 @@
 ## Context
 
-The [proposal](proposal.md) builds on [Room 16 association](../archive/2026-12-24-associate-android-catalogue/design.md) and the [conditional catalogue exchange](../archive/2026-12-24-enable-mobile-catalogue-writes/design.md).
+The [proposal](proposal.md) builds on [Room 16 association](../../archive/2026-12-24-associate-android-catalogue/design.md) and the [conditional catalogue exchange](../../archive/2026-12-24-enable-mobile-catalogue-writes/design.md).
 The Pixel has already demonstrated that zero queued edits can coexist with one missing project.
 CataloguePlan currently protects whole edited records and PendingEdit can represent a ticket and booking in one save.
 

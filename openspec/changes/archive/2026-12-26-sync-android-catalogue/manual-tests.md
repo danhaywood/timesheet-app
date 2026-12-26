@@ -3,9 +3,9 @@
 ## Setup
 
 Open `android/` in Android Studio with JDK 25 and a disposable Medium Phone API 37 emulator.
-Follow the [Android guide](../../../docs/android-agent-workflow.md#verify-manual-catalogue-sync) to select the emulator explicitly and install the debug and test APKs.
+Follow the [Android guide](../../../../docs/android-agent-workflow.md#verify-manual-catalogue-sync) to select the emulator explicitly and install the debug and test APKs.
 Run each named instrumentation method independently from Android Studio.
-The tests use private Room files and synthetic replies based on [Dan's sample week](../../../contract/graphql/samples/mobile.response.json).
+The tests use private Room files and synthetic replies based on [Dan's sample week](../../../../contract/graphql/samples/mobile.response.json).
 Pause the test thread before fixture teardown to inspect the working app or use Database Inspector.
 Check the following queries before and after a step as appropriate.
 
@@ -116,7 +116,7 @@ Result:
 
 ## MT-10 — Rehearse the Pixel and mini
 
-**Given** the [mini catalogue query](../../../backend/runbook-backend-deploy.md#catalogue-access-for-synchronisation) on 26 December 2026 returned 13 projects, no BA-M-ESTUIX and writable false.
+**Given** the [mini catalogue query](../../../../backend/runbook-backend-deploy.md#catalogue-access-for-synchronisation) on 26 December 2026 returned 13 projects, no BA-M-ESTUIX and writable false.
 Check again before testing and verify the existing owner, pending changes and permission with the operator.
 
 **When** install the tested APK in place, run Sync read-only and inspect Details.
