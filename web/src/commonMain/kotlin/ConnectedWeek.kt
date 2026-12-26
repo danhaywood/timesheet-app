@@ -69,6 +69,7 @@ class ConnectedWeek(data: TypedWeek, val owners: Map<String, String>) {
     val entries = days.flatMap { it.entries }
     // Keep read-only provenance outside the mutable Save payload.
     val origins = data.days.rows().flatMap { it.activities.rows() }.associate { it.id to it.origin }
+    val layouts = days.associate { it.date to DayLayout(it.entries, origins) }
     val total = entries.sumOf { it.seconds }
     fun projectTotal(id: String) = entries.filter { it.project == id }.sumOf { it.seconds }
     fun eligible(project: String) = tickets.values.filter { it.clientCode == projects[project]?.client }
@@ -142,6 +143,10 @@ data class Draft(
     fun refreshed(week: ConnectedWeek, current: DayBase): Draft? {
         val entry = current.entries.find { it.id == row?.id }
         if (row != null && entry == null) return null
+        if (boundary) {
+            val right = week.adjacent(day, row) ?: return null
+            if (week.adjacent(current, entry)?.id != right.id) return null
+        }
         if (transfer != null && (current.entries.none { it.id == transfer.destination } ||
                 entry?.ticketNumbers?.none { it == transfer.ticketNumber } != false)) return null
         val original = open(week, day, row)
@@ -186,6 +191,20 @@ data class Draft(
             transfer != null -> DayPatch()
             else -> patch(week, selected)
         }
+        if (boundary) {
+            val left = requireNotNull(row)
+            val right = requireNotNull(other)
+            val at = parseTime(until)
+            val start = requireNotNull(left.start)
+            val end = requireNotNull(right.end)
+            require(at > start && at < end && at % week.step == 0L) {
+                "Choose a boundary inside both entries’ combined span using the owner's increment."
+            }
+            // The proposed pair still touches, so compare only with third parties.
+            val rest = day.entries.filter { it.id != left.id && it.id != right.id }
+            checkClashes(rest, left, start, at)
+            checkClashes(rest, right, at, end)
+        }
         return DayCommand(operation, week.owner.id, kind, day, original, row?.id,
             if (boundary) other?.id else null, if (boundary) parseTime(until) else null,
             patch, target, transfer, dependencies)
@@ -206,6 +225,7 @@ data class Draft(
         require(seconds > 0 && seconds % week.step == 0L && (start ?: 0) % week.step == 0L) {
             if (week.minuteRule) "Use positive whole minutes" else "Use increments of ${hours(week.step)} h"
         }
+        if (start != null) checkClashes(day.entries, row, start, start + seconds.toInt())
         require(notes.length <= 2000) { "Use at most 2000 characters" }
         val prior = row?.ticketNumbers?.toSet().orEmpty()
         require(newNumbers.none { enteredNumber(week, it) != it }) {
