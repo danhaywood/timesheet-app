@@ -60,8 +60,8 @@ def snapshot(data, resume):
         shutil.copyfile(stack.ROOT / name, folder / name)
     verify_image(data["APP_ID"], data["REVISION"])
     run("docker", "image", "save", "-o", folder / "backend.tar", data["APP_ID"])
-    stack.compose("stop", "backend")
     try:
+        stack.compose("stop", "backend")
         manifest = dict(data, CATALOGUE=catalogue_identity(data["DATABASE"]))
         (folder / "release.json").write_text(json.dumps(manifest, indent=2) + "\n")
         with (folder / "database.dump").open("wb") as dump:
