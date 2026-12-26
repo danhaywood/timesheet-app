@@ -14,8 +14,8 @@ Association SHALL persist the origin, owner, dataset, restore identity, eligible
 
 #### Scenario: Upgrade the Pixel in place
 
-- **WHEN** an installed 24d.1b phone starts offline and later requests Refresh catalogue with a verified connection
-- **THEN** Local opens immediately and only the explicit refresh starts a download
+- **WHEN** an installed 24d.1b phone starts offline and later requests Sync with a verified connection
+- **THEN** Local opens immediately and only the explicit sync starts a download
 - **AND** review shows the origin, owner, match count, discrepancies and any uncertainty about the historical address
 - **AND** confirmation associates verified references without automatically applying edits or uploading
 
@@ -35,7 +35,8 @@ Association SHALL persist the origin, owner, dataset, restore identity, eligible
 
 Android SHALL distinguish reconnection, first confirmation, review and safe refresh using the shared continuity checks.
 It SHALL preserve offline access, prior association, baseline and pending operations on any failed continuity check.
-This change SHALL issue no catalogue mutations even when write permission is granted.
+Setup, connection checks, association and recovery SHALL issue no mutations even when write permission is granted.
+Only a subsequent explicit Local sync with verified continuity and current catalogue write permission SHALL be eligible to send commands.
 
 #### Scenario: Replace or restore the mini
 
@@ -49,6 +50,12 @@ This change SHALL issue no catalogue mutations even when write permission is gra
 - **WHEN** MyWeek succeeds but MyCatalogue is unavailable, returns errors or omits complete scope
 - **THEN** Android offers retry without installing or refreshing from weekly data
 - **AND** established offline use and independent week preview remain available
+
+#### Scenario: Resume after a restore
+
+- **WHEN** a changed restore UUID requires explicit review of a new complete snapshot
+- **THEN** confirming recovery alone sends nothing and preserves offline edits and uncertain operations
+- **AND** commands scoped to the old restore UUID cannot be replayed against the new history
 
 ### Requirement: Preserve record generations through refresh
 

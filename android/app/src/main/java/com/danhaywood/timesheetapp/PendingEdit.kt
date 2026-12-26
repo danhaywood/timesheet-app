@@ -13,6 +13,8 @@ internal data class PendingEdit(
     fun combine(next: PendingEdit, dispatched: Boolean): PendingEdit? {
         if (dispatched || !targets.containsAll(next.targets)) return null
         if ((targets - next.targets).any { !it.startsWith("ticket/") }) return null
+        // Removing a ticket and creating a new one under its number changes identity.
+        if (next.targets.any { it.startsWith("ticket/") && it !in after && it in next.after }) return null
         if (next.targets.any { after[it] != next.before[it] }) return null
         return PendingEdit(before, (after - next.targets) + next.after).changedOnly()
     }

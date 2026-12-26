@@ -3,25 +3,25 @@
 ## Purpose
 
 Refresh the authorised catalogue from Local while protecting offline edits and existing bookings.
-
 ## Requirements
-
 ### Requirement: Request an authorised catalogue from Local
 
-Android SHALL offer **Refresh catalogue** in Local overflow on the working timeline and require an established installation baseline and matching verified connection before downloading.
-It SHALL fetch one complete authorised catalogue per explicit refresh through the validated MyCatalogue read with empty variables without uploading or importing weekly data.
+Android SHALL offer **Sync** in Local overflow on the working timeline and require an established installation baseline and matching verified connection before downloading.
+It SHALL fetch one complete authorised catalogue on each manual pass through MyCatalogue with empty variables and SHALL keep catalogue delivery independently authorised.
+Only the separate verified activity exchange within Sync SHALL import or upload bookings.
+Server week refresh SHALL remain read-only.
 
 An installation awaiting association SHALL route the response to review before applying any catalogue changes.
 
 #### Scenario: Request a refresh safely
 
-- **WHEN** Dan requests refresh twice while the first request is running and rotates the phone
-- **THEN** one download runs with accessible progress and the existing save state and pending count remain visible
+- **WHEN** Dan requests Sync twice while the first request is running and rotates the phone
+- **THEN** one sync runs with accessible progress and the existing save state and pending count remain visible
 - **AND** selection, unfinished edits and write recovery cannot be displaced by refresh
 
 #### Scenario: No usable connection or baseline
 
-- **WHEN** Dan requests refresh while disconnected or using a migrated store without a shared baseline
+- **WHEN** Dan requests Sync while disconnected or using a migrated store without a shared baseline
 - **THEN** the app explains the missing prerequisite and offers Connection when appropriate
 - **AND** no import, reset or automatic setup occurs and offline editing remains available
 
@@ -45,38 +45,40 @@ It SHALL preserve ordered aliases, nullable fields, visibility, palette order an
 
 ### Requirement: Defer reconciliation for protected records
 
-Android SHALL preserve entire locally changed records, reserved keys, pending targets and their original comparison baseline and references until reconciliation.
-It SHALL keep pending operation IDs, order, delivery states and payloads unchanged.
-It SHALL defer ambiguous dependencies and keep omitted agreed records unresolved.
+Android SHALL defer unsafe changes to protected records and preserve reserved keys, unresolved local intent, references and the original comparison baseline until safe reconciliation.
+It SHALL preserve unresolved operation IDs, ordering and payloads and keep dispatched commands immutable.
+It SHALL defer ambiguous dependencies and keep omitted agreed records unresolved without matching deletion evidence.
 
 #### Scenario: Independent fields change on both sides
 
 - **WHEN** Dan changes TDA1's colour offline and the web changes its description and adds an unrelated project
-- **THEN** refresh imports the unrelated project and preserves TDA1's local colour, original description and agreed revision
-- **AND** repeated refresh and restart preserve the same pending operation even if the server later matches the local values
+- **THEN** sync imports the unrelated project and combines the phone colour with the web description
+- **AND** without write permission the colour remains pending and restart or a matching download cannot acknowledge a dispatched command
 
 #### Scenario: Protect edits made during download
 
 - **WHEN** a local ticket edit commits after the request starts and before the response is applied
-- **THEN** refresh protects the latest committed ticket and its pending operation
+- **THEN** sync rechecks the latest committed ticket and protects any newer pending operation
 - **AND** an active unsaved editor remains intact
 
 #### Scenario: Distinguish absence from deletion
 
-- **WHEN** a previously agreed project disappears from the response, a locally deleted client reappears or a new remote client collides with a local creation
-- **THEN** refresh keeps the missing project, respects the local deletion and defers the collision and any dependent insertions that require the ambiguous client
+- **WHEN** a previously agreed project disappears from the response, a locally deleted client has ambiguous server identity or a new remote client collides with a local creation
+- **THEN** sync keeps the missing project, holds the ambiguous deletion and defers the collision and any dependent insertions that require the ambiguous client
 - **AND** unrelated eligible updates can proceed
 
 ### Requirement: Explain results and recover without partial changes
 
-Android SHALL report additions, updates, preserved edits and unresolved records separately from the pending operation count.
-It SHALL preserve local work and allow explicit retry after failure.
+Android SHALL distinguish catalogue and activity outcomes in one summary and report uploads, downloads, merges, web corrections and unresolved records separately from the logical pending count.
+Routine success SHALL give brief feedback without a preview or confirmation.
+Blocked work, corrections and partial failures SHALL offer accessible details by record and reason.
+Android SHALL preserve local work and allow explicit retry after failure.
 
 #### Scenario: Inspect a partial result
 
-- **WHEN** one project is added, another updated and a third has competing changes
-- **THEN** the result reports one addition, one update and one deferral with the deferred project code and reason available
-- **AND** a clean repeat with no differences or deferrals reports that the catalogue is up to date
+- **WHEN** one unused project downloads, another uploads and a third is missing without deletion evidence
+- **THEN** the result reports one download, one upload and one deferral with the deferred project code and reason available
+- **AND** a clean repeat with no differences or deferrals reports that the catalogue is up to date without implying that unresolved bookings have synced
 
 #### Scenario: Reject an unsafe response
 
@@ -87,5 +89,11 @@ It SHALL preserve local work and allow explicit retry after failure.
 #### Scenario: Recover from a failed transaction
 
 - **WHEN** a write fails after some accepted rows have been written
-- **THEN** all refresh writes roll back and the prior catalogue remains usable offline
+- **THEN** all writes in the failed local transaction roll back and the prior catalogue remains usable offline
 - **AND** a successful retry preserves the selected date, zoom, scroll position and independent Server preview
+
+#### Scenario: Recover after partial delivery
+
+- **WHEN** a ticket is acknowledged before connectivity fails on another command
+- **THEN** the summary distinguishes confirmed work from remaining or uncertain work and offers retry
+- **AND** restarting the app preserves the accepted ticket and the pending command

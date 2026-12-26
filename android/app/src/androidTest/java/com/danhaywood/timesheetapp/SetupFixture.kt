@@ -19,6 +19,7 @@ internal class SetupFixture(private val established: Boolean = false) : External
     private val name = "first-launch-${UUID.randomUUID()}"
     val settings = ConnectionFile(app.cacheDir.resolve(name))
     @Volatile var reply = MobileReply(200, mobileFixture().toByteArray())
+    @Volatile var activityReply = MobileReply(403)
     @Volatile var catalogueReply: MobileReply? = null
     @Volatile var beforeReply: suspend () -> Unit = {}
     val calls = java.util.concurrent.atomic.AtomicInteger()
@@ -52,7 +53,7 @@ internal class SetupFixture(private val established: Boolean = false) : External
                         if (body == timesheet.shared.MyCatalogueRequest.body()) {
                             catalogueReply ?: if (reply.status == 200 && reply.bytes.decodeToString().contains("typedWeek"))
                                 MobileReply(200, catalogueFixture(reply.bytes.decodeToString())) else reply
-                        } else {
+                        } else if ("MyActivity" in body) activityReply else {
                             check(body.contains("MyWeek"))
                             reply
                         }

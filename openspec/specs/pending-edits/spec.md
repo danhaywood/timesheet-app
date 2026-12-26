@@ -3,9 +3,7 @@
 ## Purpose
 
 Keep Android edits durable and visible until acknowledged while preserving logical saves across retries and history changes.
-
 ## Requirements
-
 ### Requirement: Atomic local operations
 Android SHALL persist each successful logical edit with its effects, operation UUID, ordered dependencies and affected values, including deletions, catalogue codes and details, ticket numbers and activity membership.
 Existing records, drafts, failed writes and duplicate retries SHALL create no operations.
@@ -31,11 +29,25 @@ Android SHALL coalesce consecutive compatible unsent replacements, cancel invers
 
 ### Requirement: Pending feedback and simulated delivery
 Android SHALL show an accessible count across dates separately from local save status without implying connectivity.
-Only a matching complete simulated acknowledgement SHALL clear dispatched work and unresolved conflicts SHALL remain counted.
+Only a matching complete acknowledgement SHALL count as delivery in the corresponding real or simulated exchange.
+Android SHALL count a logical edit once until every part is acknowledged or explicitly resolved and keep unresolved edits pending across restart.
+Android SHALL isolate simulated receipts and preserve legacy uncertain work without treating it as authorised for dispatch.
 
 #### Scenario: Retry and resolve
 - **WHEN** a boundary and a deletion survive restart and the first acknowledgement arrives twice
 - **THEN** one edit remains through a simulated conflict until its replacement is dispatched and acknowledged
+
+#### Scenario: Deliver part of a mixed edit
+
+- **WHEN** a single save creates a ticket and assigns it to a booking and the ticket command succeeds
+- **THEN** its accepted generation and revision survive restart and the booking remains pending under the original logical edit
+- **AND** the catalogue phase never resends the ticket and only the activity phase can deliver the booking
+- **AND** independent catalogue work can proceed past the pending booking
+
+#### Scenario: Separate exceptions from pending work
+
+- **WHEN** BA-M-ESTUIX is absent without a deletion marker and there are no queued edits
+- **THEN** the result shows one unresolved project and the Local pending count remains zero
 
 ### Requirement: Preserve pending snapshots across alignment
 
@@ -52,3 +64,29 @@ Android SHALL read current operations without rewriting dispatched or conflicted
 - **WHEN** a user edits notes on a linked activity and performs Undo and Redo
 - **THEN** the notes reverse and return without losing ticket numbers, activity identities, revisions, server references or unrelated hidden work
 - **AND** failure to persist the operation rolls back the corresponding day change
+
+### Requirement: Extend catalogue delivery to activity parts
+
+Android SHALL use the existing logical pending count, isolation and receipt rules for activity commands.
+A recorded resolution SHALL retire only its superseded work and unresolved conflicts SHALL remain counted.
+
+#### Scenario: Upgrade with a partly delivered save
+
+- **WHEN** the 24d.1d.2 delivery tracker already holds a completed ticket command and an outstanding booking under one logical edit at upgrade
+- **THEN** activity delivery reuses that tracker and logical identity and sends only the outstanding booking against the verified ticket generation
+- **AND** the count falls from one to zero only after every part is acknowledged or explicitly resolved
+
+#### Scenario: Mixed catalogue and activity save
+
+- **WHEN** an offline save creates a ticket and assigns it to an activity and only the ticket delivery succeeds before restart
+- **THEN** the logical edit remains counted once and resumes the outstanding activity delivery without creating another ticket
+
+#### Scenario: Undo while waiting for a reply
+
+- **WHEN** a dispatched activity edit is undone and its original receipt arrives twice
+- **THEN** the dependent compensation remains pending once and the newer local values survive
+
+#### Scenario: Isolate delivery channels
+
+- **WHEN** a simulated acknowledgement or a matching download arrives for a real outstanding activity operation
+- **THEN** neither event retires the operation

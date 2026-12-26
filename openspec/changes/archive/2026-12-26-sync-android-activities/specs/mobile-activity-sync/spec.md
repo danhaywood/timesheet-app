@@ -2,7 +2,7 @@
 
 ### Requirement: Manual activity exchange
 
-When activity sync becomes available, Android SHALL extend **Sync catalogue** in Local into one **Sync** action across all dates for the verified installation.
+When activity sync becomes available, Android SHALL extend the existing Local **Sync** action to activities across all dates for the verified installation.
 It SHALL use the full catalogue reconciliation pass and require confirmed origin, owner, dataset, restore identity and compatible booking policy.
 It SHALL preserve drafts, local changes, immutable activity UUID and creation origin while keeping Server preview read-only.
 
@@ -14,8 +14,8 @@ It SHALL preserve drafts, local changes, immutable activity UUID and creation or
 
 #### Scenario: Preserve read-only paths
 
-- **WHEN** the user previews a comparison or refreshes the Server timeline
-- **THEN** neither action uploads changes, modifies Local records or acknowledges outstanding work
+- **WHEN** the user refreshes the Server timeline
+- **THEN** Server refresh never uploads changes, modifies Local records or acknowledges outstanding work
 
 #### Scenario: First activity association
 
@@ -77,3 +77,33 @@ It SHALL distinguish unresolved work from reporting warnings and avoid duplicate
 - **WHEN** distinct valid bookings overlap after all deliveries are acknowledged
 - **THEN** both activities remain individually accessible with zero pending operations and a reporting warning
 - **AND** correcting the overlap and syncing clears that warning without hiding an independent ticket issue
+
+### Requirement: Reconcile bookings by UUID and preserve paired edits
+
+Android SHALL compare each booking with its last agreed values, preserve independent changes and prefer web corrections for incompatible edits to the same unit.
+It SHALL freeze guarded requests before sending, replay uncertain deliveries unchanged within verified continuity and require a fresh operation UUID for a corrected conflict.
+It SHALL preserve a boundary adjustment or ticket transfer as one atomic operation.
+
+#### Scenario: Merge independent changes
+
+- **WHEN** Android revises the interval and the web changes the notes for the same booking
+- **THEN** both changes survive without changing the UUID or origin
+- **AND** a later web correction to the same interval wins as a unit with the displaced interval recorded
+
+#### Scenario: Correct one side of a boundary
+
+- **WHEN** the web changes one endpoint affected by a queued shared boundary move
+- **THEN** neither half of the phone move is applied independently and unrelated notes survive
+- **AND** a failed ticket transfer likewise leaves no half-applied membership change
+
+#### Scenario: Preserve membership intent
+
+- **WHEN** a booking has linked tickets and Android sends an edit without membership
+- **THEN** existing membership survives and only an explicit empty list clears the final ticket
+- **AND** null membership cannot be sent as a clearing operation
+
+#### Scenario: Correct a frozen conflict
+
+- **WHEN** a command receives a definitive stale revision conflict after another web edit
+- **THEN** Android compares the newest day against the agreed baseline before retrying any surviving change with a fresh operation UUID
+- **AND** a mismatched receipt cannot acknowledge the new command

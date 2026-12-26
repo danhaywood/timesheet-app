@@ -94,6 +94,8 @@ internal class WorkingTimeline(
         if (store is RoomDayStore) connection?.associate(store) { editable && canNavigate && day?.editor == null }
     }
 
+    val corrections = (store as? RoomDayStore)?.corrections
+
     fun refreshCatalogue() {
         if (store !is RoomDayStore) return
         connection?.refresh(store) { editable && canNavigate && day?.editor == null }

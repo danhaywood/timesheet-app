@@ -36,13 +36,10 @@ The connected stages build on the [web API](../../specs/timesheet-web-api/spec.m
   - **24d.1b** [Manual catalogue refresh](../../changes/archive/2026-12-24-refresh-android-catalogue/proposal.md) (completed 2026-12-24)
   - **24d.1c** [Catalogue writes and dataset identity](../../changes/archive/2026-12-24-enable-mobile-catalogue-writes/proposal.md) (completed 2026-12-24)
   - **24d.1d** [Bidirectional catalogue sync](../sync-android-edits/proposal.md#24d1d-bidirectional-catalogue-sync)
-    - **24d.1d.1** [Identity and association](../sync-android-edits/proposal.md#24d1d1-identity-and-association)
-    - **24d.1d.2** [Read-only comparison](../sync-android-edits/proposal.md#24d1d2-read-only-comparison)
-    - **24d.1d.3** [Durable delivery](../sync-android-edits/proposal.md#24d1d3-durable-delivery)
-    - **24d.1d.4** [Bidirectional reconciliation](../sync-android-edits/proposal.md#24d1d4-bidirectional-reconciliation)
-    - **24d.1d.5** [Sync experience and recovery](../sync-android-edits/proposal.md#24d1d5-sync-experience-and-recovery)
+    - **24d.1d.1** [Associate Android with the catalogue dataset](../../changes/archive/2026-12-24-associate-android-catalogue/proposal.md) (completed 2026-12-24)
+    - **24d.1d.2** [Complete bidirectional catalogue sync](../../changes/archive/2026-12-26-sync-android-catalogue/proposal.md) (completed 2026-12-26)
 - **24d.2a** [Activity replication and shared comparison](../../changes/archive/2026-12-24-sync-timesheet-activities/proposal.md) (archived on backend)
-- **24d.2b** [Android activity sync and end-to-end acceptance](../sync-android-activities/proposal.md) on `frontend` after 24d.1d.5
+- **24d.2b** [Android activity sync and end-to-end acceptance](../../changes/archive/2026-12-26-sync-android-activities/proposal.md) (completed 2026-12-26)
 - **24e** [Run background sync and recover interrupted work](../resolve-sync-conflicts/proposal.md)
 
 The [trial results](../../../contract/graphql-trial/README.md) support generated read models and explicit write commands.

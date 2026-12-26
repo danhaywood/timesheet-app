@@ -57,7 +57,7 @@ Require explicit recovery for an owner or dataset mismatch and handle a restored
 ### 24d.1d Bidirectional catalogue sync
 
 Use the [24d.1c catalogue protocol](../../../contract/catalogue.md) and shared Kotlin checks on Android.
-The first two steps are read-only on the server.
+The [completed association](../../changes/archive/2026-12-24-associate-android-catalogue/proposal.md) is read-only on the server.
 Catalogue uploads can proceed independently of 24c.7e because they leave activities untouched.
 
 #### 24d.1d.1 Identity and association
@@ -73,15 +73,21 @@ On a changed restore identifier or regressed revision, suspend writes and compar
 Keep offline work available if the server lacks the new protocol or returns an incomplete snapshot.
 Rehearse the Pixel upgrade with BA-M-ESTUIX missing from the download and verify that absence alone never removes it.
 
-#### 24d.1d.2 Read-only comparison
+#### 24d.1d.2 Complete bidirectional catalogue sync
+
+Deliver comparison, reliable uploads, reconciliation and the manual Sync action together.
+Default to retaining information and let web corrections win only where edits conflict.
+Keep the comparison internal and show the outcome after sync.
+
+**Comparison**
 
 Compare the last agreed baseline, current Android values and verified server snapshot by business key and generation.
 Produce a deterministic plan of unchanged records, downloads, uploads, merges, web corrections and cases requiring review.
-Expose a diagnostic preview that changes neither database nor the pending queue.
+Exercise the decisions with automated tests without requiring a preview screen.
 Demonstrate that a local colour change and web description change on TDA1 combine, while competing descriptions select the web correction.
 Show why a missing record, a reused key and a confirmed deletion require different decisions.
 
-#### 24d.1d.3 Durable delivery
+**Durable delivery**
 
 Start with straightforward Android changes when MyCatalogue reports write permission.
 Require an explicit Wicket grant for live uploads and keep read-only refresh available without one.
@@ -99,7 +105,7 @@ Retry uncertain delivery unchanged only while continuity holds and give correcte
 Require a complete matching accepted receipt before acknowledging delivery and never regress a newer baseline on replay.
 Verify an unused project created on Android reaches the web once even if the reply is lost and Android restarts.
 
-#### 24d.1d.4 Bidirectional reconciliation
+**Reconciliation**
 
 Apply the comparison plan, preserving one-sided changes and merging independent field edits.
 Automatically prefer web corrections for incompatible edits to the same field and retain an inspectable history of displaced Android values.
@@ -108,11 +114,13 @@ Require a matching deletion marker before applying a remote deletion and protect
 Hold incompatible ownership, changed generations and unsafe deletions for review while allowing unrelated work to proceed.
 Verify a deleted and recreated ticket number cannot receive an edit intended for the earlier generation.
 
-#### 24d.1d.5 Sync experience and recovery
+**Sync experience and recovery**
 
-Replace **Refresh catalogue** in Local overflow with **Sync catalogue**.
+Replace **Refresh catalogue** in Local overflow with **Sync**.
 A single tap applies safe changes automatically and presents a summary with optional details and access to correction history.
-Keep preview optional for routine sync and require explicit confirmation for first association and exceptional recovery.
+Label the result as catalogue only until 24d.2b and distinguish pending bookings from unresolved catalogue records.
+Use a brief success message for routine sync and offer details for corrections, blocked work or unresolved records.
+Require explicit confirmation for first association and exceptional recovery.
 Show uploads, downloads, merges, web corrections and unresolved items separately from the count of pending logical edits.
 Keep Server week refresh independent and leave background scheduling to 24e.
 
@@ -122,7 +130,7 @@ Verify a second sync after convergence makes no changes and leaves no pending ca
 ## 24d.2 Activities and concurrent edits
 
 [24d.2a](../../changes/archive/2026-12-24-sync-timesheet-activities/proposal.md) supplies the backend and shared comparison.
-[24d.2b](../sync-android-activities/proposal.md) integrates Android after 24d.1d.5 and owns the following end-to-end checks.
+[24d.2b](../sync-android-activities/proposal.md) integrates Android after 24d.1d.2 and owns the following end-to-end checks.
 
 Complete [24c.7e web overlap editing](../../changes/archive/2026-12-26-show-web-overlaps/proposal.md) and exercise both Android and web editors with overlapping fixtures before enabling activity uploads.
 

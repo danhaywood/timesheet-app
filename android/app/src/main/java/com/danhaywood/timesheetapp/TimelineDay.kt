@@ -84,6 +84,7 @@ internal class TimelineDay(
             snapshot.context.workReferences() != context.workReferences() ||
             rebind(entries) != snapshot.entries) return null
         return TimelineDay(snapshot.entries, snapshot.projects, submit, snapshot.book, snapshot.context).also {
+            if ((history + future).any { step -> step.any { row -> row.project.id !in byId } }) return@also
             val past = history.map(::rebind)
             val upcoming = future.map(::rebind)
             if ((past + upcoming).all { step -> step.all(snapshot.book::accepts) }) {

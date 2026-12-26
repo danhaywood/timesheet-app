@@ -19,8 +19,8 @@ internal sealed interface RefreshStatus {
     object Applying : RefreshStatus
     object Legacy : RefreshStatus
     object Disconnected : RefreshStatus
-    data class Failed(val reason: String) : RefreshStatus
-    data class Complete(val plan: CataloguePlan) : RefreshStatus
+    data class Failed(val reason: String, val report: SyncReport? = null) : RefreshStatus
+    data class Complete(val report: SyncReport) : RefreshStatus
 }
 
 @Composable
@@ -31,8 +31,8 @@ internal fun CatalogueDialog(state: RefreshStatus, close: () -> Unit, connect: (
         title = { Text(when (state) {
             is RefreshStatus.Review -> "Confirm catalogue"
             RefreshStatus.Associated -> "Catalogue associated"
-            is RefreshStatus.Complete -> "Catalogue refreshed"
-            else -> "Refresh catalogue"
+            is RefreshStatus.Complete -> "Sync results"
+            else -> "Sync"
         }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).semantics { liveRegion = LiveRegionMode.Polite },
@@ -40,20 +40,23 @@ internal fun CatalogueDialog(state: RefreshStatus, close: () -> Unit, connect: (
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 when (state) {
                     is RefreshStatus.Review -> AssociationDetails(state)
-                    RefreshStatus.Associated -> Text("Your local work is unchanged. Refresh again to download eligible changes.")
+                    RefreshStatus.Associated -> Text("Your local work is unchanged. Use Sync again to exchange eligible catalogue changes.")
                     RefreshStatus.Downloading -> Text("Downloading catalogue…")
-                    RefreshStatus.Applying -> Text("Saving catalogue…")
+                    RefreshStatus.Applying -> Text("Syncing catalogue and activities…")
                     RefreshStatus.Legacy -> Text("This installation has no shared catalogue baseline. You can keep working offline.")
                     RefreshStatus.Disconnected -> Text("Check your connection before refreshing the catalogue.")
-                    is RefreshStatus.Failed -> Text(state.reason)
-                    is RefreshStatus.Complete -> Summary(state.plan)
+                    is RefreshStatus.Failed -> {
+                        Text(state.reason)
+                        state.report?.let { Summary(it, partial = true) }
+                    }
+                    is RefreshStatus.Complete -> Summary(state.report)
                 }
             }
         },
         confirmButton = {
             when (state) {
                 is RefreshStatus.Review -> TextButton(onClick = confirm,
-                    enabled = state.review.plan.exceptions.isEmpty() || state.acknowledged) { Text("Confirm association") }
+                    enabled = !state.review.recoveryBlocked && (state.review.plan.exceptions.isEmpty() || state.acknowledged)) { Text("Confirm association") }
                 RefreshStatus.Disconnected -> TextButton(onClick = connect) { Text("Connection") }
                 is RefreshStatus.Failed -> TextButton(onClick = retry) { Text("Retry") }
                 RefreshStatus.Applying -> Unit
@@ -75,7 +78,10 @@ private fun AssociationDetails(state: RefreshStatus.Review) {
     val plan = state.review.plan
     Text(download.owner.name, style = MaterialTheme.typography.titleMedium)
     Text(download.identity.origin)
-    Text("Check this is your intended server. This phone cannot verify the original address used during setup.")
+    if (state.review.recoveryBlocked) Text(CheckFailure.History.message)
+    else if (plan.decision == timesheet.shared.CatalogueDecision.REVIEW)
+        Text("Server history changed. Confirm the recovered catalogue only after checking the restore. Uncertain uploads stay blocked.")
+    else Text("Check this is your intended server. This phone cannot verify the original address used during setup.")
     Text("Dataset " + download.identity.datasetId)
     Text("${plan.matches.size} matched · ${plan.additions.size} new · ${plan.exceptions.size} unresolved")
     Text("Confirming links matching records only. No changes will be uploaded.")
@@ -91,10 +97,43 @@ private fun AssociationDetails(state: RefreshStatus.Review) {
 }
 
 @Composable
-private fun Summary(plan: CataloguePlan) {
-    if (plan.additions.isEmpty() && plan.updates.isEmpty() && plan.deferred.isEmpty()) {
-        Text(if (plan.preserved.isEmpty()) "Catalogue already up to date" else "No server changes applied")
-    } else Text("${plan.additions.size} added · ${plan.updates.size} updated · ${plan.deferred.size} deferred")
-    if (plan.preserved.isNotEmpty()) Text("Local records preserved: ${plan.preserved.size}")
-    for ((key, reason) in plan.deferred) Text("${key.replaceFirst("/", " ")} · $reason")
+private fun Summary(report: SyncReport, partial: Boolean = false) {
+    Text("Catalogue sync", style = MaterialTheme.typography.titleMedium)
+    Outcomes(report,partial && report.activities == null,"Catalogue already up to date")
+    report.activities?.let { activity ->
+        Text(activity.status, style = MaterialTheme.typography.titleMedium)
+        if (activity.status.startsWith("Activities") || activity.report.changed.isNotEmpty() || activity.report.held.isNotEmpty())
+            Outcomes(activity.report,partial,"No activity changes","Activity details")
+        if (activity.warnings.isNotEmpty()) {
+            var show by remember { mutableStateOf(false) }
+            TextButton(onClick = { show = !show }) { Text("Reporting warnings (${activity.warnings.size})") }
+            if (show) for (warning in activity.warnings) Text(warning)
+        }
+    }
+}
+
+@Composable
+private fun Outcomes(report: SyncReport, partial: Boolean, unchanged: String, label: String = "Details") {
+    val corrections = report.corrections
+    val merges = report.merges - corrections
+    val uploaded = report.uploads - merges - corrections
+    val downloaded = report.downloads - merges - corrections - uploaded
+    if (!partial && report.changed.isEmpty() && report.held.isEmpty()) Text(unchanged)
+    else {
+        Text("${uploaded.size} uploaded · ${downloaded.size} downloaded")
+        if (merges.isNotEmpty()) Text("${merges.size} merged")
+        if (corrections.isNotEmpty()) Text("${corrections.size} web corrections · See Local status for history")
+        if (report.held.isNotEmpty()) Text("${report.held.size} unresolved")
+        var details by remember { mutableStateOf(false) }
+        if (report.changed.isNotEmpty() || report.held.isNotEmpty()) {
+            TextButton(onClick = { details = !details }) { Text(if (details) "Hide details" else label) }
+            if (details) {
+                for ((key,reason) in report.held) Text(key.replaceFirst("/", " ") + " · " + reason)
+                for ((label,keys) in listOf("Web correction" to corrections, "Merged" to merges,
+                    "Uploaded" to uploaded, "Downloaded" to downloaded)) {
+                    for (key in keys) Text(key.replaceFirst("/", " ") + " · " + label)
+                }
+            }
+        }
+    }
 }

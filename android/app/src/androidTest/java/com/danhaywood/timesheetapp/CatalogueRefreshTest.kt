@@ -33,7 +33,7 @@ class CatalogueRefreshTest {
 
     private fun refresh() {
         compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Refresh catalogue").assertIsEnabled().performClick()
+        compose.onNodeWithText("Sync").assertIsEnabled().performClick()
     }
 
     @Test fun refreshAcrossRotationThenRestart() {
@@ -48,17 +48,34 @@ class CatalogueRefreshTest {
             scenario.recreate()
             waitFor("Downloading catalogue…")
             gate.complete(Unit)
-            waitFor("3 added · 1 updated · 0 deferred")
+            waitFor("0 uploaded · 4 downloaded")
             compose.onNodeWithText("Done").performClick()
-            assertEquals(1, fixture.calls.get())
+            assertEquals(3, fixture.calls.get())
             compose.waitUntil(5000) { screen.day!!.activeProjects.any { it.code == "NEW" } }
             compose.onNodeWithText("0 pending").assertExists()
         }
         launch {
             assertTrue(screen.day!!.activeProjects.any { it.code == "NEW" })
-            assertEquals(1, fixture.calls.get())
+            assertEquals(3, fixture.calls.get())
             refresh()
             waitFor("Catalogue already up to date")
+        }
+    }
+
+    @Test fun combinedSummaryKeepsWarningsSeparate() {
+        fixture.database {
+            val c = downloadFixture()
+            val rows = listOf(c.booking(1,600,origin = "ANDROID"),c.booking(2,630,"BA-CM"))
+            fixture.activityReply = c.page(timesheet.shared.ActivityDay(setupMonday.toString(),1,rows,emptyList())).reply()
+        }
+        launch {
+            refresh()
+            waitFor("Activities · Read only")
+            compose.onNodeWithText("0 uploaded · 2 downloaded").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Reporting warnings (2)").performScrollTo().performClick()
+            compose.onNodeWithText("$setupMonday · Overlapping bookings").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Done").performClick()
+            compose.onNodeWithText("0 pending").assertExists()
         }
     }
 
@@ -77,10 +94,16 @@ class CatalogueRefreshTest {
             compose.onNodeWithContentDescription("Server, switch to Local").performClick()
             fixture.reply = MobileReply(200, revisedCatalogue().toByteArray())
             refresh()
-            waitFor("3 added · 0 updated · 1 deferred")
-            compose.onNodeWithText("project TDA1 · Local change preserved").performScrollTo().assertIsDisplayed()
+            waitFor("1 web corrections · See Local status for history")
+            compose.onNodeWithText("Details").performClick()
+            compose.onNodeWithText("project TDA1 · Web correction").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Done").performClick()
-            compose.onNodeWithText("1 pending").assertExists()
+            compose.onNodeWithText("0 pending").assertExists()
+            compose.onNodeWithText("Saved locally").performClick()
+            waitFor("Correction history (1)")
+            compose.onNodeWithText("Correction history (1)").performClick()
+            compose.onNodeWithText("Phone · Local").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Web · Web").performScrollTo().assertIsDisplayed()
             assertSame(week, connection.preview.cached)
             assertEquals(setupMonday, screen.date)
         }
@@ -96,7 +119,7 @@ class CatalogueRefreshTest {
             compose.waitUntil(5000) { screen.day!!.canUndo && screen.editable }
             fixture.reply = MobileReply(200, revisedCatalogue().toByteArray())
             refresh()
-            waitFor("Catalogue refreshed")
+            waitFor("Catalogue sync")
             compose.onNodeWithText("Done").performClick()
             compose.waitUntil(5000) { !screen.day!!.entries.single().project.active }
             compose.onNodeWithContentDescription("Undo").performClick()
