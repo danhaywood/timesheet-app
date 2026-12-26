@@ -24,7 +24,7 @@ None.
 
 ## Impact
 
-This [administration change](../../planned-changes/README.md#causeway-wicket-administration) affects Causeway domain actions, Wicket layouts, backend tests and the backend guide.
+This [administration change](../../../planned-changes/README.md#causeway-wicket-administration) affects Causeway domain actions, Wicket layouts, backend tests and the backend guide.
 Removing the project action parameter breaks direct callers of the old signature and requires refreshed application and trial GraphQL schemas.
 Owner deletion remains separate and unchanged.
 No changes are planned to stored data, database schemas, mobile grants, approved sync operations, Android or the weekly editor.

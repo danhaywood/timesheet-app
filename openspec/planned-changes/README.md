@@ -92,7 +92,7 @@ Technology choices such as Room, WorkManager and Gemini Live remain candidates. 
 
 ### Causeway Wicket administration
 
-- [Manage projects and tickets from a client in Wicket](../changes/manage-client-catalogue-in-wicket/proposal.md) (active) on `backend`.
+- [Manage projects and tickets from a client in Wicket](../changes/archive/2026-12-26-manage-client-catalogue-in-wicket/proposal.md) on `backend` (completed 2026-12-26).
   - Move **Delete Ticket** from **Other** into the **Tickets** section of **Clients, Projects & Tickets**.
   - List, create and delete projects directly on the client page.
   - List, create and delete tickets directly on the client page.

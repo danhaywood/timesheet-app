@@ -3,7 +3,7 @@
 The [proposal](proposal.md) extends the existing Client page, which already delegates Invoicing Periods to a service.
 Projects owns creation rules, ticket deletion and catalogue deletion markers.
 Project.delete(boolean) currently permits removing every dependent activity before deleting the project.
-The [mobile catalogue design](../archive/2026-12-24-enable-mobile-catalogue-writes/design.md) already rejects in-use records and uses generation-specific deletion evidence.
+The [mobile catalogue design](../2026-12-24-enable-mobile-catalogue-writes/design.md) already rejects in-use records and uses generation-specific deletion evidence.
 
 ## Goals / Non-Goals
 
@@ -45,7 +45,7 @@ Hiding the checkbox alone would leave the destructive Java and generated action 
 ## Risks / Trade-offs
 
 - A booking or ticket link appears after confirmation opens → test concurrent attachment and deletion and ensure no dangling reference or false deletion marker survives.
-- Generated actions expose new catalogue operations → refresh the [application schema](../../../contract/graphql/README.md) and [trial snapshot](../../../contract/graphql-trial/README.md) separately and verify operation allowlists and client builds.
+- Generated actions expose new catalogue operations → refresh the [application schema](../../../../contract/graphql/README.md) and [trial snapshot](../../../../contract/graphql-trial/README.md) separately and verify operation allowlists and client builds.
 - Existing administration tests couple project and owner deletion → separate their fixtures so owner deletion retains its own coverage.
 
 ## Migration Plan
