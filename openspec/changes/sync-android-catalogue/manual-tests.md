@@ -131,7 +131,18 @@ The mini returned a complete read-only catalogue immediately before Sync.
 The Pixel reported zero uploads, zero downloads and one unresolved project.
 Details identified BA-M-ESTUIX as missing from the download.
 Local still displayed BA-M-ESTUIX and zero pending edits after closing the summary.
-The live write, web correction, repeat sync and post-exchange offline restart remain *unverified*.
+
+The operator authorised a temporary Wicket grant and a dedicated project under Home.
+Android saved TST26 with description “Pixel sync test” and the pending count rose from zero to one.
+With the grant enabled, Sync reported one upload and zero downloads.
+The grant was revoked immediately after upload and MyCatalogue confirmed writable false and one TST26 at revision 1.
+Wicket changed the description to “Web correction TST26” at revision 2.
+The Pixel downloaded one change and displayed the corrected description under the same code and client.
+Repeating Sync reported zero uploads and zero downloads with only BA-M-ESTUIX unresolved.
+Wicket deactivated TST26 at revision 3 to keep it out of the active palette.
+MyCatalogue confirmed 14 projects including inactive TST26 and writable false.
+The Pixel downloaded that change and Local showed zero pending edits and BA-M-ESTUIX.
+The post-exchange offline restart remains *unverified*.
 
 Result:
 

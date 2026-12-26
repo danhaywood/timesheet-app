@@ -21,4 +21,4 @@
 - [x] 4.1 Replace Local Refresh catalogue with Sync, retain the two-row header and show accessible catalogue-only progress, brief success feedback, actionable details and retry without a preview.
 - [x] 4.2 Provide offline correction history through Local status and test pending versus unresolved counts, rotation, enlarged text, edit safety and independent Server refresh.
 - [x] 4.3 Update Android verification guidance and run the debug build, JVM suite and API 37 instrumentation including upgrade, offline restart and convergence.
-- [ ] 4.4 Rehearse the Pixel upgrade against the mini without resetting data, checking read-only behaviour and BA-M-ESTUIX before using an explicit Wicket grant and authorised test records to verify both directions and a no-op repeat.
+- [x] 4.4 Rehearse the Pixel upgrade against the mini without resetting data, checking read-only behaviour and BA-M-ESTUIX before using an explicit Wicket grant and authorised test records to verify both directions and a no-op repeat.
