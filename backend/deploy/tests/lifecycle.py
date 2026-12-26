@@ -1,6 +1,7 @@
 """Real Compose lifecycle on isolated storage. Requires idle ports 5432 and 8080."""
 import contextlib
 import json
+import os
 from pathlib import Path
 import secrets
 import shutil
@@ -42,6 +43,13 @@ def scheduled_recovery():
     assert scheduled.status() == 0
     folder, = [p for p in stack.BACKUPS.iterdir() if (p / scheduled.MARKER).exists()]
     assert maintenance.verify_bundle(folder)["DATABASE"] == live["DATABASE"]
+    if os.environ.get("TEST_DRIVE") == "1":
+        from drive_fixture import roundtrip
+        folder = roundtrip(stack.ROOT, folder)
+        recovered = maintenance.verify_bundle(folder)
+        assert recovered["APP_ID"] == live["APP_ID"] and recovered["PG_ID"] == live["PG_ID"]
+        run("docker", "image", "load", "-i", folder / "backend.tar")
+        verify_image(recovered["APP_ID"], recovered["REVISION"])
     ref = output("docker", "run", "-d", "--rm", "--network", "none",
                  "-e", "POSTGRES_PASSWORD=" + secrets.token_hex(24), live["PG_ID"])
     try:
@@ -201,6 +209,28 @@ def main(tag, revision, root):
     finally:
         stack.compose("down")
         run("docker", "volume", "rm", stack.VOLUME)
+    if os.environ.get("TEST_DRIVE") == "1":
+        import drive
+        import recover_drive
+        folder, = (root / "replacement").glob("*Z-*")
+        info = drive.evidence(folder)
+        saved = stack.settings(folder)
+        stack.ROOT = root / "fresh"
+        try:
+            restored = recover_drive.prepare(folder, info, data["ORIGIN"], clone=False)
+            dataset, restore = maintenance.catalogue_identity("timesheet")
+            assert dataset == saved["CATALOGUE"][0] and restore != saved["CATALOGUE"][1]
+            assert restored["IDENTITY"] != saved["IDENTITY"]
+            stack.activate(restored)
+            assert stack.sql("SELECT count(*) FROM timesheetowner WHERE catalogue_writes OR activity_writes",
+                             "timesheet") == "0"
+            assert stack.sql("SELECT count(*) FROM activity_receipt", "timesheet") == "1"
+            assert stack.sql("SELECT count(*) FROM activity", "timesheet") == "1"
+            print("Verified fresh-volume activation with rotated restore ID and blocked mobile writes.")
+        finally:
+            if (stack.ROOT / "release.json").exists():
+                stack.compose("down")
+                run("docker", "volume", "rm", stack.VOLUME)
 
 
 if __name__ == "__main__":

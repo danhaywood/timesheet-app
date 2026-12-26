@@ -656,6 +656,147 @@ For an actual nightly bundle, verify its files on an isolated trusted host with 
 Restore `database.dump` into a fresh disposable PostgreSQL 16 container with matching roles and compare the same records with the expected week before discarding the test storage.
 The full recovery command below switches the active database.
 
+### Optional encrypted Google Drive copies
+
+Start after the local status check reports a verified scheduled bundle.
+The independent export job runs at minute 45 every hour and never stops Timesheet.
+It uploads the newest outstanding bundle first and catches up with older local successes.
+It does not export manual or upgrade backups.
+Budget for fourteen full bundles on Drive plus partial uploads, new copies and trash.
+Allow one extra full bundle locally for staging and at least twice the bundle size in network traffic for each upload and read-back.
+There is no automatic remote deletion.
+
+#### Authorise rclone from the Mac
+
+Use a dedicated Google account or destination for this installation.
+Rehearse with a separate test account and disposable data first.
+Use compatible [rclone releases](https://rclone.org/downloads/) on both machines.
+The local crypt rehearsal used 1.73.2.
+On Ubuntu install the matching architecture package providing `/usr/bin/rclone`.
+Check that these paths are unused before first setup and leave an existing configuration intact.
+
+```bash
+/usr/bin/rclone version
+sudo install -d -m 0700 /etc/timesheet-drive
+sudo /usr/bin/rclone --config /etc/timesheet-drive/rclone.conf config
+```
+
+Create only these two remotes in the dedicated configuration.
+
+1. Name the [Google Drive remote](https://rclone.org/drive/) `drive`, choose scope `drive.file`, leave the root folder default and decline Shared Drive.
+   For a headless mini, decline local browser authentication and run the [authorisation command](https://rclone.org/remote_setup/) that rclone displays on the Mac using the intended account.
+   Paste the resulting token into the private SSH prompt.
+   Keep the same OAuth client ID for recovery because this scope limits access to files created through that client.
+2. Name the [crypt remote](https://rclone.org/crypt/) `vault` and set its destination to exactly `drive:TimesheetBackups`.
+   Choose standard filename encryption, encrypted directory names and two independent strong passwords.
+   Leave advanced options at defaults.
+   Keep both original passwords, account recovery details, any custom client credentials, the exact destination and an independent protected copy of the config in the password manager.
+   Rclone obscures passwords in its config and needs to update tokens unattended.
+   Protect the file as a secret and leave interactive config encryption off.
+   Never put it in Git, a bundle, shell arguments, tickets or logs.
+
+From the repository root run the following on first setup only.
+The init command writes a small encrypted identity file.
+Never initialise a replacement host or retry init to work around failed access.
+
+```bash
+sudo chmod 0600 /etc/timesheet-drive/rclone.conf
+sudo /usr/bin/python3 -B backend/deploy/drive.py init
+sudo /usr/bin/python3 -B backend/deploy/drive.py install
+sudo cat /etc/cron.d/timesheet-drive
+```
+
+Repeat only install to refresh the helper after a deployment change.
+Expect a single root entry at minute 45.
+Registration uses the installed local backup history.
+The remote path inside vault is `v1/<UTC bundle name>/<attempt ID>/`.
+The complete.json record appears only after a decrypted byte comparison.
+Keep the Google account secure because anyone with sufficient access can still delete ciphertext.
+
+#### Verify, retry and prune
+
+Use these commands on the mini after the first export and during routine maintenance.
+
+```bash
+DRIVE=/usr/local/lib/timesheet-drive/backup.pyz
+sudo /usr/bin/python3 -IB "$DRIVE" status
+echo "Export status $?"
+sudo /usr/bin/python3 -IB "$DRIVE" list
+sudo journalctl -t timesheet-drive --since yesterday --no-pager
+```
+
+Look for a recent verified source matching the local job and a zero exit code.
+Status compares completion records and inventory without downloading all payloads.
+Check local health separately even when no export is pending.
+A failed transfer, missing remote evidence, unreachable Drive or pending source older than two hours needs investigation.
+Check space, authorisation, credentials and connectivity before retrying.
+The next hourly invocation retries automatically with a 50-minute transfer budget.
+Run `sudo /usr/bin/python3 -IB "$DRIVE" run` for an immediate retry without a new database dump.
+Overlapping Drive commands fail fast.
+Incomplete attempts remain outside recovery and need separate inspection.
+If local rotation overtook an export, investigate the gap and check Drive before explicitly accepting that loss with `sudo /usr/bin/python3 -IB "$DRIVE" acknowledge BUNDLE_NAME`.
+No external notifications are sent.
+
+Run `sudo /usr/bin/python3 -IB "$DRIVE" prune` to preview older copies.
+Review every proposed expiry and check quota and trash before confirming with `sudo /usr/bin/python3 -IB "$DRIVE" prune --confirm TOKEN` using the displayed token.
+Confirmation downloads and verifies the sets before deletion, so budget for the whole collection and one staged bundle at a time.
+A changed preview or verification error blocks removal.
+The fourteen newest verified copies are protected.
+Remove only the export job and helper with `sudo /usr/bin/python3 -B backend/deploy/drive.py remove`.
+Credentials, history, remote data and local scheduling remain intact.
+Revoke account access separately when decommissioning.
+
+#### Recover after losing the mini
+
+Use an empty, isolated Ubuntu host with matching architecture, Docker and the reviewed checkout.
+Keep Serve and Funnel off, isolate the old host and allow no client traffic.
+Use steps 1–3 for host prerequisites and private identity only.
+Skip the normal service installation.
+Recover the dedicated config and crypt credentials from independent storage with the ownership and modes above.
+Use the same account and client ID and renew OAuth credentials if required.
+Do not run init.
+
+```bash
+sudo /usr/bin/python3 -B backend/deploy/drive.py list
+sudo install -d -m 0700 /var/lib/timesheet-recovery
+read -r -p 'Verified bundle name from list: ' SNAP
+sudo /usr/bin/python3 -B backend/deploy/drive.py download "$SNAP" /var/lib/timesheet-recovery
+```
+
+Choose an unambiguous completed bundle and a fresh download directory.
+Stop on any failure and preserve the evidence.
+The following command provisions a new database volume and new credentials and loads the checked application image.
+For an independent rehearsal append `--clone` to generate a separate dataset identity.
+The saved Compose and bootstrap files must match the reviewed scripts.
+The exact recorded PostgreSQL image must still be available.
+
+```bash
+sudo /usr/bin/python3 -B backend/deploy/recover_drive.py "/var/lib/timesheet-recovery/$SNAP"
+```
+
+At the START prompt inspect the restored data from another SSH terminal.
+
+```bash
+sudo docker exec -i -u postgres timesheet-db-1 psql -X -v ON_ERROR_STOP=1 -d timesheet <<'SQL'
+SELECT version,success FROM flyway_schema_history ORDER BY installed_rank;
+SELECT dataset_id,restore_id FROM catalogue_identity;
+SELECT count(*) FROM timesheetowner WHERE activity_writes OR catalogue_writes;
+SELECT count(*) FROM activity;
+SELECT count(*) FROM editorreceipt;
+SELECT count(*) FROM catalogue_receipt;
+SELECT count(*) FROM activity_receipt;
+SQL
+```
+
+Compare the expected week, receipt counts, migration history and original CATALOGUE pair in the downloaded release.json with the restored database.
+Expect the original dataset ID for replacement, a changed restore ID and zero write grants.
+Record the new owner, database and admin secrets from step 5 in the password manager.
+Type START only after checks pass.
+Cancellation leaves the application offline and a partial installation for inspection.
+Use a fresh host for another attempt.
+Verify steps 6–9 with restricted access, review phone baselines before restoring grants and re-enable both schedules explicitly.
+The ordinary full recovery procedure below still requires the original installation.
+
 ### Full recovery
 
 Use a trusted snapshot from the mini and the matching credentials.
