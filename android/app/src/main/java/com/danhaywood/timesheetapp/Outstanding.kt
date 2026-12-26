@@ -25,7 +25,8 @@ internal data class Outstanding(val row: PendingRow, val parts: Map<String,Strin
 }
 
 internal data class Dashboard(val state: SyncState = SyncState(), val saves: List<Outstanding> = emptyList(),
-    val discrepancies: Map<String,String> = emptyMap()) {
+    val discrepancies: Map<String,String> = emptyMap(),
+    val activityIssues: Map<String,String> = emptyMap()) {
     val blocked = saves.count { it.blocked }
 }
 
@@ -38,7 +39,9 @@ internal suspend fun TimesheetDatabase.dashboard() = withTransaction {
         Outstanding(row,keys.associateWith { reasons[it] })
     }
     val exceptions = association().evidence().mapNotNull { e -> e.reason?.let { e.record to it } }.toMap()
-    Dashboard(state,saves,(exceptions + reasons) - saves.flatMap { it.parts.keys }.toSet())
+    val other = (exceptions + reasons) - saves.flatMap { it.parts.keys }.toSet()
+    Dashboard(state,saves,other.filterKeys { !it.startsWith("entry/") },
+        other.filterKeys { it.startsWith("entry/") })
 }
 
 internal fun TimesheetDatabase.watchDashboard() =

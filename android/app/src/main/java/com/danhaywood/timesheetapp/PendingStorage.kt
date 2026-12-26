@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
 
+private fun encode(records: Map<String, String>) =
+    JSONObject(records.toSortedMap().mapValues { JSONObject(it.value) }).toString()
+
 internal enum class Delivery { Waiting, Sent, Conflict, Live }
 
 @Entity(tableName = "pending_edits")
@@ -68,10 +71,10 @@ internal abstract class PendingDao {
     }
 
     // Always called inside the transaction that changes the corresponding records.
-    suspend fun record(change: PendingEdit, restoring: Boolean = false) {
+    suspend fun record(change: PendingEdit, restoring: Boolean = false, correction: PendingRow? = null) {
         if (change.targets.isEmpty()) return
         val next = change.changedOnly()
-        val last = if (restoring) historyTarget(next) else tail()
+        val last = correction ?: if (restoring) historyTarget(next) else tail()
         // Undo retains newly saved ticket details. Remember the exact inverse so Redo
         // can restore the same group without absorbing unrelated activity edits.
         val merged = when {
@@ -80,7 +83,7 @@ internal abstract class PendingDao {
                 val retained = last.edit()
                 PendingEdit(retained.before + next.before, retained.after + next.after)
             }
-            else -> last.edit().combine(next, last.delivery != Delivery.Waiting)
+            else -> last.edit().combine(next, correction == null && last.delivery != Delivery.Waiting)
         }
         val result = merged ?: next
         if (result.targets.isEmpty()) {
@@ -97,9 +100,6 @@ internal abstract class PendingDao {
             update(checkNotNull(last).copy(original = original, replacement = replacement, reapply = inverse))
         }
     }
-
-    private fun encode(records: Map<String, String>) =
-        JSONObject(records.toSortedMap().mapValues { JSONObject(it.value) }).toString()
 
     private fun PendingEdit.signature() = JSONArray().put(encode(before)).put(encode(after)).toString()
 
@@ -162,9 +162,15 @@ internal suspend fun TimesheetDatabase.record(change: PendingEdit, restoring: Bo
     if (change.targets.isEmpty()) return
     // Only successful local edits reach this transaction. Queue maintenance
     // and inbound updates must never schedule another upload.
-    status().save(syncState().edited(System.currentTimeMillis()))
+    val state = syncState()
+    val reasons = JSONObject(state.reasons)
+    change.targets.forEach { reasons.remove(it) }
+    val scheduled = state.edited(System.currentTimeMillis()).copy(reasons = reasons.toString())
     val base = references ?: identities().base()
-    if (base.isEmpty()) return pending().record(change, restoring)
+    if (base.isEmpty()) {
+        status().save(scheduled)
+        return pending().record(change, restoring)
+    }
     fun JSONObject.attach(key: String, field: String = "base") {
         val ref = base[key] ?: return
         put(field, JSONObject().put("owner", ref.owner).put("id", ref.serverId).put("revision", ref.revision))
@@ -177,5 +183,36 @@ internal suspend fun TimesheetDatabase.record(change: PendingEdit, restoring: Bo
         }
         value.toString()
     }
-    pending().record(PendingEdit(enrich(change.before), enrich(change.after)), restoring)
+    val edit = PendingEdit(enrich(change.before), enrich(change.after))
+    val key = edit.targets.singleOrNull()
+    val correction = if (key == null || restoring) null else rejectedSave(key)
+    status().save(scheduled)
+    pending().record(edit, restoring, correction)
+}
+
+// Amend only a single-record logical save after a definitive refusal. The immutable
+// command and receipt remain in the journal. An uncertain delivery stays locked.
+private suspend fun TimesheetDatabase.rejectedSave(key: String): PendingRow? {
+    val saved = pending().all().lastOrNull { key in it.edit().targets } ?: return null
+    val resolved = sync().resolved().filter { it.logical == saved.operation }.map { it.record }.toSet()
+    val edit = saved.edit()
+    if (edit.targets - resolved != setOf(key)) return null
+    // Resolved parts retain their journal entries and must never be dispatched again.
+    val row = if (resolved.isEmpty()) saved else saved.copy(
+        original = encode(edit.before - resolved), replacement = encode(edit.after - resolved))
+    if (row.delivery == Delivery.Waiting && key in syncState().held()) return row
+    if (row.delivery != Delivery.Live) return null
+    if (key.startsWith("entry/")) {
+        val id = key.substringAfter('/')
+        val attempt = status().latestBooking(syncState().scope,id) ?: return null
+        val result = attempt.outcome ?: return null
+        val parts = JSONObject(attempt.parts)
+        if (parts.length() == 1 && row.operation in parts.getJSONObject(id).getString("saves").split(',') &&
+            JSONObject(result).getString("status") == "invalid") return row
+    } else {
+        val attempt = status().latest(key) ?: return null
+        val result = attempt.outcome ?: return null
+        if (row.operation in attempt.operations() && JSONObject(result).getString("status") == "REJECTED") return row
+    }
+    return null
 }

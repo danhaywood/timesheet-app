@@ -148,8 +148,67 @@ class SyncCoordinatorTest {
         val rejected = freezeBooking(c,true,emptyMap(),SyncReport())!!
         finishBooking(rejected,rejected.accepted().copy(status = "invalid"))
         repeat(2) { assertNull(freezeBooking(c,true,emptyMap(),SyncReport())) }
+        val key = "entry/" + booking.id
+        val reason = org.json.JSONObject().put(key,"Invalid").toString()
+        status().save(syncState().copy(reasons = reason))
+        assertEquals(1,dashboard().blocked)
         store.save(store.observe(setupMonday).first(),listOf(booking.copy(description = "corrected")))
+        assertEquals(0,dashboard().blocked)
+        assertTrue(dashboard().discrepancies.isEmpty())
+        assertEquals(1,pending().all().size)
+        assertNotNull(status().latestBooking(c.identity.scopeKey(),booking.id.toString())!!.outcome)
         val replacement = freezeBooking(c,true,emptyMap(),SyncReport())!!
         assertNotEquals(rejected.operation,replacement.operation)
+    }
+
+    @Test fun missingProjectOnlyBlocksItsDependants() = activityTest { c ->
+        val store = RoomDayStore(this)
+        val day = store.observe(setupMonday).first()
+        val good = day.projects.single { it.code == "TDA1" }
+        val missing = day.projects.single { it.code == "DP-CP-UPGDT" }
+        val key = "project/" + missing.code
+        val evidence = Evidence(key,null,"Missing project")
+        association().save(listOf(evidence))
+        receiveActivities(c,null,c.page())
+        assertEquals("Missing project",dashboard().discrepancies[key])
+        assertEquals(0,dashboard().blocked)
+        val first = Allocation(missing,540,600)
+        store.save(day,listOf(first))
+        val second = Allocation(good,630,690)
+        store.save(store.observe(setupMonday).first(),listOf(first,second))
+        val report = SyncReport()
+        val independent = freezeBooking(c,true,emptyMap(),report)!!
+        assertEquals(second.id.toString(),independent.command().activityId)
+        status().save(syncState().copy(reasons = org.json.JSONObject(report.held.toMap()).toString()))
+        assertEquals(1,dashboard().blocked)
+        store.save(store.observe(setupMonday).first(),listOf(first.copy(project = good),second))
+        assertEquals(2,pending().all().size)
+        assertEquals(independent,activities().uncertain().single())
+        assertEquals(evidence,association().evidence().single { it.record == key })
+        val receipt = c.booking(2,630,origin = "ANDROID").copy(id = second.id.toString())
+        finishBooking(independent,independent.accepted(receipt))
+        assertEquals(first.id.toString(),freezeBooking(c,true,emptyMap(),SyncReport())!!.command().activityId)
+    }
+
+    @Test fun acceptedTicketIsNotRequeuedWithCorrectedBooking() = activityTest { c ->
+        val store = RoomDayStore(this)
+        val day = store.observe(setupMonday).first()
+        val project = day.projects.single { it.code == "TDA1" }
+        val ticket = day.book.tickets.values.single { it.number == "WI#001" }.copy(title = "Amended")
+        val booking = Allocation(project,540,600,links = setOf(TicketLink(ticket.id)))
+        store.saveWithTickets(day,listOf(booking),listOf(ticket))
+        val row = pending().all().single()
+        val ticketKey = "ticket/" + ticket.number
+        assertTrue(ticketKey in row.edit().targets)
+        sync().resolve(ticketKey,setOf(row.operation),"accepted",listOf(row))
+        receiveActivities(c,null,c.page())
+        val rejected = freezeBooking(c,true,emptyMap(),SyncReport())!!
+        finishBooking(rejected,rejected.accepted().copy(status = "invalid"))
+        store.save(store.observe(setupMonday).first(),listOf(booking.copy(description = "changed")))
+        val amended = dashboard().saves.single()
+        assertEquals(row.operation,amended.row.operation)
+        assertEquals(setOf("entry/" + booking.id),amended.parts.keys)
+        assertEquals(ticketKey,sync().resolved().single().record)
+        assertNotEquals(rejected.operation,freezeBooking(c,true,emptyMap(),SyncReport())!!.operation)
     }
 }

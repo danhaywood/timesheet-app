@@ -55,6 +55,9 @@ internal fun SyncDashboard(data: Dashboard, open: (Outstanding?,String) -> Unit)
             if (key.startsWith("project/")) TextButton(onClick = { open(null,key) }) { Text("Review project") }
         }
     }
+    Section("Activity issues",data.activityIssues.size) {
+        for ((key,reason) in data.activityIssues) Text(key.substringAfter('/') + " · " + reason)
+    }
     val warnings = remember(state.warnings) { JSONArray(state.warnings) }
     Section("Reporting warnings",warnings.length()) {
         for (i in 0 until warnings.length()) Text(warnings.getString(i))
