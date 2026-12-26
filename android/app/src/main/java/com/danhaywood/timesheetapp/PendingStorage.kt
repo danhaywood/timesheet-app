@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal enum class Delivery { Waiting, Sent, Conflict }
+internal enum class Delivery { Waiting, Sent, Conflict, Live }
 
 @Entity(tableName = "pending_edits")
 internal data class PendingRow(
@@ -110,7 +110,7 @@ internal abstract class PendingDao {
         return when (first.delivery) {
             Delivery.Waiting -> first.copy(delivery = Delivery.Sent).also { update(it) }
             Delivery.Sent -> first
-            Delivery.Conflict -> null
+            Delivery.Conflict, Delivery.Live -> null
         }
     }
 

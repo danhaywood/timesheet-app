@@ -63,7 +63,8 @@ class AssociationStorageTest {
             old.close()
             // Version 16 is additive. Recreate the 15 layout with real populated rows.
             context.openOrCreateDatabase(name, 0, null).use { db ->
-                for (table in listOf("catalogue_identity", "catalogue_evidence", "catalogue_deletions"))
+                for (table in listOf("catalogue_attempt", "catalogue_resolution", "catalogue_correction",
+                    "catalogue_identity", "catalogue_evidence", "catalogue_deletions"))
                     db.execSQL("DROP TABLE $table")
                 db.version = 15
             }
