@@ -73,3 +73,18 @@ class DayLayout(entries: List<EntryBase>, origins: Map<String, String>) {
         lanes.forEach { (id, lane) -> positions[id] = Lane(lane, ends.size + 1) }
     }
 }
+
+// A new pair starts with zero overlap, even if another pair improves.
+internal fun checkClashes(entries: List<EntryBase>, edited: EntryBase?, from: Int, until: Int) {
+    for (other in entries) {
+        val start = other.start ?: continue
+        if (other.id == edited?.id) continue
+        val end = other.end!!
+        val before = edited?.start?.let { minOf(end, edited.end!!) - maxOf(start, it) } ?: 0
+        val overlap = Span(maxOf(start, from), minOf(end, until))
+        require(overlap.until - overlap.from <= maxOf(0, before)) {
+            "Draft ${Span(from, until)} increases overlap with ${other.project} ${Span(start, end)} " +
+                "(${other.id}) at $overlap. Reduce the overlap or choose another time."
+        }
+    }
+}

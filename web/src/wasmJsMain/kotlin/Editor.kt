@@ -13,6 +13,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -53,8 +59,17 @@ private suspend fun send(url: String, body: String): Pair<Int,ByteArray> =
         }
     }
 
-private fun ConnectedWeek.destinationLabel(row: EntryBase) =
-    "${projects.getValue(row.project).name} · ${row.start?.let(::wallTime) ?: hours(row.seconds) + " h"} · ${row.notes ?: row.id.take(8)}"
+private fun EntryBase.timing() = start?.let { "${wallTime(it)}–${wallTime(end!!)}" } ?: "${hours(seconds)} h"
+
+private fun ConnectedWeek.activityLabel(day: DayBase, ordinal: Int, row: EntryBase): String {
+    val spans = layouts.getValue(day.date).warnings(row.id)
+    return "${day.date}, activity ${ordinal + 1}, ${projects.getValue(row.project).name}, " +
+        "${row.timing()}, ${origins.getValue(row.id)}, ${row.status}" +
+        if (spans.isEmpty()) "" else ", overlap ${spans.joinToString()}"
+}
+
+private fun ConnectedWeek.destinationLabel(day: DayBase, row: EntryBase) =
+    "Activity ${day.entries.indexOf(row) + 1} · ${projects.getValue(row.project).name} · ${row.timing()} · ${row.notes.orEmpty()}"
 
 private fun DayBase.describe(week: ConnectedWeek) = entries.joinToString(" · ") {
     (week.projects[it.project]?.name ?: it.project) + " " +
@@ -67,6 +82,7 @@ fun Editor() {
     var selection by remember { mutableStateOf(Selection(initialMonday(initialDate(), today()), null)) }
     var week by remember { mutableStateOf<ConnectedWeek?>(null) }
     var problem by remember { mutableStateOf("") }
+    var restoreFocus by remember { mutableStateOf<Pair<String, String?>?>(null) }
     var draft by remember { mutableStateOf<Draft?>(null) }
     var pending by remember { mutableStateOf<DaySave?>(null) }
     var conflict by remember { mutableStateOf<DayBase?>(null) }
@@ -146,6 +162,7 @@ fun Editor() {
                 pending = null
                 when (result) {
                     is SaveResult.Accepted -> {
+                        restoreFocus = draft?.let { it.day.date to it.row?.id }
                         draft = null
                         load(selection)
                     }
@@ -197,7 +214,7 @@ fun Editor() {
                     }
                 }
             } else {
-                LiveGrid(view) { day, row ->
+                LiveGrid(view, restoreFocus, { restoreFocus = null }) { day, row ->
                     notice = ""
                     draft = Draft.open(view, day, row)
                 }
@@ -205,6 +222,7 @@ fun Editor() {
                     ActivityForm(view, current, busy, pending != null, conflict, notice,
                         change = { draft = it; notice = "" },
                         cancel = {
+                            restoreFocus = current.day.date to current.row?.id
                             draft = null
                             if (conflict != null || pending != null) load(selection)
                             conflict = null
@@ -248,12 +266,28 @@ private fun Choice(label: String, choices: Map<String,String>, select: (String) 
 
 private fun ProjectBase.colour() = Color(0xff000000L or colour.removePrefix("#").toLong(16))
 
+private val warning = Color(0xff923600)
+private fun elapsed(seconds: Long) = "${seconds / 60} min" +
+    if (seconds % 60 == 0L) "" else " ${seconds % 60} s"
+
 @Composable
-private fun LiveGrid(week: ConnectedWeek, edit: (DayBase, EntryBase?) -> Unit) {
+private fun LiveGrid(week: ConnectedWeek, restore: Pair<String, String?>?, restored: () -> Unit,
+                     edit: (DayBase, EntryBase?) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val width = maxOf(maxWidth, 1140.dp)
+        val lanes = week.layouts.values.maxOf { it.width }
+        val sidebar = 250.dp
+        val width = maxOf(maxWidth, sidebar + axisWidth + maxOf(122.dp, 52.dp * lanes) * 7)
+        val focus = remember { FocusRequester() }
+        val target = restore?.second?.takeIf { id -> week.entries.any { it.id == id } }
+        LaunchedEffect(week, restore) {
+            if (restore != null) {
+                withFrameNanos { }
+                if (restore.first in week.layouts) focus.requestFocus()
+                restored()
+            }
+        }
         Row(Modifier.horizontalScroll(rememberScrollState()).width(width).fillMaxHeight()) {
-            Column(Modifier.width(225.dp).fillMaxHeight().background(mist).verticalScroll(rememberScrollState())
+            Column(Modifier.width(sidebar).fillMaxHeight().background(mist).verticalScroll(rememberScrollState())
                 .padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(
                     onClick = { edit(week.days.find { it.date == today().toString() } ?: week.days.first(), null) },
@@ -276,14 +310,37 @@ private fun LiveGrid(week: ConnectedWeek, edit: (DayBase, EntryBase?) -> Unit) {
                 HorizontalDivider()
                 Text("Activities", fontWeight = FontWeight.Bold)
                 week.days.forEachIndexed { index, day ->
-                    day.entries.forEach { row ->
-                        val title = week.projects.getValue(row.project).name
-                        Column(Modifier.fillMaxWidth().clickable { edit(day, row) }.padding(vertical = 5.dp)) {
-                            Text("${weekdays[index]}  " + (row.start?.let { wallTime(it) + "–" + wallTime(row.end!!) }
-                                ?: "${hours(row.seconds)} h"), color = accent, fontSize = 13.sp)
-                            Text(title, fontSize = 14.sp)
-                            TicketLabels(week, row)
-                            if (row.status != "Ready") Text(row.status, color = Color(0xff984800), fontSize = 12.sp)
+                    val layout = week.layouts.getValue(day.date)
+                    if (layout.excess > 0) {
+                        Column(Modifier.fillMaxWidth().background(Color(0xffffedd5), RoundedCornerShape(8.dp))
+                            .padding(10.dp)) {
+                            Text("${weekdays[index]} · Provisional", fontWeight = FontWeight.Bold)
+                            Text("Booked ${elapsed(layout.booked)}", fontSize = 13.sp)
+                            Text("Distinct ${elapsed(layout.distinct)}", fontSize = 13.sp)
+                            Text("Excess ${elapsed(layout.excess)}", fontWeight = FontWeight.Bold, color = warning)
+                            Text("Resolve overlaps before finalising affected work.", fontSize = 13.sp)
+                        }
+                    }
+                    day.entries.forEachIndexed { ordinal, row ->
+                        key(row.id) {
+                            val title = week.projects.getValue(row.project).name
+                            val time = row.timing()
+                            val origin = week.origins.getValue(row.id)
+                            val clashes = layout.warnings(row.id)
+                            val label = week.activityLabel(day, ordinal, row)
+                            var focused by remember { mutableStateOf(false) }
+                            Column(Modifier.fillMaxWidth()
+                                .then(if (target == row.id) Modifier.focusRequester(focus) else Modifier)
+                                .onFocusChanged { focused = it.isFocused }
+                                .background(if (focused) Color(0xffdbeafe) else Color.Transparent)
+                                .semantics { contentDescription = label }
+                                .clickable { edit(day, row) }.padding(5.dp)) {
+                                Text("${weekdays[index]} · ${ordinal + 1}   $time", color = accent, fontSize = 13.sp)
+                                Text("$title · $origin", fontSize = 13.sp)
+                                if (clashes.isNotEmpty()) Text("Overlap ${clashes.joinToString()}", color = warning, fontSize = 13.sp)
+                                TicketLabels(week, row)
+                                if (row.status != "Ready") Text(row.status, color = warning, fontSize = 12.sp)
+                            }
                         }
                     }
                 }
@@ -295,7 +352,9 @@ private fun LiveGrid(week: ConnectedWeek, edit: (DayBase, EntryBase?) -> Unit) {
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("${weekdays[index]}  ${day.date.takeLast(2)}", fontWeight = FontWeight.Bold,
                                 color = if (day.date == today().toString()) accent else ink)
-                            TextButton({ edit(day, null) }, enabled = week.owner.active) { Text("Record") }
+                            TextButton({ edit(day, null) }, enabled = week.owner.active,
+                                modifier = if (target == null && restore?.first == day.date)
+                                    Modifier.focusRequester(focus) else Modifier) { Text("Record") }
                         }
                     }
                 }
@@ -308,20 +367,27 @@ private fun LiveGrid(week: ConnectedWeek, edit: (DayBase, EntryBase?) -> Unit) {
                         repeat(24) { Text(clock(it * 60), Modifier.height(hour), color = muted, fontSize = 12.sp) }
                     }
                     week.days.forEachIndexed { index, day ->
-                        Box(Modifier.weight(1f).height(hour * 24).background(if (index >= 5) mist else Color.White)) {
+                        BoxWithConstraints(Modifier.weight(1f).height(hour * 24).background(if (index >= 5) mist else Color.White)) {
                             VerticalDivider(color = rule)
                             Column { repeat(24) { Box(Modifier.height(hour)) { HorizontalDivider(color = rule) } } }
-                            day.entries.forEach { row ->
+                            day.entries.forEachIndexed { ordinal, row ->
                                 row.start?.let { start ->
                                     val project = week.projects.getValue(row.project)
                                     val color = project.colour()
-                                    Row(Modifier.offset(y = hour * (start / 3600f)).fillMaxWidth()
-                                        .height(hour * (row.seconds / 3600f)).padding(horizontal = 3.dp)
-                                        .background(color.copy(alpha = .17f), RoundedCornerShape(5.dp))
+                                    val layout = week.layouts.getValue(day.date)
+                                    val lane = layout.lane(row.id)
+                                    val laneWidth = maxWidth / lane.count
+                                    val height = hour * (row.seconds / 3600f)
+                                    val overlaps = layout.warnings(row.id).isNotEmpty()
+                                    Row(Modifier.offset(x = laneWidth * lane.index, y = hour * (start / 3600f))
+                                        .width(laneWidth).height(height).padding(horizontal = 2.dp).clipToBounds()
+                                        .background(if (height < 16.dp) color else color.copy(alpha = .17f), RoundedCornerShape(3.dp))
+                                        .semantics { contentDescription = week.activityLabel(day, ordinal, row) }
                                         .clickable { edit(day, row) }) {
-                                        Spacer(Modifier.width(4.dp).fillMaxHeight().background(color))
-                                        Column(Modifier.padding(horizontal = 5.dp)) {
-                                            Text(project.name, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.width(4.dp).fillMaxHeight().background(if (overlaps) warning else color))
+                                        if (height >= 16.dp) Column(Modifier.padding(horizontal = 3.dp)) {
+                                            Text((if (overlaps) "! " else "") + project.name, maxLines = 1, fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold)
                                             Text("${wallTime(start)}–${wallTime(row.end!!)}", fontSize = 11.sp)
                                             TicketLabels(week, row)
                                             Text(row.notes.orEmpty(), fontSize = 12.sp)
@@ -384,6 +450,11 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (row != null) {
+                    Text("${week.origins.getValue(row.id)} · ${row.id}", fontSize = 12.sp, color = muted)
+                    val clashes = week.layouts.getValue(draft.day.date).warnings(row.id)
+                    if (clashes.isNotEmpty()) Text("Saved overlap ${clashes.joinToString()}", color = warning)
+                }
                 if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error)
                 if (conflict != null) {
                     Text("Original day · " + draft.day.describe(week))
@@ -399,7 +470,7 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
                 else if (draft.transfer != null) {
                     val destination = draft.day.entries.first { it.id == draft.transfer.destination }
                     Text(draft.transfer.ticketNumber)
-                    Text("Move this ticket to " + week.destinationLabel(destination) + "?")
+                    Text("Move this ticket to " + week.destinationLabel(draft.day, destination) + "?")
                 }
                 else if (draft.deleting) Text("Remove this activity and its ticket links from " + project?.name + "?")
                 else if (draft.boundary) {
@@ -482,7 +553,7 @@ private fun ActivityForm(week: ConnectedWeek, draft: Draft, busy: Boolean, retry
                                     link !in other.ticketNumbers
                             }
                             if (eligible.isNotEmpty()) Choice("Move ${link} to…",
-                                eligible.associate { it.id to week.destinationLabel(it) }) {
+                                eligible.associate { it.id to week.destinationLabel(draft.day, it) }) {
                                 change(draft.copy(transfer = LinkTransfer(link, it)))
                             }
                         }

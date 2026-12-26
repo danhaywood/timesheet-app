@@ -166,4 +166,44 @@ class ConnectedWeekTest {
         assertEquals(owner, choices.select(owner))
         assertFails { Choices.decode("""{"errors":[{}],"data":{}}""".encodeToByteArray()) }
     }
+
+    @Test fun correctionsComparePairsAgainstTheSavedDay() {
+        val week = sample(900, null, emptyList(), 3600, 3600, 900)
+        val first = week.entries[0]
+        val second = week.entries[1].copy(start = 37800)
+        val third = week.entries[2].copy(start = 42300)
+        val day = week.days.single().copy(entries = listOf(first, second, third))
+        val draft = Draft.open(week, day, second)
+        assertEquals(second.id, draft.copy(notes = "Notes").command(week, op).activity)
+        assertEquals(EditKind.DELETE, draft.copy(deleting = true).command(week, op).kind)
+        draft.copy(from = "10:45", until = "11:45").command(week, op)
+        val problem = assertFailsWith<IllegalArgumentException> {
+            draft.copy(from = "11:00", until = "12:00").command(week, op)
+        }
+        assertContains(problem.message!!, "11:45–12:00")
+        assertContains(problem.message!!, third.id)
+        assertFails { draft.copy(from = "10:15").command(week, op) }
+        assertFails { Draft.open(week, day, null).copy(from = "10:00", until = "11:00").command(week, op) }
+        assertEquals(week.entries.sumOf { it.seconds }, week.projectTotal("p"))
+    }
+
+    @Test fun boundaryChecksBothSidesAndRequiresUniqueParticipants() {
+        val week = sample(900, null, emptyList(), 900, 1800, 900)
+        val (a, b, c) = week.entries
+        val day = week.days.single()
+        fun move(rows: List<EntryBase>, until: String) = Draft.open(week, day.copy(entries = rows), a)
+            .copy(boundary = true, until = until).command(week, op)
+        val command = move(listOf(a,b), "10:30")
+        assertEquals(b.id, command.right)
+        assertEquals(a.id, command.activity)
+        assertEquals(37800, command.boundary)
+        val draft = Draft.open(week, day, a).copy(boundary = true, until = "10:30")
+        assertNull(draft.refreshed(week, day.copy(entries = listOf(a, b.copy(id = "replacement")))))
+        assertNull(draft.refreshed(week, day.copy(entries = listOf(a, b, c.copy(start = b.start)))))
+        assertFails { move(listOf(a,b,c.copy(start = b.start)), "10:30") }
+        assertFails { move(listOf(a,b,c.copy(start = a.start)), "10:30") }
+        assertFails { move(listOf(a,b,c.copy(start = 36000, seconds = 2700)), "10:30") }
+        assertFails { move(listOf(a,b), "10:16") }
+        assertFails { move(listOf(a,b), "10:45") }
+    }
 }
