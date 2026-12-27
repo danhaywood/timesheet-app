@@ -10,6 +10,7 @@ import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import org.junit.*
+import org.junit.Assert.assertTrue
 
 class ClientDirectoryTest {
     @get:Rule val compose = createComposeRule()
@@ -60,6 +61,7 @@ class ClientDirectoryTest {
         start()
         compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Projects").performClick()
+        input("projectSearch", "TDA")
         tap("TDA1")
         compose.onNodeWithTag("projectTickets").assertDoesNotExist()
         dialog("Tickets · DSP").assertDoesNotExist()
@@ -143,6 +145,35 @@ class ClientDirectoryTest {
         tap("Back")
         input("directorySearch", "01")
         dialog("WI#01").assertExists()
+    }
+
+    @Test fun favouriteOrderInClientDetailsAndActivityPicker() {
+        start()
+        val timeline = screen.value
+        val day = timeline.day!!
+        val first = day.projects.single { it.code == "TDA1" }
+        val second = day.projects.single { it.code == "TDA2" }
+        compose.waitUntil(5000) { !timeline.favourites.busy }
+        compose.runOnIdle { timeline.favourites.toggle(second) }
+        compose.waitUntil(5000) { !timeline.favourites.busy }
+        compose.runOnIdle { timeline.openProjects() }
+        tap("Clients")
+        tap("DSP")
+        dialog("TDA1").performScrollTo()
+        assertTrue(dialog("TDA2").fetchSemanticsNode().boundsInRoot.top <
+            dialog("TDA1").fetchSemanticsNode().boundsInRoot.top)
+        compose.runOnIdle {
+            repeat(3) { timeline.backFromProjects() }
+            day.editor = AllocationDraft(Allocation(first,540,600),day.entries)
+        }
+        compose.onNodeWithTag("projectField").performScrollTo().performClick()
+        tagOrder("choose-TDA2","choose-" + day.activeProjects[1].code)
+    }
+
+    private fun tagOrder(first: String, second: String) {
+        val a = compose.onNodeWithTag(first).fetchSemanticsNode().boundsInRoot
+        val b = compose.onNodeWithTag(second).fetchSemanticsNode().boundsInRoot
+        assertTrue(a.top < b.top)
     }
 
     @Test fun clientProjectsFilterAndReturnToUnsavedClient() {

@@ -59,6 +59,73 @@ class ProjectManagerTest {
     private fun dialog(name: String) = compose.onNode(hasText(name) and hasAnyAncestor(isDialog()))
     private fun centre(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot.center
 
+    @get:Rule val folder = org.junit.rules.TemporaryFolder()
+
+    @Test fun failedStarPreservesOrderAndAllowsRetry() {
+        val directory = folder.root.resolve("private")
+        val timeline = WorkingTimeline(store, CoroutineScope(Dispatchers.Main.immediate),
+            favouriteStore = ProjectFavourites(directory.resolve("stars")))
+        compose.runOnUiThread { timeline.start() }
+        compose.setContent { TimesheetAppTheme { WorkingDay(Modifier,timeline) } }
+        compose.waitUntil(5000) { timeline.editable && !timeline.favourites.busy }
+        compose.runOnIdle { timeline.openProjects() }
+        tag("projectSearch").performTextReplacement("gam")
+        compose.onNodeWithContentDescription("Add GAMMA to favourites").performClick()
+        compose.waitUntil(5000) { timeline.favourites.failure != null }
+        dialog("Couldn’t save favourite for GAMMA").assertIsDisplayed()
+        assertEquals(Project.Admin,timeline.day!!.activeProjects.first())
+        assertTrue(directory.mkdir())
+        dialog("Retry").performClick()
+        compose.waitUntil(5000) { !timeline.favourites.busy }
+        compose.onNodeWithContentDescription("Remove GAMMA from favourites").assertIsOn()
+        dialog("Done").performClick()
+        assertEquals(Project.Gamma,timeline.day!!.activeProjects.first())
+        assertEquals(0,activityWrites)
+    }
+
+    @Test fun starSearchResultWithoutEditingAndKeepHistory() {
+        start(1.35f)
+        compose.runOnIdle {
+            val day = screen.day!!
+            assertEquals(listOf("ADMIN","ALPHA","BETA","DELTA","DOMESTIC","GAMMA"),day.activeProjects.map { it.code })
+            assertNull(day.save(Allocation(Project.Alpha,540,600)))
+        }
+        compose.waitUntil(5000) { screen.day!!.canUndo }
+        val day = screen.day!!
+        val writes = activityWrites
+        text("GAMMA").performScrollTo()
+        compose.onNodeWithContentDescription("More options").performClick()
+        text("Projects").performClick()
+        tag("projectSearch").performTextReplacement("gam")
+        val star = compose.onNodeWithContentDescription("Add GAMMA to favourites")
+        star.assertIsOff().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
+        compose.waitUntil(5000) { !screen.favourites.busy }
+        compose.onNodeWithContentDescription("Remove GAMMA from favourites").assertIsOn()
+        tag("projectCode").assertDoesNotExist()
+        dialog("Done").performClick()
+        text("GAMMA").assertIsDisplayed()
+        assertTrue(centre(text("GAMMA")).y < centre(text("ADMIN")).y)
+        compose.runOnIdle {
+            assertSame(day,screen.day)
+            assertEquals(Project.Gamma,day.activeProjects.first())
+            assertEquals(1,day.activeProjects.count { it == Project.Gamma })
+            assertEquals(writes,activityWrites)
+            assertTrue(day.canUndo)
+            assertTrue(attempts.isEmpty())
+        }
+        compose.onNodeWithContentDescription("Undo").performClick()
+        compose.waitUntil(5000) { screen.day!!.canRedo }
+        compose.onNodeWithContentDescription("Redo").performClick()
+        compose.waitUntil(5000) { screen.day!!.canUndo }
+        assertEquals(Project.Alpha,entries.single().project)
+        compose.onNodeWithContentDescription("More options").performClick()
+        text("Projects").performClick()
+        compose.onNodeWithContentDescription("Remove GAMMA from favourites").performClick()
+        compose.waitUntil(5000) { !screen.favourites.busy }
+        dialog("Done").performClick()
+        assertEquals(Project.Admin,day.activeProjects.first())
+    }
+
     @Test fun interruptedPaletteHoldDoesNotOpenEditor() {
         start()
         val start = centre(text("ALPHA"))
@@ -112,11 +179,11 @@ class ProjectManagerTest {
     }
 
     @Test fun onlyTheCompletedTapBeforeAPaletteScrollAssignsTime() {
-        projects = List(30) { Project.Alpha.copy(id = UUID.randomUUID(), code = "P$it", client = acme) }
+        projects = List(30) { Project.Alpha.copy(id = UUID.randomUUID(), code = "P${it.toString().padStart(2, '0')}", client = acme) }
         start()
         val target = Offset(centre(tag("timeGrid")).x, centre(text("07:00")).y + 25)
         compose.onRoot().performTouchInput { click(target) }
-        val tile = centre(text("P2"))
+        val tile = centre(text("P02"))
         compose.onRoot().performTouchInput {
             down(tile)
             moveBy(Offset(0f, 100f))
@@ -228,6 +295,8 @@ class ProjectManagerTest {
         assertEquals(attempts.first(), attempts.last())
         assertEquals("BRL", projects.last().name)
         assertEquals("BRL", projects.last().code)
+        assertEquals(listOf("ADMIN","ALPHA","BETA","BRL","DELTA","DOMESTIC","GAMMA"),
+            screen.day!!.activeProjects.map { it.code })
         assertEquals(Project.Admin.argb, projects.last().argb)
         assertEquals("North", projects.last().description)
     }
@@ -281,19 +350,20 @@ class ProjectManagerTest {
     @Test fun reachLastLongNameByTapAndDrag() {
         projects = (1..20).map { Project.Alpha.copy(id = UUID.randomUUID(), code = "LONG PROJECT NUMBER $it") }
         start(1.4f)
-        val last = text(projects.last().code)
+        val finalProject = projects.maxBy { it.code }
+        val last = text(finalProject.code)
         val grid = tag("timeGrid")
         last.performScrollTo().assertIsDisplayed()
         val target = Offset(centre(grid).x, centre(text("07:00")).y + 25)
         compose.onRoot().performTouchInput { click(target) }
         last.performTouchInput { click() }
         compose.waitUntil(3000) { entries.isNotEmpty() }
-        assertEquals(projects.last(), entries.single().project)
+        assertEquals(finalProject, entries.single().project)
         compose.onNodeWithContentDescription("Undo").performClick()
         last.performScrollTo().assertIsDisplayed()
         val start = centre(last)
         val end = Offset(centre(grid).x, centre(text("07:00")).y + 25)
         compose.onRoot().performTouchInput { down(start); moveTo(end); up() }
-        assertEquals(projects.last(), entries.single().project)
+        assertEquals(finalProject, entries.single().project)
     }
 }

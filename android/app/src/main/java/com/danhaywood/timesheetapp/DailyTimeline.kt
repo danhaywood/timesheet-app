@@ -41,8 +41,7 @@ internal val Project.color get() = Color(argb)
 
 @Composable
 internal fun WorkingDay(modifier: Modifier, screen: WorkingTimeline) {
-    val placeholder = remember { TimelineDay(emptyList(), emptyList()) }
-    DailyTimeline(modifier, screen.day ?: placeholder, screen)
+    DailyTimeline(modifier, screen.day ?: screen.loadingDay, screen)
     screen.manager?.let { ProjectsDialog(screen, it) }
     screen.report?.let { TotalsDialog(it, screen::closeTotals) }
 }
@@ -59,7 +58,7 @@ internal fun DailyTimeline(
             val unit = maxOf(20.dp.toPx(), 18.sp.toPx() + 2.dp.toPx())
             val inset = 14.sp.roundToPx()
             val previous = screen?.viewport
-            TimelineZoom(unit, inset).also { next ->
+            TimelineZoom(unit, inset, screen?.zoomPreferences).also { next ->
                 if (previous != null) next.change(previous.factor, 0f,
                     previous.axis.anchor(previous.scroll.value, 0f), 0)
                 screen?.viewport = next
@@ -83,6 +82,12 @@ internal fun DailyTimeline(
     }
     LaunchedEffect(screen?.manager) {
         if (screen?.manager != null) gestures.dismiss()
+    }
+    LaunchedEffect(screen?.manager, screen?.favourites?.revealTop) {
+        if (screen != null && screen.manager == null && screen.favourites.revealTop) {
+            paletteScroll.scrollTo(0)
+            screen.favourites.revealTop = false
+        }
     }
     BackHandler(gestures.selected != null || gestures.range != null) { gestures.dismiss() }
     LaunchedEffect(scroll.isScrollInProgress) {
@@ -221,7 +226,8 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
                 ZoomControls(Modifier.fillMaxWidth())
                 EditBar(gestures)
             }
-            preview?.server != true && !screen.editable -> StorageBar(screen)
+            preview?.server != true && !screen.editable && screen.status != StorageStatus.Loading ->
+                StorageBar(screen)
             preview?.server != true && !idle -> EditBar(gestures)
             else -> BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val wrap = maxWidth < 352.dp || LocalDensity.current.fontScale > 1.25f
@@ -324,13 +330,14 @@ private fun Palette(gestures: TimelineGestures) {
         ) {
             Text("PROJECTS", Modifier.padding(horizontal = 10.dp), color = colors.onSurfaceVariant,
                 letterSpacing = 1.sp, style = MaterialTheme.typography.labelSmall)
-            gestures.day.activeProjects.forEach { PaletteItem(it, gestures) }
+            gestures.day.activeProjects.forEach { project -> key(project.id) { PaletteItem(project, gestures) } }
         }
     }
 }
 
 @Composable
 private fun PaletteItem(project: Project, gestures: TimelineGestures) {
+    val favourite = gestures.day.isFavourite(project)
     val fill = project.color.copy(alpha = 1f)
     val ink = fill.paletteInk()
     val shape = RoundedCornerShape(7.dp)
@@ -340,6 +347,7 @@ private fun PaletteItem(project: Project, gestures: TimelineGestures) {
             .then(if (gestures.pressedProject == project) Modifier.border(3.dp, ink, shape) else Modifier)
             .onGloballyPositioned { gestures.projects[project] = it.boundsInRoot() }
             .semantics(mergeDescendants = true) {
+                if (favourite) stateDescription = "Favourite"
                 if (gestures.canManage) {
                     onLongClick("Edit ${gestures.day.label(project)}") { gestures.editProject(project) }
                 }
@@ -349,8 +357,11 @@ private fun PaletteItem(project: Project, gestures: TimelineGestures) {
             }.padding(horizontal = 4.dp, vertical = 4.dp),
         contentAlignment = Alignment.CenterStart
     ) {
-        Text(gestures.day.label(project), color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (favourite) Text("★", Modifier.clearAndSetSemantics {}.padding(end = 3.dp), color = ink)
+            Text(gestures.day.label(project), color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

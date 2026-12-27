@@ -19,8 +19,11 @@ internal class WorkingTimeline(
     private val store: DayStore,
     private val scope: CoroutineScope,
     val connection: BackendConnection? = null,
+    favouriteStore: ProjectFavourites = ProjectFavourites(),
+    val zoomPreferences: android.content.SharedPreferences? = null,
     private val clock: () -> Clock = { Clock.systemDefaultZone() }
 ) {
+    val favourites = FavouriteState(scope, favouriteStore)
     internal var gestureOwner: TimelineGestures? = null
     internal fun syncSafe(): Boolean {
         if (opening || !editable || !canNavigate || day?.editor != null) return false
@@ -33,6 +36,8 @@ internal class WorkingTimeline(
     var today by mutableStateOf(LocalDate.now(clock()))
         private set
     var date by mutableStateOf(today)
+        private set
+    var loadingDay = TimelineDay(emptyList(), emptyList(), favourites = favourites)
         private set
     var day by mutableStateOf<TimelineDay?>(null)
         private set
@@ -93,6 +98,7 @@ internal class WorkingTimeline(
         if (!canNavigate || date == target) return
         date = target
         connection?.preview?.takeIf { it.server }?.show(target)
+        day?.let { loadingDay = TimelineDay(emptyList(), it.projects, ::submit, favourites = favourites) }
         day = null
         status = StorageStatus.Loading
         observe()
@@ -190,7 +196,7 @@ internal class WorkingTimeline(
 
     fun backFromProjects() {
         val editor = manager ?: return
-        if (editor.saving) return
+        if (editor.saving || favourites.saving) return
         editor.error = null
         when {
             editor.tickets != null -> if (!checkNotNull(editor.tickets).back()) editor.tickets = null
@@ -352,7 +358,7 @@ internal class WorkingTimeline(
         }
         editorConflict = day?.editor != null
         status = if (day == null) StorageStatus.Ready else StorageStatus.Refreshed
-        day = TimelineDay(result.entries, result.projects, ::submit, result.book, result.context)
+        day = TimelineDay(result.entries, result.projects, ::submit, result.book, result.context, favourites)
     }
 
     private fun submit(source: TimelineDay, next: List<Allocation>, kind: EditKind, changes: List<Ticket>): Boolean {

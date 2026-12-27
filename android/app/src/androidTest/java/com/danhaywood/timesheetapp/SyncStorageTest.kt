@@ -20,6 +20,40 @@ class SyncStorageTest {
         } finally { db.close(); context.deleteDatabase(name) }
     }
 
+    @Test fun favouritesFollowIdentityThroughCatalogueChanges() = exercise { db, project ->
+        val store = RoomDayStore(db)
+        val stars = ProjectFavourites()
+        val ids = stars.set(project.id,true)
+        suspend fun active() = store.observe(setupMonday).first().projects.filter { it.active }.displayOrder(ids)
+        suspend fun refresh(revision: Int, enabled: Boolean) {
+            val data = catalogueFixture { catalogue ->
+                catalogue.getJSONArray("projects").getJSONObject(0)
+                    .put("active",enabled).put("revision",revision).put("palettePosition",95)
+            }
+            val report = SyncReport()
+            assertNull(db.reconcilePass(downloadFixture(data),report,emptyMap(),true))
+            assertTrue(report.held.toString(),report.held.isEmpty())
+        }
+        refresh(2,false)
+        assertFalse(active().any { it.id == project.id })
+        refresh(3,true)
+        assertEquals(project.id,active().first().id)
+        assertEquals(95,db.projects().projects().single { it.id == project.id.toString() }.position)
+        val replaced = catalogueFixture { catalogue ->
+            val old = catalogue.getJSONArray("projects").getJSONObject(0)
+            catalogue.getJSONArray("deletions").put(JSONObject().put("kind","PROJECT")
+                .put("key",old.getString("projectCode")).put("generation",old.getString("generation"))
+                .put("clientCode",old.getString("clientCode")))
+            old.put("projectCode","Z-REPLACEMENT").put("generation",UUID.randomUUID().toString())
+        }
+        assertNull(db.reconcilePass(downloadFixture(replaced),SyncReport(),emptyMap(),true))
+        val after = active()
+        assertFalse(after.any { it.id == project.id })
+        assertFalse(after.single { it.code == "Z-REPLACEMENT" }.id in ids)
+        assertEquals(after.sortedBy { it.code },after)
+        assertTrue(db.pending().all().isEmpty())
+    }
+
     @Test fun preserveCorrectionAndIndependentColour() = exercise { db, project ->
         val store = RoomDayStore(db)
         val edited = project.copy(description = "Phone", argb = 0xff123456.toInt())

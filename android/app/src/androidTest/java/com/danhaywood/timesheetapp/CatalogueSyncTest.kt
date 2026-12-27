@@ -2,7 +2,9 @@ package com.danhaywood.timesheetapp
 
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.UUID
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -96,6 +98,45 @@ class CatalogueSyncTest {
         assertTrue(retry.report.activities!!.status.contains("Read only"))
         assertEquals(1,db.pending().all().size)
         assertEquals(1,writes.size)
+    }
+
+    @Test fun favouriteDoesNotRescheduleOrChangePendingPayload() = exercise {
+        val queue = db.pending().all()
+        val state = db.syncState()
+        val projects = db.projects().projects()
+        val project = projects.single { it.code == "TDA1" }
+        withTimeout(5000) {
+            val screen = WorkingTimeline(RoomDayStore(db),this)
+            screen.start()
+            try {
+                // This Room test has no Compose frame clock to publish snapshot notifications.
+                while (!screen.editable || screen.favourites.busy) delay(10)
+                val day = screen.day!!
+                screen.openProjects()
+                screen.favourites.toggle(day.projects.single { it.code == "TDA1" })
+                screen.backFromProjects()
+                assertNotNull(screen.manager)
+                while (screen.favourites.busy) delay(10)
+                screen.backFromProjects()
+                assertNull(screen.manager)
+                assertEquals(project.id,day.activeProjects.first().id.toString())
+                assertTrue(day.isFavourite(day.activeProjects.first()))
+            } finally {
+                screen.stop()
+            }
+        }
+        assertEquals(projects,db.projects().projects())
+        assertEquals(queue,db.pending().all())
+        assertEquals(state,db.syncState())
+        assertEquals(setOf("project/TDA1"),pass().report.uploads)
+        assertTrue(pass().report.changed.isEmpty())
+        assertEquals(1,writes.size)
+        val command = JSONObject(JSONObject(writes.single()).getJSONObject("variables").getString("input"))
+        val values = command.getJSONObject("values")
+        assertEquals(project.position,values.getInt("palettePosition"))
+        assertEquals(setOf("name","colour","description","active","aliases","palettePosition"),
+            values.keys().asSequence().toSet())
+        assertTrue(db.pending().all().isEmpty())
     }
 
     @Test fun rejectedInputIsNotRepeated() = exercise {

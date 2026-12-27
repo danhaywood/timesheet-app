@@ -15,6 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -36,14 +39,15 @@ internal fun ProjectsDialog(screen: WorkingTimeline, manager: ProjectManager) {
                     return@Column
                 }
                 val draft = manager.draft
+                val savingStar = draft == null && screen.favourites.saving
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(enabled = !manager.saving, onClick = screen::backFromProjects) {
+                    TextButton(enabled = !manager.saving && !savingStar, onClick = screen::backFromProjects) {
                         Text(if (draft == null) "Done" else "Cancel")
                     }
                     Spacer(Modifier.weight(1f))
                     if (draft == null) {
-                        TextButton(onClick = manager::openClients) { Text("Clients") }
-                        Button(enabled = screen.editable, onClick = { manager.edit(null) }) { Text("Add project") }
+                        TextButton(enabled = !savingStar, onClick = manager::openClients) { Text("Clients") }
+                        Button(enabled = screen.editable && !savingStar, onClick = { manager.edit(null) }) { Text("Add project") }
                     } else {
                         Button(enabled = !manager.saving && screen.editable, onClick = screen::saveProject) {
                             Text(if (manager.saving && screen.editable) "Saving…" else "Save")
@@ -52,7 +56,7 @@ internal fun ProjectsDialog(screen: WorkingTimeline, manager: ProjectManager) {
                 }
                 if (!screen.editable) StorageBar(screen)
                 CatalogueWarning(manager.error, CatalogueField.Form)
-                if (draft == null) ProjectList(screen.day?.projects.orEmpty(), manager)
+                if (draft == null) ProjectList(screen.day?.projects.orEmpty(), manager, screen.favourites)
                 else ProjectForm(draft, manager)
             }
         }
@@ -60,7 +64,13 @@ internal fun ProjectsDialog(screen: WorkingTimeline, manager: ProjectManager) {
 }
 
 @Composable
-private fun ProjectList(projects: List<Project>, manager: ProjectManager) {
+private fun ProjectList(projects: List<Project>, manager: ProjectManager, favourites: FavouriteState) {
+    favourites.failure?.let { error ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(error, Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { favourites.retry() }, enabled = !favourites.busy) { Text("Retry") }
+        }
+    }
     Text("Projects", style = MaterialTheme.typography.headlineMedium)
     OutlinedTextField(
         value = manager.query, onValueChange = { manager.query = it },
@@ -78,7 +88,7 @@ private fun ProjectList(projects: List<Project>, manager: ProjectManager) {
     LazyColumn(Modifier.fillMaxWidth()) {
         if (matches.isEmpty()) item { Text("No matching projects") }
         for (active in listOf(true, false)) {
-            val group = matches.filter { it.active == active }
+            val group = matches.filter { it.active == active }.displayOrder(favourites.ids)
             if (group.isEmpty()) continue
             item {
                 Text(if (active) "Active" else "Inactive", Modifier.padding(vertical = 10.dp),
@@ -94,8 +104,22 @@ private fun ProjectList(projects: List<Project>, manager: ProjectManager) {
                             project.description?.let { Text(it, maxLines = 2) }
                         }
                     },
-                    trailingContent = { Text(if (active) "Edit" else "Inactive") },
-                    modifier = Modifier.clickable(onClickLabel = "Edit project") { manager.edit(project) }
+                    trailingContent = {
+                        val starred = project.id in favourites.ids
+                        IconToggleButton(
+                            checked = starred,
+                            enabled = !favourites.busy && favourites.failure == null,
+                            onCheckedChange = { favourites.toggle(project) },
+                            modifier = Modifier.size(48.dp).semantics {
+                                contentDescription = if (starred) "Remove ${project.code} from favourites"
+                                    else "Add ${project.code} to favourites"
+                            }
+                        ) {
+                            Text(if (starred) "★" else "☆", Modifier.clearAndSetSemantics {},
+                                style = MaterialTheme.typography.headlineSmall)
+                        }
+                    },
+                    modifier = Modifier.clickable(enabled = !favourites.saving, onClickLabel = "Edit project") { manager.edit(project) }
                 )
                 HorizontalDivider()
             }

@@ -13,6 +13,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import androidx.compose.ui.unit.dp
 
@@ -150,7 +154,7 @@ internal class TimelineGestures(
         message = candidate?.let(day::problem)
     }
 
-    fun release() {
+    fun release(resizing: Boolean = false) {
         handover?.let {
             val error = day.save(it)
             dismiss()
@@ -160,7 +164,9 @@ internal class TimelineGestures(
         val candidate = preview ?: return
         preview = null
         message = day.save(candidate)
-        if (message == null) selected = candidate
+        if (message == null) {
+            if (resizing) dismiss() else selected = candidate
+        }
     }
 }
 
@@ -169,10 +175,14 @@ private suspend fun AwaitPointerEventScope.nextChange(id: PointerId): PointerInp
     return event.changes.singleOrNull()?.takeIf { it.id == id && !it.isConsumed }
 }
 
-internal class TimelineZoom(private val minimumPx: Float, private val insetPx: Int) {
-    var factor by mutableStateOf(1f)
+internal class TimelineZoom(
+    private val minimumPx: Float,
+    private val insetPx: Int,
+    private val preferences: android.content.SharedPreferences? = null
+) {
+    var factor by mutableStateOf(preferences?.getFloat("zoom", 1f)?.takeIf { it in Zoom.range } ?: 1f)
         private set
-    var axis by mutableStateOf(TimeAxis(minimumPx * 2, insetPx))
+    var axis by mutableStateOf(TimeAxis(minimumPx * 2 * factor, insetPx))
         private set
     var scroll by mutableStateOf(ScrollState(axis.initialScroll))
         private set
@@ -199,7 +209,9 @@ internal class TimelineZoom(private val minimumPx: Float, private val insetPx: I
         anchor: TimeAnchor = axis.anchor(scroll.value, focus),
         viewport: Int = scroll.viewportSize
     ) {
-        factor = Zoom.limit(value)
+        val next = Zoom.limit(value)
+        if (factor != next) preferences?.edit()?.putFloat("zoom", next)?.apply()
+        factor = next
         axis = TimeAxis(minimumPx * 2 * factor, insetPx)
         scroll = ScrollState(anchor.scrollOn(axis, focus, viewport))
     }
@@ -289,6 +301,7 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
         }
     }
     .pointerInput(gestures, zoom.scroll) {
+        val scope = CoroutineScope(currentCoroutineContext())
         var pendingTap: PaletteTap? = null
         awaitEachGesture {
             // Reuse the next down for normal gesture handling if it isn't a second tap.
@@ -410,35 +423,68 @@ internal fun Modifier.timelineGestures(gestures: TimelineGestures, zoom: Timelin
 
             val newEntry = project?.let { Allocation(it, 0, 0) }
             var dragging = project != null
+            val initialScroll = scroll.value
+            val edge = 40.dp.toPx()
+            val speed = 300.dp.toPx()
+            var point = start
+            var velocity = 0f
+            var scrolling: kotlinx.coroutines.Job? = null
+
+            fun updatePreview() {
+                val dy = point.y - start.y + (scroll.value - initialScroll)
+                if (shared != null) {
+                    val move = shared.copy(at = axis.snap(shared.at, dy))
+                    gestures.handover = move.takeIf { point in lane }
+                    gestures.message = gestures.handover?.let(gestures.day::problem)
+                } else {
+                    gestures.show(when {
+                        point !in lane -> null
+                        newEntry != null -> axis.slotAt(point.y - lane.top, scroll.value)?.let {
+                            newEntry.copy(start = it, end = it + GridHours.interval)
+                        }
+                        else -> entry?.drag(handle ?: DragPart.Move, axis, dy)
+                    })
+                }
+            }
+
             try {
                 while (true) {
                     change.consume()
-                    val delta = change.position - down.position
-                    if (delta.getDistance() > slop) dragging = true
+                    if ((change.position - down.position).getDistance() > slop) dragging = true
                     if (dragging) {
-                        val point = gestures.origin + change.position
-                        if (shared != null) {
-                            val move = shared.copy(at = axis.snap(shared.at, delta.y))
-                            gestures.handover = move.takeIf { point in lane }
-                            gestures.message = gestures.handover?.let(gestures.day::problem)
-                        } else {
-                            val candidate = when {
-                                point !in lane -> null
-                                newEntry != null -> axis.slotAt(point.y - lane.top, scroll.value)?.let {
-                                    newEntry.copy(start = it, end = it + GridHours.interval)
+                        point = gestures.origin + change.position
+                        updatePreview()
+                        velocity = when {
+                            newEntry != null || point !in lane -> 0f
+                            point.y < lane.top + edge -> -speed * (1 - (point.y - lane.top) / edge)
+                            point.y > lane.bottom - edge -> speed * (1 - (lane.bottom - point.y) / edge)
+                            else -> 0f
+                        }
+                        if (velocity == 0f) {
+                            scrolling?.cancel()
+                            scrolling = null
+                        } else if (scrolling?.isActive != true && change.pressed) {
+                            // The pointer owns scrolling during this drag, even between motion events.
+                            scrolling = scope.launch {
+                                var last = withFrameNanos { it }
+                                while (true) {
+                                    val now = withFrameNanos { it }
+                                    val seconds = (now - last).coerceAtMost(50_000_000L) / 1e9f
+                                    last = now
+                                    if (scroll.dispatchRawDelta(velocity * seconds) == 0f) break
+                                    updatePreview()
                                 }
-                                else -> entry?.drag(handle ?: DragPart.Move, axis, delta.y)
                             }
-                            gestures.show(candidate)
                         }
                     }
                     if (!change.pressed) {
-                        gestures.release()
+                        gestures.release(resizing = handle != null)
                         break
                     }
                     change = nextChange(down.id) ?: break
                 }
             } finally {
+                scrolling?.cancel()
                 gestures.moving = false
                 gestures.preview = null
                 gestures.handover = null
