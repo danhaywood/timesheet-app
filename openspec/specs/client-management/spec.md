@@ -61,7 +61,7 @@ Saving this choice SHALL affect all months without changing project totals.
 
 ### Requirement: Browse and create projects for a saved client
 
-Client details SHALL list only the saved client’s active projects by code in palette order and offer Add project even when none are active.
+Client details SHALL list only the saved client’s active projects by code in the working palette’s favourites-first alphabetical order and offer Add project even when none are active.
 A new client SHALL be saved before project or ticket actions become available.
 Project creation from client details SHALL preselect the saved client, retain permanent ownership and return to the same client on save or cancellation.
 Nested actions SHALL preserve unsaved parent fields and independently committed work.
@@ -78,3 +78,7 @@ Nested actions SHALL preserve unsaved parent fields and independently committed 
 #### Scenario: Cancel a nested draft
 - **WHEN** the user edits a client, starts a project, rotates the device and backs out of project creation
 - **THEN** the client page retains its draft and no new project or pending operation appears
+
+#### Scenario: Inspect favourite projects for one client
+- **WHEN** TDA2 and CAUSEWAY are starred and Dan opens DSP with active TDA1 and TDA2
+- **THEN** DSP lists TDA2 followed by TDA1 and excludes HAL’s CAUSEWAY

@@ -31,8 +31,8 @@ Scrolling, dragging and interrupted presses SHALL retain their existing behaviou
 
 #### Scenario: Create a project
 - **WHEN** the user saves borealis for HAL with colour #4772E8 and description “North, Aurora”
-- **THEN** BOREALIS appears once at the end of the active list and reopens with the exact description and colour
-- **AND** existing projects retain their order and no alias fields appear
+- **THEN** BOREALIS appears once in alphabetical position among active non-favourites and reopens with the exact description and colour
+- **AND** existing projects retain their relative order and stored positions and no alias fields appear
 
 #### Scenario: Cancel a correction
 - **WHEN** the user changes a description and colour and cancels the project
@@ -43,7 +43,7 @@ Scrolling, dragging and interrupted presses SHALL retain their existing behaviou
 - **THEN** the project reopens with an empty description and existing activity notes are unchanged
 
 ### Requirement: Retire and restore a project
-The user SHALL be able to deactivate and reactivate any project while retaining its identity, aliases and palette position.
+The user SHALL be able to deactivate and reactivate any project while retaining its identity, aliases, stored catalogue position and local favourite state.
 The manager SHALL remain reachable when there are no active projects.
 
 #### Scenario: Restore the last project
@@ -53,7 +53,8 @@ The manager SHALL remain reachable when there are no active projects.
 
 #### Scenario: Restore the original order
 - **WHEN** the user deactivates Beta, creates Borealis and reactivates Beta
-- **THEN** Beta returns between Alpha and Gamma and Borealis stays last
+- **THEN** the stored catalogue still orders Alpha, Beta, Gamma and Borealis in that sequence
+- **AND** with no favourites the working palette shows Alpha, Beta, Borealis and Gamma
 
 ### Requirement: Select one client for every project save
 
@@ -137,3 +138,32 @@ The manager SHALL show each match once with its status, require explicit selecti
 #### Scenario: Search after upgrading
 - **WHEN** TDA1 has the legacy name Mercury and Mercury occurs nowhere in its code or description
 - **THEN** searching Mercury omits TDA1 and searching TDA1 shows it once by code
+
+### Requirement: Manage Android favourites offline
+
+Projects SHALL offer an independent star toggle on each saved project row with a target of at least 48 dp, a visible on/off distinction independent of colour and accessible state and action labels identifying the code.
+Android SHALL keep active results in working palette order and inactive results alphabetically by code within their own section, including during search and filtering.
+Each toggle SHALL persist immediately on this installation, independently of project editing.
+A new installation SHALL start without favourites.
+Changing favourites SHALL preserve stored project data, selection, date, grid zoom and visible time, bookings and activity Undo and Redo.
+It SHALL leave pending edits, operation identifiers and automatic delivery deadlines unchanged.
+
+#### Scenario: Star a search result offline
+- **WHEN** Dan searches for TDA2 in airplane mode, stars the matching row and closes Projects
+- **THEN** the palette shows the favourite at the top without opening an editor or requiring Save
+- **AND** the favourite survives rotation, day changes and an offline cold start
+- **AND** no sync work is added or rescheduled
+
+#### Scenario: Unstar a project
+- **WHEN** Dan removes the star from TDA2 while TDA1 remains a favourite
+- **THEN** TDA2 returns to its alphabetical position among the remaining ordinary projects
+- **AND** tapping the row outside the star still opens the editor
+
+#### Scenario: Fail to persist a preference
+- **WHEN** a star change cannot be saved
+- **THEN** the previous order and star state remain visible with a recoverable error and a way to retry
+- **AND** project editing and local bookings stay available
+
+#### Scenario: Clear installation data
+- **WHEN** a new Android installation bootstraps from the same catalogue as a phone with favourites
+- **THEN** the new installation starts with alphabetical order and no stars
