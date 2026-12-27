@@ -84,7 +84,7 @@ Each allocation SHALL show its matching colour and a readable project label wher
 - **AND** tapping to assign, dragging to create and double-tapping to edit still act on the displayed project
 
 ### Requirement: Compare timeline scales
-The user SHALL be able to zoom the vertical grid continuously from 25% to 150% by pinching, with a fresh session at 100%.
+The user SHALL be able to zoom the vertical grid continuously from 25% to 150% by pinching, with a default of 100%.
 The screen SHALL provide a continuous slider between labelled zoom out and zoom in buttons, a visible current percentage and an accessible reset action.
 Zoom SHALL scale quarter-hour heights proportionally while keeping the header, palette and text sizes fixed.
 Zoom SHALL preserve the anchor time within one pixel unless scrolling must stop at a day boundary.
@@ -127,6 +127,11 @@ Zoom SHALL preserve the anchor time within one pixel unless scrolling must stop 
 - **WHEN** the grid at 25% is shorter than the viewport
 - **THEN** scrolling stays at zero and 05:00 and 24:00 are visible
 - **AND** touching below 24:00 creates no selection or allocation
+
+#### Scenario: Restore scale after restart
+- **WHEN** the user sets working zoom to 125% and restarts the app
+- **THEN** Local and Server use 125% and a fresh sample starts at 100%
+- **AND** resetting the working zoom restores 100% on subsequent launches
 
 ### Requirement: Distinguish core hours
 The timeline SHALL lightly shade 05:00–06:00 and 19:00–24:00 at every zoom level while keeping all 76 quarter-hours equally editable.
@@ -181,6 +186,10 @@ The user SHALL be able to expose distinct start and end handles by holding and r
 #### Scenario: Extend a short allocation to meet a neighbour
 - **WHEN** Alpha occupies 12:15–12:30, Domestic starts at 12:45 and the user drags Alpha's lower handle to 12:45
 - **THEN** Alpha occupies 12:15–12:45 and Domestic is unchanged
+
+#### Scenario: Finish resizing
+- **WHEN** the user releases a handle after a valid resize
+- **THEN** the new interval is saved and the handles disappear without another tap
 
 ### Requirement: Preview and validate time edits
 Drag creation, moves, independent resizes and shared boundary changes SHALL preview the candidate times before release and commit only valid placements on release.
@@ -403,6 +412,11 @@ The debug sample SHALL remain fixed to its sample date.
 - **WHEN** the user selects 25%, edits a day and taps Next after saving
 - **THEN** the next day opens at 25% with empty Undo history
 - **AND** returning to the original day shows its saved edit with Undo disabled
+
+#### Scenario: Page without flashing the palette
+- **WHEN** the user pages from Sunday 27 December 2026 to Monday 28 December in compact Local view
+- **THEN** the chooser changes from Sun 27 to Mon 28 with the full date accessible
+- **AND** the palette remains visible in position while the next day loads without showing yesterday’s bookings
 
 ### Requirement: Preserve work through project changes
 All dates SHALL display each allocation’s project code and current colour, including inactive projects.
@@ -677,3 +691,16 @@ The app SHALL open the chosen editable UUID in the existing editor and preserve 
 - **THEN** the chooser gives each a distinguishable label with full times, project code and origin
 - **AND** TalkBack can select the secondary activity without starting a drag or opening the main activity
 - **AND** dismissing the chooser changes neither work nor history
+
+### Requirement: Scroll during time edits
+The timeline SHALL scroll toward the upper or lower grid edge while the user holds an active move, resize or shared boundary drag just inside that edge.
+The preview SHALL track actual scroll distance and preserve existing snapping and validation.
+
+#### Scenario: Extend beyond the viewport
+- **WHEN** the user holds the end handle near the bottom edge while dragging
+- **THEN** later times appear continuously until the day ends or the finger leaves the edge
+- **AND** release stops scrolling and commits only a valid preview as one edit
+
+#### Scenario: Move earlier and cancel
+- **WHEN** the user drags a booking near the top edge then cancels
+- **THEN** earlier times appear up to the start of the grid and cancellation stops scrolling without saving
