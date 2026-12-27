@@ -39,7 +39,7 @@ internal fun DateControls(screen: WorkingTimeline, enabled: Boolean, modifier: M
             onClick = { picking = true }, enabled = enabled,
             modifier = Modifier.weight(1f).height(48.dp).semantics { contentDescription = fullDate }, contentPadding = PaddingValues(0.dp)
         ) {
-            Text(if (compact) date.format(DateTimeFormatter.ofPattern("d MMM", Locale.UK)) else fullDate,
+            Text(if (compact) date.format(DateTimeFormatter.ofPattern("EEE d", Locale.UK)) else fullDate,
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
         HeaderIcon(R.drawable.ic_next, "Next day", enabled) { screen.select(date.plusDays(1)) }

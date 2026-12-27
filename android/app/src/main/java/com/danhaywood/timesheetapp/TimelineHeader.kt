@@ -167,6 +167,7 @@ internal fun TimelineStatus(screen: WorkingTimeline, modifier: Modifier) {
             else "${week.week.owner.name} · Fetched " + week.fetched.format(DateTimeFormatter.ofPattern("d MMM yyyy HH:mm"))
     } else {
         title = when {
+            screen.status == StorageStatus.Loading -> "Loading…"
             screen.day?.deleted == true -> "Deleted"
             screen.status == StorageStatus.Refreshed && screen.editorConflict -> "Edit not saved"
             screen.status == StorageStatus.Refreshed -> "Reloaded"
@@ -185,6 +186,7 @@ internal fun TimelineStatus(screen: WorkingTimeline, modifier: Modifier) {
             .format(java.util.Date(checkNotNull(state?.completeAt)))
         else if (count == null) "" else "$count pending"
         detail = when {
+            screen.status == StorageStatus.Loading -> "Loading day…"
             screen.day?.deleted == true -> "Deleted · Undo to restore"
             screen.status == StorageStatus.Refreshed && screen.editorConflict -> "Day changed · Edit not saved. Reopen to review."
             screen.status == StorageStatus.Refreshed -> "Day changed · Reloaded from this device"

@@ -75,7 +75,9 @@ internal class TimelineViewModel(
 
     private fun open(connection: BackendConnection) {
         connection.runtime = runtime
-        screen = WorkingTimeline(RoomDayStore(database), viewModelScope, connection, favouriteStore).also { runtime?.attach(it) }
+        val preferences = getApplication<Application>().getSharedPreferences("timeline", 0)
+        screen = WorkingTimeline(RoomDayStore(database), viewModelScope, connection, favouriteStore,
+            zoomPreferences = preferences).also { runtime?.attach(it) }
         setup = null
     }
 

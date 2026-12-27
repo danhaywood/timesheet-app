@@ -1,5 +1,7 @@
 package com.danhaywood.timesheetapp
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
@@ -15,6 +17,55 @@ import org.junit.Test
 
 class WorkingTimelineUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun workingScaleSurvivesNewViewportAndResetWithoutChangingSample() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("zoom-test", 0)
+        prefs.edit().clear().apply()
+        fun launch() = TimelineZoom(20f, 10, prefs)
+        launch().slide(1.25f)
+        val restored = launch()
+        assertEquals(1.25f, restored.factor)
+        assertEquals(50f, restored.axis.slotPx)
+        assertEquals(restored.axis.initialScroll, restored.scroll.value)
+        assertEquals(1f, TimelineZoom(20f, 10).factor)
+        restored.change(1f)
+        assertEquals(1f, launch().factor)
+    }
+
+    @Test fun pagingKeepsPaletteWhileWaitingForNextDay() = checkPaging(Modifier)
+
+    @Test fun pagingKeepsPaletteWithWrappedHeader() = checkPaging(Modifier.width(340.dp))
+
+    private fun checkPaging(modifier: Modifier) {
+        val loaded = CompletableDeferred<Unit>()
+        val sunday = LocalDate.of(2026, 12, 27)
+        val store = object : DayStore {
+            override fun observe(date: LocalDate) = flow {
+                if (date != sunday) loaded.await()
+                emit(DaySnapshot(date, Project.entries, emptyList()))
+            }
+            override suspend fun save(before: DaySnapshot, next: List<Allocation>) = error("Unexpected edit")
+        }
+        val screen = WorkingTimeline(store, CoroutineScope(Dispatchers.Main.immediate)) {
+            java.time.Clock.fixed(java.time.Instant.parse("2026-12-27T12:00:00Z"), java.time.ZoneOffset.UTC)
+        }
+        compose.runOnUiThread { screen.start() }
+        compose.setContent { TimesheetAppTheme { WorkingDay(modifier, screen) } }
+        compose.onNodeWithText("Sun 27").assertIsDisplayed()
+        fun tile() = compose.onNodeWithText("ALPHA").fetchSemanticsNode().boundsInRoot
+        val bounds = tile()
+        compose.onNodeWithContentDescription("Next day").performClick()
+        compose.onNodeWithText("Mon 28").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Monday 28 December 2026").assertIsDisplayed()
+        assertEquals(bounds, tile())
+        compose.runOnIdle {
+            assertNull(screen.day)
+            loaded.complete(Unit)
+        }
+        assertEquals(bounds, tile())
+        compose.runOnIdle { screen.stop() }
+    }
 
     @Test fun pendingCountIsSeparateFromSavingAndFollowsTheStoreAcrossDates() {
         val counts = kotlinx.coroutines.flow.MutableStateFlow(0)

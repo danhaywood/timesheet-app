@@ -41,8 +41,7 @@ internal val Project.color get() = Color(argb)
 
 @Composable
 internal fun WorkingDay(modifier: Modifier, screen: WorkingTimeline) {
-    val placeholder = remember { TimelineDay(emptyList(), emptyList()) }
-    DailyTimeline(modifier, screen.day ?: placeholder, screen)
+    DailyTimeline(modifier, screen.day ?: screen.loadingDay, screen)
     screen.manager?.let { ProjectsDialog(screen, it) }
     screen.report?.let { TotalsDialog(it, screen::closeTotals) }
 }
@@ -59,7 +58,7 @@ internal fun DailyTimeline(
             val unit = maxOf(20.dp.toPx(), 18.sp.toPx() + 2.dp.toPx())
             val inset = 14.sp.roundToPx()
             val previous = screen?.viewport
-            TimelineZoom(unit, inset).also { next ->
+            TimelineZoom(unit, inset, screen?.zoomPreferences).also { next ->
                 if (previous != null) next.change(previous.factor, 0f,
                     previous.axis.anchor(previous.scroll.value, 0f), 0)
                 screen?.viewport = next
@@ -227,7 +226,8 @@ private fun Header(zoom: TimelineZoom, gestures: TimelineGestures, screen: Worki
                 ZoomControls(Modifier.fillMaxWidth())
                 EditBar(gestures)
             }
-            preview?.server != true && !screen.editable -> StorageBar(screen)
+            preview?.server != true && !screen.editable && screen.status != StorageStatus.Loading ->
+                StorageBar(screen)
             preview?.server != true && !idle -> EditBar(gestures)
             else -> BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val wrap = maxWidth < 352.dp || LocalDensity.current.fontScale > 1.25f

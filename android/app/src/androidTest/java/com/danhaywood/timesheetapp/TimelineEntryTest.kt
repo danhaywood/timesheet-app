@@ -41,6 +41,46 @@ class TimelineEntryTest {
     }
 
     @Test
+    fun heldResizeScrollsDownAndMoveScrollsUpUntilCancelled() {
+        compose.runOnIdle {
+            day.entries.forEach(day::delete)
+            assertNull(day.save(Allocation(Project.Beta, 420, 450)))
+        }
+        val card = node("Beta, 07:00–07:30")
+        card.performTouchInput { longClick() }
+        val grid = bounds(compose.onNodeWithTag("timeGrid"))
+        val handle = centre(node("Adjust end"))
+        val slotHeight = bounds(card).height / 2
+        val edge = grid.bottomCenter - Offset(0f, 5f)
+        val extraSlots = (edge.y - handle.y) / slotHeight
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onRoot().performTouchInput { down(handle); moveTo(edge) }
+            compose.mainClock.advanceTimeBy(800)
+            compose.onRoot().performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(100)
+            val saved = day.entries.single()
+            assertTrue(saved.end > 450 + (extraSlots + 1) * 15)
+            node("Adjust end").assertDoesNotExist()
+            val top = grid.topCenter + Offset(0f, 5f)
+            compose.onRoot().performTouchInput {
+                down(grid.center)
+                advanceEventTime(700)
+                moveTo(top)
+            }
+            compose.mainClock.advanceTimeBy(1200)
+            compose.onRoot().performTouchInput { cancel() }
+            compose.mainClock.advanceTimeBy(100)
+            text("06:00").assertIsDisplayed()
+            assertEquals(saved, day.entries.single())
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.runOnIdle { day.undo() }
+        card.assertIsDisplayed()
+    }
+
+    @Test
     fun draggingALongEntryPastMidnightPreservesTheDay() {
         repeat(2) { node("Zoom out").performClick() }
         compose.runOnIdle {
@@ -79,6 +119,8 @@ class TimelineEntryTest {
         node("Alpha, 05:00–05:15").assertIsDisplayed()
         resize("Adjust end", 4 * slot)
         node("Alpha, 05:00–06:15").assertIsDisplayed()
+        node("Adjust start").assertDoesNotExist()
+        node("Adjust end").assertDoesNotExist()
         node("Reset zoom").performClick()
         node("Alpha, 05:00–06:15").assertIsDisplayed()
         assertEquals(300, day.entries.first().start)

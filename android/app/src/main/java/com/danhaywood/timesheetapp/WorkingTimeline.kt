@@ -20,6 +20,7 @@ internal class WorkingTimeline(
     private val scope: CoroutineScope,
     val connection: BackendConnection? = null,
     favouriteStore: ProjectFavourites = ProjectFavourites(),
+    val zoomPreferences: android.content.SharedPreferences? = null,
     private val clock: () -> Clock = { Clock.systemDefaultZone() }
 ) {
     val favourites = FavouriteState(scope, favouriteStore)
@@ -35,6 +36,8 @@ internal class WorkingTimeline(
     var today by mutableStateOf(LocalDate.now(clock()))
         private set
     var date by mutableStateOf(today)
+        private set
+    var loadingDay = TimelineDay(emptyList(), emptyList(), favourites = favourites)
         private set
     var day by mutableStateOf<TimelineDay?>(null)
         private set
@@ -95,6 +98,7 @@ internal class WorkingTimeline(
         if (!canNavigate || date == target) return
         date = target
         connection?.preview?.takeIf { it.server }?.show(target)
+        day?.let { loadingDay = TimelineDay(emptyList(), it.projects, ::submit, favourites = favourites) }
         day = null
         status = StorageStatus.Loading
         observe()
