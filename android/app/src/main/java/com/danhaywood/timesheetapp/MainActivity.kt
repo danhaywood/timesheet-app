@@ -33,11 +33,13 @@ internal class TimelineViewModel(
     private val database: TimesheetDatabase,
     private val settings: ConnectionSettings,
     private val transport: MobileTransport = ServeTransport,
+    private val favouriteStore: ProjectFavourites = ProjectFavourites(),
     private val checkDate: () -> java.time.LocalDate = { java.time.LocalDate.now() }
 ) : AndroidViewModel(application) {
     private val runtime = if (transport === ServeTransport && SyncRuntime.get(application).db === database)
         SyncRuntime.get(application) else null
-    constructor(app: Application) : this(app, SyncRuntime.get(app).db, SyncRuntime.get(app).sync.settings)
+    constructor(app: Application) : this(app, SyncRuntime.get(app).db, SyncRuntime.get(app).sync.settings,
+        favouriteStore = ProjectFavourites(app.noBackupFilesDir.resolve("project-favourites")))
 
     fun visibility(visible: Boolean) = runtime?.visibility(visible)
 
@@ -73,7 +75,7 @@ internal class TimelineViewModel(
 
     private fun open(connection: BackendConnection) {
         connection.runtime = runtime
-        screen = WorkingTimeline(RoomDayStore(database), viewModelScope, connection).also { runtime?.attach(it) }
+        screen = WorkingTimeline(RoomDayStore(database), viewModelScope, connection, favouriteStore).also { runtime?.attach(it) }
         setup = null
     }
 

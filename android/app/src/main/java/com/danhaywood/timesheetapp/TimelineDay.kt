@@ -37,13 +37,18 @@ internal class TimelineDay(
     val projects: List<Project> = Project.entries,
     private val submit: ((TimelineDay, List<Allocation>, EditKind, List<Ticket>) -> Boolean)? = null,
     initialBook: TicketBook = TicketBook(),
-    val context: DayContext = DayContext()
+    val context: DayContext = DayContext(),
+    private val favourites: FavouriteState? = null
 ) {
     var book by mutableStateOf(initialBook)
         private set
     var editor by mutableStateOf<AllocationDraft?>(null)
     var deleted by mutableStateOf(false)
-    val activeProjects = projects.filter { it.active }
+    private val active = projects.filter { it.active }
+    val activeProjects by androidx.compose.runtime.derivedStateOf {
+        if (favourites == null) active else active.displayOrder(favourites.ids)
+    }
+    fun isFavourite(project: Project) = favourites?.ids?.contains(project.id) == true
     var entries by mutableStateOf(initial)
         private set
     private val history = mutableStateListOf<List<Allocation>>()
@@ -83,7 +88,7 @@ internal class TimelineDay(
         if (snapshot.context.hidden != context.hidden ||
             snapshot.context.workReferences() != context.workReferences() ||
             rebind(entries) != snapshot.entries) return null
-        return TimelineDay(snapshot.entries, snapshot.projects, submit, snapshot.book, snapshot.context).also {
+        return TimelineDay(snapshot.entries, snapshot.projects, submit, snapshot.book, snapshot.context, favourites).also {
             if ((history + future).any { step -> step.any { row -> row.project.id !in byId } }) return@also
             val past = history.map(::rebind)
             val upcoming = future.map(::rebind)

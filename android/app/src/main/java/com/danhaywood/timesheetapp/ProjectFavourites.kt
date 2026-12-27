@@ -1,5 +1,11 @@
 package com.danhaywood.timesheetapp
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
@@ -51,6 +57,49 @@ internal class ProjectFavourites(private val file: File? = null) {
                 }
             }
             next
+        }
+    }
+}
+
+internal class FavouriteState(private val scope: CoroutineScope, private val store: ProjectFavourites) {
+    var ids by mutableStateOf(emptySet<UUID>())
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var saving by mutableStateOf(false)
+        private set
+    var failure by mutableStateOf<String?>(null)
+        private set
+    var revealTop by mutableStateOf(false)
+    private var retryAction: (() -> Unit)? = null
+
+    init { update(null, false) }
+
+    fun retry() = retryAction?.invoke()
+
+    fun toggle(project: Project) {
+        if (failure == null) update(project, project.id !in ids)
+    }
+
+    private fun update(project: Project?, starred: Boolean) {
+        if (busy) return
+        busy = true
+        saving = project != null
+        scope.launch {
+            try {
+                ids = if (project == null) store.load() else store.set(project.id, starred)
+                if (project != null) revealTop = true
+                failure = null
+                retryAction = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                failure = if (project == null) "Couldn’t load favourites" else "Couldn’t save favourite for ${project.code}"
+                retryAction = { update(project, starred) }
+            } finally {
+                saving = false
+                busy = false
+            }
         }
     }
 }

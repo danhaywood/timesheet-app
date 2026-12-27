@@ -36,6 +36,26 @@ class CatalogueRefreshTest {
         compose.onNodeWithText("Sync").assertIsEnabled().performClick()
     }
 
+    @Test fun offlineFavouriteSurvivesRecreationAndFreshViewModel() {
+        launch(false) { scenario ->
+            compose.waitUntil(5000) { !screen.favourites.busy }
+            assertTrue(screen.favourites.ids.isEmpty())
+            compose.runOnIdle { screen.favourites.toggle(screen.day!!.projects.single { it.code == "TDA1" }) }
+            compose.waitUntil(5000) { !screen.favourites.busy }
+            scenario.recreate()
+            waitFor("Saved locally")
+            assertEquals("TDA1",screen.day!!.activeProjects.first().code)
+        }
+        launch(false) {
+            compose.waitUntil(5000) { !screen.favourites.busy }
+            val day = screen.day!!
+            assertTrue(day.isFavourite(day.activeProjects.first()))
+            assertEquals("TDA1",day.activeProjects.first().code)
+            assertEquals(0,fixture.calls.get())
+            compose.waitUntil(5000) { screen.pendingCount == 0 }
+        }
+    }
+
     @Test fun refreshAcrossRotationThenRestart() {
         val gate = CompletableDeferred<Unit>()
         fixture.beforeReply = { gate.await() }

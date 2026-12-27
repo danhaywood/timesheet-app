@@ -84,6 +84,12 @@ internal fun DailyTimeline(
     LaunchedEffect(screen?.manager) {
         if (screen?.manager != null) gestures.dismiss()
     }
+    LaunchedEffect(screen?.manager, screen?.favourites?.revealTop) {
+        if (screen != null && screen.manager == null && screen.favourites.revealTop) {
+            paletteScroll.scrollTo(0)
+            screen.favourites.revealTop = false
+        }
+    }
     BackHandler(gestures.selected != null || gestures.range != null) { gestures.dismiss() }
     LaunchedEffect(scroll.isScrollInProgress) {
         if (scroll.isScrollInProgress) gestures.dismiss(keepRange = true)
@@ -324,13 +330,14 @@ private fun Palette(gestures: TimelineGestures) {
         ) {
             Text("PROJECTS", Modifier.padding(horizontal = 10.dp), color = colors.onSurfaceVariant,
                 letterSpacing = 1.sp, style = MaterialTheme.typography.labelSmall)
-            gestures.day.activeProjects.forEach { PaletteItem(it, gestures) }
+            gestures.day.activeProjects.forEach { project -> key(project.id) { PaletteItem(project, gestures) } }
         }
     }
 }
 
 @Composable
 private fun PaletteItem(project: Project, gestures: TimelineGestures) {
+    val favourite = gestures.day.isFavourite(project)
     val fill = project.color.copy(alpha = 1f)
     val ink = fill.paletteInk()
     val shape = RoundedCornerShape(7.dp)
@@ -340,6 +347,7 @@ private fun PaletteItem(project: Project, gestures: TimelineGestures) {
             .then(if (gestures.pressedProject == project) Modifier.border(3.dp, ink, shape) else Modifier)
             .onGloballyPositioned { gestures.projects[project] = it.boundsInRoot() }
             .semantics(mergeDescendants = true) {
+                if (favourite) stateDescription = "Favourite"
                 if (gestures.canManage) {
                     onLongClick("Edit ${gestures.day.label(project)}") { gestures.editProject(project) }
                 }
@@ -349,8 +357,11 @@ private fun PaletteItem(project: Project, gestures: TimelineGestures) {
             }.padding(horizontal = 4.dp, vertical = 4.dp),
         contentAlignment = Alignment.CenterStart
     ) {
-        Text(gestures.day.label(project), color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (favourite) Text("★", Modifier.clearAndSetSemantics {}.padding(end = 3.dp), color = ink)
+            Text(gestures.day.label(project), color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

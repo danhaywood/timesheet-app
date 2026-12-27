@@ -17,6 +17,7 @@ internal class SetupFixture(private val established: Boolean = false) : External
     Application.ActivityLifecycleCallbacks {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val name = "first-launch-${UUID.randomUUID()}"
+    private val stars = app.cacheDir.resolve("$name-stars")
     val settings = ConnectionFile(app.cacheDir.resolve(name))
     @Volatile var reply = MobileReply(200, mobileFixture().toByteArray())
     @Volatile var activityReply = MobileReply(403)
@@ -39,6 +40,7 @@ internal class SetupFixture(private val established: Boolean = false) : External
         app.unregisterActivityLifecycleCallbacks(this)
         app.deleteDatabase(name)
         app.cacheDir.resolve(name).delete()
+        stars.delete()
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
@@ -57,7 +59,7 @@ internal class SetupFixture(private val established: Boolean = false) : External
                             check(body.contains("MyWeek"))
                             reply
                         }
-                    }) { setupMonday }
+                    }, ProjectFavourites(stars)) { setupMonday }
             }
         })[TimelineViewModel::class.java]
     }
